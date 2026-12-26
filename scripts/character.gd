@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const TexL = preload("res://scripts/tex_load.gd")
 
 const Rig = preload("res://scripts/rig.gd")
 
@@ -213,7 +214,7 @@ func setup(owner_game, uniform: Color, blocky_idx: int = -1):
 	add_child(sound)
 	var canopy = _chute_canopy(uniform)
 	var cm = StandardMaterial3D.new()
-	cm.albedo_texture = load("res://textures/chute_fabric.png")
+	cm.albedo_texture = TexL.tex("res://textures/chute_fabric.png")
 	cm.vertex_color_use_as_albedo = true
 	cm.albedo_color = Color(1, 1, 1)
 	cm.roughness = 0.85

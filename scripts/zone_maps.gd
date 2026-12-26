@@ -1,4 +1,5 @@
 extends Node3D
+const TexL = preload("res://scripts/tex_load.gd")
 # ============================================================================
 # بلدة ومعسكر جوي كامل — أولامي زون
 # أصول: 3dassets.dev / Battle Royale Town and Airfield — 83 موديل GLB، ترخيص CC0 1.0
@@ -236,7 +237,7 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 		var mi3 = merged.get_node_or_null("m_" + String(key))
 		if mi3 == null:
 			continue
-		var tex: Texture2D = load(String(tex_map[key]))
+		var tex: Texture2D = TexL.tex(String(tex_map[key]))
 		if tex == null:
 			var img := Image.load_from_file(ProjectSettings.globalize_path(String(tex_map[key])))
 			if img != null:
@@ -404,12 +405,12 @@ func _spawn_sal(model: String, pos: Vector3, yaw: float, scl: float) -> Node3D:
 			mat5.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			mat5.vertex_color_use_as_albedo = false
 			if trunk:
-				var bt: Texture2D = load("res://models/sal/q-stylized-nature-pine-2_Bark_NormalTree.png")
+				var bt: Texture2D = TexL.tex("res://models/sal/q-stylized-nature-pine-2_Bark_NormalTree.png")
 				if bt != null:
 					mat5.albedo_texture = bt
 					mat5.albedo_color = Color(0.85, 0.78, 0.70)
 			else:
-				var lt: Texture2D = load("res://models/sal/q-stylized-nature-pine-2_Leaf_Pine_C.png")
+				var lt: Texture2D = TexL.tex("res://models/sal/q-stylized-nature-pine-2_Leaf_Pine_C.png")
 				if lt != null:
 					mat5.albedo_texture = lt
 					mat5.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

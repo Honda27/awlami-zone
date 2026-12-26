@@ -64,6 +64,10 @@ const HUMAN_CASUAL = "res://models/char/Male_Casual.glb"
 const HUMAN_LONG = "res://models/char/Male_LongSleeve.glb"
 # 23-12 (قرار main): جندي حقيقي بدل المدني — ٨٠ عظمة · ٥ أسطح (body/head/helmet/equipment/knife) · أنيميشن idle/walk/run
 const HUMAN_MILITARY = "res://models/char/military/Military_Rig.glb"
+# 26-12 (قرار مهند، اختيار بالرقم): KayKit Knight — ٦٬٩٥٢ مثلث · ٧٦ كليب · ٤١ عظمة · ٣٫٦٦ ميجا
+# مقابل Rocketbox Military_Rig ١٥٬٣٨٧ مثلث · ١٥ كليب · ٨٠ عظمة · ١٣٫٦٢ ميجا.
+# الموبايل: ٢٫٢× أقل مثلثات · ٥× أكتر كليبات · ٣٫٧× أصغر ملف.
+const HUMAN_KAYKIT = "res://models/char/kaykit/Knight.glb"
 # 23-12 (main ٤:٥٩): ١٢ أفاتار Rocketbox (MIT) دخلوا المشروع في models/char/rocketbox.
 # كلهم نفس الهيكل (١٦٠ عظمة) بس الكليبس عندنا على هيكل Military_Rig، فالتشغيل
 # الافتراضي بيفضل Military_Rig لحد ما الريتارجت على هيكل Rocketbox يتقاس.
@@ -2369,7 +2373,7 @@ func _blocky_animate(speed: float, stance: int, dead: bool):
 func _build_human():
 	# 23-12 09:42: الجندي اتظبط موديل+تكستشر، بس إعادة استهداف الأنيميشن لسه بتطلع أوضاع غلط (إيدين T ورجلين متفتحة)
 	# ⇒ المدني شغال، والجندي بيتفعّل بسطر واحد لما الـretarget يظبط
-	var path := HUMAN_MILITARY if force_military else HUMAN_CASUAL
+	var path := HUMAN_KAYKIT if force_military else HUMAN_CASUAL
 	# 23-12 (main ٥:٠١): أفاتار Rocketbox. الـFBX مش بيتستورد في وضع headless،
 	# فبنقراه بـGLTFDocument مباشرة من نسخة GLB (اتحوّل بـFBX2glTF) — من غير أي
 	# اعتماد على مرحلة الاستيراد.
@@ -2863,18 +2867,18 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	var p := human_prefix
 	# 23-12 (main ٢:١٠): Military_Rig عنده كليبات أصلية على نفس الهيكل (idle/walk/run).
 	# الكليبات الأصلية بتتقدم على الريتارجت — وضعية حقيقية مش محاكاة.
-	var cands: Array = ["idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
+	var cands: Array = ["Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
 	if dead:
-		cands = ["death", p + "mil_death", p + "HumanArmature|Man_Death", p + "Death"]
+		cands = ["Death_A", "death", p + "mil_death", p + "HumanArmature|Man_Death", p + "Death"]
 	elif stance >= 1:
 		cands = ["sit", p + "mil_idle", p + "HumanArmature|Man_Sitting", p + "Sit"]
 	elif speed > 4.6:
 		# 23-12 (main ٣:٢٥): الكليبات الأصلية idle/walk/run كلها نسخة واحدة بحركة ٢٫٣°.
 		# الكليبين الحقيقيين في الموديل: _002 (٠٫٨ث · رفع رجل ٢٨ وحدة = جري) و_001 (١٫١ث · ١٢ وحدة = مشي).
-		cands = ["Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
+		cands = ["Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
 		rate = clampf(speed / 6.4, 0.7, 1.4)
 	elif speed > 0.25:
-		cands = ["Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
+		cands = ["Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
 		rate = clampf(speed / 1.6, 0.55, 1.8)
 	# 23-12 (بند T-pose): الوقفة في الموديل (mil_stand) دراعاتها مفرودة.
 	# الكليب المطبوخ (rifle_idle) هو الوحيد اللي الكتف فيه نازل ٤٢٫٤°.

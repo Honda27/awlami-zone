@@ -1,4 +1,5 @@
 extends RefCounted
+const TexL = preload("res://scripts/tex_load.gd")
 # ============================================================================
 # وحدة grass — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H`.
@@ -71,7 +72,7 @@ func make_grass():
 	var sh = Shader.new()
 	sh.code = GRASS_SHADER
 	mat.shader = sh
-	mat.set_shader_parameter("leaf_tex", load("res://textures/grass_atlas.png"))
+	mat.set_shader_parameter("leaf_tex", TexL.tex("res://textures/grass_atlas.png"))
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -117,9 +118,9 @@ func make_grass_near():
 		H.near_grass_mat.set_shader_parameter("leaf_tex", load("res://textures/grass_card.png"))
 		H.near_grass_mat.set_shader_parameter("atlas_n", 1.0)
 	elif OS.get_cmdline_user_args().has("--grassnew"):
-		H.near_grass_mat.set_shader_parameter("leaf_tex", load("res://textures/grass_atlas2.png"))
+		H.near_grass_mat.set_shader_parameter("leaf_tex", TexL.tex("res://textures/grass_atlas2.png"))
 	else:
-		H.near_grass_mat.set_shader_parameter("leaf_tex", load("res://textures/grass_atlas.png"))
+		H.near_grass_mat.set_shader_parameter("leaf_tex", TexL.tex("res://textures/grass_atlas.png"))
 	H.near_grass_mat.set_shader_parameter("fade_start", H.NEAR_GRASS_RADIUS * 0.78)
 	H.near_grass_mat.set_shader_parameter("fade_end", H.NEAR_GRASS_RADIUS)
 	H.near_grass_mm = MultiMesh.new()

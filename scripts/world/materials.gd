@@ -1,4 +1,5 @@
 extends RefCounted
+const TexL = preload("res://scripts/tex_load.gd")
 # ============================================================================
 # وحدة materials — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H`.
@@ -63,14 +64,14 @@ func make_materials():
 	tm.shader = load("res://shaders/terrain.gdshader")
 	if not OS.get_cmdline_user_args().has("--oldtex"):
 		# خامة عشب حقيقية (ambientCG Grass004 CC0): ١K + نرمال
-		tm.set_shader_parameter("grass_alb", load("res://textures/terrain/Grass004_color.jpg"))
-		tm.set_shader_parameter("grass_nrm", load("res://textures/terrain/Grass004_normal.jpg"))
+		tm.set_shader_parameter("grass_alb", TexL.tex("res://textures/terrain/Grass004_color.jpg"))
+		tm.set_shader_parameter("grass_nrm", TexL.tex("res://textures/terrain/Grass004_normal.jpg"))
 		# 24-12: الأرض كانت ورقة خضرا فلات — تفاصيل أدق وتلوين أقل إشباعًا.
 		tm.set_shader_parameter("scale_grass", 0.50)
-		print("REALTEX grass=", load("res://textures/terrain/Grass004_color.jpg") != null, " ms=", snappedf((Time.get_ticks_usec() - _mt0) / 1000.0, 0.1))
+		print("REALTEX grass=", TexL.tex("res://textures/terrain/Grass004_color.jpg") != null, " ms=", snappedf((Time.get_ticks_usec() - _mt0) / 1000.0, 0.1))
 	else:
-		tm.set_shader_parameter("grass_alb", load("res://textures/terrain/ph_ground_diff.jpg"))
-		tm.set_shader_parameter("grass_nrm", load("res://textures/terrain/ph_ground_nor.jpg"))
+		tm.set_shader_parameter("grass_alb", TexL.tex("res://textures/terrain/ph_ground_diff.jpg"))
+		tm.set_shader_parameter("grass_nrm", TexL.tex("res://textures/terrain/ph_ground_nor.jpg"))
 	# 23-12 (main طلب ١٫٠–٢٫٠، والكادر أثبت العكس): في الشيدر UV = wpos.xz * s،
 	# يعني مقاس البلاطة = ١/s متر. s=1.0 ⇒ بلاطة ١ م ⇒ تكرار أوضح. 0.30 ⇒ ٣٫٣ م.
 	tm.set_shader_parameter("scale_detail", 0.90)
@@ -78,20 +79,20 @@ func make_materials():
 	# 24-12: البقع الغامقة كانت من مزج التربة/الصخر (macro) مش من الظل — قِسنا بإطفاء كل الظلال وفضلت.
 	tm.set_shader_parameter("macro_amount", 0.22)
 	tm.set_shader_parameter("tint_grass", Color(0.62, 0.80, 0.50))
-	tm.set_shader_parameter("dirt_alb", load("res://textures/terrain/Gravel023_color.jpg"))
-	tm.set_shader_parameter("rock_alb", load("res://textures/terrain/Rock030_color.jpg"))
-	tm.set_shader_parameter("sand_alb", load("res://textures/desert/large_sandstone_blocks_01.jpg"))
-	tm.set_shader_parameter("dirt_nrm", load("res://textures/terrain/Ground037_normal.jpg"))
-	tm.set_shader_parameter("rock_nrm", load("res://textures/terrain/Rock030_normal.jpg"))
-	tm.set_shader_parameter("sand_nrm", load("res://textures/terrain/Ground037_normal.jpg"))
-	tm.set_shader_parameter("detail_alb", load("res://textures/terrain/Gravel023_color.jpg"))
+	tm.set_shader_parameter("dirt_alb", TexL.tex("res://textures/terrain/Gravel023_color.jpg"))
+	tm.set_shader_parameter("rock_alb", TexL.tex("res://textures/terrain/Rock030_color.jpg"))
+	tm.set_shader_parameter("sand_alb", TexL.tex("res://textures/desert/large_sandstone_blocks_01.jpg"))
+	tm.set_shader_parameter("dirt_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))
+	tm.set_shader_parameter("rock_nrm", TexL.tex("res://textures/terrain/Rock030_normal.jpg"))
+	tm.set_shader_parameter("sand_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))
+	tm.set_shader_parameter("detail_alb", TexL.tex("res://textures/terrain/Gravel023_color.jpg"))
 	H.mats["ground"] = tm
 	# 23-12 (main ١١:٢٧): تلوينات البيوت كانت ٠٫١٠–٠٫٣٥ ⇒ التكستشر × ٠٫١ = سيلويت أسود.
 	# دي نفس غلطة الشجر القريب: tint بيضرب الإضاءة في رقم صغير جدًا.
 	var concrete = StandardMaterial3D.new()
-	concrete.albedo_texture = load("res://textures/terrain/Concrete034_color.jpg")
+	concrete.albedo_texture = TexL.tex("res://textures/terrain/Concrete034_color.jpg")
 	concrete.normal_enabled = true
-	concrete.normal_texture = load("res://textures/terrain/Concrete034_normal.jpg")
+	concrete.normal_texture = TexL.tex("res://textures/terrain/Concrete034_normal.jpg")
 	concrete.uv1_triplanar = true
 	concrete.uv1_world_triplanar = true
 	concrete.uv1_scale = Vector3(0.28, 0.28, 0.28)
@@ -102,7 +103,7 @@ func make_materials():
 	trim.roughness = 0.7
 	H.mats["trim"] = trim
 	var door = StandardMaterial3D.new()
-	door.albedo_texture = load("res://textures/bark.png")
+	door.albedo_texture = TexL.tex("res://textures/bark.png")
 	door.albedo_color = Color(0.42, 0.28, 0.18)
 	door.roughness = 0.75
 	door.uv1_scale = Vector3(0.8, 0.8, 0.8)
@@ -116,10 +117,10 @@ func make_materials():
 	H.mats["plinth"] = tex_mat("res://textures/roof_concrete.png", 0.34, Color(0.58, 0.56, 0.52), 0.96)
 	# خامات حيطان حقيقية (ambientCG Plaster001 + Bricks105 · CC0)
 	if not OS.get_cmdline_user_args().has("--oldtex"):
-		var pl = load("res://textures/Plaster001_color.jpg")
-		var br = load("res://textures/Bricks105_color.jpg")
-		var pln = load("res://textures/Plaster001_normal.jpg")
-		var brn = load("res://textures/Bricks105_normal.jpg")
+		var pl = TexL.tex("res://textures/Plaster001_color.jpg")
+		var br = TexL.tex("res://textures/Bricks105_color.jpg")
+		var pln = TexL.tex("res://textures/Plaster001_normal.jpg")
+		var brn = TexL.tex("res://textures/Bricks105_normal.jpg")
 		if pl != null:
 			H.mats["wall"].albedo_texture = pl
 			H.mats["wall"].normal_enabled = pln != null
@@ -139,12 +140,12 @@ func make_materials():
 		H.mats["wall_b"] = H.mats["wall"]
 		print("FLATWALL on")
 	H.mats["bark"] = StandardMaterial3D.new()
-	H.mats["bark"].albedo_texture = load("res://textures/bark.png")
+	H.mats["bark"].albedo_texture = TexL.tex("res://textures/bark.png")
 	H.mats["bark"].roughness = 1.0
 	H.mats["bark"].uv1_triplanar = true
 	H.mats["bark"].uv1_scale = Vector3(0.5, 0.5, 0.5)
 	H.mats["leaf"] = StandardMaterial3D.new()
-	H.mats["leaf"].albedo_texture = load("res://textures/pine_leaves.png")
+	H.mats["leaf"].albedo_texture = TexL.tex("res://textures/pine_leaves.png")
 	H.mats["leaf"].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	H.mats["leaf"].alpha_scissor_threshold = 0.45
 	H.mats["leaf"].cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -153,7 +154,7 @@ func make_materials():
 	H.mats["leaf"].backlight_enabled = true
 	H.mats["leaf"].backlight = Color(0.119, 0.161, 0.077)
 	H.mats["rock"] = StandardMaterial3D.new()
-	H.mats["rock"].albedo_texture = load("res://textures/rock.png")
+	H.mats["rock"].albedo_texture = TexL.tex("res://textures/rock.png")
 	H.mats["rock"].roughness = 0.95
 	H.mats["rock"].uv1_triplanar = true
 	H.mats["rock"].uv1_scale = Vector3(0.35, 0.35, 0.35)
