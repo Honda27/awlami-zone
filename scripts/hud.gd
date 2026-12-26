@@ -1534,7 +1534,13 @@ func _draw_hp_bar(p) -> void:
 	# ورفعه فوق الشريط خلّى البانر (اللي بيقع فوق الشريط) يغطّيه على ٦٤٠/٧٢٠ —
 	# المساحة بين شريط الدائرة والشريط مش كفاية لاتنين. الحل: الرقم جنب الشريط
 	# على اليمين، على نفس خطه الرأسي: مش فوق الشريط ومش تحت البانر.
-	_num_pair(bar.position.x + bar_w + 104.0, bar.position.y + bar.size.y * 0.5, roundi(p.hp), 100, 16, Color(1, 1, 1))
+	# 26-12 (عيب مؤكد من تشغيل ٨٤٤×٣٩٠): الرقم كان ١٦ على الرمل من غير خلفية ⇒ مش مقروء.
+	# بقى ٢٢ جوه قرص داكن جنب الشريط على نفس خطه الرأسي.
+	var _hp_txt: String = ar_digits(str(roundi(p.hp))) + " من " + ar_digits("100")
+	var _hp_w: float = _text_size(_hp_txt, 22).x
+	var _hp_right: float = bar.position.x + bar_w + 22.0 + _hp_w
+	_panel(Rect2(_hp_right - _hp_w - 9.0, bar.position.y + bar.size.y * 0.5 - 15.0, _hp_w + 18.0, 30.0), 0.72, 10)
+	_num_pair(_hp_right, bar.position.y + bar.size.y * 0.5, roundi(p.hp), 100, 22, Color(1, 1, 1))
 
 # 22-12 (ملاحظة main): الخريطة كانت مربع أخضر مسطح — مش خريطة.
 # طبقة تضاريس حقيقية من ارتفاعات العالم نفسه، مخزّنة ومتحدّثة كل ٥ ثواني.

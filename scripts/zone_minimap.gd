@@ -152,10 +152,15 @@ func _layout() -> void:
 	view.position = r.position
 	view.size = r.size
 	view.queue_redraw()
-	var bs := Vector2(34, 34)
-	btn_in.position = r.position + Vector2(r.size.x - bs.x - 4, 4)
-	btn_out.position = r.position + Vector2(r.size.x - bs.x - 4, 4 + bs.y + 4)
-	btn_full.position = r.position + Vector2(r.size.x - bs.x - 4, 4 + (bs.y + 4) * 2)
+	# 26-12 (عيب مؤكد من تشغيل ٨٤٤×٣٩٠): التلات أزرار كانت مرسومة **جوه** مستطيل
+	# الميني ماب فوق الخريطة نفسها. بقت صف واحد تحت الخريطة، محاذي لحرفها اليمين.
+	var bs := Vector2(30, 30)
+	var bgap := 6.0
+	var row_y: float = r.end.y + bgap
+	var x0: float = r.end.x - (bs.x * 3.0 + bgap * 2.0)
+	btn_in.position = Vector2(x0, row_y)
+	btn_out.position = Vector2(x0 + bs.x + bgap, row_y)
+	btn_full.position = Vector2(x0 + (bs.x + bgap) * 2.0, row_y)
 	for b in [btn_in, btn_out, btn_full]:
 		b.size = bs
 
