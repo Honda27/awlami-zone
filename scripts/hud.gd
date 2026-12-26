@@ -1551,6 +1551,14 @@ func _draw():
 		var _max_bottom: float = minf(_hp_bar_y(), _ammo_rect_cache.position.y) - 4.0
 		if mbox.end.y > _max_bottom:
 			mbox.position.y = maxf(_top_limit + 2.0, _max_bottom - mbox.size.y)
+		if mbox.end.y > _max_bottom:
+			# 26-12 (مقيس): المساحة بين شريط الدائرة (ينتهي ٢٧٢) ولوحة الذخيرة (تبدأ ٢٨٨)
+			# = ١٢ وحدة، والباكس ٣٧ ⇒ مستحيل يقف فيها. البانر بيتحط على يمين شريط
+			# الدائرة في نفس الشريط الرأسي، بعرض محدود عشان ما يوصلش للميني-ماب.
+			var _rx: float = maxf(_circle_rect.position.x + _circle_rect.size.x + 8.0, _mx + 300.0)
+			var _rw: float = minf(minf(dsize.x - _rx - 24.0, 300.0), mbox.size.x)
+			if _rw >= 160.0:
+				mbox = Rect2(Vector2(_rx, maxf(_circle_rect.position.y, _info_panel.position.y)), Vector2(_rw, _mbox_h))
 		_msg_rect = mbox
 		if _draw_panel_bg:
 			_panel(mbox, 0.62, 10)
