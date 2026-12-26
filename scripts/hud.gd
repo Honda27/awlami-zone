@@ -1530,7 +1530,9 @@ func _draw():
 		var _top_limit: float = _info_panel.position.y + _info_panel.size.y
 		if _circle_rect.size.y > 1.0:
 			_top_limit = maxf(_top_limit, _circle_rect.position.y + _circle_rect.size.y)
-		var _bot_limit: float = _hp_top_m - 6.0
+		# 26-12 (بوابة التراكب، مقيس): _hp_bar_y جوه لوحة الذخيرة، فالبانر كان بينزل
+		# لـ288 ويلامس حرف اللوحة (232+57=289) ⇒ زوج ammo x msg. الحد بقى حرف اللوحة نفسها.
+		var _bot_limit: float = minf(_hp_top_m, _ammo_rect_cache.position.y) - 6.0
 		var _draw_panel_bg: bool = (_bot_limit - _top_limit) >= (_mbox_h + 4.0)
 		if _draw_panel_bg:
 			msg_y = clampf(_top_limit + 4.0 + 10.0, _top_limit + 10.0, _bot_limit - _mbox_h + 10.0)
