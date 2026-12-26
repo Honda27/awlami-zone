@@ -82,15 +82,18 @@ const ROSTER := [
 	"res://models/char/kaykit/Skeleton_Mage.glb",
 	"res://models/char/kaykit/Skeleton_Minion.glb",
 	"res://models/char/kaykit/Skeleton_Rogue.glb",
-	# 26-12: الـ١٢ Rocketbox رجعوا بعد ما اتحل سبب الـT-pose (مفيش AnimationPlayer في ملفاتهم).
-	"res://models/char/rocketbox/Military_Male_01.glb",
-	"res://models/char/rocketbox/Military_Male_02.glb",
-	"res://models/char/rocketbox/Military_Male_03.glb",
-	"res://models/char/rocketbox/Military_Female_01.glb",
+	# 26-12: الـRocketbox رجعوا بعد ما اتحل سبب الـT-pose (مفيش AnimationPlayer في ملفاتهم).
+	# 26-12 (تصحيح): باتش ٩/١١ كان بينادي Military_Male_01/02/03 و Military_Female_01
+	# ومفيش ولا واحد منهم في الشجرة (المجلد فيه ١٢ مدني بس). البوابة رفضت البناء عشانهم،
+	# فالمكان اتملا بمدنيين موجودين فعلًا. مفيش ملف اتشال.
 	"res://models/char/rocketbox/Male_Adult_01.glb",
 	"res://models/char/rocketbox/Male_Adult_02.glb",
+	"res://models/char/rocketbox/Male_Adult_03.glb",
+	"res://models/char/rocketbox/Male_Adult_04.glb",
 	"res://models/char/rocketbox/Female_Adult_01.glb",
 	"res://models/char/rocketbox/Female_Adult_02.glb",
+	"res://models/char/rocketbox/Female_Adult_03.glb",
+	"res://models/char/rocketbox/Female_Adult_04.glb",
 ]
 static var _roster_next := 0
 # 23-12 (main ٤:٥٩): ١٢ أفاتار Rocketbox (MIT) دخلوا المشروع في models/char/rocketbox.
