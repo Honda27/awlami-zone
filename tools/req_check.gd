@@ -230,6 +230,48 @@ func _ready() -> void:
 		"alive=%s hurt=%s dead=%s" % [alive_txt, hurt_txt, dead_txt])
 	req("squad_distance", dist > 0.5, "dist_m=%.1f" % dist)
 
+	# 16) ٨ أسلحة + تبديل السلاح
+	var ar8 := ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant"]
+	var ok8 := 0
+	for k in ar8:
+		c.give_weapon(k)
+		if c.clips.has(k) and float(CHAR.WEAPONS[k]["dmg"]) > 0.0 and int(CHAR.WEAPONS[k]["mag"]) >= 20:
+			ok8 += 1
+	req("weapons8", ok8 == 8, "ars_with_spec=%d/8 mag=%d dmg=%.0f" % [ok8, int(CHAR.WEAPONS["akm"]["mag"]), float(CHAR.WEAPONS["akm"]["dmg"])])
+	c.equip("akm")
+	c.tick_weapon(0.4)
+	var w_before: String = c.weapon
+	c.action("swap")
+	req("weapon_swap", c.weapon != w_before, "from=%s to=%s" % [w_before, c.weapon])
+
+	# 17) حدود الخريطة: الجسم مبيخرجش بره النص
+	c.global_position = Vector3(9999, 0, -9999)
+	c.keep_inside_map()
+	req("map_border", absf(c.global_position.x) <= game.HALF and absf(c.global_position.z) <= game.HALF,
+		"x=%.1f z=%.1f half=%.1f" % [c.global_position.x, c.global_position.z, game.HALF])
+	c.global_position = Vector3(0, 0.1, 0)
+
+	# 18) ضرر وموت: ضربة قاتلة للاعب بتحوّله «منهار» مش ميت
+	pl.hp = 30.0
+	pl.armor = 0.0
+	pl.armor_lvl = 0
+	pl.dead = false
+	pl.downed = false
+	pl.take_damage(200.0, null)
+	req("damage_down", pl.downed and not pl.dead, "hp=%.1f downed=%s dead=%s timer=%.0f" % [pl.hp, str(pl.downed), str(pl.dead), pl.down_timer])
+	var bot_kill = BOT.new()
+	world.add_child(bot_kill)
+	bot_kill.setup_bot(game, Color(0.5, 0.5, 0.5), -1)
+	bot_kill.air = "ground"
+	bot_kill.hp = 10.0
+	bot_kill.armor = 0.0
+	bot_kill.armor_lvl = 0
+	bot_kill.take_damage(500.0, null)
+	req("damage_death", bot_kill.dead and not bot_kill.downed, "bot_dead=%s bot_downed=%s hp=%.0f" % [str(bot_kill.dead), str(bot_kill.downed), bot_kill.hp])
+	pl.downed = false
+	pl.dead = false
+	pl.hp = 100.0
+
 	# 14) الصوت: بنك الأصوات + خطوة على أرضية (بيتشغّل المسار الحقيقي ويطبع SFX)
 	Sfx.play_surface("grass", Vector3(1, 0, 1))
 	Sfx.play_surface("asphalt", Vector3(2, 0, 2))
