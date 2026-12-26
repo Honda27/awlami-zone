@@ -1000,6 +1000,7 @@ const LOAD_BAR_W := 520.0
 const LOAD_BAR_H := 34.0
 
 var _load_t0 := 0
+var _load_frame_max := 0
 
 
 func _show_loading() -> void:
@@ -1148,7 +1149,7 @@ func _hide_loading() -> void:
 	if _load_layer != null:
 		_load_layer.queue_free()
 		_load_layer = null
-		print("LOADING hidden total=", Time.get_ticks_msec() - _load_t0, "ms")
+		print("LOADING hidden total=", Time.get_ticks_msec() - _load_t0, "ms", " FRAME_MAX ms=", _load_frame_max)
 
 
 func size_hint_x() -> float:
@@ -1229,7 +1230,7 @@ func _ready():
 	world = World.new()
 	world.name = "World"
 	add_child(world)
-	world.build(self)
+	await world.build(self)
 	# 24-12 (main ١:٠٦): الميني-ماب الموحّد — كان في الريبو ومفيش حاجة بتستدعيه.
 	# بياخد مصدره من World.street_roads اللي _make_streets() بتملاها.
 	var _mm_script = preload("res://scripts/zone_minimap.gd")
@@ -1402,6 +1403,8 @@ func _process_body(delta):
 	_update_grenades(delta)
 	# 23-12: plane بيتعمل بعد بدء الماتش، وأول فريم بيكون null ⇒ كان بيطلع
 	# «Invalid access to property or key 'visible' on Nil» كل تشغيل.
+	if _load_layer != null:
+		_load_frame_max = maxi(_load_frame_max, int(round(get_process_delta_time() * 1000.0)))
 	if plane != null and plane.visible:
 		plane.position.x += delta * 30.0
 		if plane.position.x > HALF + 120.0:

@@ -186,6 +186,17 @@ func _make_environment():
 	add_child(we)
 
 
+func _tex(path: String) -> Texture2D:
+	# الاستيراد مش دايماً موجود على نسخة السكراتش — بنقرا الصورة وقت التشغيل.
+	var t = load(path)
+	if t is Texture2D:
+		return t
+	var img := Image.new()
+	if img.load(ProjectSettings.globalize_path(path)) == OK:
+		return ImageTexture.create_from_image(img)
+	return null
+
+
 func _make_ground():
 	var plane = PlaneMesh.new()
 	plane.size = Vector2(160, 160)
@@ -193,11 +204,29 @@ func _make_ground():
 	plane.subdivide_depth = 8
 	# 26-12: شيدر menu_ground مش موجود في أي أرشيف — بديل StandardMaterial3D بنفس التكستشر.
 	var m = StandardMaterial3D.new()
-	var _gc = load("res://textures/ground_color.jpg")
-	if _gc != null:
-		m.albedo_texture = _gc
+	# ٢٦-١٢ (طلب مهند: «تراب بجد»): PBR حقيقي CC0 بدل لون مسطح.
+	# المصدر: polyhaven.com/a/dirt — dirt_diff_1k.jpg / dirt_nor_gl_1k.jpg / dirt_rough_1k.jpg
+	# (ترخيص CC0، منقول من API الرسمي api.polyhaven.com/files/dirt).
+	var _d := _tex("res://textures/pbr/dirt_diff_1k.jpg")
+	var _dn := _tex("res://textures/pbr/dirt_nor_gl_1k.jpg")
+	var _dr := _tex("res://textures/pbr/dirt_rough_1k.jpg")
+	if _d != null:
+		m.albedo_texture = _d
 		m.uv1_scale = Vector3(40, 40, 1)
-	m.roughness = 0.95
+		if _dn != null:
+			m.normal_enabled = true
+			m.normal_texture = _dn
+			m.normal_scale = 1.0
+		if _dr != null:
+			m.roughness_texture = _dr
+			m.roughness = 1.0
+	print("GROUND_PBR albedo=", _d != null, " normal=", _dn != null, " rough=", _dr != null, " src=polyhaven/dirt cc0 uv_scale=40")
+	if _d == null:
+		var _gc = load("res://textures/ground_color.jpg")
+		if _gc != null:
+			m.albedo_texture = _gc
+			m.uv1_scale = Vector3(40, 40, 1)
+	m.roughness = m.roughness if _dr != null else 0.95
 	var mi = MeshInstance3D.new()
 	mi.mesh = plane
 	mi.material_override = m
@@ -372,8 +401,25 @@ func _grass_ring(center: Vector3, r0: float, r1: float, count: int, smin: float,
 
 func _leaf_material():
 	var m = StandardMaterial3D.new()
-	m.albedo_texture = load("res://textures/pine_leaves.png")
-	m.albedo_color = Color(0.70, 0.84, 0.52)
+	# ٢٦-١٢: ورق PBR حقيقي CC0 — polyhaven.com/a/forest_leaves_02
+	# ٢٦-١٢: ألوان forest_leaves_02 طلعت ورق خريفي بنّي (شكل الشجر بقى زيتوني ميت في الكادر).
+	# رجعت ألوان الأوراق الخضراء، وخرطت عليها normal+roughness PBR للتفاصيل.
+	var _ld := load("res://textures/pine_leaves.png")
+	var _ln := _tex("res://textures/pbr/leaves_nor_gl_1k.jpg")
+	var _lr := _tex("res://textures/pbr/leaves_rough_1k.jpg")
+	if _ld != null:
+		m.albedo_texture = _ld
+		m.albedo_color = Color(0.70, 0.84, 0.52)
+		if _ln != null:
+			m.normal_enabled = true
+			m.normal_texture = _ln
+			m.normal_scale = 1.0
+		if _lr != null:
+			m.roughness_texture = _lr
+	else:
+		m.albedo_texture = load("res://textures/pine_leaves.png")
+		m.albedo_color = Color(0.70, 0.84, 0.52)
+	print("LEAF_PBR diff=", _ld != null, " normal=", _ln != null, " rough=", _lr != null, " src=polyhaven/forest_leaves_02 cc0")
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.45
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -384,11 +430,25 @@ func _leaf_material():
 
 func _bark_material():
 	var m = StandardMaterial3D.new()
-	m.albedo_texture = load("res://textures/bark.png")
-	m.albedo_color = Color(0.52, 0.45, 0.40)
+	# ٢٦-١٢ (طلب مهند: «شجر بجد»): لحاء PBR حقيقي CC0 — polyhaven.com/a/pine_bark
+	var _d := _tex("res://textures/pbr/pinebark_diff_1k.jpg")
+	var _n := _tex("res://textures/pbr/pinebark_nor_gl_1k.jpg")
+	var _r := _tex("res://textures/pbr/pinebark_rough_1k.jpg")
+	if _d != null:
+		m.albedo_texture = _d
+		if _n != null:
+			m.normal_enabled = true
+			m.normal_texture = _n
+			m.normal_scale = 1.0
+		if _r != null:
+			m.roughness_texture = _r
+	else:
+		m.albedo_texture = load("res://textures/bark.png")
+		m.albedo_color = Color(0.52, 0.45, 0.40)
 	m.roughness = 1.0
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	print("BARK_PBR diff=", _d != null, " normal=", _n != null, " rough=", _r != null, " src=polyhaven/pine_bark cc0")
 	return m
 
 

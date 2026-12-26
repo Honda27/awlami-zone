@@ -125,12 +125,28 @@ func on_road(p: Vector3) -> bool:
 	return H.road_grid.has(Vector2i(int(floor(p.x)), int(floor(p.z))))
 
 
+var _chunk_t0 := 0
+
+
+# 26-12 (main ٨:٠٢): الشوارع كانت بتتبني في فريم واحد ٢٠٥١ م ث. بنقف فريم كل ما
+# الشغل يعدي ٤٠ م ث — نفس الناتج بالحرف، بس مفيش فريم بيعدي ٥٠ م ث.
+func _chunk() -> void:
+	if Time.get_ticks_msec() - _chunk_t0 < 25:
+		return
+	await H.game.get_tree().process_frame
+	_chunk_t0 = Time.get_ticks_msec()
+
+
 func make_streets() -> void:
+	var _st0 := Time.get_ticks_msec()
 	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
 	if f == null:
 		print("STREETS file=missing")
 		return
-	var j = JSON.parse_string(f.get_as_text())
+	var _txt := f.get_as_text()
+	var _tp := Time.get_ticks_msec()
+	var j = JSON.parse_string(_txt)
+	print("STREETS parse ms=", Time.get_ticks_msec() - _tp, " bytes=", _txt.length())
 	if j == null or not (j is Dictionary) or not j.has("roads"):
 		print("STREETS bad")
 		return
@@ -160,7 +176,18 @@ func make_streets() -> void:
 		elif r2.has("width") and r2["width"] != null:
 			_wm = float(r2["width"])
 		_roads_mm.append([_pts2, _wm * sc, _wm])
+	var _t1 := Time.get_ticks_msec()
 	H.street_roads = merge_parallel_roads(_roads_mm)
+	print("STREETS phase=merge ms=", Time.get_ticks_msec() - _t1, " roads_in=", _roads_mm.size(), " roads_merged=", H.street_roads.size())
+	var _t2 := Time.get_ticks_msec()
+	_chunk_t0 = _t2
+	var _th := 0
+	var _tc := 0
+	var _tq := 0
+	var _tsw := 0
+	var _tswp := 0
+	var _tnr := 0
+	var _tnrc := 0
 	var _in_world := 0
 	for r3 in _roads_mm:
 		if (r3[0] as Array).size() >= 2:
@@ -208,6 +235,7 @@ func make_streets() -> void:
 	# عند حدود أي طريق تاني (التقاطعات)، بدل بقع رمادية وأبيض متعرج على الأسفلت.
 	var rpts := {}
 	for ri0 in j["roads"].size():
+		await _chunk()
 		var pr0: Array = j["roads"][ri0]["pts"]
 		for i2 in pr0.size():
 			var q0 := Vector2((float(pr0[i2][0]) - cx) * sc, (float(pr0[i2][1]) - cy) * sc)
@@ -216,6 +244,7 @@ func make_streets() -> void:
 				rpts[ck0] = []
 			rpts[ck0].append([ri0, q0])
 	for ri in j["roads"].size():
+		await _chunk()
 		var r: Dictionary = j["roads"][ri]
 		if H.park_roads.has(ri):
 			roads_park += 1
@@ -257,9 +286,12 @@ func make_streets() -> void:
 			var nrm := u * (dw * 0.5)
 			# 25-12 (دمج، قرار main): كيرب ٠٫٢٥ م على حافتي كل طريق بنفس مادة الرصيف.
 			if _curb_on:
+				var _c0 := Time.get_ticks_usec()
 				var _co: float = 0.25
+				var _h0 := Time.get_ticks_usec()
 				var _ha: float = float(H.game.height_at(a.x, a.y))
 				var _hb: float = float(H.game.height_at(b.x, b.y))
+				_th += Time.get_ticks_usec() - _h0
 				for _sgn in [-1.0, 1.0]:
 					var _o0: Vector2 = a + u * (_sgn * (dw * 0.5))
 					var _o1: Vector2 = b + u * (_sgn * (dw * 0.5))
@@ -267,30 +299,36 @@ func make_streets() -> void:
 					var _i1: Vector2 = b + u * (_sgn * (dw * 0.5 + _co))
 					var _y0: float = _ha + 0.16
 					var _y1: float = _hb + 0.16
+					# 26-12 (main ٨:١٠): set_normal مرة واحدة لكل ربع بدل مرة لكل رأس —
+					# نفس الناتج بالحرف (كل الرؤوس UP) و٦ نداءات أقل لكل ربع.
+					curb_st.set_normal(Vector3.UP)
 					for _v in [Vector3(_o0.x, _y0, _o0.y), Vector3(_o1.x, _y1, _o1.y), Vector3(_i1.x, _y1, _i1.y),
 							Vector3(_o0.x, _y0, _o0.y), Vector3(_i1.x, _y1, _i1.y), Vector3(_i0.x, _y0, _i0.y)]:
-						curb_st.set_normal(Vector3.UP)
 						curb_st.add_vertex(_v)
 					curb_quads += 1
+				_tc += Time.get_ticks_usec() - _c0
 			var _bx0: float = minf(minf(a.x + nrm.x, a.x - nrm.x), minf(b.x + nrm.x, b.x - nrm.x))
 			var _bx1: float = maxf(maxf(a.x + nrm.x, a.x - nrm.x), maxf(b.x + nrm.x, b.x - nrm.x))
 			var _bz0: float = minf(minf(a.y + nrm.y, a.y - nrm.y), minf(b.y + nrm.y, b.y - nrm.y))
 			var _bz1: float = maxf(maxf(a.y + nrm.y, a.y - nrm.y), maxf(b.y + nrm.y, b.y - nrm.y))
+			var _q0 := Time.get_ticks_usec()
 			var _qy: float = -1e9
 			for _sz in range(5):
 				for _sx in range(5):
 					_qy = maxf(_qy, float(H.game.height_at(lerpf(_bx0, _bx1, float(_sx) / 4.0), lerpf(_bz0, _bz1, float(_sz) / 4.0))))
+			_tq += Time.get_ticks_usec() - _q0
 			_qy += 0.30
 			var quad := [Vector3(a.x + nrm.x, _qy, a.y + nrm.y), Vector3(b.x + nrm.x, _qy, b.y + nrm.y), Vector3(b.x - nrm.x, _qy, b.y - nrm.y),
 				Vector3(a.x + nrm.x, _qy, a.y + nrm.y), Vector3(b.x - nrm.x, _qy, b.y - nrm.y), Vector3(a.x - nrm.x, _qy, a.y - nrm.y)]
+			st.set_normal(Vector3.UP)
 			for v in quad:
-				st.set_normal(Vector3.UP)
 				st.add_vertex(v)
 			n += 1
 			# 24-12 (طلب main): الطرق اللي مش مختارة للمباني بتبقى حدائق/أرض فاضية مقصودة،
 			# بشريط أخضر ٧ م على الجانبين بعد الرصيف.
 			# 24-12: كل قطعة بتتقسم لأجزاء ~١٫٥ م، وأي جزء midpoint بتاعه جوه ٣٫٦ م
 			# من خط طريق تاني بيتشال ⇒ الرصيف والخط بيقفوا عند حدود التقاطع.
+			var _s0 := Time.get_ticks_usec()
 			var L := d.length()
 			var nsub: int = maxi(1, int(ceil(L / 1.5)))
 			for ksub in nsub:
@@ -299,8 +337,13 @@ func make_streets() -> void:
 				var sa := a.lerp(b, t0)
 				var sb := a.lerp(b, t1)
 				var mid := (sa + sb) * 0.5
-				if near_other_road(rpts, mid, ri, 4.6):
+				var _nr0 := Time.get_ticks_usec()
+				var _near := near_other_road(rpts, mid, ri, 4.6)
+				_tnr += Time.get_ticks_usec() - _nr0
+				_tnrc += 1
+				if _near:
 					continue
+				var _sw0 := Time.get_ticks_usec()
 				for sgn in [-1.0, 1.0]:
 					var sf: float = float(sgn)
 					var in0: Vector2 = sa + u * (dw * 0.5) * sf
@@ -309,19 +352,20 @@ func make_streets() -> void:
 					var ou1: Vector2 = sb + u * (dw * 0.5 + 1.2) * sf
 					var swq := [Vector3(in0.x, 0, in0.y), Vector3(in1.x, 0, in1.y), Vector3(ou1.x, 0, ou1.y),
 						Vector3(in0.x, 0, in0.y), Vector3(ou1.x, 0, ou1.y), Vector3(ou0.x, 0, ou0.y)]
+					# 24-12: الرصيف على نفس مستوى ميش الطريق ناقص ٤ سم
+					swst.set_normal(Vector3.UP)
 					for v in swq:
-						# 24-12: الرصيف على نفس مستوى ميش الطريق ناقص ٤ سم
 						v.y = _qy - 0.04
-						swst.set_normal(Vector3.UP)
 						swst.add_vertex(v)
 					n_sw += 1
+				_tsw += Time.get_ticks_usec() - _sw0
 				if wide:
 					var ln := u * 0.14
 					var clq := [Vector3(sa.x + ln.x, 0, sa.y + ln.y), Vector3(sb.x + ln.x, 0, sb.y + ln.y), Vector3(sb.x - ln.x, 0, sb.y - ln.y),
 						Vector3(sa.x + ln.x, 0, sa.y + ln.y), Vector3(sb.x - ln.x, 0, sb.y - ln.y), Vector3(sa.x - ln.x, 0, sa.y - ln.y)]
+					clst.set_normal(Vector3.UP)
 					for v in clq:
 						v.y = _qy + 0.04
-						clst.set_normal(Vector3.UP)
 						clst.add_vertex(v)
 					n_cl += 1
 	var mesh := st.commit()
@@ -511,7 +555,9 @@ func make_streets() -> void:
 		bmi.material_override = bmat
 		H.add_child(bmi)
 		print("STREETBASE bbox=", Vector2(bxs, bzs), "→", Vector2(bxe, bze), " cells=", base_cells, " skipped_far_from_road=", _base_skip, " total_cells=", base_cells + _base_skip)
-	print("STREETS road_mesh_faces=", n * 2, " segments=", n, " scale=", snappedf(sc, 0.0001), " width_m=", width, " center=", snappedf(cx, 0.1), ",", snappedf(cy, 0.1), " roads=", _roads_mm.size(), " in_world=", _in_world)
+	print("STREETS road_mesh_faces=", n * 2, " segments=", n, " scale=", snappedf(sc, 0.0001), " width_m=", width, " center=", snappedf(cx, 0.1), ",", snappedf(cy, 0.1), " roads=", _roads_mm.size(), " in_world=", _in_world,
+		" mesh_ms=", Time.get_ticks_msec() - _t2,
+		" height_us=", _th, " curb_us=", _tc, " q5x5_us=", _tq, " near_road_us=", _tnr, " near_calls=", _tnrc, " sidewalk_us=", _tsw, " segs=", n, " total_ms=", Time.get_ticks_msec() - _st0)
 	# ---- هجين (قرار main): بلاطات Kenney للتقاطعات والمنحنيات، والألواح للمسافات ----
 	var tile_root := Node3D.new()
 	tile_root.name = "RoadTiles"

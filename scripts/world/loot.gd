@@ -384,6 +384,10 @@ func tick_loot():
 			continue
 		counts[kind] += 1
 	for kind in H.loot_kinds:
+		# 26-12 (main ٨:٠٥): المفاتيح بتتعمل في make_loot_renderers — أي نوع لسه
+		# مالوش MultiMesh بيتخطى بدل ما يرمي «Invalid access to key» ١٧ مرة.
+		if not H.loot_mm.has(kind):
+			continue
 		H.loot_mm[kind].instance_count = counts[kind]
 		if H.loot_detail.has(kind):
 			H.loot_detail[kind].instance_count = counts[kind]

@@ -129,7 +129,7 @@ var zone_landing_sites: Array = []
 var world_density := 1.0
 
 func build(g) -> void:
-	_build.run(g)
+	await _build.run(g)
 
 static var perf_us := 0
 static var perf_loot_us := 0
@@ -268,3 +268,52 @@ var street_roads: Array = []
 # ٢٤-١٢: المدينة من بيانات OSM (١٠٣٥٤ مبنى) بموديلات Kenney city-commercial،
 # على نفس مقياس ومركز الشوارع. عدد محدود عشان الأداء في القياس.
 # 24-12 (طلب main): دمج ميشات مشهد واحد في ArrayMesh واحد (بتحويلات أبنائه)
+
+# ---------- تصنيف السطح (قراءة فقط) ----------
+# 26-12 (main ٩:٠١): قارئ واحد لوكيل الصوت وغيره: أي نقطة على الخريطة نوعها إيه.
+# مفيش تعديل على ملفات الخريطة — الجدول بيتبني من street_roads والبحيرة بعد البناء.
+const SURFACE_CELL := 4.0
+var surface_grid: Dictionary = {}
+
+
+func build_surface_grid() -> void:
+	surface_grid.clear()
+	var cell := SURFACE_CELL
+	var asphalt := 0
+	var water := 0
+	for r in street_roads:
+		var pts: Array = r[0]
+		var hw: float = float(r[1]) * 0.5
+		var rng_c: int = int(ceil(hw / cell))
+		for i in range(pts.size() - 1):
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			var steps: int = maxi(1, int(ceil(a.distance_to(b) / (cell * 0.5))))
+			for s in steps + 1:
+				var pt: Vector2 = a.lerp(b, float(s) / float(steps))
+				var c0 := Vector2i(int(floor(pt.x / cell)), int(floor(pt.y / cell)))
+				for dz in range(-rng_c, rng_c + 1):
+					for dx in range(-rng_c, rng_c + 1):
+						var c: Vector2i = c0 + Vector2i(dx, dz)
+						if not surface_grid.has(c):
+							surface_grid[c] = "asphalt"
+							asphalt += 1
+	var rc: int = int(ceil(LAKE_R / cell))
+	var cc := Vector2i(int(floor(LAKE_CENTER.x / cell)), int(floor(LAKE_CENTER.z / cell)))
+	for dz in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			var c2: Vector2i = cc + Vector2i(dx, dz)
+			var w := Vector2((float(c2.x) + 0.5) * cell, (float(c2.y) + 0.5) * cell)
+			if w.distance_to(Vector2(LAKE_CENTER.x, LAKE_CENTER.z)) <= LAKE_R:
+				surface_grid[c2] = "water"
+				water += 1
+	print("SURFACE_GRID cell_m=", cell, " asphalt=", asphalt, " water=", water, " cells=", surface_grid.size())
+
+
+# ترجّع: "asphalt" · "water" · "dirt" (الافتراضي). الخرسانة والمعدن مش في الجدول —
+# دول على مباني المدينة، وبتتقري بالراي كاست على المادة (شوف docs/audio-hooks.md).
+func surface_at(pos: Vector3) -> String:
+	if surface_grid.is_empty():
+		return "dirt"
+	var key := Vector2i(int(floor(pos.x / SURFACE_CELL)), int(floor(pos.z / SURFACE_CELL)))
+	return String(surface_grid.get(key, "dirt"))

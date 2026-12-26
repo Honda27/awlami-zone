@@ -19,10 +19,22 @@ func _init(host) -> void:
 
 
 
+var max_step_ms := 0
+
+
+# 26-12 (main ٨:٠٢): العالم كان بيتبني كله في فريم واحد — ٥٤٦٠ م ث مقفولة.
+# كل مرحلة بقت بتقف بعدها فريم كامل، والفريم الواحد مش بيعدي مرحلة واحدة.
 func _step(step_name: String, fn: Callable) -> void:
 	var t := Time.get_ticks_msec()
-	fn.call()
-	print("BUILD step=", step_name, " ms=", Time.get_ticks_msec() - t, " at=", Time.get_ticks_msec())
+	await fn.call()
+	var took := Time.get_ticks_msec() - t
+	if took > max_step_ms:
+		max_step_ms = took
+	print("BUILD step=", step_name, " ms=", took, " at=", Time.get_ticks_msec())
+	# 26-12 (main ٨:١٢): فريم بين كل خطوة بيزوّد الإجمالي (كل فريم على الجهاز ~١٥٠ مللي).
+	# بنقف فريم بس لما الخطوة نفسها عدّت ٣٠ مللي — الباقي بيكمل في نفس الفريم.
+	if took > 30:
+		await H.game.get_tree().process_frame
 
 
 func run(g):
@@ -41,32 +53,38 @@ func run(g):
 	if OS.get_cmdline_user_args().has("--miniworld"):
 		H.world_density = 0.3
 	print("WORLD_DENSITY=", H.world_density, " miniworld=", OS.get_cmdline_user_args().has("--miniworld"))
-	_step("make_materials", H._materials.make_materials)
+	await _step("make_materials", H._materials.make_materials)
 	H.game.mats = H.mats
-	_step("make_terrain", H._terrain.make_terrain)
-	_step("make_streets", H._roads.make_streets)
-	_step("build_road_grid", H._roads.build_road_grid)
-	_step("make_city", H._city.make_city)
-	_step("make_zone_map", H._zonemap.make_zone_map)
-	_step("make_horizon", H._scenery.make_horizon)
+	await _step("make_terrain", H._terrain.make_terrain)
+	await _step("make_streets", H._roads.make_streets)
+	await _step("build_road_grid", H._roads.build_road_grid)
+	await _step("make_city", H._city.make_city)
+	await _step("make_zone_map", H._zonemap.make_zone_map)
+	await _step("make_horizon", H._scenery.make_horizon)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
 	if not H.zone_map_ok or OS.get_cmdline_user_args().has("--housemodels"):
-		_step("make_houses", H._city.make_houses)
+		await _step("make_houses", H._city.make_houses)
 	if OS.get_cmdline_user_args().has("--housemodels"):
-		_step("make_street_buildings", H._city.make_street_buildings)
-	_step("make_water", H._water.make_water)
-	_step("make_borders", H._scenery.make_borders)
-	_step("make_outfits", H._scenery.make_outfits)
-	_step("make_trees", H._nature.make_trees)
-	_step("make_tree_shadows", H._nature.make_tree_shadows)
-	_step("make_near_trees", H._nature.make_near_trees)
-	_step("make_rocks", H._nature.make_rocks)
-	_step("place_ph_models", H._scenery.place_ph_models)
-	_step("make_grass", H._grass.make_grass)
-	_step("paint_nature", H._nature.paint_nature)
+		await _step("make_street_buildings", H._city.make_street_buildings)
+	await _step("make_water", H._water.make_water)
+	await _step("make_borders", H._scenery.make_borders)
+	await _step("make_outfits", H._scenery.make_outfits)
+	await _step("make_trees", H._nature.make_trees)
+	await _step("make_tree_shadows", H._nature.make_tree_shadows)
+	await _step("make_near_trees", H._nature.make_near_trees)
+	await _step("make_rocks", H._nature.make_rocks)
+	await _step("place_ph_models", H._scenery.place_ph_models)
+	await _step("make_grass", H._grass.make_grass)
+	await _step("paint_nature", H._nature.paint_nature)
 	H._grass.make_grass_near()
 	H._loot.make_loot_renderers()
 	print("WORLD_BUILD ms=", Time.get_ticks_msec() - _bt0, " density=", H.world_density, " trees=", H.tree_spots.size(), " houses_spots=", H.game.house_spots.size(), " grass_far=", H.grass_count, " grass_near=", H.near_grass_count)
+	H.build_surface_grid()
+	await H.game.get_tree().process_frame
+	await H.game.get_tree().process_frame
+	print("BUILD max_step_ms=", max_step_ms,
+		" draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
 
 	# 24-12: قياس مباشر لأرقام الرسم بعد بناء العالم (بدل انتظار 60 ثانية بروب)
 	# بنأجلها ٣ ثواني عشان تكون بعد أول فريم مرسوم مش وقت التحميل
