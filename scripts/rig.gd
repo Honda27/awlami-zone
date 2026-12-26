@@ -2383,11 +2383,20 @@ func _build_human():
 			print("RB_LOADED ", rbglb, " children=", rbm.get_child_count())
 		else:
 			print("RB_MISSING ", rbglb)
+	var _direct_model: Node3D = null
 	if not ResourceLoader.exists(path):
-		print("HUMAN_MISSING path=", path)
-		return
+		# 26-12 (قياس): الملف موجود على الديسك من غير `.import` (كلون نضيف أو استيراد
+		# لسه ما جاش) ⇒ ResourceLoader.exists() بيرجع false واللاعب بيطلع **بلا جسم**:
+		# rig.visible=true وكل ميشاته in_tree=false. بنحمّل الـglb مباشرة ونكمّل نفس المسار.
+		_direct_model = _load_gltf_direct(path)
+		if _direct_model == null:
+			print("HUMAN_MISSING path=", path)
+			return
+		print("HUMAN_DIRECT path=", path, " children=", _direct_model.get_child_count())
 	human = true
-	if _rb_built and rb_model != null:
+	if _direct_model != null:
+		human_model = _direct_model
+	elif _rb_built and rb_model != null:
 		human_model = rb_model
 		rb_model = null
 		_rb_built = false
