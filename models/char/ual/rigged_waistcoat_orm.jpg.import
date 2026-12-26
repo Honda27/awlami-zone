@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/rigged_waistcoat_orm.jpg-17ebc1817c78b38a54db
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

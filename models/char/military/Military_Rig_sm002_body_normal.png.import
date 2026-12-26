@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/Military_Rig_sm002_body_normal.png-c89998fa1b
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

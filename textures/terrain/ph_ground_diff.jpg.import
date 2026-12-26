@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/ph_ground_diff.jpg-5e50f87b3e0ab27b2b093455e1
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

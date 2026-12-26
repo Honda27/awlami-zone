@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/boulder_01_nor_gl_2k.jpg-45b9a48e7697ff94474d
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/panel_glass_tab.png-39f67f5a8664f9f2833e50083
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/barRed_horizontalMid.png-f0057158f701770e85ba
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

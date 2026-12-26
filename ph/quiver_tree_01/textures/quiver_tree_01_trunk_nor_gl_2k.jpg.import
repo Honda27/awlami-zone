@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/quiver_tree_01_trunk_nor_gl_2k.jpg-06c4a4f516
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

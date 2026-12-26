@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/check_square_grey.png-1ae75a1ae1caf9ed51db2f7
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

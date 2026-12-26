@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/arrow_basic_e.png-c7cc522b85cbb711a033dbe4b79
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

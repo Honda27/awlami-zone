@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/check_square_color_checkmark.png-0e4d9e38b627
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
