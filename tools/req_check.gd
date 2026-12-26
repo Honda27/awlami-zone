@@ -68,6 +68,18 @@ func _ready() -> void:
 	add_child(world)
 	game = FakeGame.new()
 	world.add_child(game)
+	var cam = Camera3D.new()
+	world.add_child(cam)
+	cam.global_position = Vector3(0, 1.6, 0)
+	cam.current = true
+	var wall = StaticBody3D.new()
+	var wcs = CollisionShape3D.new()
+	var wbox = BoxShape3D.new()
+	wbox.size = Vector3(8, 4, 0.3)
+	wcs.shape = wbox
+	wall.add_child(wcs)
+	wall.global_position = Vector3(0, 2.0, -5.0)
+	world.add_child(wall)
 	c = CHAR.new()
 	world.add_child(c)
 	c.setup(game, Color(0.2, 0.3, 0.9), -1)
@@ -217,6 +229,39 @@ func _ready() -> void:
 	req("squad_health", alive_txt != "" and hurt_txt != "" and dead_txt == "ميت",
 		"alive=%s hurt=%s dead=%s" % [alive_txt, hurt_txt, dead_txt])
 	req("squad_distance", dist > 0.5, "dist_m=%.1f" % dist)
+
+	# 14) الصوت: بنك الأصوات + خطوة على أرضية (بيتشغّل المسار الحقيقي ويطبع SFX)
+	Sfx.play_surface("grass", Vector3(1, 0, 1))
+	Sfx.play_surface("asphalt", Vector3(2, 0, 2))
+	var a_grass = Sfx._asset("footsteps/grass_1")
+	var a_asph = Sfx._asset("footsteps/asphalt_1")
+	var a_gun = Sfx._asset("weapons/akm")
+	var lg := -1.0
+	var la := -1.0
+	var lw := -1.0
+	if a_grass != null:
+		lg = a_grass.get_length()
+	if a_asph != null:
+		la = a_asph.get_length()
+	if a_gun != null:
+		lw = a_gun.get_length()
+	req("sfx_footsteps", lg > 0.05 and la > 0.05, "grass=%.2fs asphalt=%.2fs" % [lg, la])
+	req("sfx_weapon", lw > 0.05, "akm=%.2fs" % lw)
+
+	# 15) اتجاه الصوت: مصدر بعيد ورا حاجز — التخفيف والخنق بيتغيروا
+	var SA = load("res://scripts/spatial_audio.gd")
+	var sp = SA.new()
+	world.add_child(sp)
+	sp.global_position = Vector3(0, 1.6, -2)
+	var dir_line := ""
+	if sp.has_method("_physics_process"):
+		sp._physics_process(0.016)
+		var d_near: float = sp.last_distance
+		var cut_near: float = sp.cutoff_hz
+		sp.global_position = Vector3(0, 1.6, -18)
+		sp._physics_process(0.016)
+		req("audio_direction", d_near < sp.last_distance and cut_near >= sp.cutoff_hz,
+			"near_m=%.1f near_cut=%.0f far_m=%.1f far_cut=%.0f occluded=%s" % [d_near, cut_near, sp.last_distance, sp.cutoff_hz, str(sp.occluded)])
 
 	# 9) parachute -> physics phase
 	c.hp = 100.0
