@@ -1176,7 +1176,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			return
 		set_process(false)

@@ -78,6 +78,7 @@ func make_grass():
 	mm.use_colors = true
 	mm.mesh = card
 	mm.instance_count = int(round(10000.0 * H.world_density))
+	H.grass_mm = mm
 	H.grass_count = mm.instance_count
 	H.grass_on_road = 0
 	var rng = RandomNumberGenerator.new()
@@ -95,10 +96,13 @@ func make_grass():
 			b = b.scaled(Vector3.ZERO)
 			H.grass_on_road += 1
 		mm.set_instance_transform(i, Transform3D(b, p + Vector3(0, 0.02, 0)))
+		if i % 4 == 0:
+			H.grass_spots.append(p)
 		var tint = rng.randf_range(0.76, 1.02)
 		var vi_f := float(rng.randi() % 4)
 		mm.set_instance_color(i, Color(tint * 0.95, tint * 0.98, tint * 0.85, (vi_f + 0.5) / 4.0))
 	var node = MultiMeshInstance3D.new()
+	node.name = "grass_mm0"
 	node.multimesh = mm
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -130,6 +134,7 @@ func make_grass_near():
 	H.near_grass_count = int(round(float(H.NEAR_GRASS_COUNT) * H.world_density))
 	H.near_grass_mm.instance_count = H.near_grass_count
 	var node = MultiMeshInstance3D.new()
+	node.name = "grass_mm1"
 	node.multimesh = H.near_grass_mm
 	node.material_override = H.near_grass_mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

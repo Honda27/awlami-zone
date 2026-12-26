@@ -1956,12 +1956,18 @@ func _idle_clip() -> String:
 
 
 func _play_clip(speed: float, dead: bool):
+	# 26-12 (main ٧:٠٠): الريج البشري مشغلته `human_anim` مش `anim` — كل النداءات
+	# هنا كانت على `anim` = null ⇒ "Nonexistent function" كل فريم والكليب عمره ما
+	# اتشغّل، فالشخصية واقفة T-Pose. بنحل المشغّل مرة واحدة.
+	var ap: AnimationPlayer = anim if anim != null else human_anim
+	if ap == null:
+		return
 	var wanted := "Idle"
 	var rate := 1.0
 	if dead:
-		if anim.has_animation(CLIP_DEATH):
-			anim.play(CLIP_DEATH, 0.15)
-		anim.speed_scale = 1.0
+		if ap.has_animation(CLIP_DEATH):
+			ap.play(CLIP_DEATH, 0.15)
+		ap.speed_scale = 1.0
 		return
 	elif stance_now == 2:
 		wanted = CLIP_WALK
@@ -1985,23 +1991,24 @@ func _play_clip(speed: float, dead: bool):
 	else:
 		wanted = _idle_clip()
 		rate = 1.0
-	if anim.has_animation(wanted):
-		if anim.assigned_animation != wanted:
+	if ap.has_animation(wanted):
+		if ap.assigned_animation != wanted:
 			var blend := 0.0 if _first_clip else 0.18
-			anim.play(wanted, blend)
+			ap.play(wanted, blend)
+			print("RIG_ANIM play=", wanted, " player=", ap.name, " speed=", snappedf(speed, 0.1), " rate=", snappedf(rate, 0.2))
 			_first_clip = false
-		anim.speed_scale = rate
+		ap.speed_scale = rate
 		return
 	var fallback := "Idle"
 	if speed > 2.6:
 		fallback = "Run"
 	elif speed > 0.25:
 		fallback = "Walk"
-	for clip in anim.get_animation_list():
+	for clip in ap.get_animation_list():
 		if clip.to_lower().contains(fallback.to_lower()):
-			if anim.assigned_animation != clip:
-				anim.play(clip, 0.18)
-			anim.speed_scale = rate
+			if ap.assigned_animation != clip:
+				ap.play(clip, 0.18)
+			ap.speed_scale = rate
 			return
 
 
@@ -2627,6 +2634,7 @@ func _build_human():
 		elif path == HUMAN_CASUAL:
 			_dress_military(human_model, sk, unit)
 	call_deferred("_report_human_gun")
+	_human_path = path
 	print("HUMAN_BUILD path=", path, " raw_h=", snappedf(raw_h, 0.01), " scale=", snappedf(sc, 0.0001),
 		" clips=", human_clips.size(), " gun=", real_gun)
 
@@ -2887,6 +2895,25 @@ func print_pose_probe() -> void:
 
 var _last_speed := 0.0
 var _ha_dbg := 0
+var _ha_state_t := 0
+# 26-12 (main ٧:٠٣): الكليبات المربوطة على الريج البشري في مكتبة اسمها "mil"
+# (add_animation_library("mil", ...)) — و`has_animation()` بيدوّر في المكتبة
+# الافتراضية بس، فكان بيرجع false و`play()` بيتنادى باسم مش موجود ⇒
+# HUMAN_ANIM cur= playing=false والشخصية T-Pose. بنرجّع الاسم المؤهَّل "mil/x".
+func _resolve_clip(ap: AnimationPlayer, n: String) -> String:
+	if ap == null:
+		return ""
+	if ap.has_animation(n):
+		return n
+	for ln in ap.get_animation_library_list():
+		if String(ln) == "":
+			continue
+		var lib := ap.get_animation_library(ln)
+		if lib != null and lib.has_animation(n):
+			return String(ln) + "/" + n
+	return ""
+var _human_path := ""
+var _roster_logged := false
 func _human_animate(speed: float, stance: int, dead: bool):
 	_last_speed = speed
 	_update_gear()
@@ -2923,18 +2950,24 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	if not dead and stance == 0 and speed <= 0.25:
 		if not _gun_baked:
 			_load_rifle_clip()
-		if _gun_baked and human_anim.has_animation(ARM_CLIP):
+		if _gun_baked and _resolve_clip(human_anim, ARM_CLIP) != "":
 			cands = [ARM_CLIP]
 	var wanted := ""
 	for _c in cands:
-		if human_anim.has_animation(str(_c)):
-			wanted = str(_c)
+		var _q := _resolve_clip(human_anim, str(_c))
+		if _q != "":
+			wanted = _q
 			break
 	if wanted == "":
 		wanted = str(cands[0])
+		print("HUMAN_CLIP_NONE cands=", cands, " libs=", human_anim.get_animation_library_list())
 	if human_cur != wanted:
 		human_anim.play(wanted, 0.15)
 		human_cur = wanted
+		if not _roster_logged:
+			_roster_logged = true
+			print("RIG_PLAY path=", _human_path, " clip=", wanted, " playing=", human_anim.is_playing(),
+				" clips_total=", human_anim.get_animation_list().size(), " libs=", human_anim.get_animation_library_list())
 		print("HUMAN_CLIP ", wanted, " speed=", snappedf(speed, 0.1), " stance=", stance, " dead=", dead)
 	human_anim.speed_scale = rate
 	# 23-12 (عيب T-pose): كليب الوقفة في الموديل دراعاته مفرودة، والـIK بيرجّعها

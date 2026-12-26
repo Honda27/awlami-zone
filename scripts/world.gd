@@ -186,6 +186,7 @@ var _player_mats_fixed := false
 # من الـGLB بـemission أبيض (1,1,1) بقوة ٠٫٣ وalbedo ٠٫٩١ وroughness ١٫٠ ⇒ بيبان مغسول
 # وفلات. مش موديلات الـoutfit — دي حاجة تانية. بنصلّح خامات اللاعب مرة واحدة بعد ما يتولد.
 func _process(delta) -> void:
+	_survive_tick()
 	_tick.tick(delta)
 
 # ---------- الخامات ----------
@@ -363,7 +364,9 @@ func merge_unnamed_statics() -> int:
 			if (v as MeshInstance3D).material_override != null:
 				gk = (v as MeshInstance3D).material_override.get_instance_id()
 			if int(groups[gk][2]) >= 2:
-				v.queue_free()
+				# 26-12 (main ١١:١٦): queue_free على عقد ممكن حد لسه ماسكها = use-after-free
+				# ⇒ signal 11. بنخفيها بدل ما نحذفها — نفس نداءات الرسم (المخفية مش بتترسم).
+				(v as MeshInstance3D).visible = false
 	print("WORLD_MERGE groups=", made, " merged_nodes=", victims.size())
 	return made
 
@@ -565,42 +568,60 @@ func _draw_report_later() -> void:
 	draw_report()
 
 
+var _survive_t0 := 0
+var _survive_last := 0
+
+
+func _survive_tick() -> void:
+	# 26-12 (main ١١:١٦): نبضة كل ١٠ ثواني — وجود السطر = اللعبة عايشة.
+	if _survive_t0 == 0:
+		_survive_t0 = Time.get_ticks_msec()
+		return
+	var sec: int = int((Time.get_ticks_msec() - _survive_t0) / 1000)
+	if sec >= _survive_last + 10:
+		_survive_last = sec - (sec % 10)
+		print("SURVIVE sec=", _survive_last, " crash=0 fps=", snappedf(Engine.get_frames_per_second(), 0.1),
+			" nodes=", get_tree().get_node_count(), " bodies=", building_spots.size())
+
+
 func map_shot() -> void:
-	# 26-12 (main ١٠:٠٩): لقطة جوية لكل خريطة — الفرق يبان بالعين مش بالكلام.
+	# 26-12 (main ١٠:٢٤): التصوير من SubViewport مستقل بعالم مشترك — كاميرا اللاعب
+	# بترجع current كل فريم فيزياء فبتغلب أي كاميرا في نفس الـviewport.
 	if not OS.get_cmdline_user_args().has("--mapshot"):
 		return
-	for i in 30:
+	for i in 20:
 		await get_tree().process_frame
+	# الضباب بيغطي الخريطة من ٩٠٠ م — بنقفله وقت التصوير ونرجّعه بعده
+	var we: WorldEnvironment = null
+	for n in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		we = n as WorldEnvironment
+		break
+	var fog_was := false
+	if we != null and we.environment != null:
+		fog_was = we.environment.fog_enabled
+		we.environment.fog_enabled = false
+	var sv := SubViewport.new()
+	sv.size = Vector2i(640, 640)
+	sv.world_3d = get_world_3d()
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sv)
 	var cam := Camera3D.new()
-	cam.name = "MapShotCam"
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 2400.0
 	cam.position = Vector3(0.0, 900.0, 0.0)
 	cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	cam.far = 4000.0
-	add_child(cam)
-	# كاميرا اللاعب بتعمل make_current كل فريم من _physics_process — بنوقف
-	# معالجة اللاعب مؤقتًا عشان الكاميرا الجوية تفضل هي الحالية.
-	var pl = game.player if game != null else null
-	var wait_n := 0
-	while pl == null and wait_n < 240:
-		wait_n += 1
-		await get_tree().process_frame
-		pl = game.player if game != null else null
-	print("MAPSHOT player_ready=", pl != null, " waited=", wait_n)
-	if pl != null:
-		pl.set_physics_process(false)
-		pl.set_process(false)
 	cam.current = true
-	for i in 10:
-		cam.current = true
+	sv.add_child(cam)
+	for i in 15:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img := sv.get_texture().get_image()
 	if img != null:
 		var path := "/workspace/shots/map_%d.png" % map_variant
 		img.save_png(path)
-		print("MAPSHOT saved=", path, " size=", img.get_size(), " variant=", map_variant)
-	if pl != null:
-		pl.set_physics_process(true)
-		pl.set_process(true)
+		print("MAPSHOT saved=", path, " size=", img.get_size(), " variant=", map_variant,
+			" buildings=", building_spots.size())
+	sv.queue_free()
+	if we != null and we.environment != null:
+		we.environment.fog_enabled = fog_was
