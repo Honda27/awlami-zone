@@ -317,3 +317,86 @@ func surface_at(pos: Vector3) -> String:
 		return "dirt"
 	var key := Vector2i(int(floor(pos.x / SURFACE_CELL)), int(floor(pos.z / SURFACE_CELL)))
 	return String(surface_grid.get(key, "dirt"))
+
+
+# ---------- تقرير نداءات الرسم (قياس، مش تقدير) ----------
+# 26-12 (main ٩:٢٢): 997 draw call على Mali-G68. التقرير بيقسّمهم بالمصدر:
+# كل MeshInstance3D = عدد أسطحه، وكل MultiMeshInstance3D = عدد أسطحه مرة واحدة،
+# و+١ لكل سطح لو cast_shadow شغال (pass الظل). بيتنادى مع --drawreport.
+var _draw_report_done := false
+
+
+func draw_report() -> void:
+	var by_src := {}
+	var total := 0
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		if n == null or not is_instance_valid(n):
+			continue
+		for c in n.get_children():
+			stack.append(c)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			var surf := mi.mesh.get_surface_count()
+			var calls := surf
+			if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				calls += surf
+			var src := _draw_src(mi)
+			var row: Array = by_src.get(src, [0, 0])
+			row[0] = int(row[0]) + calls
+			row[1] = int(row[1]) + 1
+			by_src[src] = row
+			total += calls
+		elif n is MultiMeshInstance3D:
+			var mmi := n as MultiMeshInstance3D
+			if mmi.multimesh == null or not mmi.is_visible_in_tree():
+				continue
+			var surf2: int = mmi.multimesh.mesh.get_surface_count() if mmi.multimesh.mesh != null else 1
+			var calls2 := surf2
+			if mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				calls2 += surf2
+			var src2 := _draw_src(mmi)
+			var row2: Array = by_src.get(src2, [0, 0])
+			row2[0] = int(row2[0]) + calls2
+			row2[1] = int(row2[1]) + 1
+			by_src[src2] = row2
+			total += calls2
+	var keys := by_src.keys()
+	keys.sort_custom(func(a, b): return int(by_src[a][0]) > int(by_src[b][0]))
+	print("DRAWCALL total=", total, " sources=", keys.size())
+	for k in keys:
+		var r: Array = by_src[k]
+		print("DRAWCALL src=", k, " calls=", r[0], " nodes=", r[1], " pct=", snappedf(100.0 * float(r[0]) / maxf(float(total), 1.0), 0.1))
+
+
+func _draw_src(n: Node) -> String:
+	# نطلع لحد الابن المباشر للـWorld — ده المصدر الحقيقي (TownLOD · TreesBody · Streets …)
+	var cur: Node = n
+	var guard := 0
+	while cur != null and cur.get_parent() != null and cur.get_parent() != self and guard < 24:
+		cur = cur.get_parent()
+		guard += 1
+	var top: String = String(cur.name) if cur != null else "?"
+	if top.begins_with("@"):
+		top = "unnamed"
+	var kind := "Mesh"
+	if n is MultiMeshInstance3D:
+		kind = "MM"
+	return top + "(" + kind + ")"
+
+
+func _draw_report_later() -> void:
+	if _draw_report_done or not OS.get_cmdline_user_args().has("--drawreport"):
+		return
+	_draw_report_done = true
+	for i in 150:
+		await get_tree().process_frame
+	print("DRAWCALL frame=", Engine.get_frames_drawn(), " fps=", snappedf(Engine.get_frames_per_second(), 0.1))
+	# ٢٦-١٢ (main ٩:٢٩): الرقم فوق متوقع — رقم المحرك هو الحقيقة، والسطرين في نفس الفريم.
+	print("DRAWCALL_ENGINE calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" objects=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)),
+		" primitives=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
+	draw_report()

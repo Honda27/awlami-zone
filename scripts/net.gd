@@ -21,7 +21,7 @@ var last_hit = {}
 func _ready():
 	multiplayer.peer_connected.connect(_joined)
 	multiplayer.peer_disconnected.connect(_left)
-	multiplayer.connected_to_server.connect(func(): _say("اتوصلت.. مستني البداية"))
+	multiplayer.connected_to_server.connect(_audio_connected)
 	multiplayer.connection_failed.connect(func(): _drop("الاتصال فشل"))
 	multiplayer.server_disconnected.connect(func(): _drop("السيرفر قفل"))
 	if "--server" in OS.get_cmdline_user_args():
@@ -38,6 +38,12 @@ func is_authority() -> bool:
 
 func online() -> bool:
 	return mode != "offline"
+
+
+func _audio_connected() -> void:
+	Sfx.enter_scene("lobby")
+	Sfx.flat("notifications/message")
+	_say("اتوصلت.. مستني البداية")
 
 
 func _say(text: String):
@@ -61,6 +67,7 @@ func open(as_mode: String, ip: String = ""):
 	else:
 		err = peer.create_server(PORT, MAX_PLAYERS if as_mode == "server" else MAX_PLAYERS - 1)
 	if err != OK:
+		Sfx.flat("notifications/error")
 		_say("مش قادر أفتح الاتصال (%d)" % err)
 		return
 	multiplayer.multiplayer_peer = peer

@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after import: godot --display-driver headless --audio-driver PulseAudio --path . --script res://tests/audio_bank_probe.gd -- --sfxtrace
+## Run after import: godot --display-driver headless --audio-driver PulseAudio --path . --script res://tests/audio_bank_probe.gd
 const SoundBank = preload("res://scripts/sfx.gd")
 var failures := 0
 
@@ -23,18 +23,39 @@ func _run() -> void:
 	AudioServer.add_bus_effect(bus_id, capture)
 	var catalog := JSON.parse_string(FileAccess.get_file_as_string("res://sfx/library/index.json")) as Dictionary
 	var rows: Array = catalog.files
-	_assert(rows.size() == 79, "manifest count")
+	_assert(rows.size() == 60, "manifest count")
+	SoundBank.enter_scene("audio_probe")
+	# Allow the system audio sink to wake before independently testing each file.
+	SoundBank.flat("ambience/field", -20.0)
+	await create_timer(2.0).timeout
+	SoundBank.shutdown()
+	await create_timer(0.18).timeout
 	var replayed := 0
 	for row in rows:
 		var id: String = row.id
+		for child in root.get_node("Sfx").get_children():
+			if child is AudioStreamPlayer and child.name.begins_with("Flat"):
+				child.stop()
+		await create_timer(0.036).timeout
+		capture.clear_buffer()
+		for child in root.get_node("Sfx").get_children():
+			if child is AudioStreamPlayer and child.name.begins_with("Flat"):
+				child.stop()
+		await create_timer(0.035).timeout
+		capture.clear_buffer()
 		var before := SoundBank.played_total()
 		SoundBank.flat(id, -8.0)
 		_assert(SoundBank.played_total() == before + 1, "play start: " + id)
 		replayed += 1
-		await create_timer(0.032).timeout
-		var unread := capture.get_frames_available()
-		if unread > 0:
-			capture.get_buffer(unread)
+		await create_timer(0.21).timeout
+		var audible_peak := _capture_peak(capture)
+		if audible_peak < 0.00008:
+			await create_timer(0.22).timeout
+			audible_peak = maxf(audible_peak, _capture_peak(capture))
+		_assert(audible_peak >= 0.00008, "decoded signal captured: " + id)
+		var link: String = row.sources[0].url
+		print("SFX_PROBE_CUE id=", id, " type=", row.recording_type, " file_peak_dbtp=", row.true_peak_dbtp, " captured_dbfs=", snappedf(linear_to_db(maxf(audible_peak, 0.00000001)), 0.01), " source=", link)
+
 	print("SFX_PROBE_MANIFEST played=", replayed)
 	SoundBank.shutdown()
 	await create_timer(0.14).timeout
@@ -85,3 +106,12 @@ func _verify_wrap(player_id: String, label: String) -> void:
 class SurfaceFixture extends Node:
 	func surface_at(_at: Vector3) -> String:
 		return "asphalt"
+
+
+func _capture_peak(cap: AudioEffectCapture) -> float:
+	var best := 0.0
+	var n := cap.get_frames_available()
+	if n > 0:
+		for frame in cap.get_buffer(n):
+			best = maxf(best, maxf(absf(frame.x), absf(frame.y)))
+	return best

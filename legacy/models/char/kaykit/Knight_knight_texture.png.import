@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vnnh6krtol1x"
-path="res://.godot/imported/Knight_knight_texture.png-696a0bbb483cf3efa2277481bd90ff13.ctex"
+path="res://.godot/imported/Knight_knight_texture.png-f7928471b308d8b69d21cc1bdfa41456.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://legacy/models/char/kaykit/Knight_knight_texture.png"
-dest_files=["res://.godot/imported/Knight_knight_texture.png-696a0bbb483cf3efa2277481bd90ff13.ctex"]
+source_file="res://models/char/kaykit/Knight_knight_texture.png"
+dest_files=["res://.godot/imported/Knight_knight_texture.png-f7928471b308d8b69d21cc1bdfa41456.ctex"]
 
 [params]
 

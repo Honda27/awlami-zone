@@ -1428,7 +1428,16 @@ func _unhandled_input(event):
 		restart()
 
 
+var _audio_restart_pending := false
+
+
 func restart():
+	if _audio_restart_pending:
+		return
+	_audio_restart_pending = true
+	Sfx.enter_scene("restart")
+	Sfx.flat("ui/back")
+	await get_tree().create_timer(0.14).timeout
 	Net.leave()
 	get_tree().reload_current_scene()
 
@@ -1468,6 +1477,7 @@ func on_death(victim, attacker):
 		Sfx.announce("final-two")
 	if player and victim == player:
 		Sfx.chute_air(false)
+		Sfx.enter_scene("death")
 		Sfx.flat("gameplay/eliminated")
 		place = alive + 1
 		if Net.mode == "host" and alive > 1:
@@ -1572,6 +1582,7 @@ func sync_zone(z: Array):
 	zone_stage = z[3]
 	zone_timer = z[4]
 	if bool(z[5]) and not shrinking and not over:
+		Sfx.flat("notifications/warning", -4.0)
 		Sfx.announce("shrink")
 	shrinking = z[5]
 	# 23-12: zone_wall بيتعمل بعد بدء الماتش ⇒ كان بيطلع «Invalid assignment ... on Nil» كل تشغيل.
@@ -1598,6 +1609,7 @@ func _start_spectate():
 		add_child(spec_cam)
 	if best != null:
 		spec_cam.current = true
+		Sfx.enter_scene("spectate")
 		_say("بتتفرج على أقرب لاعب")
 	else:
 		_finish(false, place)
@@ -1621,6 +1633,7 @@ func _finish(victory: bool, rank: int):
 	over = true
 	Sfx.chute_air(false)
 	Sfx.ambience_stop()
+	Sfx.enter_scene("end_win" if victory else "end_loss")
 	Sfx.score("win" if victory else "loss")
 	Sfx.announce("win" if victory else "lose")
 	# 23-12 (بند ١٥): نهاية الماتش بتتسجل في التقدم المحفوظ — مرة واحدة.
@@ -2297,8 +2310,8 @@ func _spawn_fighters():
 	# Male_Casual وMakeHuman فاضلين في المشروع زي ما هما؛ الشغل عليهم متوقف لحد ما يبقى في هدوم.
 	preload("res://scripts/rig.gd").force_human = true
 	if Net.mode != "server":
-		Sfx.field_start()
-		Sfx.score("gameplay")
+		Sfx.enter_scene("plane")
+		Sfx.music_stop()
 		Sfx.announce("countdown")
 	plane = Node3D.new()
 	plane.position = Vector3(-HALF - 20.0, 165.0, randf_range(-60.0, 60.0))
@@ -2370,6 +2383,10 @@ func _spawn_fighters():
 			if not preload("res://scripts/rig.gd").force_human:
 				f.apply_uniform_tint()
 		fighters.append(f)
+	if player != null and player.air == "ground":
+		Sfx.enter_scene("gameplay")
+		Sfx.field_start()
+		Sfx.score("gameplay")
 	if OS.get_cmdline_user_args().has("--animprobe"):
 		_anim_probe()
 
@@ -2681,6 +2698,7 @@ func _update_zone(delta):
 			from_radius = zone_radius
 			_say("الدائرة بتقفل")
 			if player != null and not player.dead:
+				Sfx.flat("notifications/warning", -4.0)
 				Sfx.announce("shrink")
 	# 23-12: zone_wall بيتعمل بعد بدء الماتش ⇒ كان بيطلع Invalid assignment on Nil كل تشغيل.
 	if zone_wall != null:

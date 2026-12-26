@@ -20,4 +20,6 @@
 
 ### Shared audio library
 
+The current game bank is the field-recording revision. See `sfx/library/CREDITS.txt` for CC BY 3.0 attribution and change notices, and `sfx/library/index.json` for recorded lineage. Unmapped alternate recordings are retained in `legacy/sfx/library_recordings_unmapped/` and the prior bank is also retained as an independent source archive.
+
 See `sfx/library/index.json` for the original author, source URL, source file, license and measured loudness of each new sound. The 73 effects and music assets derive from CC0 sources. The 6 generated Arabic announcer cues are marked separately under [Gemini API terms](https://ai.google.dev/gemini-api/terms) and are not offered as CC0. Prior assets remain in `sfx/`.

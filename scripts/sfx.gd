@@ -2,7 +2,7 @@ extends Node
 ## Shared Awlamy audio bank. Previous files remain on disk as legacy fallbacks.
 const BANK := "res://sfx/library/"
 const WEAPONS := ["pistol", "akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant", "ar", "smg", "sniper"]
-const FOOTSTEP_COUNTS := {"dirt": 3, "grass": 3, "concrete": 3, "metal": 3, "asphalt": 3, "water": 2}
+const FOOTSTEP_COUNTS := {"dirt": 3, "asphalt": 3, "water": 2}
 const SURFACE_ALIASES := {"leaf": "grass", "rock": "concrete", "road": "asphalt", "door": "metal", "bark": "dirt"}
 const LEGACY := {
 	"shot": ["res://sfx/shot_rifle.wav", "res://sfx/shot1.ogg", "res://sfx/shot2.ogg"],
@@ -26,7 +26,7 @@ static var _loop_ids: Dictionary = {}
 static var _next_spatial := 0
 static var _next_flat := 0
 static var _played := 0
-static var _trace_all := false
+static var _audio_scene := "boot"
 static var _music_state := ""
 static var _combat_until := 0
 static var _next_hurt_ms := 0
@@ -35,7 +35,6 @@ static var _voice: AudioStreamPlayer
 
 
 func _ready() -> void:
-	_trace_all = OS.get_cmdline_user_args().has("--sfxtrace")
 	# Defer adding reusable voices until the autoload is in a ready SceneTree.
 	_setup_pool.call_deferred()
 
@@ -79,7 +78,7 @@ static func _setup_pool() -> void:
 	for key in FOOTSTEP_COUNTS:
 		for i in int(FOOTSTEP_COUNTS[key]):
 			_asset("footsteps/%s_%d" % [key, i + 1])
-	print("SFX_BANK_LOAD clips=", _cache.size(), " missing=", _missing.size())
+	print("SFX_BANK_LOAD bank=", BANK, " revision=recordings_v2 clips=", _cache.size(), " missing=", _missing.size())
 
 
 static func _asset(id: String, legacy: String = "") -> AudioStream:
@@ -97,10 +96,14 @@ static func _asset(id: String, legacy: String = "") -> AudioStream:
 	return null
 
 
+static func enter_scene(state: String) -> void:
+	if _audio_scene != state:
+		print("SFX_SCENE from=", _audio_scene, " to=", state)
+		_audio_scene = state
+
+
 static func _log(id: String, at: Variant, p: Node, gain: float) -> void:
-	if _trace_all or not _noted.has(id):
-		_noted[id] = true
-		print("SFX kind=", id, " at=", at, " playing=", p.playing, " len=", snappedf(p.stream.get_length(), 0.001), " gain_db=", gain)
+	print("SFX kind=", id, " scene=", _audio_scene, " at=", at, " playing=", p.playing, " len=", snappedf(p.stream.get_length(), 0.001), " gain_db=", gain, " asset=", p.stream.resource_path if p.stream.resource_path != "" else BANK + id + ".ogg")
 
 
 static func play(kind: String, at: Vector3, db: float = 0.0) -> void:

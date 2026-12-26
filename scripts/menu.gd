@@ -64,7 +64,8 @@ func _ready():
 			_chesttest.call_deferred()
 		if a == "--missiontest":
 			_missiontest.call_deferred()
-	Sfx.music_start.call_deferred("res://sfx/music_drums.ogg", -16.0)
+	_audio_menu_start.call_deferred()
+	Net.changed.connect(_audio_lobby_changed)
 	_make_font()
 	_make_splash()
 	# 22-12: فلاج تشخيصي — الواجهة لوحدها على خلفية لون، عشان نصور أول شاشة على الرندر السوفتوير
@@ -622,7 +623,7 @@ func _make_hero():
 		# العمود الشمال الفاضي (طلب main): الشخصية على الأرض هناك، مش في النص.
 		# على منصة ١٫٦ م: الرجلين بتبقى فوق صف الأزرار بدون ما نلمس الأزرار ولا الكاميرا.
 		inst.position = Vector3(-1.15, 1.60, -1.4)
-		inst.scale = Vector3(0.90, 0.90, 0.90)
+		inst.scale = Vector3(2.90, 2.90, 2.90)
 		inst.rotation.y = 0.0
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
@@ -661,7 +662,7 @@ func _make_hero():
 		# 26-12: «أول كليب فيه idle» كان بيختار 2H_Melee_Idle (واقف بشوكة). الأولوية
 		# للكليب المسمى Idle بالحرف، وبعده Unarmed_Idle، وبعدها أي idle.
 		var _list: Array = (ap as AnimationPlayer).get_animation_list()
-		for _want in ["Idle", "Idle_Loop", "Unarmed_Idle", "Standing_Idle", "2H_Melee_Idle"]:
+		for _want in ["Idle", "idle", "Idle_Loop", "Unarmed_Idle", "Standing_Idle", "2H_Melee_Idle"]:
 			if _list.has(_want):
 				anim_name = _want
 				break
@@ -672,18 +673,93 @@ func _make_hero():
 				if lnm.contains("idle") and not lnm.contains("crouch") and not lnm.contains("prone") and not lnm.contains("down"):
 					anim_name = String(nm)
 					break
+		print("HERO_CLIPS ", (ap as AnimationPlayer).get_animation_list())
 		if anim_name != "":
 			(ap as AnimationPlayer).play(anim_name)
 			(ap as AnimationPlayer).get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	print("HERO spawned meshes=", nmesh, " anim=", anim_name, " ap=", ap != null)
+	# ٢٦-١٢ (T-pose): قياس بالعظم والسكلتون — مش بالكادر.
+	var apn := ap as AnimationPlayer
+	if apn != null and anim_name != "":
+		var skel: Skeleton3D = null
+		for x in inst.find_children("*", "Skeleton3D", true, false):
+			skel = x
+			break
+		var _sks := inst.find_children("*", "Skeleton3D", true, false)
+		print("HERO_SKELS count=", _sks.size())
+		for _sk1 in _sks:
+			print("HERO_SKEL path=", inst.get_path_to(_sk1), " bones=", (_sk1 as Skeleton3D).get_bone_count())
+		for _mi1 in inst.find_children("*", "MeshInstance3D", true, false):
+			var _m := _mi1 as MeshInstance3D
+			var _tgt := _m.get_node_or_null(_m.skeleton)
+			print("HERO_MESH name=", _m.name, " skeleton_path=", _m.skeleton, " skin=", _m.skin != null,
+				" target_is_skeleton=", (_tgt is Skeleton3D))
+			# ٢٦-١٢ (سبب T-pose المقاس): مسار الميش كان ".." اللي بيوصل لـBip01 (عقدة عادية)
+			# مش للـSkeleton3D، فالجلد مش بياخد وضعية العظام ⇒ الميش بيفضل على وضع التأسيس.
+			# الهيكل بيتحرك فعلًا (اليد مشيت ٠٫٣٦ م/٠٫٥ ث) بس الميش مش متوصّل بيه.
+			if skel != null and not (_tgt is Skeleton3D):
+				_m.skeleton = _m.get_path_to(skel)
+				print("HERO_MESH_FIX name=", _m.name, " new_path=", _m.skeleton,
+					" resolves=", (_m.get_node_or_null(_m.skeleton) is Skeleton3D))
+		var anim: Animation = apn.get_animation(anim_name)
+		print("HERO_ANIM root_node=", apn.root_node, " tracks=", (anim.get_track_count() if anim != null else -1),
+			" current=", apn.current_animation, " playing=", apn.is_playing())
+		if anim != null:
+			for ti in mini(2, anim.get_track_count()):
+				print("HERO_TRACK[", ti, "] path=", anim.track_get_path(ti), " type=", anim.track_get_type(ti))
+		var hb := -1
+		if skel != null:
+			for bi in skel.get_bone_count():
+				var bn := String(skel.get_bone_name(bi)).to_lower()
+				if bn.contains("hand") and bn.contains("r"):
+					hb = bi
+					break
+			if hb < 0:
+				hb = skel.get_bone_count() - 1
+		var _p0 := Vector3.ZERO
+		if skel != null and hb >= 0:
+			_p0 = skel.get_bone_global_pose(hb).origin
+		print("HERO_BONE name=", (skel.get_bone_name(hb) if skel != null and hb >= 0 else "nil"), " p0=", _p0)
+		await get_tree().create_timer(0.5).timeout
+		var _p1 := _p0
+		if skel != null and hb >= 0:
+			_p1 = skel.get_bone_global_pose(hb).origin
+		print("HERO_ANIM_AFTER current=", apn.current_animation, " playing=", apn.is_playing(),
+			" pos=", snappedf(apn.current_animation_position, 0.001), " p1=", _p1,
+			" moved_m=", snappedf(_p0.distance_to(_p1), 0.0001))
+		# ٢٦-١٢ (إثبات مش كادر): وضع العظام الحالي مقابل وضع التأسيس — الزاوية من الأفقي
+		# لساعد اليد اليمين. T-pose = ٠° (الدراع أفقي). الوضع المتحرك لازم يبقى سالب.
+		if skel != null and hb >= 0:
+			var _sh := -1
+			for bi in skel.get_bone_count():
+				var bn2 := String(skel.get_bone_name(bi)).to_lower()
+				if (bn2.contains("upperarm") or bn2.contains("arm")) and bn2.contains("r"):
+					_sh = bi
+					break
+			if _sh >= 0:
+				var _rest_h := skel.get_bone_global_rest(hb).origin
+				var _rest_s := skel.get_bone_global_rest(_sh).origin
+				var _now_h := skel.get_bone_global_pose(hb).origin
+				var _now_s := skel.get_bone_global_pose(_sh).origin
+				var _vr := _rest_h - _rest_s
+				var _vn := _now_h - _now_s
+				var _ar := rad_to_deg(atan2(_vr.y, Vector2(_vr.x, _vr.z).length()))
+				var _an := rad_to_deg(atan2(_vn.y, Vector2(_vn.x, _vn.z).length()))
+				print("HERO_ARM shoulder=", skel.get_bone_name(_sh), " hand=", skel.get_bone_name(hb),
+					" rest_deg=", snappedf(_ar, 0.1), " pose_deg=", snappedf(_an, 0.1),
+					" delta_deg=", snappedf(_an - _ar, 0.1), " len_rest=", snappedf(_vr.length(), 0.001),
+					" len_pose=", snappedf(_vn.length(), 0.001))
 	# 26-12: مكان الشخصية على الشاشة بالبكسل — عشان تتحط في كادر مقاس مش بالتخمين.
 	var _cam := get_viewport().get_camera_3d()
 	if _cam != null:
 		var _sp := _cam.unproject_position((inst as Node3D).global_position + Vector3(0, 1.0, 0))
 		print("HERO_VIS in_tree=", (inst as Node3D).is_visible_in_tree(), " meshes=", nmesh)
 		var _feet: Vector2 = _cam.unproject_position((inst as Node3D).global_position)
-		var _head: Vector2 = _cam.unproject_position((inst as Node3D).global_position + Vector3(0, 3.44 * (inst as Node3D).scale.y, 0))
-		print("HERO_FEET px=", _feet, " HERO_HEAD px=", _head, " height_px=", snappedf(absf(_feet.y - _head.y), 0.1))
+		# ٢٦-١٢ (رقم تقديري اتشال): الطول بالبكسل جاي من قياس الفريم نفسه (بروب يخفي الهيرو
+		# ويقيس الفرق) — مش من ثابت. السطر ده بيطبع اللي الكود عارفه: مقاس الهيرو ومكانه.
+		print("HERO_SIZE scale=", snappedf(inst.scale.x, 0.01), " pos=", inst.position,
+			" pedestal_top_y=1.60")
+		print("HERO_FEET px=", _feet)
 		print("HERO_SCREEN px=", _sp, " vp=", get_viewport().get_visible_rect().size, " cam_pos=", _cam.global_position, " cam_rot=", _cam.global_rotation_degrees)
 	# ظل ناعم تحت الشخصية على المنصة
 	var q = PlaneMesh.new()
@@ -768,9 +844,7 @@ func _make_camera():
 	add_child(cam_pivot)
 	cam = Camera3D.new()
 	cam.fov = 60.0
-	# ٢٦-١٢ (قرار main: «غيّر الكاميرا بس، الأزرار زي ما هي»): الكاميرا اترفعت
-	# والميل لتحت زاد عشان خط الأرض يطلع فوق صف الأزرار السفلي.
-	cam.position = Vector3(-1.15, 1.35, 9.6)
+	cam.position = Vector3(-1.15, 0.67, 9.6)
 	cam.rotation_degrees = Vector3(8.0, 0.0, 0)
 	cam_pivot.add_child(cam)
 	cam.current = true
@@ -1154,6 +1228,7 @@ func _make_ui():
 	fpsb.add_theme_stylebox_override("hover", _box_style(Color(0.22, 0.28, 0.36, 0.97), Color(0.75, 0.88, 1.0, 1.0)))
 	fpsb.add_theme_stylebox_override("pressed", _box_style(Color(0.12, 0.16, 0.22, 1.0), Color(0.65, 0.80, 1.0, 1.0)))
 	fpsb.pressed.connect(func():
+		Sfx.flat("ui/toggle")
 		var now_on := not (Engine.has_meta("show_fps") and bool(Engine.get_meta("show_fps")))
 		Engine.set_meta("show_fps", now_on)
 		fpsb.text = "عرض الإطارات: " + ("مفتوح" if now_on else "مقفول"))
@@ -1325,9 +1400,23 @@ func _host_start():
 		Net.start_match()
 
 
+func _audio_menu_start() -> void:
+	Sfx.enter_scene("menu")
+	Sfx.score("menu")
+	Sfx.flat("stingers/menu", -2.0)
+	_audio_lobby_changed()
+
+
+func _audio_lobby_changed() -> void:
+	if not Net.started and Net.mode in ["host", "client"]:
+		Sfx.enter_scene("lobby")
+		Sfx.score("lobby")
+
+
 func _on_press(action: Callable):
 	if busy:
 		return
+	Sfx.flat("ui/tap")
 	busy = true
 	# 24-12 (مراجع زون): التلاشي كان ٠.٣ث وبعده فراغ لحد ما شاشة التحميل تظهر
 	# (مقاس في vc97: ٢٬٢٤٤ms من اللمسة لظهور التحميل، واللاعب مش شايف حاجة).
@@ -2093,6 +2182,9 @@ func _panel_rows(kind: String) -> Array:
 			rows.append(["limboai", "MIT"])
 			rows.append(["OpenStreetMap", "ODbL"])
 			rows.append(["creativecommons.org/licenses/by/4.0", ""])
+			rows.append(["Gunshot Sounds · Vincent Sevedge (Tabasco)", "CC BY 3.0 · قص وتعديل مستوى الصوت"])
+			rows.append(["Another Piano Song · Yael Atletl Bueno Rojas (810)", "CC BY 3.0 · قص وحلقة"])
+			rows.append(["creativecommons.org/licenses/by/3.0", ""])
 		"priv":
 			rows.append(["بنحفظ إيه", "إعداداتك وتقدّمك على جهازك بس"])
 			rows.append(["السيرفر", "معرّف جهاز عشوائي للدخول — من غير اسمك ولا إيميلك"])
@@ -2108,6 +2200,7 @@ const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
 
 
 func _open_panel(kind: String) -> void:
+	Sfx.flat("ui/tab_switch" if _panel_layer != null else "ui/open")
 	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)
 	if kind == "priv":
 		var _ok := OS.shell_open(PRIVACY_URL)
@@ -2332,6 +2425,7 @@ func _open_panel(kind: String) -> void:
 	back.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.95), Color(1.0, 0.86, 0.5, 0.9)))
 	back.pressed.connect(func():
 		if _panel_layer != null:
+			Sfx.flat("ui/close")
 			_panel_layer.queue_free()
 			_panel_layer = null)
 	box.add_child(back)
@@ -2376,6 +2470,8 @@ func _make_mode_bar(root: Control) -> void:
 			b.add_theme_font_override("font", font)
 		b.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
 		b.pressed.connect(func():
+			if Settings.mode != m[1]:
+				Sfx.flat("ui/select")
 			Settings.mode = m[1]
 			Settings.save_cfg()
 			print("LOBBY mode=", Settings.mode)

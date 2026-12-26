@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://ctxm2l7hsnrki"
-path="res://.godot/imported/Mage.glb-0b663abb176c6f33401e90f33463155f.scn"
+path="res://.godot/imported/Mage.glb-261e96ecb8c8a1564c4c1f9588547f4c.scn"
 
 [deps]
 
-source_file="res://legacy/models/char/kaykit/Mage.glb"
-dest_files=["res://.godot/imported/Mage.glb-0b663abb176c6f33401e90f33463155f.scn"]
+source_file="res://models/char/kaykit/Mage.glb"
+dest_files=["res://.godot/imported/Mage.glb-261e96ecb8c8a1564c4c1f9588547f4c.scn"]
 
 [params]
 

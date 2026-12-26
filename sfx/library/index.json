@@ -13,47 +13,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserSmall_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_light_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "cz.wav",
+          "recording_type": "field_recording",
+          "excerpt": "0.258–0.958 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2017,
-      "peak_dbfs": -5.61,
-      "true_peak_dbtp": -5.58,
-      "rms_dbfs": -19.35,
-      "bytes": 4738,
-      "sha256": "c138864fdbb49573af46be40c15902a9d43a9ea273ed7b2bb4854c066542f451",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.6971,
+      "peak_dbfs": -4.79,
+      "true_peak_dbtp": -4.78,
+      "rms_dbfs": -19.7,
+      "bytes": 7752,
+      "sha256": "49d294f2f3d7b394bf4ff60a731f8ec4ebb27a0d813dd8d2314e1a17eb810100",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
       "preview_start_ms": 0,
-      "preview_play_s": 0.202
+      "preview_play_s": 0.697
     },
     {
       "id": "weapons/akm",
@@ -63,47 +50,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserLarge_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_heavy_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "sks.wav",
+          "recording_type": "field_recording",
+          "excerpt": "0.325–1.145 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2871,
-      "peak_dbfs": -6.63,
-      "true_peak_dbtp": -6.62,
-      "rms_dbfs": -20.83,
-      "bytes": 5563,
-      "sha256": "0a3e347bfffd03515c67a61e0456ec1f8a7ca75b7540530152bac31a80ff226c",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.8171,
+      "peak_dbfs": -3.84,
+      "true_peak_dbtp": -3.83,
+      "rms_dbfs": -20.59,
+      "bytes": 8364,
+      "sha256": "645cab98dd21cadd9c208b4ca4b945feaca2359c3bfa618ebae8d15fa7c77500",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 622,
-      "preview_play_s": 0.287
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 1117,
+      "preview_play_s": 0.817
     },
     {
       "id": "weapons/m416",
@@ -113,47 +87,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserSmall_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_medium_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "sks.wav",
+          "recording_type": "field_recording",
+          "excerpt": "2.288–2.898 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1671,
-      "peak_dbfs": -5.88,
-      "true_peak_dbtp": -5.62,
-      "rms_dbfs": -20.71,
-      "bytes": 4962,
-      "sha256": "9a27b5788f55192333cd9ef3cff6a3a451a6b47b57f14499308c145ae1724b69",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.6071,
+      "peak_dbfs": -4.95,
+      "true_peak_dbtp": -4.84,
+      "rms_dbfs": -20.28,
+      "bytes": 7397,
+      "sha256": "27feb14082d18dc490b6c7880012f1eaf33b5e5b0922cd453203848e2312f247",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 1329,
-      "preview_play_s": 0.167
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 2354,
+      "preview_play_s": 0.607
     },
     {
       "id": "weapons/scarl",
@@ -163,47 +124,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserLarge_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_medium_004.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "sks.wav",
+          "recording_type": "field_recording",
+          "excerpt": "5.988–6.698 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2307,
-      "peak_dbfs": -5.79,
-      "true_peak_dbtp": -5.73,
-      "rms_dbfs": -19.87,
-      "bytes": 5110,
-      "sha256": "e3392c5833b63c304f8364d817c512e987f7e96f7ff69e73d6bf19b030d1a722",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.7071,
+      "peak_dbfs": -5.13,
+      "true_peak_dbtp": -5.12,
+      "rms_dbfs": -20.02,
+      "bytes": 7870,
+      "sha256": "71633d5f218ff6f68acfab3ee42f4b23876211a8a25419c1426ced8a46967521",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 1916,
-      "preview_play_s": 0.231
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 3381,
+      "preview_play_s": 0.707
     },
     {
       "id": "weapons/g36c",
@@ -213,47 +161,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserSmall_004.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_light_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "cz.wav",
+          "recording_type": "field_recording",
+          "excerpt": "2.793–3.363 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1571,
-      "peak_dbfs": -5.86,
-      "true_peak_dbtp": -5.83,
-      "rms_dbfs": -20.87,
-      "bytes": 4723,
-      "sha256": "5d960274f4a23c2d026668a69fa857eb249d0309d7b9a07181c4638d43a2cc39",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.5671,
+      "peak_dbfs": -4.99,
+      "true_peak_dbtp": -4.94,
+      "rms_dbfs": -19.42,
+      "bytes": 7129,
+      "sha256": "641f35a69a3efb9648d9460af85591867e51962b620c1efafe6968db87b4d7ad",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 2567,
-      "preview_play_s": 0.157
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 4508,
+      "preview_play_s": 0.567
     },
     {
       "id": "weapons/qbz95",
@@ -263,47 +198,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserSmall_003.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_medium_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "cz.wav",
+          "recording_type": "field_recording",
+          "excerpt": "4.039–4.659 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1871,
-      "peak_dbfs": -5.7,
-      "true_peak_dbtp": -5.67,
-      "rms_dbfs": -18.66,
-      "bytes": 4743,
-      "sha256": "a03a246911ace8f8af397828361c668e73d65e2a786f7c25dcc2f8dbf24ef87c",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.6171,
+      "peak_dbfs": -5.38,
+      "true_peak_dbtp": -5.37,
+      "rms_dbfs": -18.99,
+      "bytes": 7211,
+      "sha256": "f6d3ecfcd29dd086f2008f7c893d136e2bf116ae854469a501f6d34632863269",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 3144,
-      "preview_play_s": 0.187
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 5495,
+      "preview_play_s": 0.617
     },
     {
       "id": "weapons/ace32",
@@ -313,47 +235,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserLarge_004.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_heavy_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "sks.wav",
+          "recording_type": "field_recording",
+          "excerpt": "7.675–8.505 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2471,
-      "peak_dbfs": -6.12,
-      "true_peak_dbtp": -6.03,
-      "rms_dbfs": -19.3,
-      "bytes": 5321,
-      "sha256": "aa05f501686c41ab6d0d33abf54b9c14701a7b5e93d563a2c6d0811922ea26ae",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.8271,
+      "peak_dbfs": -4.77,
+      "true_peak_dbtp": -4.77,
+      "rms_dbfs": -20.64,
+      "bytes": 8522,
+      "sha256": "084ef19e634ae098e6e60d2c44f3cc7a13d5e12f66f6c56f03927e878e4bd490",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 3751,
-      "preview_play_s": 0.247
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 6533,
+      "preview_play_s": 0.827
     },
     {
       "id": "weapons/beryl",
@@ -363,47 +272,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserLarge_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_medium_003.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "mosin.wav",
+          "recording_type": "field_recording",
+          "excerpt": "5.976–6.826 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2771,
-      "peak_dbfs": -5.76,
-      "true_peak_dbtp": -5.71,
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.8471,
+      "peak_dbfs": -3.56,
+      "true_peak_dbtp": -3.55,
       "rms_dbfs": -19.08,
-      "bytes": 5395,
-      "sha256": "171f118d5e1faaedc7b77ce2c7988e9cded434a9c92daf69badb36e38b60ebd0",
+      "bytes": 8469,
+      "sha256": "7c429b85648c63a256b8fa9417bd8397f539651f1f5d2d1d4d96a27df47b0ce9",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 4418,
-      "preview_play_s": 0.277
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 7780,
+      "preview_play_s": 0.847
     },
     {
       "id": "weapons/mutant",
@@ -413,47 +309,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserLarge_003.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_heavy_004.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "sks.wav",
+          "recording_type": "field_recording",
+          "excerpt": "11.452–12.282 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.341,
-      "peak_dbfs": -5.91,
-      "true_peak_dbtp": -5.86,
-      "rms_dbfs": -20.21,
-      "bytes": 5660,
-      "sha256": "01ad8b8f933c9ad474ac90f75e35f450b1b34607ef9e2ef2357582f027bf2d9e",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.8271,
+      "peak_dbfs": -4.95,
+      "true_peak_dbtp": -4.94,
+      "rms_dbfs": -20.81,
+      "bytes": 8580,
+      "sha256": "0be71cb9fcc7674c75e8319b437a478d5fcddd349d552b84e16f4f5a939b0eb3",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 5115,
-      "preview_play_s": 0.341
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 9047,
+      "preview_play_s": 0.827
     },
     {
       "id": "weapons/ar",
@@ -463,47 +346,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserRetro_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_medium_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "sks.wav",
+          "recording_type": "field_recording",
+          "excerpt": "9.708–10.418 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2171,
-      "peak_dbfs": -5.66,
-      "true_peak_dbtp": -5.58,
-      "rms_dbfs": -19.78,
-      "bytes": 5182,
-      "sha256": "9aa76b30ac55e2b774a0da6d461b70663c9158a4b0414cd2c914c9a61a83c142",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.7071,
+      "peak_dbfs": -4.69,
+      "true_peak_dbtp": -4.68,
+      "rms_dbfs": -20.47,
+      "bytes": 7957,
+      "sha256": "ffe467a45b9f242b0080dd8836d519e06624147df163634f0949b2714ffe3bb7",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 5876,
-      "preview_play_s": 0.217
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 10294,
+      "preview_play_s": 0.707
     },
     {
       "id": "weapons/smg",
@@ -513,47 +383,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "laserSmall_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_000.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_light_003.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "cz.wav",
+          "recording_type": "field_recording",
+          "excerpt": "5.505–6.025 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1271,
-      "peak_dbfs": -5.76,
-      "true_peak_dbtp": -5.6,
-      "rms_dbfs": -19.21,
-      "bytes": 4680,
-      "sha256": "ad139665205e72f66fb2dc845915f0fed7450bea5789c61a5b9f573aa1a8b32f",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 0.5171,
+      "peak_dbfs": -5.42,
+      "true_peak_dbtp": -5.39,
+      "rms_dbfs": -18.14,
+      "bytes": 6710,
+      "sha256": "66248f6e15b86abf8ea47bcc7b953286eeba3987ae906d99a26c944b7f2a3cdd",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 6513,
-      "preview_play_s": 0.127
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 11421,
+      "preview_play_s": 0.517
     },
     {
       "id": "weapons/sniper",
@@ -563,47 +420,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "explosionCrunch_004.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
-          "license": "CC0-1.0",
-          "file": "lowFrequency_explosion_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_heavy_003.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_002.ogg"
+          "author": "Vincent Sevedge, archive copyright; uploaded by Tabasco",
+          "url": "https://opengameart.org/content/gunshot-sounds",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "mosin.wav",
+          "recording_type": "field_recording",
+          "excerpt": "8.817–9.847 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.521,
-      "peak_dbfs": -3.59,
-      "true_peak_dbtp": -3.56,
-      "rms_dbfs": -18.81,
-      "bytes": 6604,
-      "sha256": "2b4717930e13e3b86beea2efb8d5c97d4074daeae7ece8aac7820cdfb1d2286c",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 1.03,
+      "peak_dbfs": -3.65,
+      "true_peak_dbtp": -3.63,
+      "rms_dbfs": -19.23,
+      "bytes": 10113,
+      "sha256": "9dc9db52d92d6fbc90f1a36bd2348e5f19155a14b89058cea26386bd4b59ca67",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
-      "preview_start_ms": 7060,
-      "preview_play_s": 0.521
+      "notes": "Actual range recording; the filename is the donor recording, while the in-game weapon ID is routing only. Capture not authenticated as that exact in-game model. Trimmed, filtered and gain-matched; no synthesized layers.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 12358,
+      "preview_play_s": 1.03
     },
     {
       "id": "weapons/mag_out",
@@ -613,29 +457,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "LFA",
+          "url": "https://opengameart.org/content/equipment-clicks-ii",
           "license": "CC0-1.0",
-          "file": "impact_metal_light_000.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "equipmentclicks.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": "1.040–1.390 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2471,
-      "peak_dbfs": -10.25,
-      "true_peak_dbtp": -10.24,
-      "rms_dbfs": -27.8,
-      "bytes": 4998,
-      "sha256": "69a4690c42a0928c74ed86075219c57c0ff0cfb368fdbedc3d8b242b29de9334",
+      "duration_s": 0.3471,
+      "peak_dbfs": -9.73,
+      "true_peak_dbtp": -9.72,
+      "rms_dbfs": -35.45,
+      "bytes": 6458,
+      "sha256": "8ba70a8d844e20610f40f2a2f395ea8ec1281bd2038d66c9ed2410f1262c5200",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 8001,
-      "preview_play_s": 0.247
+      "notes": "Recorded equipment mechanism used as Foley, not the literal firearm mechanism.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 13808,
+      "preview_play_s": 0.347
     },
     {
       "id": "weapons/mag_in",
@@ -645,29 +494,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "LFA",
+          "url": "https://opengameart.org/content/equipment-clicks-ii",
           "license": "CC0-1.0",
-          "file": "impact_metal_medium_001.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "equipmentclicks.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": "2.230–2.640 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1321,
-      "peak_dbfs": -9.41,
-      "true_peak_dbtp": -9.38,
-      "rms_dbfs": -27.01,
-      "bytes": 4376,
-      "sha256": "58277deed5ad49d15a4195a1c80336d5562f57e41bae92d2aad2ca36810a1123",
+      "duration_s": 0.4071,
+      "peak_dbfs": -8.99,
+      "true_peak_dbtp": -8.98,
+      "rms_dbfs": -36.61,
+      "bytes": 6905,
+      "sha256": "7151e75bee8d374466b31c677bc044987be121919ae44d2f777f35349b40e42c",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 8668,
-      "preview_play_s": 0.132
+      "notes": "Recorded equipment mechanism used as Foley, not the literal firearm mechanism.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 14575,
+      "preview_play_s": 0.407
     },
     {
       "id": "weapons/dry_fire",
@@ -677,29 +531,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "LFA",
+          "url": "https://opengameart.org/content/equipment-clicks-ii",
           "license": "CC0-1.0",
-          "file": "impact_tin_medium_003.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "equipmentclicks.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": "0.106–0.286 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1246,
-      "peak_dbfs": -12.55,
-      "true_peak_dbtp": -12.53,
-      "rms_dbfs": -32.96,
-      "bytes": 4406,
-      "sha256": "5f84a05fb3348a382172ef301deb28f0a81ef870adf4cc14e5de85ba507b9f3a",
+      "duration_s": 0.1771,
+      "peak_dbfs": -12.25,
+      "true_peak_dbtp": -12.08,
+      "rms_dbfs": -28.04,
+      "bytes": 5602,
+      "sha256": "8b4a4a66d89126c9dc4e99e3016662545b438029b2148e39d0d16c75fb8cb4cb",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 9220,
-      "preview_play_s": 0.125
+      "notes": "Recorded equipment mechanism used as Foley, not the literal firearm mechanism.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 15402,
+      "preview_play_s": 0.177
     },
     {
       "id": "weapons/reload_end",
@@ -709,227 +568,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "LFA",
+          "url": "https://opengameart.org/content/equipment-clicks-ii",
           "license": "CC0-1.0",
-          "file": "impact_metal_light_002.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_metal_medium_003.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "equipmentclicks.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": "5.387–5.897 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2971,
-      "peak_dbfs": -9.37,
-      "true_peak_dbtp": -9.37,
-      "rms_dbfs": -25.49,
-      "bytes": 5126,
-      "sha256": "72843007f4c067f1aa7c24aec6f70a6b48305bd93811b8b82722fa03c1ae3ea5",
+      "duration_s": 0.271,
+      "peak_dbfs": -10.4,
+      "true_peak_dbtp": -9.24,
+      "rms_dbfs": -28.3,
+      "bytes": 6276,
+      "sha256": "1a105096543d776d8b2327be7aeb83fffd43979fc3d2b6870ced5e94ca067bff",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 9765,
-      "preview_play_s": 0.297
-    },
-    {
-      "id": "footsteps/grass_1",
-      "arabic": "خطوة عشب 1",
-      "file": "footsteps/grass_1.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "footstep_grass_000.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1729,
-      "peak_dbfs": -15.42,
-      "true_peak_dbtp": -15.42,
-      "rms_dbfs": -33.78,
-      "bytes": 5103,
-      "sha256": "948e5e26071ff618f0f4bc0811391e5fddfe66f1e3834c5a7cd4e7f19f291706",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 10482,
-      "preview_play_s": 0.173
-    },
-    {
-      "id": "footsteps/grass_2",
-      "arabic": "خطوة عشب 2",
-      "file": "footsteps/grass_2.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "footstep_grass_001.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1844,
-      "peak_dbfs": -15.22,
-      "true_peak_dbtp": -15.22,
-      "rms_dbfs": -31.82,
-      "bytes": 5186,
-      "sha256": "c218d59067f3f848ce295e9b4a95a7dd65c7a4e141a8c521feaae7bcb68e9f10",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 11075,
-      "preview_play_s": 0.184
-    },
-    {
-      "id": "footsteps/grass_3",
-      "arabic": "خطوة عشب 3",
-      "file": "footsteps/grass_3.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "footstep_grass_002.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1747,
-      "peak_dbfs": -15.35,
-      "true_peak_dbtp": -15.35,
-      "rms_dbfs": -32.85,
-      "bytes": 5146,
-      "sha256": "926e65cc4ce484669cc8771a1566bc8dc1002909dea534b9ce9c601acae22371",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 11679,
-      "preview_play_s": 0.175
-    },
-    {
-      "id": "footsteps/concrete_1",
-      "arabic": "خطوة خرسانة 1",
-      "file": "footsteps/concrete_1.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "footstep_concrete_000.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1001,
-      "peak_dbfs": -15.32,
-      "true_peak_dbtp": -15.31,
-      "rms_dbfs": -33.03,
-      "bytes": 4415,
-      "sha256": "98d4dca7d200b8cfa51215e19bcba017a6b9f0a9761f0f54c8f893d66d58652d",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 12274,
-      "preview_play_s": 0.1
-    },
-    {
-      "id": "footsteps/concrete_2",
-      "arabic": "خطوة خرسانة 2",
-      "file": "footsteps/concrete_2.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "footstep_concrete_001.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1018,
-      "peak_dbfs": -15.29,
-      "true_peak_dbtp": -15.28,
-      "rms_dbfs": -31.73,
-      "bytes": 4515,
-      "sha256": "e7fbbcf6690878d0caa354cd68b825b150284633158c6d6c5a42350d2538e99d",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 12794,
-      "preview_play_s": 0.102
-    },
-    {
-      "id": "footsteps/concrete_3",
-      "arabic": "خطوة خرسانة 3",
-      "file": "footsteps/concrete_3.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "footstep_concrete_002.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.107,
-      "peak_dbfs": -15.37,
-      "true_peak_dbtp": -15.37,
-      "rms_dbfs": -31.43,
-      "bytes": 4521,
-      "sha256": "ca869c5d47b7c96c11efe19ab8417b3360b24964a9630d3e57e376895ae7552e",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 13316,
-      "preview_play_s": 0.107
+      "notes": "Recorded equipment mechanism used as Foley, not the literal firearm mechanism.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 15999,
+      "preview_play_s": 0.271
     },
     {
       "id": "footsteps/asphalt_1",
@@ -939,20 +605,23 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "AugustSandberg",
+          "url": "https://freesound.org/people/AugustSandberg/sounds/677721/",
           "license": "CC0-1.0",
-          "file": "footstep_concrete_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "footsteps-hq.mp3",
+          "recording_type": "field_recording",
+          "excerpt": "3.00 s cut of credited hq preview"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.114,
-      "peak_dbfs": -15.1,
-      "true_peak_dbtp": -15.1,
-      "rms_dbfs": -31.05,
-      "bytes": 4427,
-      "sha256": "031cf38d78ce99b38f7540ba5675d1493349224162ec1a9dc2bda6e65ff1a2c0",
+      "duration_s": 0.3671,
+      "peak_dbfs": -15.52,
+      "true_peak_dbtp": -15.51,
+      "rms_dbfs": -37.47,
+      "bytes": 6857,
+      "sha256": "6d93db91540de568c712d27022adef215913ffef83a8988d72eac93c004b5e35",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -960,8 +629,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 13843,
-      "preview_play_s": 0.114
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 20051,
+      "preview_play_s": 0.367
     },
     {
       "id": "footsteps/asphalt_2",
@@ -971,20 +642,23 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "AugustSandberg",
+          "url": "https://freesound.org/people/AugustSandberg/sounds/677721/",
           "license": "CC0-1.0",
-          "file": "footstep_concrete_003.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "footsteps-hq.mp3",
+          "recording_type": "field_recording",
+          "excerpt": "5.64 s cut of credited hq preview"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1116,
-      "peak_dbfs": -15.06,
-      "true_peak_dbtp": -15.06,
-      "rms_dbfs": -31.59,
-      "bytes": 4332,
-      "sha256": "2becbfe805357403e7145a04c2b46eb3c5b64096df4e580255724e61dcfe0f0d",
+      "duration_s": 0.3671,
+      "peak_dbfs": -16.1,
+      "true_peak_dbtp": -16.07,
+      "rms_dbfs": -41.07,
+      "bytes": 6825,
+      "sha256": "aae321785a748d4875b3ffeeed22928276e5b0b46ecfe38adce0a136217dc32a",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -992,8 +666,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 14377,
-      "preview_play_s": 0.112
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 20838,
+      "preview_play_s": 0.367
     },
     {
       "id": "footsteps/asphalt_3",
@@ -1003,20 +679,23 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "AugustSandberg",
+          "url": "https://freesound.org/people/AugustSandberg/sounds/677721/",
           "license": "CC0-1.0",
-          "file": "footstep_concrete_004.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "footsteps-hq.mp3",
+          "recording_type": "field_recording",
+          "excerpt": "17.00 s cut of credited hq preview"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1157,
-      "peak_dbfs": -15.02,
-      "true_peak_dbtp": -15.02,
-      "rms_dbfs": -33.59,
-      "bytes": 4300,
-      "sha256": "6ffb3a9c284b452e42e1d0765fe19799fa86c64489763f3a50c94396f7a9475c",
+      "duration_s": 0.3904,
+      "peak_dbfs": -15.32,
+      "true_peak_dbtp": -15.31,
+      "rms_dbfs": -41.19,
+      "bytes": 6683,
+      "sha256": "29e313137774653cb41409bd8470543d11676451d45dc78f821cf149cfe6aea1",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1024,104 +703,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 14909,
-      "preview_play_s": 0.116
-    },
-    {
-      "id": "footsteps/metal_1",
-      "arabic": "خطوة معدن 1",
-      "file": "footsteps/metal_1.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plate_medium_000.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.341,
-      "peak_dbfs": -15.01,
-      "true_peak_dbtp": -14.98,
-      "rms_dbfs": -35.52,
-      "bytes": 5794,
-      "sha256": "70135fc03063166f5bca7859fd54f82cd54aa0fcb6239d33acd21361f1fc3f69",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 15444,
-      "preview_play_s": 0.341
-    },
-    {
-      "id": "footsteps/metal_2",
-      "arabic": "خطوة معدن 2",
-      "file": "footsteps/metal_2.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plate_medium_001.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.341,
-      "peak_dbfs": -15.01,
-      "true_peak_dbtp": -15.01,
-      "rms_dbfs": -36.4,
-      "bytes": 5832,
-      "sha256": "02cf423b9cb97ef96bbdf54576f16175ce69c072e71ff63f014f85fc7259d37a",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 16205,
-      "preview_play_s": 0.341
-    },
-    {
-      "id": "footsteps/metal_3",
-      "arabic": "خطوة معدن 3",
-      "file": "footsteps/metal_3.ogg",
-      "category": "footsteps",
-      "section": "game",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plate_medium_002.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.341,
-      "peak_dbfs": -15.43,
-      "true_peak_dbtp": -15.41,
-      "rms_dbfs": -35.76,
-      "bytes": 5798,
-      "sha256": "8053719cbd3656b9e0f18c33649f7e1b6ed4a2536e24634a7db854c7e0cd1791",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 16966,
-      "preview_play_s": 0.341
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 21625,
+      "preview_play_s": 0.39
     },
     {
       "id": "footsteps/dirt_1",
@@ -1134,7 +719,9 @@
           "author": "TinyWorlds",
           "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
           "license": "CC0-1.0",
-          "file": "gravel.ogg"
+          "file": "gravel.ogg",
+          "recording_type": "recorded_foley",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
         }
       ],
       "license": "CC0-1.0",
@@ -1152,8 +739,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 17727,
-      "preview_play_s": 0.317
+      "preview_start_ms": 24082,
+      "preview_play_s": 0.317,
+      "recording_type": "recorded_foley",
+      "changed_from_v1": false
     },
     {
       "id": "footsteps/dirt_2",
@@ -1166,7 +755,9 @@
           "author": "TinyWorlds",
           "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
           "license": "CC0-1.0",
-          "file": "mud02.ogg"
+          "file": "mud02.ogg",
+          "recording_type": "recorded_foley",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
         }
       ],
       "license": "CC0-1.0",
@@ -1184,8 +775,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 18465,
-      "preview_play_s": 0.238
+      "preview_start_ms": 24819,
+      "preview_play_s": 0.238,
+      "recording_type": "recorded_foley",
+      "changed_from_v1": false
     },
     {
       "id": "footsteps/dirt_3",
@@ -1198,7 +791,9 @@
           "author": "TinyWorlds",
           "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
           "license": "CC0-1.0",
-          "file": "gravel.ogg"
+          "file": "gravel.ogg",
+          "recording_type": "recorded_foley",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
         }
       ],
       "license": "CC0-1.0",
@@ -1216,8 +811,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 19122,
-      "preview_play_s": 0.317
+      "preview_start_ms": 25477,
+      "preview_play_s": 0.317,
+      "recording_type": "recorded_foley",
+      "changed_from_v1": false
     },
     {
       "id": "footsteps/water_1",
@@ -1230,7 +827,9 @@
           "author": "Peludo",
           "url": "https://opengameart.org/content/water-splash-and-sand-footsteps",
           "license": "CC0-1.0",
-          "file": "splash1.wav"
+          "file": "splash1.wav",
+          "recording_type": "recorded_foley",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
         }
       ],
       "license": "CC0-1.0",
@@ -1248,8 +847,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 19859,
-      "preview_play_s": 0.517
+      "preview_start_ms": 26214,
+      "preview_play_s": 0.517,
+      "recording_type": "recorded_foley",
+      "changed_from_v1": false
     },
     {
       "id": "footsteps/water_2",
@@ -1262,7 +863,9 @@
           "author": "Peludo",
           "url": "https://opengameart.org/content/water-splash-and-sand-footsteps",
           "license": "CC0-1.0",
-          "file": "splash2.wav"
+          "file": "splash2.wav",
+          "recording_type": "recorded_foley",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
         }
       ],
       "license": "CC0-1.0",
@@ -1280,8 +883,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 20797,
-      "preview_play_s": 0.517
+      "preview_start_ms": 27151,
+      "preview_play_s": 0.517,
+      "recording_type": "recorded_foley",
+      "changed_from_v1": false
     },
     {
       "id": "gameplay/jump",
@@ -1294,26 +899,31 @@
           "author": "Kenney",
           "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "impact_soft_medium_001.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "footstep_concrete_003.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1402,
-      "peak_dbfs": -13.02,
-      "true_peak_dbtp": -13.01,
-      "rms_dbfs": -26.83,
-      "bytes": 4042,
-      "sha256": "6bfc4a50be867e1db53e3070fea5f8892b84a3385f8045b0259ec618c263e40d",
+      "duration_s": 0.1047,
+      "peak_dbfs": -13.08,
+      "true_peak_dbtp": -13.07,
+      "rms_dbfs": -31.4,
+      "bytes": 4464,
+      "sha256": "a17d31ea05ca6638da40a939b656ae2b3a1b9334303780487d9df74a9b13049f",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 21734,
-      "preview_play_s": 0.14
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 28088,
+      "preview_play_s": 0.105
     },
     {
       "id": "gameplay/land",
@@ -1326,25 +936,30 @@
           "author": "Kenney",
           "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "impact_soft_heavy_003.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_soft_heavy_002.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "duration_s": 0.3971,
-      "peak_dbfs": -9.18,
-      "true_peak_dbtp": -9.17,
-      "rms_dbfs": -22.5,
-      "bytes": 4394,
-      "sha256": "396dec78252df942e14116f18fd1d6a905bf201f62ab2db85ddc4724fc1c0e7c",
+      "peak_dbfs": -8.55,
+      "true_peak_dbtp": -8.54,
+      "rms_dbfs": -22.86,
+      "bytes": 4429,
+      "sha256": "83660495aecb55b56a7f45a6d62835ee017354735f97996b3c5d1e6993a29870",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 22294,
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 28613,
       "preview_play_s": 0.397
     },
     {
@@ -1358,26 +973,31 @@
           "author": "Kenney",
           "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "impact_wood_heavy_004.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_wood_heavy_003.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2925,
-      "peak_dbfs": -11.03,
-      "true_peak_dbtp": -11.02,
-      "rms_dbfs": -30.85,
-      "bytes": 4270,
-      "sha256": "35e7b1b1f7ed83c243bad393cbe7363630ed3f999428efec6a025b86beaaafb7",
+      "duration_s": 0.3072,
+      "peak_dbfs": -10.01,
+      "true_peak_dbtp": -10.01,
+      "rms_dbfs": -29.83,
+      "bytes": 4288,
+      "sha256": "84d7f4134ab6049f567a23d7d761bc15b62c5b72cf224333ecf7814796951264",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 23111,
-      "preview_play_s": 0.292
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 29430,
+      "preview_play_s": 0.307
     },
     {
       "id": "gameplay/hurt",
@@ -1387,29 +1007,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "StarNinjas",
+          "url": "https://opengameart.org/content/10-impactshield-blocks",
           "license": "CC0-1.0",
-          "file": "impact_punch_medium_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact.5.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.3965,
-      "peak_dbfs": -9.13,
-      "true_peak_dbtp": -9.13,
-      "rms_dbfs": -25.15,
-      "bytes": 6739,
-      "sha256": "b35e42bffad4d9c717ffa865be93bd5ff4ad6a683b0634cf2b634e7c6ce81998",
+      "duration_s": 0.4005,
+      "peak_dbfs": -8.75,
+      "true_peak_dbtp": -8.62,
+      "rms_dbfs": -29.01,
+      "bytes": 7324,
+      "sha256": "2abb108dadab2459b70d2b29bdcdd4e413537feb996e4e44497737d98ea21b88",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 23823,
-      "preview_play_s": 0.397
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 30157,
+      "preview_play_s": 0.401
     },
     {
       "id": "gameplay/hurt_heavy",
@@ -1419,29 +1044,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "StarNinjas",
+          "url": "https://opengameart.org/content/10-impactshield-blocks",
           "license": "CC0-1.0",
-          "file": "impact_punch_heavy_001.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact.9.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.4804,
-      "peak_dbfs": -7.02,
-      "true_peak_dbtp": -7.01,
-      "rms_dbfs": -25.04,
-      "bytes": 6705,
-      "sha256": "83310034b3aacc25747d01a785d0ff0de2d8445a86cf3fcc3dc0ba5c63b765b8",
+      "duration_s": 0.4223,
+      "peak_dbfs": -6.65,
+      "true_peak_dbtp": -6.63,
+      "rms_dbfs": -26.96,
+      "bytes": 7132,
+      "sha256": "ee22cfab93a0b204c7f18b9b106fdb49f290f9d15343e0d289400837e6ec2760",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 24640,
-      "preview_play_s": 0.48
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 30978,
+      "preview_play_s": 0.422
     },
     {
       "id": "gameplay/downed",
@@ -1454,26 +1084,31 @@
           "author": "Kenney",
           "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "impact_soft_heavy_004.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_soft_heavy_000.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.4271,
-      "peak_dbfs": -9.12,
-      "true_peak_dbtp": -9.12,
-      "rms_dbfs": -22.84,
-      "bytes": 4428,
-      "sha256": "6cc5f1706f5674c6cfb64a196ee50fd8b6198f70d0f06410e1adee2f0980f027",
+      "duration_s": 0.3971,
+      "peak_dbfs": -8.83,
+      "true_peak_dbtp": -8.83,
+      "rms_dbfs": -23.73,
+      "bytes": 4401,
+      "sha256": "b9825f32bb2012b0c8867375334153168154e4fdcd51146dcb534a0a3be53442",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 25540,
-      "preview_play_s": 0.427
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 31820,
+      "preview_play_s": 0.397
     },
     {
       "id": "gameplay/hit_marker",
@@ -1484,28 +1119,33 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "pluck_001.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_metal_light_003.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1088,
-      "peak_dbfs": -12.62,
-      "true_peak_dbtp": -12.48,
-      "rms_dbfs": -31.06,
-      "bytes": 4463,
-      "sha256": "c1b0a762587bdd83921f57d58b2d27224a70740ef157c8d15c81e951f0848502",
+      "duration_s": 0.3792,
+      "peak_dbfs": -12.5,
+      "true_peak_dbtp": -12.44,
+      "rms_dbfs": -29.73,
+      "bytes": 5164,
+      "sha256": "8df116f669127dd2314eaedaa56919230f1d8049d2d9f89281062a68e1a75136",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 26387,
-      "preview_play_s": 0.109
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 32637,
+      "preview_play_s": 0.379
     },
     {
       "id": "gameplay/hit_head",
@@ -1516,28 +1156,33 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "glass_001.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_plate_light_003.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2482,
-      "peak_dbfs": -11.1,
-      "true_peak_dbtp": -11.03,
-      "rms_dbfs": -27.17,
-      "bytes": 4732,
-      "sha256": "5add3e40c70fbcaab5bab48070963c1f1ab7a798f6bfb70993056798e8e39951",
+      "duration_s": 0.3971,
+      "peak_dbfs": -11.16,
+      "true_peak_dbtp": -11.15,
+      "rms_dbfs": -35.45,
+      "bytes": 6554,
+      "sha256": "00a3928034acbf1f2b7c9db8d48f6960731bb2dcefda0188c3777a7d89664316",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 26916,
-      "preview_play_s": 0.248
+      "notes": "Physical prop impact/footstep, not injury audio.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 33437,
+      "preview_play_s": 0.397
     },
     {
       "id": "gameplay/explosion",
@@ -1547,29 +1192,43 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "author": "rubberduck",
+          "url": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
           "license": "CC0-1.0",
-          "file": "explosionCrunch_003.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "cannon_02.ogg",
+          "recording_type": "field_recording",
+          "excerpt": null
+        },
+        {
+          "author": "Brian MacIntosh (BMacZero)",
+          "url": "https://opengameart.org/content/mechanical-sounds",
+          "license": "CC0-1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "clank1.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 1.08,
-      "peak_dbfs": -5.01,
-      "true_peak_dbtp": -4.98,
-      "rms_dbfs": -18.24,
-      "bytes": 12783,
-      "sha256": "2cbcf3819a7844af9d004b3864e415e3c5cd7a414948f6828d5b7ce540b6eb2c",
+      "duration_s": 1.82,
+      "peak_dbfs": -3.64,
+      "true_peak_dbtp": -3.63,
+      "rms_dbfs": -26.8,
+      "bytes": 14724,
+      "sha256": "1562c2a8192db03e4cb0a1b4ab203d443c58478d9669c3d0c01b5f8eb0da393a",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 27584,
-      "preview_play_s": 1.08
+      "notes": "Recorded firework blast plus a physical debris hit. Not a real grenade recording and no synthesized boom.",
+      "recording_type": "field_recording_plus_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 34254,
+      "preview_play_s": 1.82
     },
     {
       "id": "gameplay/eliminated",
@@ -1582,32 +1241,40 @@
           "author": "Kenney",
           "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "impact_soft_heavy_000.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_soft_heavy_003.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         },
         {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "author": "Iochi Glaucus",
+          "url": "https://opengameart.org/content/fabric-rustling",
           "license": "CC0-1.0",
-          "file": "error_004.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "rustling.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": "2.30–2.86 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.9128,
-      "peak_dbfs": -8.18,
-      "true_peak_dbtp": -8.17,
-      "rms_dbfs": -25.1,
-      "bytes": 5770,
-      "sha256": "fdc3caaee1bc937ddd621a8ab212000d22578d2ab46f6ed07cc1d6707a805c7b",
+      "duration_s": 0.8171,
+      "peak_dbfs": -8.29,
+      "true_peak_dbtp": -8.29,
+      "rms_dbfs": -25.8,
+      "bytes": 8540,
+      "sha256": "a8ffb1014d80fbbf880586e2fbb658be4a9859c9d6f3b673ae5b5b8eccba7002",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 29084,
-      "preview_play_s": 0.913
+      "notes": "Staged fall from two physical props.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 36494,
+      "preview_play_s": 0.817
     },
     {
       "id": "gameplay/chute_open",
@@ -1617,41 +1284,43 @@
       "section": "game",
       "sources": [
         {
-          "author": "remaxim",
-          "url": "https://opengameart.org/content/short-wind-sound",
+          "author": "Iochi Glaucus",
+          "url": "https://opengameart.org/content/fabric-rustling",
           "license": "CC0-1.0",
-          "file": "shortwind.wav"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "rustling.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": "10.63–11.31 s"
         },
         {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
+          "author": "SamsterBirdies",
+          "url": "https://freesound.org/people/SamsterBirdies/sounds/565140/",
           "license": "CC0-1.0",
-          "file": "impact_soft_medium_003.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://kenney.nl/assets/impact-sounds",
-          "license": "CC0-1.0",
-          "file": "impact_plank_medium_000.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "Heavy_gusts_of_wind-hq.mp3",
+          "recording_type": "field_recording",
+          "excerpt": "6.8–7.67 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.6471,
-      "peak_dbfs": -9.08,
-      "true_peak_dbtp": -9.08,
-      "rms_dbfs": -25.03,
-      "bytes": 7427,
-      "sha256": "c378ea5fb6e983434a33be75da239cbd21954a3c243b597e87866be4fe3abe1d",
+      "duration_s": 1.06,
+      "peak_dbfs": -8.75,
+      "true_peak_dbtp": -8.74,
+      "rms_dbfs": -26.58,
+      "bytes": 11524,
+      "sha256": "554affbc8518086d455c3a1d3faa179e54f77df031fd7866596ae14587e2b6ba",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 30417,
-      "preview_play_s": 0.647
+      "notes": "Recorded cloth snap and real wind used as parachute Foley, not a directly recorded deploy.",
+      "recording_type": "recorded_foley_plus_field",
+      "changed_from_v1": true,
+      "preview_start_ms": 37731,
+      "preview_play_s": 1.06
     },
     {
       "id": "ambience/field",
@@ -1661,28 +1330,33 @@
       "section": "game",
       "sources": [
         {
-          "author": "SketchMan3",
-          "url": "https://opengameart.org/content/wind-whoosh-loop",
+          "author": "Kresiek The Furry",
+          "url": "https://opengameart.org/content/amb-outside-1",
           "license": "CC0-1.0",
-          "file": "wind.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "amb_outdoor1_loop.ogg",
+          "recording_type": "field_recording",
+          "excerpt": "4–23 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 5.4793,
-      "peak_dbfs": -21.01,
-      "true_peak_dbtp": -21.01,
-      "rms_dbfs": -34.06,
-      "bytes": 55133,
-      "sha256": "5ac45aa8fb4dff0309b388f11f5bc940e3f6a7ecaa9562bbe80af9fcd6c92270",
+      "duration_s": 18.48,
+      "peak_dbfs": -21.49,
+      "true_peak_dbtp": -21.49,
+      "rms_dbfs": -36.63,
+      "bytes": 191351,
+      "sha256": "50b5a5f48aaaee677082a0843dea722381b2bd3bd1c4e7ea7952711d79a4c7ee",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.48 s circular crossfade",
-      "loop_samples": 241637,
-      "loop_boundary_delta_dbfs": -68.23,
-      "notes": "",
-      "preview_start_ms": 31484,
+      "loop_edit": "0.52 s circular crossfade",
+      "loop_samples": 814968,
+      "loop_boundary_delta_dbfs": -49.31,
+      "notes": "Circular edit from recorded location audio.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 39211,
       "preview_play_s": 5.0
     },
     {
@@ -1693,28 +1367,33 @@
       "section": "game",
       "sources": [
         {
-          "author": "SketchMan3",
-          "url": "https://opengameart.org/content/wind-whoosh-loop",
+          "author": "SamsterBirdies",
+          "url": "https://freesound.org/people/SamsterBirdies/sounds/565140/",
           "license": "CC0-1.0",
-          "file": "wind.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "Heavy_gusts_of_wind-hq.mp3",
+          "recording_type": "field_recording",
+          "excerpt": "7–26 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 5.4793,
-      "peak_dbfs": -17.1,
-      "true_peak_dbtp": -17.1,
-      "rms_dbfs": -30.08,
-      "bytes": 65230,
-      "sha256": "9d2fd5cb007a67ea72a49b792ce16ae5a51c83c21f7d66d59e2c309d63525a03",
+      "duration_s": 18.48,
+      "peak_dbfs": -17.59,
+      "true_peak_dbtp": -17.59,
+      "rms_dbfs": -33.05,
+      "bytes": 291201,
+      "sha256": "27188c6a76d192826c2937a2a2d6fa9051147c9290b8a23191b00735a642fecb",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.48 s circular crossfade",
-      "loop_samples": 241637,
-      "loop_boundary_delta_dbfs": -45.33,
-      "notes": "",
-      "preview_start_ms": 36904,
+      "loop_edit": "0.52 s circular crossfade",
+      "loop_samples": 814968,
+      "loop_boundary_delta_dbfs": -52.78,
+      "notes": "Circular edit from recorded location audio.",
+      "recording_type": "field_recording",
+      "changed_from_v1": true,
+      "preview_start_ms": 44631,
       "preview_play_s": 5.0
     },
     {
@@ -1725,41 +1404,43 @@
       "section": "game",
       "sources": [
         {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "author": "AntumDeluge",
+          "url": "https://opengameart.org/content/guitar-0",
           "license": "CC0-1.0",
-          "file": "confirmation_003.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "guitar-1_0.ogg",
+          "recording_type": "recorded_instruments",
+          "excerpt": null
         },
         {
           "author": "Kenney",
-          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "explosionCrunch_001.ogg"
-        },
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "glass_005.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_plate_light_000.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 1.21,
-      "peak_dbfs": -10.03,
-      "true_peak_dbtp": -9.99,
-      "rms_dbfs": -29.93,
-      "bytes": 8175,
-      "sha256": "ca49ff233df62c6942102cd3784ccad2b93d16d64e4272b6ea0425841294e4a5",
+      "duration_s": 1.04,
+      "peak_dbfs": -10.76,
+      "true_peak_dbtp": -10.75,
+      "rms_dbfs": -23.06,
+      "bytes": 10741,
+      "sha256": "ff44621acba2f531965ca53dfde8c865715bc20d883387294e5b157292b19eae",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 42324,
-      "preview_play_s": 1.21
+      "notes": "One recorded guitar chord plus tapped metal.",
+      "recording_type": "recorded_instruments_plus_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 50051,
+      "preview_play_s": 1.04
     },
     {
       "id": "ui/tap",
@@ -1770,19 +1451,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "click_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "mouseclick1.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.0397,
-      "peak_dbfs": -17.54,
-      "true_peak_dbtp": -17.48,
-      "rms_dbfs": -31.78,
-      "bytes": 4057,
-      "sha256": "bbe4af4f47df32f19ad508532e01393507b3c5a1857b08ca6dad38cc676dd199",
+      "duration_s": 0.0798,
+      "peak_dbfs": -17.84,
+      "true_peak_dbtp": -16.7,
+      "rms_dbfs": -38.87,
+      "bytes": 4398,
+      "sha256": "ebba86c5245e28a7cb572fb88a93889bad682af9b6b31586c51736746f4f525d",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1790,8 +1474,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 43954,
-      "preview_play_s": 0.04
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 51511,
+      "preview_play_s": 0.08
     },
     {
       "id": "ui/back",
@@ -1802,19 +1488,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "back_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "mouserelease1.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.0831,
-      "peak_dbfs": -17.3,
-      "true_peak_dbtp": -17.3,
-      "rms_dbfs": -32.47,
-      "bytes": 4688,
-      "sha256": "7f5f3062688329c201f020889289c87cffd0ca760a6e44b90074d0ead0d91617",
+      "duration_s": 0.0914,
+      "peak_dbfs": -17.06,
+      "true_peak_dbtp": -17.06,
+      "rms_dbfs": -41.16,
+      "bytes": 4524,
+      "sha256": "0a5810995fb6ead23a51f3da789b2c05034803efd069f1b8b6760506efdcec31",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1822,8 +1511,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 44414,
-      "preview_play_s": 0.083
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 52011,
+      "preview_play_s": 0.091
     },
     {
       "id": "ui/toggle",
@@ -1834,19 +1525,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "toggle_001.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "switch7.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1148,
-      "peak_dbfs": -17.47,
-      "true_peak_dbtp": -17.46,
-      "rms_dbfs": -30.68,
-      "bytes": 4797,
-      "sha256": "080cd5268071238751042a12d4929a257435eea1ba12ad2ba01fe0e6f089f6b8",
+      "duration_s": 0.2133,
+      "peak_dbfs": -17.28,
+      "true_peak_dbtp": -17.28,
+      "rms_dbfs": -43.12,
+      "bytes": 5307,
+      "sha256": "44781dbaea0ab812a7ecafb522721fe1c56cfe2b6bce1f3add9e7d7f45755590",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1854,8 +1548,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 44917,
-      "preview_play_s": 0.115
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 52522,
+      "preview_play_s": 0.213
     },
     {
       "id": "ui/open",
@@ -1866,19 +1562,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "open_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "switch11.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.3265,
-      "peak_dbfs": -18.47,
-      "true_peak_dbtp": -17.24,
-      "rms_dbfs": -31.54,
-      "bytes": 6861,
-      "sha256": "57579123ed1e2adbd9b0c0b90dd0623a51b66234b28a0eff57dd6a2f1320e0cf",
+      "duration_s": 0.182,
+      "peak_dbfs": -16.72,
+      "true_peak_dbtp": -16.63,
+      "rms_dbfs": -40.28,
+      "bytes": 5079,
+      "sha256": "4b7d665fc8ce68edb2c7bba8f25d040c8bfc9aff22401420def86f8c78997b40",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1886,8 +1585,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 45452,
-      "preview_play_s": 0.327
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 53155,
+      "preview_play_s": 0.182
     },
     {
       "id": "ui/close",
@@ -1898,19 +1599,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "close_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "switch15.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.3109,
-      "peak_dbfs": -19.92,
-      "true_peak_dbtp": -18.47,
-      "rms_dbfs": -32.33,
-      "bytes": 6966,
-      "sha256": "74ed650d5f62ff64ac49dabf99b59fcbffd18eeb0d6c4f65735a1b62ac99a4b9",
+      "duration_s": 0.2532,
+      "peak_dbfs": -17.28,
+      "true_peak_dbtp": -17.15,
+      "rms_dbfs": -41.16,
+      "bytes": 5854,
+      "sha256": "dc6b7f614b3b08cb0ffccfc8a5e5775bc4717368a1612289c1282d47bc823536",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1918,8 +1622,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 46199,
-      "preview_play_s": 0.311
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 53757,
+      "preview_play_s": 0.253
     },
     {
       "id": "ui/select",
@@ -1930,19 +1636,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "select_007.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "click4.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.0566,
-      "peak_dbfs": -17.28,
-      "true_peak_dbtp": -17.28,
-      "rms_dbfs": -32.15,
-      "bytes": 4402,
-      "sha256": "c82ced620eb5562541c46acd514c17619bf4077ac985df206269107d21f8e90e",
+      "duration_s": 0.0336,
+      "peak_dbfs": -17.65,
+      "true_peak_dbtp": -17.51,
+      "rms_dbfs": -34.18,
+      "bytes": 4225,
+      "sha256": "c99c2d98b23857eee5926096214e61c6e2be4c87d4efb52351c38843fbb909fc",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -1950,40 +1659,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 46929,
-      "preview_play_s": 0.057
-    },
-    {
-      "id": "ui/item_drop",
-      "arabic": "إفلات عنصر",
-      "file": "ui/item_drop.ogg",
-      "category": "ui",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "drop_003.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1853,
-      "peak_dbfs": -17.02,
-      "true_peak_dbtp": -17.02,
-      "rms_dbfs": -33.63,
-      "bytes": 4486,
-      "sha256": "f186b9a5e2188a7f7ebc277cb0f3d6ab9f7d22de5b9cd09483da205d80c102ef",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 47406,
-      "preview_play_s": 0.185
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 54430,
+      "preview_play_s": 0.034
     },
     {
       "id": "ui/tab_switch",
@@ -1994,19 +1673,22 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "switch_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "switch27.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1538,
-      "peak_dbfs": -17.37,
-      "true_peak_dbtp": -17.33,
-      "rms_dbfs": -34.93,
-      "bytes": 4456,
-      "sha256": "85ee48ee4259151da50cc0f09a706a06465500e9b490822ab9a4464acf88fafa",
+      "duration_s": 0.219,
+      "peak_dbfs": -16.96,
+      "true_peak_dbtp": -16.9,
+      "rms_dbfs": -41.03,
+      "bytes": 5472,
+      "sha256": "b6539907261de0eb4683d546d9e080dda95e939533e08952acc4855e978acb55",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
@@ -2014,168 +1696,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "",
-      "preview_start_ms": 48011,
-      "preview_play_s": 0.154
-    },
-    {
-      "id": "ui/editor_cut",
-      "arabic": "قص في المونتاج",
-      "file": "ui/editor_cut.ogg",
-      "category": "ui",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "click_004.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.074,
-      "peak_dbfs": -20.36,
-      "true_peak_dbtp": -17.66,
-      "rms_dbfs": -41.05,
-      "bytes": 4158,
-      "sha256": "b4251f44ac1db576530b4ce0eb1306563e7374c2b0891b07a3ae8d05796c51b9",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 48585,
-      "preview_play_s": 0.074
-    },
-    {
-      "id": "ui/editor_snap",
-      "arabic": "التقاط على المسار",
-      "file": "ui/editor_snap.ogg",
-      "category": "ui",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "pluck_002.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1442,
-      "peak_dbfs": -17.41,
-      "true_peak_dbtp": -17.28,
-      "rms_dbfs": -35.51,
-      "bytes": 4717,
-      "sha256": "21fc2789b8f00caf34777762738fb9c722856588f8808c3254aca71199e91a43",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 49079,
-      "preview_play_s": 0.144
-    },
-    {
-      "id": "ui/editor_record",
-      "arabic": "بدء تسجيل",
-      "file": "ui/editor_record.ogg",
-      "category": "ui",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "confirmation_001.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2869,
-      "peak_dbfs": -17.15,
-      "true_peak_dbtp": -17.14,
-      "rms_dbfs": -27.63,
-      "bytes": 4673,
-      "sha256": "75df9935dce055c806563a196d095ffa33f26ff0bb422050b3e74d499b9b5a0b",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 49643,
-      "preview_play_s": 0.287
-    },
-    {
-      "id": "ui/editor_stop",
-      "arabic": "إيقاف تسجيل",
-      "file": "ui/editor_stop.ogg",
-      "category": "ui",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "minimize_001.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2555,
-      "peak_dbfs": -17.02,
-      "true_peak_dbtp": -17.01,
-      "rms_dbfs": -29.23,
-      "bytes": 6137,
-      "sha256": "9f214b44a0d87fbfb480800cd80b49dc22dbf640970bce131a0d61399f15ff4e",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 50350,
-      "preview_play_s": 0.255
-    },
-    {
-      "id": "ui/editor_undo",
-      "arabic": "تراجع",
-      "file": "ui/editor_undo.ogg",
-      "category": "ui",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "back_003.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.0712,
-      "peak_dbfs": -18.04,
-      "true_peak_dbtp": -17.4,
-      "rms_dbfs": -35.8,
-      "bytes": 4566,
-      "sha256": "267178be598be278c9bcc5f0269660c2d80a275046f92d84c4406176334937c7",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 51026,
-      "preview_play_s": 0.071
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 55685,
+      "preview_play_s": 0.219
     },
     {
       "id": "notifications/message",
@@ -2186,60 +1710,42 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "glass_003.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.1437,
-      "peak_dbfs": -14.42,
-      "true_peak_dbtp": -14.39,
-      "rms_dbfs": -29.27,
-      "bytes": 4845,
-      "sha256": "616521439ec2ddfcb19707af70a84014c3841b233ae5e302f360344079bef9ee",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 51517,
-      "preview_play_s": 0.144
-    },
-    {
-      "id": "notifications/success",
-      "arabic": "تمت العملية",
-      "file": "notifications/success.ogg",
-      "category": "notifications",
-      "section": "shared",
-      "sources": [
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_glass_light_001.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
+        },
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
           "license": "CC0-1.0",
-          "file": "confirmation_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "click5.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.5361,
-      "peak_dbfs": -14.05,
-      "true_peak_dbtp": -14.02,
-      "rms_dbfs": -28.0,
-      "bytes": 6722,
-      "sha256": "758a5df9e03bcbe3195c5151aa1779e7ac8763fc60d3d98a1f613791b7da7d52",
+      "duration_s": 0.5271,
+      "peak_dbfs": -14.59,
+      "true_peak_dbtp": -14.51,
+      "rms_dbfs": -36.81,
+      "bytes": 4926,
+      "sha256": "b3ccced5d562ce0609228bc75c20b787812d5db5bd40713bd7d2b60c6fc4384f",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 52080,
-      "preview_play_s": 0.536
+      "notes": "Paired recorded struck objects/buttons, not a synthesized tone.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 59467,
+      "preview_play_s": 0.527
     },
     {
       "id": "notifications/warning",
@@ -2250,28 +1756,42 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "question_002.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_metal_medium_001.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
+        },
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+          "license": "CC0-1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "click5.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.3296,
-      "peak_dbfs": -13.04,
-      "true_peak_dbtp": -13.04,
-      "rms_dbfs": -22.05,
-      "bytes": 4785,
-      "sha256": "dc5ab8a003811c3fdc89f3aa8bdb3dbfac88022bec4dc8ed482a11fe7a320b8c",
+      "duration_s": 0.5271,
+      "peak_dbfs": -14.55,
+      "true_peak_dbtp": -14.53,
+      "rms_dbfs": -35.73,
+      "bytes": 5245,
+      "sha256": "f39c7f97989564533e17fe63fdfdf4fb6c1265032627525d11aa171cb91691e8",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 53037,
-      "preview_play_s": 0.33
+      "notes": "Paired recorded struck objects/buttons, not a synthesized tone.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 61362,
+      "preview_play_s": 0.527
     },
     {
       "id": "notifications/error",
@@ -2282,124 +1802,42 @@
       "sources": [
         {
           "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
+          "url": "https://kenney.nl/assets/impact-sounds",
           "license": "CC0-1.0",
-          "file": "error_006.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_metal_light_004.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
+        },
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+          "license": "CC0-1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "click5.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.2607,
-      "peak_dbfs": -13.14,
+      "duration_s": 0.5271,
+      "peak_dbfs": -13.19,
       "true_peak_dbtp": -13.13,
-      "rms_dbfs": -24.52,
-      "bytes": 6895,
-      "sha256": "a1a4b81c6051bf6bc45e788ca992f241a4fae1b882f67d87b6519fe99df7a168",
+      "rms_dbfs": -36.34,
+      "bytes": 5153,
+      "sha256": "a7ee0886284f7f745ad7e2277cd112f8281448ec56748dd3f6c868dd742adec7",
       "sample_rate_hz": 44100,
       "channels": 1,
       "loop": false,
       "loop_edit": null,
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 53786,
-      "preview_play_s": 0.261
-    },
-    {
-      "id": "notifications/export_complete",
-      "arabic": "التصدير اكتمل",
-      "file": "notifications/export_complete.ogg",
-      "category": "notifications",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "confirmation_004.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.4875,
-      "peak_dbfs": -14.1,
-      "true_peak_dbtp": -14.08,
-      "rms_dbfs": -24.93,
-      "bytes": 5816,
-      "sha256": "4d9c0aaa827f5ef3a54c9427e58b91e80944dfca4746055ceda7d57177f258de",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 54467,
-      "preview_play_s": 0.488
-    },
-    {
-      "id": "notifications/job_finished",
-      "arabic": "مهمة اكتملت",
-      "file": "notifications/job_finished.ogg",
-      "category": "notifications",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "glass_004.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.6709,
-      "peak_dbfs": -15.22,
-      "true_peak_dbtp": -14.98,
-      "rms_dbfs": -32.05,
-      "bytes": 6587,
-      "sha256": "9a7adc5e5a741a28fc4b83427251f1ecb96567c7d5cdb13a36bc9168d82c83fe",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 55374,
-      "preview_play_s": 0.671
-    },
-    {
-      "id": "notifications/urgent",
-      "arabic": "تنبيه عاجل",
-      "file": "notifications/urgent.ogg",
-      "category": "notifications",
-      "section": "shared",
-      "sources": [
-        {
-          "author": "Kenney",
-          "url": "https://opengameart.org/content/interface-sounds",
-          "license": "CC0-1.0",
-          "file": "bong_001.ogg"
-        }
-      ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 0.117,
-      "peak_dbfs": -12.06,
-      "true_peak_dbtp": -12.06,
-      "rms_dbfs": -27.19,
-      "bytes": 4088,
-      "sha256": "5967efcb5014439b6227352494d964a753f52a8e38c18a80ab0ef1d99844c8d2",
-      "sample_rate_hz": 44100,
-      "channels": 1,
-      "loop": false,
-      "loop_edit": null,
-      "loop_samples": null,
-      "loop_boundary_delta_dbfs": null,
-      "notes": "",
-      "preview_start_ms": 56465,
-      "preview_play_s": 0.117
+      "notes": "Paired recorded struck objects/buttons, not a synthesized tone.",
+      "recording_type": "recorded_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 62309,
+      "preview_play_s": 0.527
     },
     {
       "id": "music/menu",
@@ -2409,29 +1847,34 @@
       "section": "game",
       "sources": [
         {
-          "author": "etrock",
-          "url": "https://opengameart.org/content/menu-chill-music",
+          "author": "Spargus",
+          "url": "https://opengameart.org/content/dark-smooth-loop",
           "license": "CC0-1.0",
-          "file": "menu_chill.wav"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "Pause guitar.ogg",
+          "recording_type": "recorded_instruments",
+          "excerpt": "0–8.79 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 16.9346,
-      "peak_dbfs": -15.1,
-      "true_peak_dbtp": -15.09,
-      "rms_dbfs": -30.96,
-      "bytes": 302340,
-      "sha256": "2cb6630fc15c92749d1f34fb7c0310445933c54f032ebe06b252cfb87ae5ff2c",
+      "duration_s": 8.745,
+      "peak_dbfs": -15.13,
+      "true_peak_dbtp": -15.12,
+      "rms_dbfs": -34.4,
+      "bytes": 149278,
+      "sha256": "90a6b136488ea0e68d0bb60ea75fd4efdffbfb3adc13fada89d52ccbbb0fe10c",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.52 s circular crossfade",
-      "loop_samples": 746814,
-      "loop_boundary_delta_dbfs": -55.35,
-      "notes": "",
-      "preview_start_ms": 57002,
-      "preview_play_s": 9.0
+      "loop_edit": "0.045 s circular crossfade",
+      "loop_samples": 385655,
+      "loop_boundary_delta_dbfs": -63.26,
+      "notes": "Played instrumental performance; a dedicated excerpt arranged as a loop.",
+      "recording_type": "recorded_instruments",
+      "changed_from_v1": true,
+      "preview_start_ms": 66097,
+      "preview_play_s": 8.745
     },
     {
       "id": "music/gameplay",
@@ -2441,28 +1884,33 @@
       "section": "game",
       "sources": [
         {
-          "author": "Écrivain",
-          "url": "https://opengameart.org/content/icy-heights",
+          "author": "Kevin Barnard",
+          "url": "https://opengameart.org/content/misc5-ah-beh",
           "license": "CC0-1.0",
-          "file": "theme-loop.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "ahbeh.flac",
+          "recording_type": "recorded_instruments",
+          "excerpt": "2.2–37.2 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 41.9743,
-      "peak_dbfs": -18.04,
-      "true_peak_dbtp": -18.03,
-      "rms_dbfs": -35.56,
-      "bytes": 607747,
-      "sha256": "e0a2382b96c0da735168c2afa3ddc7097c6a6dba089747e85081ccd2e1d3ee2f",
+      "duration_s": 34.34,
+      "peak_dbfs": -18.18,
+      "true_peak_dbtp": -18.17,
+      "rms_dbfs": -31.02,
+      "bytes": 331600,
+      "sha256": "cf334cf82472c4b57e73d4f85771e7b0ad7b9baef542c934d513a21a2498403a",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.025 s circular crossfade",
-      "loop_samples": 1851066,
-      "loop_boundary_delta_dbfs": -54.72,
-      "notes": "",
-      "preview_start_ms": 66422,
+      "loop_edit": "0.66 s circular crossfade",
+      "loop_samples": 1514394,
+      "loop_boundary_delta_dbfs": -58.64,
+      "notes": "Played instrumental performance; a dedicated excerpt arranged as a loop.",
+      "recording_type": "recorded_instruments",
+      "changed_from_v1": true,
+      "preview_start_ms": 75262,
       "preview_play_s": 9.0
     },
     {
@@ -2473,28 +1921,60 @@
       "section": "game",
       "sources": [
         {
-          "author": "Ville Nousiainen; loop edit by XCVG",
-          "url": "https://opengameart.org/content/fast-fight-battle-music-looped",
+          "author": "Spargus",
+          "url": "https://opengameart.org/content/dark-smooth-loop",
           "license": "CC0-1.0",
-          "file": "fight_looped.wav"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "Pause guitar.ogg",
+          "recording_type": "recorded_instruments",
+          "excerpt": null
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_soft_heavy_003.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "impact_wood_heavy_002.ogg",
+          "recording_type": "recorded_foley",
+          "excerpt": null
+        },
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+          "license": "CC0-1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "click4.wav",
+          "recording_type": "recorded_foley",
+          "excerpt": null
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 24.74,
-      "peak_dbfs": -14.64,
-      "true_peak_dbtp": -14.18,
-      "rms_dbfs": -25.81,
-      "bytes": 455307,
-      "sha256": "a29c0720b29cf6802d6b9e7fe4589220bf44f65b07fca05ac9504516cd4c4e48",
+      "duration_s": 14.348,
+      "peak_dbfs": -14.06,
+      "true_peak_dbtp": -14.06,
+      "rms_dbfs": -29.51,
+      "bytes": 246037,
+      "sha256": "dceb35442ae2121b466f7d2d8c9c1b0561c22f71ddf0c3c60cba51f0f03b6442",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.025 s circular crossfade",
-      "loop_samples": 1091034,
-      "loop_boundary_delta_dbfs": -41.76,
-      "notes": "",
-      "preview_start_ms": 75842,
+      "loop_edit": "0.052 s circular crossfade",
+      "loop_samples": 632747,
+      "loop_boundary_delta_dbfs": -46.31,
+      "notes": "Rhythmic edit built only from played guitar and recorded struck objects.",
+      "recording_type": "recorded_instruments_plus_foley",
+      "changed_from_v1": true,
+      "preview_start_ms": 84682,
       "preview_play_s": 9.0
     },
     {
@@ -2505,28 +1985,33 @@
       "section": "game",
       "sources": [
         {
-          "author": "TAD",
-          "url": "https://opengameart.org/content/treasure-hunter",
+          "author": "Of Far Different Nature",
+          "url": "https://opengameart.org/content/recorder-jam",
           "license": "CC0-1.0",
-          "file": "treasure_hunter_0.mp3"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "Of Far Different Nature - Recorder Jam (CC0)_0.mp3",
+          "recording_type": "recorded_instruments",
+          "excerpt": "14.75–30.95 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 64.551,
-      "peak_dbfs": -15.0,
-      "true_peak_dbtp": -14.99,
-      "rms_dbfs": -29.61,
-      "bytes": 1121417,
-      "sha256": "a5cbf2baf3042d80dbb35e25de7aeb8b841e7108531c338b9ea5ba658e6fa103",
+      "duration_s": 15.82,
+      "peak_dbfs": -15.11,
+      "true_peak_dbtp": -15.11,
+      "rms_dbfs": -31.88,
+      "bytes": 293176,
+      "sha256": "0df59a4a3957574fc52013e5bb43479d3be2f24cd9b542f2795d53361b9c8612",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.52 s circular crossfade",
-      "loop_samples": 2846700,
-      "loop_boundary_delta_dbfs": -48.72,
-      "notes": "",
-      "preview_start_ms": 85262,
+      "loop_edit": "0.38 s circular crossfade",
+      "loop_samples": 697662,
+      "loop_boundary_delta_dbfs": -48.52,
+      "notes": "Played instrumental performance; a dedicated excerpt arranged as a loop.",
+      "recording_type": "recorded_instruments",
+      "changed_from_v1": true,
+      "preview_start_ms": 94102,
       "preview_play_s": 9.0
     },
     {
@@ -2537,28 +2022,33 @@
       "section": "game",
       "sources": [
         {
-          "author": "gilzoide",
-          "url": "https://opengameart.org/content/party-and-gameover-loop",
-          "license": "CC0-1.0",
-          "file": "sad_theme_0.ogg"
+          "author": "Yael Atletl Bueno Rojas (810)",
+          "url": "https://opengameart.org/content/another-piano-song",
+          "license": "CC-BY-3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0/",
+          "file": "Sampletrack_0.ogg",
+          "recording_type": "recorded_instruments",
+          "excerpt": "7.5–35.5 s"
         }
       ],
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 61.6893,
-      "peak_dbfs": -17.26,
-      "true_peak_dbtp": -17.22,
-      "rms_dbfs": -34.34,
-      "bytes": 769840,
-      "sha256": "80211aa819f99db511395e9eb46311213f96ccd923f0c33e72531581bb6537cb",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "duration_s": 27.28,
+      "peak_dbfs": -17.55,
+      "true_peak_dbtp": -17.54,
+      "rms_dbfs": -35.84,
+      "bytes": 362765,
+      "sha256": "c34326871d95115485c6bcd2955a26015d2f12af5900b9ae16eb87d2652256c5",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.025 s circular crossfade",
-      "loop_samples": 2720498,
-      "loop_boundary_delta_dbfs": -48.8,
-      "notes": "",
-      "preview_start_ms": 94682,
+      "loop_edit": "0.72 s circular crossfade",
+      "loop_samples": 1203048,
+      "loop_boundary_delta_dbfs": -82.81,
+      "notes": "Played instrumental performance; a dedicated excerpt arranged as a loop.",
+      "recording_type": "recorded_instruments",
+      "changed_from_v1": true,
+      "preview_start_ms": 103522,
       "preview_play_s": 9.0
     },
     {
@@ -2569,28 +2059,33 @@
       "section": "game",
       "sources": [
         {
-          "author": "Augmentality (Brandon Morris), submitted by HaelDB",
-          "url": "https://opengameart.org/content/chill-main-menu-music",
+          "author": "Of Far Different Nature",
+          "url": "https://opengameart.org/content/recorder-jam",
           "license": "CC0-1.0",
-          "file": "zombie main music.ogg"
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "file": "Of Far Different Nature - Recorder Jam (CC0)_0.mp3",
+          "recording_type": "recorded_instruments",
+          "excerpt": "0–14.45 s"
         }
       ],
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "duration_s": 85.48,
-      "peak_dbfs": -17.2,
-      "true_peak_dbtp": -17.2,
-      "rms_dbfs": -31.82,
-      "bytes": 1315973,
-      "sha256": "0fb71c95d583ecd4f715bca160c6a6a8f853b3a7cc33c79613c822a3e36a337b",
+      "duration_s": 14.02,
+      "peak_dbfs": -17.69,
+      "true_peak_dbtp": -17.67,
+      "rms_dbfs": -35.4,
+      "bytes": 251037,
+      "sha256": "3ba9dafa29341575f5a87c49c7327202abf23527eec34a58f38cbae79c7fc5e5",
       "sample_rate_hz": 44100,
       "channels": 2,
       "loop": true,
-      "loop_edit": "0.52 s circular crossfade",
-      "loop_samples": 3769668,
-      "loop_boundary_delta_dbfs": -59.28,
-      "notes": "",
-      "preview_start_ms": 104102,
+      "loop_edit": "0.43 s circular crossfade",
+      "loop_samples": 618282,
+      "loop_boundary_delta_dbfs": -61.74,
+      "notes": "Played instrumental performance; a dedicated excerpt arranged as a loop.",
+      "recording_type": "recorded_instruments",
+      "changed_from_v1": true,
+      "preview_start_ms": 112942,
       "preview_play_s": 9.0
     },
     {
@@ -2604,7 +2099,9 @@
           "author": "Synthetic Arabic announcer",
           "url": "https://ai.google.dev/gemini-api/terms",
           "license": "Generated in-house; Gemini API terms (not CC0)",
-          "file": "ann-01-start.wav"
+          "file": "ann-01-start.wav",
+          "recording_type": "generated_voice",
+          "license_url": "https://ai.google.dev/gemini-api/terms"
         }
       ],
       "license": "Generated in-house; Gemini API terms (not CC0)",
@@ -2622,8 +2119,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
-      "preview_start_ms": 113522,
-      "preview_play_s": 2.427
+      "preview_start_ms": 122362,
+      "preview_play_s": 2.427,
+      "recording_type": "generated_voice",
+      "changed_from_v1": false
     },
     {
       "id": "announcer/countdown",
@@ -2636,7 +2135,9 @@
           "author": "Synthetic Arabic announcer",
           "url": "https://ai.google.dev/gemini-api/terms",
           "license": "Generated in-house; Gemini API terms (not CC0)",
-          "file": "ann-02-countdown.wav"
+          "file": "ann-02-countdown.wav",
+          "recording_type": "generated_voice",
+          "license_url": "https://ai.google.dev/gemini-api/terms"
         }
       ],
       "license": "Generated in-house; Gemini API terms (not CC0)",
@@ -2654,8 +2155,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
-      "preview_start_ms": 116370,
-      "preview_play_s": 3.899
+      "preview_start_ms": 125209,
+      "preview_play_s": 3.899,
+      "recording_type": "generated_voice",
+      "changed_from_v1": false
     },
     {
       "id": "announcer/final-two",
@@ -2668,7 +2171,9 @@
           "author": "Synthetic Arabic announcer",
           "url": "https://ai.google.dev/gemini-api/terms",
           "license": "Generated in-house; Gemini API terms (not CC0)",
-          "file": "ann-03-final-two.wav"
+          "file": "ann-03-final-two.wav",
+          "recording_type": "generated_voice",
+          "license_url": "https://ai.google.dev/gemini-api/terms"
         }
       ],
       "license": "Generated in-house; Gemini API terms (not CC0)",
@@ -2686,8 +2191,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
-      "preview_start_ms": 120689,
-      "preview_play_s": 2.57
+      "preview_start_ms": 129529,
+      "preview_play_s": 2.57,
+      "recording_type": "generated_voice",
+      "changed_from_v1": false
     },
     {
       "id": "announcer/win",
@@ -2700,7 +2207,9 @@
           "author": "Synthetic Arabic announcer",
           "url": "https://ai.google.dev/gemini-api/terms",
           "license": "Generated in-house; Gemini API terms (not CC0)",
-          "file": "ann-04-win.wav"
+          "file": "ann-04-win.wav",
+          "recording_type": "generated_voice",
+          "license_url": "https://ai.google.dev/gemini-api/terms"
         }
       ],
       "license": "Generated in-house; Gemini API terms (not CC0)",
@@ -2718,8 +2227,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
-      "preview_start_ms": 123679,
-      "preview_play_s": 1.394
+      "preview_start_ms": 132519,
+      "preview_play_s": 1.394,
+      "recording_type": "generated_voice",
+      "changed_from_v1": false
     },
     {
       "id": "announcer/lose",
@@ -2732,7 +2243,9 @@
           "author": "Synthetic Arabic announcer",
           "url": "https://ai.google.dev/gemini-api/terms",
           "license": "Generated in-house; Gemini API terms (not CC0)",
-          "file": "ann-05-lose.wav"
+          "file": "ann-05-lose.wav",
+          "recording_type": "generated_voice",
+          "license_url": "https://ai.google.dev/gemini-api/terms"
         }
       ],
       "license": "Generated in-house; Gemini API terms (not CC0)",
@@ -2750,8 +2263,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
-      "preview_start_ms": 125493,
-      "preview_play_s": 2.175
+      "preview_start_ms": 134333,
+      "preview_play_s": 2.175,
+      "recording_type": "generated_voice",
+      "changed_from_v1": false
     },
     {
       "id": "announcer/shrink",
@@ -2764,7 +2279,9 @@
           "author": "Synthetic Arabic announcer",
           "url": "https://ai.google.dev/gemini-api/terms",
           "license": "Generated in-house; Gemini API terms (not CC0)",
-          "file": "ann-06-shrink.wav"
+          "file": "ann-06-shrink.wav",
+          "recording_type": "generated_voice",
+          "license_url": "https://ai.google.dev/gemini-api/terms"
         }
       ],
       "license": "Generated in-house; Gemini API terms (not CC0)",
@@ -2782,8 +2299,10 @@
       "loop_samples": null,
       "loop_boundary_delta_dbfs": null,
       "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
-      "preview_start_ms": 128088,
-      "preview_play_s": 1.855
+      "preview_start_ms": 136927,
+      "preview_play_s": 1.855,
+      "recording_type": "generated_voice",
+      "changed_from_v1": false
     }
   ]
 }

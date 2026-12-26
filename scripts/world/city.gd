@@ -172,6 +172,9 @@ func make_city() -> void:
 	var _plain := 0
 	var _tex_ok := 0
 	var _facade_mats: Array = []
+	var _far_all: Array = []
+	var _near_bake: Array = [null, null, null]
+	var _near_n: Array = [0, 0, 0]
 	var hmin := 9999.0
 	var hmax := 0.0
 	var hsum := 0.0
@@ -329,28 +332,69 @@ func make_city() -> void:
 				else:
 					_far.append(_xf2)
 			var _fm3 = make_facade_mat(_g % 3)
-			for _grp in 2:
-				var _list: Array = _near if _grp == 0 else _far
-				if _list.is_empty():
-					continue
-				var _mm := MultiMesh.new()
-				_mm.transform_format = MultiMesh.TRANSFORM_3D
-				if _grp == 0:
-					_mm.mesh = _merged
-				else:
-					var _box := BoxMesh.new()
-					_box.size = _merged.get_aabb().size
-					_mm.mesh = _box
-				_mm.instance_count = _list.size()
-				for _k in _list.size():
-					_mm.set_instance_transform(_k, _list[_k])
-				var _mmi := MultiMeshInstance3D.new()
-				_mmi.multimesh = _mm
-				_mmi.material_override = _fm3
-				H.add_child(_mmi)
+			var _vi_near: int = _g % 3
+			# 26-12 (main ٩:٢٤): المستوى البعيد كان MultiMesh لكل موديل (٦٠ نداء رسم).
+			# صندوق واحد بمقاس موحّد + سكيل في الـtransform = MultiMesh واحد للكل.
+			if not _far.is_empty():
+				var _aabb: AABB = _merged.get_aabb()
+				for _k in _far.size():
+					var _vi: int = _g % 3
+					_vi_near = _vi
+					if _far_all.size() <= _vi:
+						_far_all.resize(3)
+					if _far_all[_vi] == null:
+						_far_all[_vi] = []
+					_far_all[_vi].append(_far[_k] * Transform3D(Basis().scaled(_aabb.size), Vector3.ZERO))
+			# 26-12 (main ٩:٢٥): المبانٍ القريبة كانت MultiMesh لكل موديل (٧٦ نداء رسم).
+			# بنخبزها في ميش واحد لكل مادة واجهة (٣ meshes) — نفس الهندسة بالحرف،
+			# نفس الـtransform، بس نداء رسم واحد بدل ٧٦.
+			if not _near.is_empty():
+				if _near_bake[_vi_near] == null:
+					_near_bake[_vi_near] = SurfaceTool.new()
+					_near_bake[_vi_near].begin(Mesh.PRIMITIVE_TRIANGLES)
+				var _st5: SurfaceTool = _near_bake[_vi_near]
+				for _k2 in _near.size():
+					var _xf5: Transform3D = _near[_k2]
+					for _s5 in _merged.get_surface_count():
+						_st5.append_from(_merged, _s5, _xf5)
+				_near_n[_vi_near] = int(_near_n[_vi_near]) + _near.size()
 				_g += 1
 			print("CITY_LOD model=", _p.get_file(), " near=", _near.size(), " far=", _far.size())
-		print("CITY_BATCH groups=", _g, " instances=", placed)
+		for _bi in 3:
+			var _bst: SurfaceTool = _near_bake[_bi]
+			if _bst == null:
+				continue
+			var _bmesh: ArrayMesh = _bst.commit()
+			if _bmesh == null:
+				continue
+			var _bmi := MeshInstance3D.new()
+			_bmi.name = "CityNearBaked" + str(_bi)
+			_bmi.mesh = _bmesh
+			_bmi.material_override = make_facade_mat(_bi)
+			H.add_child(_bmi)
+			_g += 1
+		print("CITY_BAKE near_instances=", _near_n[0] + _near_n[1] + _near_n[2])
+		var _ubox := BoxMesh.new()
+		_ubox.size = Vector3.ONE
+		for _vi2 in _far_all.size():
+			var _lst: Array = _far_all[_vi2]
+			if _lst == null or _lst.is_empty():
+				continue
+			var _fmm := MultiMesh.new()
+			_fmm.transform_format = MultiMesh.TRANSFORM_3D
+			_fmm.mesh = _ubox
+			_fmm.instance_count = _lst.size()
+			for _fi in _lst.size():
+				_fmm.set_instance_transform(_fi, _lst[_fi])
+			var _fmi := MultiMeshInstance3D.new()
+			_fmi.name = "CityFar" + str(_vi2)
+			_fmi.multimesh = _fmm
+			_fmi.material_override = make_facade_mat(_vi2)
+			# ظل المستوى البعيد مش باين من المسافة دي — بيوفر نصف نداءاته
+			_fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			H.add_child(_fmi)
+			_g += 1
+		print("CITY_BATCH groups=", _g, " instances=", placed, " far_boxes=", _far_all.size())
 	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
 	print("CITY_FIT buildings_moved=", _fix_n, " max_drop_m=", snappedf(_max_drop, 0.001), " residual_max_m=", snappedf(_max_resid, 0.0001))
 	print("CITY_OCCLUDERS n=", _occ_n)

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://vmby13qtvdyp"
-path="res://.godot/imported/Skeleton_Minion.glb-f8eca0c348bc6097a6a1cde13bff1d73.scn"
+path="res://.godot/imported/Skeleton_Minion.glb-4888319069fd62a4ee1cdef64a1e763a.scn"
 
 [deps]
 
-source_file="res://legacy/models/char/kaykit/Skeleton_Minion.glb"
-dest_files=["res://.godot/imported/Skeleton_Minion.glb-f8eca0c348bc6097a6a1cde13bff1d73.scn"]
+source_file="res://models/char/kaykit/Skeleton_Minion.glb"
+dest_files=["res://.godot/imported/Skeleton_Minion.glb-4888319069fd62a4ee1cdef64a1e763a.scn"]
 
 [params]
 

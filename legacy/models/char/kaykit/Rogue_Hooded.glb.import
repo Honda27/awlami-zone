@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dys3rytqvn12x"
-path="res://.godot/imported/Rogue_Hooded.glb-f78a055de2c736694d66bc4c386219e8.scn"
+path="res://.godot/imported/Rogue_Hooded.glb-404b5e4b4526edc22adb7e0da7034713.scn"
 
 [deps]
 
-source_file="res://legacy/models/char/kaykit/Rogue_Hooded.glb"
-dest_files=["res://.godot/imported/Rogue_Hooded.glb-f78a055de2c736694d66bc4c386219e8.scn"]
+source_file="res://models/char/kaykit/Rogue_Hooded.glb"
+dest_files=["res://.godot/imported/Rogue_Hooded.glb-404b5e4b4526edc22adb7e0da7034713.scn"]
 
 [params]
 

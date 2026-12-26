@@ -563,6 +563,8 @@ func _update_arc():
 func jump_from_plane():
 	if air == "plane":
 		air = "fall"
+		Sfx.enter_scene("free_fall")
+		Sfx.chute_air(true)
 		velocity = Vector3.ZERO
 		print("PLANE drop_at_s=", snappedf(plane_time, 0.1))
 

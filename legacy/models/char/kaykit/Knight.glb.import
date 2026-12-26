@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bqqvxnomtukdi"
-path="res://.godot/imported/Knight.glb-d272b3fbaad9594c98d2d744cf22233f.scn"
+path="res://.godot/imported/Knight.glb-c33eb85d5c305ecdbf8af11ea04edbdf.scn"
 
 [deps]
 
-source_file="res://legacy/models/char/kaykit/Knight.glb"
-dest_files=["res://.godot/imported/Knight.glb-d272b3fbaad9594c98d2d744cf22233f.scn"]
+source_file="res://models/char/kaykit/Knight.glb"
+dest_files=["res://.godot/imported/Knight.glb-c33eb85d5c305ecdbf8af11ea04edbdf.scn"]
 
 [params]
 

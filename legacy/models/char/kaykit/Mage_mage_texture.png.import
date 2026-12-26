@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ymb348kaywgo"
-path="res://.godot/imported/Mage_mage_texture.png-c5f6f809579741cbb7f8b175883bf332.ctex"
+path="res://.godot/imported/Mage_mage_texture.png-6ba7a3c1ea180eaeb15b581dba92b99b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://legacy/models/char/kaykit/Mage_mage_texture.png"
-dest_files=["res://.godot/imported/Mage_mage_texture.png-c5f6f809579741cbb7f8b175883bf332.ctex"]
+source_file="res://models/char/kaykit/Mage_mage_texture.png"
+dest_files=["res://.godot/imported/Mage_mage_texture.png-6ba7a3c1ea180eaeb15b581dba92b99b.ctex"]
 
 [params]
 

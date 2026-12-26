@@ -588,10 +588,16 @@ func fall_with_chute(_delta: float, move: Vector3):
 		air = "ground"
 		velocity = Vector3.ZERO
 		chute_mesh.visible = false
+		var local_landing: bool = game != null and self == game.player
+		if local_landing:
+			Sfx.enter_scene("landing")
 		Sfx.play("land", global_position, -4.0)
-		if game != null and self == game.player:
+		if local_landing:
 			Sfx.chute_air(false)
+			Sfx.field_start()
 			Sfx.announce("start")
+			Sfx.enter_scene("gameplay")
+			Sfx.score("gameplay")
 		# النزول من الطيارة بيسيب الكاميرا مايلة ٢٠° لتحت، فالجسم بيبان نايم في العشب.
 		# أول ما نوصل الأرض نرجّع النظر لمستوى الوقوف.
 		pitch = -0.06
@@ -600,6 +606,8 @@ func fall_with_chute(_delta: float, move: Vector3):
 func open_chute():
 	if air == "fall":
 		air = "chute"
+		if game != null and self == game.player:
+			Sfx.enter_scene("parachute")
 		Sfx.play("gameplay/chute_open", global_position, -2.0)
 		if game != null and self == game.player:
 			Sfx.chute_air(true)
