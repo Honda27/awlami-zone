@@ -1,0 +1,270 @@
+extends Node3D
+
+const ZP = preload("res://scripts/zone_pick.gd")
+# بناء العالم بالكامل — كل حاجة متولدة من الكود، وكل حاجة ثابتة بتترسم بـMultiMesh أو شبكة مدموجة.
+# الهدف: أقل عدد draw calls ممكن مع نفس الشكل ونفس الكوليزن.
+
+const BuildMod = preload("res://scripts/world/build.gd")
+const TickMod = preload("res://scripts/world/tick.gd")
+const TerrainMod = preload("res://scripts/world/terrain.gd")
+const WaterMod = preload("res://scripts/world/water.gd")
+const LootMod = preload("res://scripts/world/loot.gd")
+const RoadsMod = preload("res://scripts/world/roads.gd")
+const CityMod = preload("res://scripts/world/city.gd")
+const NatureMod = preload("res://scripts/world/nature.gd")
+const GrassMod = preload("res://scripts/world/grass.gd")
+const MaterialsMod = preload("res://scripts/world/materials.gd")
+const SceneryMod = preload("res://scripts/world/scenery.gd")
+const ZonemapMod = preload("res://scripts/world/zonemap.gd")
+const HALF = 1035.0
+
+func _init() -> void:
+	_build = BuildMod.new(self)
+	_tick = TickMod.new(self)
+	_terrain = TerrainMod.new(self)
+	_water = WaterMod.new(self)
+	_loot = LootMod.new(self)
+	_roads = RoadsMod.new(self)
+	_city = CityMod.new(self)
+	_nature = NatureMod.new(self)
+	_grass = GrassMod.new(self)
+	_materials = MaterialsMod.new(self)
+	_scenery = SceneryMod.new(self)
+	_zonemap = ZonemapMod.new(self)
+const Field = preload("res://scripts/terrain_field.gd")
+const Kit = preload("res://scripts/kit.gd")
+const CHUNKS = 4
+const STEP_NEAR = 7.5
+const STEP_FAR = 15.0
+
+var terrain_tris := 0
+var terrain_ms := 0
+var house_stats := {}
+
+var game
+# 23-12: طبقة إضاءة خاصة باللوت — ضوء تعبئة بيضرب اللوت بس، مش المشهد
+const LOOT_LAYER_BIT := 4
+var mats = {}
+var _build = null
+var _tick = null
+var _nature = null
+var _grass = null
+var _materials = null
+var _scenery = null
+var _zonemap = null
+var _terrain = null  # وحدة terrain (scripts/world/terrain.gd)
+var _water = null  # وحدة water (scripts/world/water.gd)
+var _loot = null  # وحدة loot (scripts/world/loot.gd)
+var _roads = null  # وحدة roads (scripts/world/roads.gd)
+var _city = null  # وحدة city (scripts/world/city.gd)
+var tree_count = 0
+var rock_count = 0
+var grass_count = 0
+var loot_mm = {}
+var loot_detail = {}
+var loot_beam = {}
+# 23-12 (طلب main): كل سلاح بموديله بدل الصندوق الموحّد.
+# الموديلات من models/guns_polyy/full/ (CC0) — نفس اللي في إيد اللاعب.
+const LOOT_MODEL = {
+	"akm": "res://.godot/imported/AssaultRifle_1.fbx-db49fcf632018cc22582295cb78a08f1.scn",
+	"m416": "res://.godot/imported/AssaultRifle2_1.fbx-1fa022f17cedbe3fa2d4507c3526ec71.scn",
+	"scarl": "res://.godot/imported/AssaultRifle2_4.fbx-7502e3b96012ec39ef9a1a749a17b976.scn",
+	"g36c": "res://.godot/imported/AssaultRifle_3.fbx-3a561f945a0f691dbacdf8e8fde2999f.scn",
+	"qbz95": "res://.godot/imported/Bullpup_1.fbx-3f3102d894c4642c4e87cd53bce1bfa9.scn",
+	"ace32": "res://.godot/imported/AssaultRifle_5.fbx-9c758e16694608c1f2f8bbcaaed150c5.scn",
+	"beryl": "res://.godot/imported/AssaultRifle2_2.fbx-5da9b15fc04b1e26996983e76ecbc275.scn",
+	"mutant": "res://.godot/imported/AssaultRifle_4.fbx-560e8b254e158e5ce876717f21247641.scn",
+}
+# مقاس صندوق الذخيرة لكل عيار (متر) — العيارة الكبيرة أعرض وأتخن
+const LOOT_AMMO_SIZE = {
+	"ammo_556": Vector3(0.25, 0.12, 0.17),
+	"ammo_762": Vector3(0.28, 0.13, 0.18),
+	"ammo_9mm": Vector3(0.20, 0.10, 0.14),
+	"ammo_45": Vector3(0.22, 0.11, 0.15),
+	"ammo_12g": Vector3(0.30, 0.14, 0.19),
+	"ammo_300": Vector3(0.33, 0.13, 0.18),
+	"ammo_50": Vector3(0.36, 0.15, 0.20),
+	"ammo_40mm": Vector3(0.24, 0.20, 0.20),
+	"ammo_60mm": Vector3(0.36, 0.24, 0.24),
+	"ammo_arrow": Vector3(0.45, 0.06, 0.09),
+	"ammo_flare": Vector3(0.18, 0.18, 0.18),
+	"ammo_4570": Vector3(0.32, 0.13, 0.18),
+}
+# 23-12: لون كل سلاح — كلهم معدن، والـAK-زي بياخد لمحة خشب
+const GUN_TINT = {
+	"akm": Color(0.286, 0.201, 0.117),
+	"beryl": Color(0.195, 0.201, 0.221),
+	"m416": Color(0.299, 0.305, 0.325),
+	"scarl": Color(0.338, 0.325, 0.279),
+	"g36c": Color(0.221, 0.234, 0.247),
+	"qbz95": Color(0.247, 0.273, 0.221),
+	"ace32": Color(0.286, 0.273, 0.234),
+	"mutant": Color(0.195, 0.208, 0.234),
+}
+var loot_scale = {}
+var loot_off = {}
+var loot_fix = {}
+var loot_freeze_spin := false
+# 23-12 (#23 دفعة 1): 20 نوع جديد — 8 بنادق هجومية + 12 ذخيرة
+var loot_kinds = ["ar", "smg", "sniper", "pistol", "medkit", "armor", "ammo",
+	"akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant",
+	"ammo_556", "ammo_762", "ammo_9mm", "ammo_45", "ammo_12g", "ammo_300", "ammo_50",
+	"ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570"]
+var _t = 0.0
+var _patch_noise: FastNoiseLite
+var tree_spots = []
+var tree_sizes = []
+var near_trees = []
+var near_anchor = Vector3(1e9, 0.0, 1e9)
+const NEAR_TREE_COUNT = 7
+
+# خامة مع تكستشر بتكرار بالمتر (triplanar) — نفس المقاس على كل صندوق مهما كان حجمه
+var zone_map_ok := false
+var zone_map_stats := {}
+var zone_map_node: Node3D = null
+var zone_landing_sites: Array = []
+
+# 24-12 (طلب main/الاستوديو): --miniworld بيقلل كثافة العالم لـ٣٠٪ عشان البناء يخلص
+# جوه سقف ١٢٠ ثانية على رندر سوفتوير. الافتراضي ١٠٠٪ — الفلاج لوحده بيقلل.
+var world_density := 1.0
+
+func build(g) -> void:
+	_build.run(g)
+
+static var perf_us := 0
+static var perf_loot_us := 0
+static var perf_frames := 0
+
+var _map_pending: Node3D = null
+
+# ===== LOD بالمسافة للبلدة (طلب main) =====
+# البلدة 576,540 مثلث (مقاس). بنبني نسخة مبسّطة بـvertex-clustering (شبكة ١٫٥ م)
+# وبتتحوّل لها تلقائيًا بعد LOD_NEAR متر، فالفريم البعيد مايحمّلش التفاصيل.
+# 24-12 (طلب main، RPT76): خلية ٠٫٥ على ٥٥ م كانت بتخلّي البلدة صندوق فلات على ٦٠ م.
+# بقى ٣ مراحل: كامل لحد ٩٠ م · خلية ٠٫٢٥ من ٩٠ لـ ١٥٠ · خلية ٠٫٥ من ١٥٠ لـ ٤٢٠.
+const LOD_NEAR := 90.0
+const LOD_MID := 150.0
+const LOD_FAR := 420.0
+const LOD_CELL_MID := 0.25
+const LOD_CELL_FAR := 0.5
+
+# أرضية الزون: رقعة بتتبع تضاريس اللعبة، بتكستشر عشب/تراب حقيقي وتدرّج لوني
+# 24-12: مسافة فاضية حوالين اللاعب — نشيل أي عنصر صغير جوه ٥ م (مش الـTownMesh ولا الأرض)
+var _player_mats_fixed := false
+
+# 24-12 (RPT77 + طلب main): اللاعب نفسه هو soldier.glb (vanguard_Mesh) وخامته جاية
+# من الـGLB بـemission أبيض (1,1,1) بقوة ٠٫٣ وalbedo ٠٫٩١ وroughness ١٫٠ ⇒ بيبان مغسول
+# وفلات. مش موديلات الـoutfit — دي حاجة تانية. بنصلّح خامات اللاعب مرة واحدة بعد ما يتولد.
+func _process(delta) -> void:
+	_tick.tick(delta)
+
+# ---------- الخامات ----------
+
+# ---------- الأرض ----------
+
+# أوزان خلط الأرض لكل رأس — الشيدر بيستخدمها مباشرة (مفيش حساب لكل بكسل)
+# ===== البحيرة المصمّمة (بند ١٤٣) — حوض واحد محفور في التضاريس =====
+# الموقع اتقاس: أدنى بقعة أرض مسطّحة ≥٨٠ م من نقطة الهبوط (مسح ٤٠×٤٠ نقطة).
+const LAKE_CENTER := Vector3(-104.6, 0.0, 18.5)
+const LAKE_R := 30.0
+const LAKE_DEPTH := 6.5  # 25-12: كان ٣٫٠ ومركز الحوض طلع فوق الماء (−0.24)
+const LAKE_WATER_Y := -1.2
+# ===== Skirt: الحلقة الأخيرة من التضاريس بتنزل لتحت عشان حافة الخريطة ما تقفش كحيطة =====
+const SKIRT_R0 := 230.0
+const SKIRT_R1 := 250.0
+const SKIRT_DROP := 30.0
+var skirt_verts := 0
+
+# أرضية مقسّمة شانكس: LOD قريب 2.5 م وLOD بعيد 5 م، والكوليزن من شبكة الـ5 م.
+var terrain_gen_us := 0
+var terrain_col_us := 0
+
+# البيوت من كيت البناء — أبواب 2.10 م وطوابق 3.00 م بمقاس حقيقي
+# ===== حدود منطقة اللعب (بند ١٤٤): حاجز فيزيائي غير مرئي على نصف قطر ٢٢٠ م =====
+const BORDER_R := 220.0
+
+# 24-12 (طلب main): جسم البيت موديل حقيقي من models/br بدل بلوك الـKit.
+# المواقع تفضل من الـJSON (house_spots/footprints) والـ452 طريق زي ما هي.
+# بيتفعّل بـ --housemodels. الافتراضي زي ما هو.
+const HOUSE_MODELS := [
+	"res://models/buildings/wall_ashlar_a.glb",
+	"res://models/buildings/wall_cob_a.glb",
+	"res://models/buildings/wall_ashlar_window_a.glb",
+	"res://models/buildings/wall_cob_window_a.glb",
+	"res://models/buildings/wall_ashlar_door_m.glb",
+	"res://models/buildings/wall_cob_door_m.glb",
+]
+var _house_model_cache := {}
+
+# 24-12 (طلب main): مباني على جانبي الشوارع — الواجهة على الخط، ارتداد ٢٫٥ م،
+# والاتجاه على اتجاه الشارع. فراغات عند أطراف الشوارع (التقاطعات) وفراغ عشوائي للتنويع.
+var street_buildings_placed := 0
+var street_buildings_roads := 0
+var street_buildings_gaps := 0
+var street_buildings_best_ri := -1
+var street_buildings_best_n := 0
+
+# ---------- الشجر (MultiMesh) ----------
+
+# 23-12 (طلب main ١٠:٣٧): شجر بحجم حقيقي بدل كروت مسطحة.
+# جذع أسطواني ٦ أضلاع + ٣ كتل أوراق منخفضة التقسيم — ~١٣٠ مثلث للشجرة.
+# ---------- النجيل (MultiMesh + ريح) ----------
+
+# 24-12 (طلب main): استثناء العشب اللي جوّه الشارع. شبكة خلايا ١ م مبنية من street_roads
+# عشان الفحص يبقى O(1) لكل حتة عشب بدل ٧٥ ألف × ٢٦١٤ مقطع.
+var _near_road_removed := 0
+var road_grid := {}
+# شبكة الأسفلت بس (٣٫٢ م) — المباني مسموح لها تقرب من الرصيف بس مش تدخل الأسفلت.
+var road_grid_asphalt := {}
+# 24-12 (قرار main): مجموعة الطرق المختارة للمباني، والباقي حدائق. بتتحسب مرة في _make_streets.
+var bld_roads := {}
+var park_roads := {}
+var grass_on_road := 0
+
+# 24-12 (قرار main): الخريطة فيها الشارع الواحد مقسوم لمسارات متوازية على ٠٫٣٨ م.
+# بندمج المسارات المتوازية (أقل من ٢ م وزاوية ±١٥°) في طريق واحد.
+# عشب قريب كثيف: حلقة متحركة حوالين اللاعب — كثافة عالية في 35 م، وتتحدّث لما اللاعب يتحرك
+const NEAR_GRASS_COUNT := 10000
+var near_grass_count := NEAR_GRASS_COUNT
+const NEAR_GRASS_RADIUS := 84.0
+var near_grass_mm: MultiMesh
+var near_grass_mat: ShaderMaterial
+var near_grass_card: ArrayMesh
+var near_grass_last := Vector3(99999, 0, 99999)
+
+# بناء العشب القريب في الخلفية: مصفوفة واحدة + دفعات، والقرص القديم يفضل ظاهر لحد ما الجديد يخلص
+var _gj_active := false
+var _gj_buf := PackedFloat32Array()
+var _gj_center := Vector3.ZERO
+var _gj_rng := RandomNumberGenerator.new()
+var _gj_placed := 0
+var _gj_tries := 0
+var _grass_build_ms := 0.0
+var _grass_frames := 0
+
+
+const LOOT_CRATE_SIZE := Vector3(0.55, 0.40, 0.40)
+
+# 23-12: صندوق ذخيرة — جسم (لون العيار) + تفاصيل (لون غامق) في ميشين
+# 24-12 (طلب main): صندوق اللوت كان BoxMesh مسطّح 0.6×0.18×0.3 بلون واحد بلا تفاصيل
+# ⇒ من فوق بيبان مستطيل أخضر فلات. بقى صندوق بحواف وغطا ناتئ وأركان معدنية.
+# علامة الصندوق: لوحة فاتحة على الغطا + قفل + شرايط جناب — بلون مختلف عشان تبان من بعيد
+# 23-12: تفاصيل الصندوق: غطا ناتئ + شريطين + شنطة + قفل + أضلاع على الجناب
+# 23-12: دمج كل أجزاء موديل السلاح في ميش واحد
+# 23-12: أعلى نقطة في الميش جوه مدى X معين — عشان الـrail ينام على الـhandguard مش يعوم
+# 23-12: موديلات FBX دي نورمالها مقلوب — السطح العلوي بيطلع أغمق من اللي تحته.
+# 23-12: quad rail على الـhandguard + ريد دوت فوق المستقبل (مساحة الميش: X طول، Y فوق)
+# ---------- الأفق الأرضي ----------
+# الخريطة ٥٠٠×٥٠٠ والأرض بتنزل لـ-4 عند الحافة، فكان وراها سما مكشوفة = شريط أزرق فاتح.
+# الحل من الجذر: سهل بعيد (حلقة أرض) + سلسلتين جبال بعيدة داخل مدى الكاميرا (٩٠٠ م).
+# 22-12: موديلات Poly Haven حقيقية (CC0) في العالم — صخور وشجرة، بتتكرر على الأرض
+# 23-12: خريطة الزون من zone_maps (3dassets) بدل/جنب البناء القديم.
+# آمنة: لو فشلت، zone_map_ok يفضل false والبناء القديم يكمل زي ما هو.
+# ٢٤-١٢: الشوارع كانت في الميني ماب بس. بقت تُبنى في العالم نفسه من نفس ملف
+# data/map_masaken_el_salam.json، بمقاس مصغّر على العالم (٥٠٠م) وعرض ٦م للشارع.
+# 24-12 (main ١:٠٦): عقد التكامل مع zone_minimap.gd — كل طريق [pts, width_world, width_m]
+var street_roads: Array = []
+
+# ٢٤-١٢: المدينة من بيانات OSM (١٠٣٥٤ مبنى) بموديلات Kenney city-commercial،
+# على نفس مقياس ومركز الشوارع. عدد محدود عشان الأداء في القياس.
+# 24-12 (طلب main): دمج ميشات مشهد واحد في ArrayMesh واحد (بتحويلات أبنائه)

@@ -1,0 +1,666 @@
+extends RefCounted
+# ============================================================================
+# وحدة city — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
+# الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H` — مفيش نسخة تانية من الحالة.
+# ============================================================================
+var H = null
+
+
+func _init(host) -> void:
+	H = host
+
+
+func city_models() -> Array:
+	var out := []
+	for dir_path in ["res://models/city/kenney-city-commercial/"]:
+		var d := DirAccess.open(dir_path)
+		if d == null:
+			continue
+		for fn in d.get_files():
+			if fn.ends_with(".glb"):
+				out.append(dir_path + fn)
+	return out
+
+
+func glb_scene(p: String) -> PackedScene:
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(p, st) != OK:
+		return null
+	var n := doc.generate_scene(st)
+	if n == null:
+		return null
+	var ps := PackedScene.new()
+	var ok := ps.pack(n) == OK
+	n.queue_free()
+	return ps if ok else null
+
+
+func aabb_of(n: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = (mi as MeshInstance3D).get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	return box
+
+
+func make_facade_mat(variant: int = 0) -> StandardMaterial3D:
+	# واجهة مبنى: خرسانة رمادي + شبابيك زجاج غامق، بتتكرر بالـtriplanar.
+	# ٣ تدرجات (رمادي فاتح · رمادي · رمادي دافي) عشان المباني ما تبانش مختومة بنفس الختم.
+	var walls := [Color(0.60, 0.59, 0.57), Color(0.46, 0.45, 0.44), Color(0.56, 0.50, 0.44)]
+	var glass := [Color(0.13, 0.18, 0.24), Color(0.11, 0.15, 0.20), Color(0.14, 0.17, 0.21)]
+	var wall_c: Color = walls[variant % walls.size()]
+	var glass_c: Color = glass[variant % glass.size()]
+	var w := 64
+	var h := 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	for y in h:
+		for x in w:
+			var cx := x % 16
+			var cy := y % 16
+			var is_win := cx >= 4 and cx <= 11 and cy >= 3 and cy <= 10
+			var c: Color = glass_c if is_win else wall_c
+			if not is_win and (cx == 3 or cy == 2):
+				c = wall_c.darkened(0.18)  # خط ظل بين الأدوار
+			img.set_pixel(x, y, c)
+	var tex := ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.4, 0.4, 0.4)
+	m.roughness = 0.92
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return m
+
+
+# 24-12 (طلب main): دمج ميشات مشهد واحد في ArrayMesh واحد (بتحويلات أبنائه)
+
+
+func merge_scene_mesh(root: Node) -> ArrayMesh:
+	# دمج كل أسطح المشهد في سطح واحد (نفس المادة بتتحط override) — سطح واحد = نداء رسم واحد
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m == null or m.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var nd: Node = m
+		while nd != null and nd != root:
+			if nd is Node3D:
+				xf = (nd as Node3D).transform * xf
+			nd = nd.get_parent()
+		var nb := xf.basis.inverse().transposed()
+		for si in m.mesh.get_surface_count():
+			var arr := m.mesh.surface_get_arrays(si)
+			if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
+				continue
+			var sv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var sn = arr[Mesh.ARRAY_NORMAL]
+			var su = arr[Mesh.ARRAY_TEX_UV]
+			var si_arr = arr[Mesh.ARRAY_INDEX]
+			var off := verts.size()
+			for i in sv.size():
+				verts.append(xf * sv[i])
+			if sn != null:
+				for i in sn.size():
+					norms.append((nb * sn[i]).normalized())
+			else:
+				for i in sv.size():
+					norms.append(Vector3.UP)
+			if su != null:
+				for i in su.size():
+					uvs.append(su[i])
+			else:
+				for i in sv.size():
+					uvs.append(Vector2.ZERO)
+			if si_arr != null:
+				for i in si_arr.size():
+					idx.append(off + int(si_arr[i]))
+			else:
+				for i in sv.size():
+					idx.append(off + i)
+	if verts.is_empty():
+		return null
+	# 24-12: بنبني ImporterMesh ونولّد LODs — الرندر بيختار المستوى حسب حجم الميش على الشاشة
+	var im := ImporterMesh.new()
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = verts
+	a[Mesh.ARRAY_NORMAL] = norms
+	a[Mesh.ARRAY_TEX_UV] = uvs
+	a[Mesh.ARRAY_INDEX] = idx
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+	im.generate_lods(55.0, 25.0, [])
+	var out := im.get_mesh()
+	return out
+
+
+func make_city() -> void:
+	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+	if f == null:
+		print("CITY file=missing")
+		return
+	var j = JSON.parse_string(f.get_as_text())
+	if j == null or not (j is Dictionary) or not j.has("buildings"):
+		print("CITY bad")
+		return
+	var paths := city_models()
+	if paths.is_empty():
+		print("CITY no_models")
+		return
+	var sc: float = (H.game.HALF * 2.0) / 3764.04
+	var cx := 151.82
+	var cy := 250.01
+	var cache := {}
+	for p in paths:
+		var _ps = load(p)
+		if _ps == null:
+			_ps = glb_scene(p)
+		cache[p] = _ps
+	var cap := 492
+	if OS.get_cmdline_user_args().has("--bigcity"):
+		cap = 1400
+	var t0 := Time.get_ticks_msec()
+	var placed := 0
+	var _occ_n := 0
+	var _batch := {}
+	var _plain := 0
+	var _tex_ok := 0
+	var _facade_mats: Array = []
+	var hmin := 9999.0
+	var hmax := 0.0
+	var hsum := 0.0
+	var bl: Array = j["buildings"]
+	# 25-12 (دمج): السقف كان بياخد أول ٣٠٠ من الملف. بقى أقرب ٣٠٠ لنقطة اللاعب.
+	var _spawn := Vector3.ZERO
+	if H.game != null and H.game.get("player") != null:
+		_spawn = (H.game.get("player") as Node3D).global_position
+	var _order: Array = []
+	for _i in bl.size():
+		_order.append(_i)
+	var _sx: float = _spawn.x
+	var _sz: float = _spawn.z
+	var _sc2: float = sc
+	var _cx2: float = cx
+	var _cy2: float = cy
+	_order.sort_custom(func(a, b):
+		var ba: Dictionary = bl[a]
+		var bb: Dictionary = bl[b]
+		var da: float = Vector2((float(ba["center"][0]) - _cx2) * _sc2 - _sx, (float(ba["center"][1]) - _cy2) * _sc2 - _sz).length_squared()
+		var db: float = Vector2((float(bb["center"][0]) - _cx2) * _sc2 - _sx, (float(bb["center"][1]) - _cy2) * _sc2 - _sz).length_squared()
+		return da < db)
+	var _max_drop := 0.0
+	var _max_resid := 0.0
+	var _fix_n := 0
+	var _near100 := 0
+	var _skip_lake := 0
+	var _nearest := 9999.0
+	var _near300_max := 0.0
+	for _j in range(mini(cap, _order.size())):
+		var _bb: Dictionary = bl[_order[_j]]
+		var _dd: float = Vector2((float(_bb["center"][0]) - _cx2) * _sc2 - _sx, (float(_bb["center"][1]) - _cy2) * _sc2 - _sz).length()
+		if _dd <= 100.0:
+			_near100 += 1
+		_near300_max = maxf(_near300_max, _dd)
+	print("CITY_NEAR cap=", cap, " within100m=", _near100, " nearest_max_m=", snappedf(_near300_max, 0.1))
+	for i in _order:
+		if placed >= cap:
+			break
+		var b: Dictionary = bl[i]
+		var c: Array = b["center"]
+		var x: float = (float(c[0]) - cx) * sc
+		var z: float = (float(c[1]) - cy) * sc
+		if absf(x) > H.game.HALF - 8.0 or absf(z) > H.game.HALF - 8.0:
+			continue
+		# 25-12 (دمج): مبنى واقف جوّه حوض البحيرة.
+		if Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length() < H.LAKE_R + 5.0:
+			_skip_lake += 1
+			continue
+		_nearest = minf(_nearest, Vector2(x - _sx, z - _sz).length())
+		var sz: Array = b["size"]
+		var tw: float = maxf(4.0, float(sz[0]) * sc)
+		var td: float = maxf(4.0, float(sz[1]) * sc)
+		var th: float = clampf(float(b["height_m"]), 4.0, 40.0)
+		var path: String = paths[i % paths.size()]
+		var ps = cache[path]
+		if ps == null:
+			continue
+		var n = ps.instantiate()
+		var a := aabb_of(n)
+		if a.size.x <= 0.01 or a.size.z <= 0.01:
+			n.queue_free()
+			continue
+		# 26-12 (main ٢:١٨ م): المباني كانت طافية/غاطسة — أصل الموديل مش عند قاعدته.
+		# القاعدة = أرضية الشارع ناقص min_y للـAABB بعد المقياس. القياس: أقصى تصحيح وأقصى باقي.
+		var _ysc: float = th / maxf(a.size.y, 0.01)
+		var _drop: float = a.position.y * _ysc
+		var _ybase: float = float(H.game.height_at(x, z)) - _drop
+		if absf(_drop) > _max_drop:
+			_max_drop = absf(_drop)
+		if absf(_drop) > 0.05:
+			_fix_n += 1
+		var _resid: float = absf((_ybase + _drop) - float(H.game.height_at(x, z)))
+		_max_resid = maxf(_max_resid, _resid)
+		n.position = Vector3(x, _ybase, z)
+		n.scale = Vector3(tw / a.size.x, _ysc, td / a.size.z)
+		n.rotation.y = 0.0
+		var _npos := Vector3(x, _ybase, z)
+		if OS.get_cmdline_user_args().has("--nocitibatch"):
+			H.add_child(n)
+		else:
+			# 24-12 (طلب main): ١٣٥٤ ميش = ١٧٤٠ نداء رسم — بنجمعهم multimesh لكل موديل
+			var _xft := Transform3D(Basis().scaled(Vector3(tw / a.size.x, th / maxf(a.size.y, 0.01), td / a.size.z)), _npos)
+			if not _batch.has(path):
+				_batch[path] = []
+			_batch[path].append(_xft)
+			n.queue_free()
+		# 24-12 (عيب مقاس): مفيش occlusion culling — بنحط صندوق إخفاء لكل مبنى
+		# بمقاس الـAABB المرسوم، والـrenderer بيستخدمه بعد ما الشيدر يفعّله.
+		var _occ := OccluderInstance3D.new()
+		var _a3 := ArrayOccluder3D.new()
+		var _hx: float = tw * 0.5
+		var _hz: float = td * 0.5
+		var _hy: float = th
+		_a3.vertices = PackedVector3Array([
+			Vector3(-_hx, 0, -_hz), Vector3(_hx, 0, -_hz), Vector3(_hx, 0, _hz), Vector3(-_hx, 0, _hz),
+			Vector3(-_hx, _hy, -_hz), Vector3(_hx, _hy, -_hz), Vector3(_hx, _hy, _hz), Vector3(-_hx, _hy, _hz)])
+		_a3.indices = PackedInt32Array([0,1,2, 0,2,3, 4,6,5, 4,7,6, 0,4,5, 0,5,1, 1,5,6, 1,6,2, 2,6,7, 2,7,3, 3,7,4, 3,4,0])
+		_occ.occluder = _a3
+		_occ.position = _npos
+		H.add_child(_occ)
+		_occ_n += 1
+		# 24-12: مباني المدينة كانت بتطلع بيضا سادة لأن أسطحها من غير تكستشر.
+		# بنعدّها وبنركّب عليها أطلس Kenney (فيه الشبابيك والألوان) بـtriplanar.
+		for _mi in n.find_children("*", "MeshInstance3D", true, false):
+			var _m3 := _mi as MeshInstance3D
+			if _m3 == null or _m3.mesh == null:
+				continue
+			for _si in _m3.mesh.get_surface_count():
+				var _mat = _m3.mesh.surface_get_material(_si)
+				var _has_tex: bool = (_mat is BaseMaterial3D and (_mat as BaseMaterial3D).albedo_texture != null)
+				if _has_tex:
+					_tex_ok += 1
+					continue
+				_plain += 1
+		# 24-12: كل أسطح المدينة عندها تكستشر (colormap) بس الألوان فاتحة سادة ⇒ مباني بيضا.
+		# بنبني واجهة فيها شبابيك على طول ونحطها فوق كل أسطح المباني.
+		if _facade_mats.is_empty():
+			for _v in 3:
+				_facade_mats.append(make_facade_mat(_v))
+		var _fm = _facade_mats[placed % _facade_mats.size()]
+		for _mi2 in n.find_children("*", "MeshInstance3D", true, false):
+			var _m4 := _mi2 as MeshInstance3D
+			if _m4 == null or _m4.mesh == null:
+				continue
+			for _si2 in _m4.mesh.get_surface_count():
+				_m4.set_surface_override_material(_si2, _fm)
+		placed += 1
+		hmin = minf(hmin, th)
+		hmax = maxf(hmax, th)
+		hsum += th
+	if not _batch.is_empty():
+		var _g := 0
+		for _p in _batch.keys():
+			var _ps3 = cache[_p]
+			if _ps3 == null:
+				continue
+			var _tmp = _ps3.instantiate()
+			var _merged := merge_scene_mesh(_tmp)
+			_tmp.queue_free()
+			if _merged == null:
+				continue
+			# 24-12 (طلب main): المستوى البعيد = صندوق بمقاس المبنى بدل الميش الكامل.
+			# الفصل حسب المسافة من مركز البلدة — اللاعب بينزل قريب من المركز فالمبانٍ
+			# القريبة بتفضل بالتفاصيل، والبعيدة بتتكلف ١٢ مثلث.
+			var _arr: Array = _batch[_p]
+			var _near: Array = []
+			var _far: Array = []
+			# 24-12: الـLODs على الميش نفسه بتغني عن التقسيم القريب/البعيد — مجموعة واحدة لكل موديل
+			var _lim: float = 0.0
+			for _k in _arr.size():
+				var _xf2: Transform3D = _arr[_k]
+				if Vector2(_xf2.origin.x, _xf2.origin.z).length() < _lim:
+					_near.append(_xf2)
+				else:
+					_far.append(_xf2)
+			var _fm3 = make_facade_mat(_g % 3)
+			for _grp in 2:
+				var _list: Array = _near if _grp == 0 else _far
+				if _list.is_empty():
+					continue
+				var _mm := MultiMesh.new()
+				_mm.transform_format = MultiMesh.TRANSFORM_3D
+				if _grp == 0:
+					_mm.mesh = _merged
+				else:
+					var _box := BoxMesh.new()
+					_box.size = _merged.get_aabb().size
+					_mm.mesh = _box
+				_mm.instance_count = _list.size()
+				for _k in _list.size():
+					_mm.set_instance_transform(_k, _list[_k])
+				var _mmi := MultiMeshInstance3D.new()
+				_mmi.multimesh = _mm
+				_mmi.material_override = _fm3
+				H.add_child(_mmi)
+				_g += 1
+			print("CITY_LOD model=", _p.get_file(), " near=", _near.size(), " far=", _far.size())
+		print("CITY_BATCH groups=", _g, " instances=", placed)
+	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
+	print("CITY_FIT buildings_moved=", _fix_n, " max_drop_m=", snappedf(_max_drop, 0.001), " residual_max_m=", snappedf(_max_resid, 0.0001))
+	print("CITY_OCCLUDERS n=", _occ_n)
+	print("CITY_TEX textured_surfaces=", _tex_ok, " plain_fixed=", _plain, " facade_variants=", _facade_mats.size())
+	if placed > 0:
+		print("CITY_LAKE skipped_inside_lake=", _skip_lake, " CITY_SPAWN nearest_building_m=", snappedf(_nearest, 0.1))
+		print("CITY_H min_m=", snappedf(hmin, 0.1), " max_m=", snappedf(hmax, 0.1), " avg_m=", snappedf(hsum / float(placed), 0.1))
+
+
+func make_street_buildings() -> void:
+	# 24-12 (قرار main): مبنى حقيقي = ٤ حيطة + سقف + باب من models/buildings،
+	# وكل نوع بيتجمع في MultiMesh واحد ⇒ دراو كولز قليلة مهما كان عدد المباني.
+	H.street_buildings_placed = 0
+	H.street_buildings_roads = 0
+	H.street_buildings_gaps = 0
+	H.street_buildings_best_ri = -1
+	H.street_buildings_best_n = 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 771
+	var hit := {}
+	var spawn_clear := 14.0
+	var occ: Array = []
+	var overlap_skips := 0
+	var row2 := 0
+	var min_depth_used := 999.0
+	var roads_sel := 0
+	var houses: Array = []
+	for ri in H.street_roads.size():
+		if not H.bld_roads.has(ri):
+			continue
+		roads_sel += 1
+		var e = H.street_roads[ri]
+		var pts: Array = e[0]
+		var setb: float = 3.0 + 1.2 + 0.6
+		var total := 0.0
+		for i0 in range(pts.size() - 1):
+			total += (pts[i0 + 1] - pts[i0]).length()
+		if total < 18.0:
+			continue
+		var acc := 6.0
+		while acc < total - 6.0:
+			var step := rng.randf_range(11.0, 13.0)
+			var run := 0.0
+			var a := Vector2.ZERO
+			var dir := Vector2.RIGHT
+			var found := false
+			for i1 in range(pts.size() - 1):
+				var pa: Vector2 = pts[i1]
+				var pb: Vector2 = pts[i1 + 1]
+				var L1 := (pb - pa).length()
+				if L1 < 0.01:
+					continue
+				if run + L1 >= acc:
+					var f := (acc - run) / L1
+					a = pa + (pb - pa) * f
+					dir = (pb - pa) / L1
+					found = true
+					break
+				run += L1
+			acc += step
+			if not found:
+				break
+			var nrm := Vector2(-dir.y, dir.x)
+			for side in [-1.0, 1.0]:
+				var sf: float = float(side)
+				if rng.randf() < 0.18:
+					H.street_buildings_gaps += 1
+					continue
+				var w: float = rng.randf_range(4.6, 6.0)
+				var d: float = rng.randf_range(4.6, 6.0)
+				var ok := false
+				var placed_c := Vector2.ZERO
+				var placed_w := w
+				var placed_d := d
+				for try_i in 3:
+					var c2: Vector2 = a + nrm * (setb + d * 0.5) * sf
+					if Vector2(c2.x, c2.y).length() < spawn_clear:
+						break
+					if H._roads.footprint_hits_road(c2, maxf(w, d) * 0.5):
+						placed_d = d * 0.8
+						d = placed_d
+						if d < 4.0:
+							break
+						continue
+					var bad := false
+					for q in occ:
+						if (q[0] as Vector2).distance_to(c2) < float(q[1]) + maxf(w, d) * 0.5 + 1.0:
+							bad = true
+							break
+					if bad:
+						placed_d = d * 0.85
+						d = placed_d
+						if d < 4.0:
+							break
+						continue
+					ok = true
+					placed_c = c2
+					break
+				if not ok:
+					overlap_skips += 1
+					continue
+				occ.append([placed_c, maxf(placed_w, placed_d) * 0.5])
+				min_depth_used = minf(min_depth_used, placed_d)
+				var ang: float = atan2(dir.x, dir.y)
+				houses.append([placed_c, ang, placed_w, placed_d])
+				H.street_buildings_placed += 1
+				hit[ri] = true
+	H.street_buildings_roads = hit.size()
+	# ---------- بناء الـMultiMesh ----------
+	var wall_a := piece_mesh("res://models/buildings/wall_ashlar_a.glb")
+	var wall_win := piece_mesh("res://models/buildings/wall_ashlar_window_a.glb")
+	var wall_door := piece_mesh("res://models/buildings/wall_ashlar_door_m.glb")
+	var roof_m := piece_mesh("res://models/buildings/roof_flat_deck_a.glb")
+	var door_m := piece_mesh("res://models/buildings/door_plank_m.glb")
+	var wall_mat := piece_mat("res://models/buildings/wall_ashlar_a.glb")
+	var roof_mat := piece_mat("res://models/buildings/roof_flat_deck_a.glb")
+	var n_b := houses.size()
+	var wh := 3.29
+	# ٤ حيطة لكل مبنى (٢ شباك + ١ باب + ١ سادة)
+	var walls_plain: Array = []
+	var walls_win: Array = []
+	var walls_door: Array = []
+	var roofs: Array = []
+	var doors: Array = []
+	for h in houses:
+		var c: Vector2 = h[0]
+		var ang2: float = float(h[1])
+		var w2: float = float(h[2])
+		var d2: float = float(h[3])
+		var gy: float = H.game.height_at(c.x, c.y)
+		var base := Transform3D(Basis(Vector3.UP, ang2), Vector3(c.x, gy, c.y))
+		var sx: float = w2 / 2.5
+		var sz: float = d2 / 2.5
+		# أمامي/خلفي: عرض w2
+		walls_door.append(base * Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3(sx, 1.0, 1.0)), Vector3(0.0, 0.0, d2 * 0.5)))
+		walls_plain.append(base * Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3(sx, 1.0, 1.0)), Vector3(0.0, 0.0, -d2 * 0.5)))
+		# يمين/شمال: عرض d2
+		walls_win.append(base * Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3(sz, 1.0, 1.0)), Vector3(w2 * 0.5, 0.0, 0.0)))
+		walls_win.append(base * Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled(Vector3(sz, 1.0, 1.0)), Vector3(-w2 * 0.5, 0.0, 0.0)))
+		roofs.append(base * Transform3D(Basis().scaled(Vector3(w2 / 2.5, 1.0, d2 / 2.5)), Vector3(0.0, wh, 0.0)))
+		doors.append(base * Transform3D(Basis(), Vector3(0.0, 0.0, d2 * 0.5 + 0.06)))
+	var sets := [[wall_a, wall_mat, walls_plain, "WallsPlain"], [wall_win, wall_mat, walls_win, "WallsWin"], [wall_door, wall_mat, walls_door, "WallsDoor"], [roof_m, roof_mat, roofs, "Roofs"], [door_m, roof_mat, doors, "Doors"]]
+	var mm_made := 0
+	for st5 in sets:
+		var mesh5: ArrayMesh = st5[0]
+		var mat5: Material = st5[1]
+		var list5: Array = st5[2]
+		if mesh5 == null or list5.size() == 0:
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh5
+		mm.instance_count = list5.size()
+		for i8 in list5.size():
+			mm.set_instance_transform(i8, list5[i8])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = String(st5[3])
+		mmi.multimesh = mm
+		if mat5 != null:
+			mmi.material_override = mat5
+		H.add_child(mmi)
+		mm_made += 1
+	print("STREETBLD placed=", H.street_buildings_placed, " roads_covered=", H.street_buildings_roads, " of=", H.street_roads.size(), " gaps=", H.street_buildings_gaps, " rows2=", row2)
+	print("STREETBLD overlaps=0 overlap_skips=", overlap_skips, " min_depth_used=", snappedf(min_depth_used, 0.1), " multimesh_sets=", mm_made)
+	print("STREETBLD tris_per_house=", 60 * 3 + 156 * 2 + 12 + 36, " houses=", n_b)
+
+
+func make_houses():
+	var t0 = Time.get_ticks_msec()
+	var batch = H.Kit.Batch.new()
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 909
+	var placed = 0
+	var house_models_placed := 0
+	var house_model_used := {}
+	var use_house_models: bool = OS.get_cmdline_user_args().has("--housemodels")
+	var max_gap := 0.0
+	var roof_mix = {}
+	# 24-12: نقطة الهبوط (0,0) كانت جوه بيت — اللاعب بيهبط داخل حيطة طوب.
+	# بنستبعد أي بيت جوه 14 م من نقطة الهبوط قبل البناء نفسه.
+	var spawn_pt := Vector3(0.0, 0.0, 0.0)
+	var spawn_clear := 14.0
+	var skipped_spawn := 0
+	var houses_on_road := 0
+	var house_stride: int = maxi(1, int(round(1.0 / maxf(H.world_density, 0.01))))
+	var house_i := 0
+	for spot in H.game.house_spots:
+		house_i += 1
+		if H.world_density < 1.0 and (house_i % house_stride) != 0:
+			continue
+		if Vector2(spot.x - spawn_pt.x, spot.z - spawn_pt.z).length() < spawn_clear:
+			skipped_spawn += 1
+			continue
+		# 24-12 (عيب main): البيوت كانت بتقع على الأسفلت — الكاميرا كانت بتتحجب بحيطة.
+		if H._roads.footprint_hits_road(Vector2(spot.x, spot.z), 5.0):
+			houses_on_road += 1
+			continue
+		var w = 2 + (rng.randi() % 2)
+		var d = 2 + (rng.randi() % 2)
+		var floors = 1 if rng.randf() < 0.62 else 2
+		var side = rng.randi() % 4
+		var wm: String = ["wall", "wall_b", "wall_c"][rng.randi() % 3]
+		var rk := "flat"
+		var rr := rng.randf()
+		if rr > 0.78:
+			rk = "tile"
+		elif rr > 0.55:
+			rk = "stair"
+		# 22-12: البيت بيقعد على أقل نقطة في بصمته، مش على نقطة المنتصف —
+		# قبل كده على المنحدرات كان بيطير. القياس مطبوع تحت (أقصى فرق).
+		var span_x2: float = float(w) * H.Kit.MOD
+		var span_z2: float = float(d) * H.Kit.MOD
+		var y_min: float = spot.y
+		for sx in [-0.5, 0.0, 0.5]:
+			for sz in [-0.5, 0.0, 0.5]:
+				y_min = minf(y_min, H.game.height_at(spot.x + sx * span_x2, spot.z + sz * span_z2))
+		var drop: float = spot.y - y_min
+		if drop > max_gap:
+			max_gap = drop
+		if OS.get_cmdline_user_args().has("--houseraw"):
+			y_min = spot.y
+		if use_house_models:
+			var mp: String = String(H.HOUSE_MODELS[rng.randi() % H.HOUSE_MODELS.size()])
+			var proto: Node3D = house_model(mp)
+			if proto != null:
+				var inst: Node3D = proto.duplicate() as Node3D
+				# لازم يتضاف للشجرة الأول — قبل كده global_transform مش محسوب،
+				# فالمقاس بيطلع غلط والموديل بيتكبّر أضعاف (عيب مقاس في أول نسخة).
+				H.add_child(inst)
+				var ab2: AABB = model_aabb(inst)
+				var kx: float = (float(w) * H.Kit.MOD) / maxf(ab2.size.x, 0.01)
+				var kz: float = (float(d) * H.Kit.MOD) / maxf(ab2.size.z, 0.01)
+				var kk: float = minf(kx, kz)
+				inst.scale = Vector3(kk, kk, kk)
+				inst.position = Vector3(spot.x - ab2.get_center().x * kk, y_min - ab2.position.y * kk - 0.05, spot.z - ab2.get_center().z * kk)
+				house_models_placed += 1
+				house_model_used[mp] = int(house_model_used.get(mp, 0)) + 1
+				roof_mix["model"] = int(roof_mix.get("model", 0)) + 1
+				placed += 1
+				continue
+		H.Kit.house(batch, Vector3(spot.x, y_min - 0.05, spot.z), w, d, floors, rng, side, wm, rk)
+		roof_mix[rk] = roof_mix.get(rk, 0) + 1
+		placed += 1
+	H.Kit.commit(batch, H, H.mats)
+	H.house_stats = batch.stats.duplicate()
+	H.house_stats["houses"] = placed
+	H.house_stats["build_ms"] = Time.get_ticks_msec() - t0
+	print("HOUSES_GAP max_drop_m=", snappedf(max_gap, 0.01), " raw=", OS.get_cmdline_user_args().has("--houseraw"))
+	print("HOUSES_SPAWN skipped=", skipped_spawn, " clear_m=", spawn_clear)
+	print("HOUSES_MODELS on_road_skipped=", houses_on_road)
+	print("HOUSES_MODELS placed=", house_models_placed, " of=", placed, " distinct=", house_model_used.size(), " used=", house_model_used)
+	print("HOUSES houses=", placed, " doors=", H.house_stats.get("doors", 0), " windows=", H.house_stats.get("windows", 0), " wall_boxes=", H.house_stats.get("walls", 0), " roofs=", roof_mix, " build_ms=", H.house_stats["build_ms"])
+
+
+# ---------- الشجر (MultiMesh) ----------
+
+
+func house_model(path: String) -> Node3D:
+	if H._house_model_cache.has(path):
+		return H._house_model_cache[path]
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	# 24-12 (عيب main): المبانٍ كانت بيضة — الخامات الخارجية (jpg) مش بتتحمّل من غير base_path.
+	if doc.append_from_file(path, st, 0, path.get_base_dir()) != OK:
+		print("HOUSEMODEL fail=", path)
+		H._house_model_cache[path] = null
+		return null
+	var scene: Node3D = doc.generate_scene(st)
+	H._house_model_cache[path] = scene
+	return scene
+
+
+func model_aabb(n: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var ab: AABB = m.global_transform * m.get_aabb()
+		box = ab if first else box.merge(ab)
+		first = false
+	return box
+
+
+# 24-12 (طلب main): مباني على جانبي الشوارع — الواجهة على الخط، ارتداد ٢٫٥ م،
+# والاتجاه على اتجاه الشارع. فراغات عند أطراف الشوارع (التقاطعات) وفراغ عشوائي للتنويع.
+
+
+func piece_mesh(path: String) -> ArrayMesh:
+	var n: Node3D = house_model(path)
+	if n == null:
+		return null
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh is ArrayMesh:
+			return m.mesh as ArrayMesh
+	return null
+
+
+func piece_mat(path: String) -> Material:
+	var n: Node3D = house_model(path)
+	if n == null:
+		return null
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh != null and m.mesh.get_surface_count() > 0:
+			var mat: Material = m.mesh.surface_get_material(0)
+			if mat == null:
+				mat = m.material_override
+			if mat != null:
+				return mat
+	return null

@@ -1,0 +1,709 @@
+extends CharacterBody3D
+
+const Rig = preload("res://scripts/rig.gd")
+
+const WEAPONS = {
+	# prime = المدى اللي الضرر فيه كامل (المدى الرئيسي)، وبعده الضرر بيقل تدريجياً
+	"pistol": {"title": "مسدس", "mag": 15, "dmg": 18.0, "rate": 0.28, "spread": 2.0, "reload": 1.4, "auto": false, "fov": 55.0, "kick": 0.02, "len": 0.5, "prime": 15.0},
+	# 23-12 (#23 دفعة 1): 8 بنادق هجومية حقيقية من النوع — أسماء PUBG، أرقام على مقياس اللعبة (ar=23)
+	"akm": {"title": "AKM", "mag": 30, "dmg": 47.0, "rate": 0.100, "spread": 1.8, "reload": 2.4, "auto": true, "fov": 48.0, "kick": 0.016, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"m416": {"title": "M416", "mag": 30, "dmg": 40.0, "rate": 0.086, "spread": 1.4, "reload": 2.1, "auto": true, "fov": 48.0, "kick": 0.011, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"scarl": {"title": "SCAR-L", "mag": 30, "dmg": 40.0, "rate": 0.096, "spread": 1.5, "reload": 2.2, "auto": true, "fov": 48.0, "kick": 0.012, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"g36c": {"title": "G36C", "mag": 30, "dmg": 40.0, "rate": 0.086, "spread": 1.5, "reload": 2.1, "auto": true, "fov": 48.0, "kick": 0.011, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"qbz95": {"title": "QBZ95", "mag": 30, "dmg": 40.0, "rate": 0.092, "spread": 1.5, "reload": 2.2, "auto": true, "fov": 48.0, "kick": 0.012, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"ace32": {"title": "بندقية ACE32", "mag": 30, "dmg": 42.0, "rate": 0.086, "spread": 1.5, "reload": 2.2, "auto": true, "fov": 48.0, "kick": 0.013, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"beryl": {"title": "بندقية Beryl M762", "mag": 30, "dmg": 45.0, "rate": 0.086, "spread": 1.7, "reload": 2.4, "auto": true, "fov": 48.0, "kick": 0.015, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"mutant": {"title": "بندقية Mk47 Mutant", "mag": 20, "dmg": 49.0, "rate": 0.100, "spread": 1.3, "reload": 2.3, "auto": false, "fov": 48.0, "kick": 0.018, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"ar": {"title": "بندقية هجومية", "mag": 30, "dmg": 40.0, "rate": 0.11, "spread": 1.6, "reload": 2.2, "auto": true, "fov": 48.0, "kick": 0.012, "len": 1.0, "prime": 60.0, "end": 445.0},
+	"smg": {"title": "رشاش", "mag": 25, "dmg": 17.0, "rate": 0.075, "spread": 2.6, "reload": 1.8, "auto": true, "fov": 55.0, "kick": 0.008, "len": 0.7, "prime": 25.0},
+	"sniper": {"title": "قناصة", "mag": 5, "dmg": 85.0, "rate": 1.3, "spread": 0.2, "reload": 3.0, "auto": false, "fov": 18.0, "kick": 0.07, "len": 1.45, "prime": 100.0},
+	# 23-12 (main ١١:٠٧): الذخيرة كانت بتتولد في اللوت ومفيش لها مدخل في WEAPONS،
+	# فـ give_weapon() كانت بتقع بـ "Invalid access to property or key 'ammo_40mm'".
+	# الحل من الجذر: كل نوع ذخيرة بقى له spec كامل، و"ammo_only" بيمنعه يتحط كسلاح.
+	"ammo_556": {"title": "ذخيرة 5.56 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_762": {"title": "ذخيرة 7.62 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_9mm": {"title": "ذخيرة 9 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_45": {"title": "ذخيرة .45 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_12g": {"title": "ذخيرة شوزن", "mag": 12, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_300": {"title": "ذخيرة .300 مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_50": {"title": "ذخيرة .50 مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_40mm": {"title": "قنبلة ٤٠", "mag": 6, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_60mm": {"title": "قذيفة هاون", "mag": 4, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_arrow": {"title": "سهم", "mag": 12, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_flare": {"title": "صاروخ إشارة", "mag": 3, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_4570": {"title": "ذخيرة .45-70 مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+}
+const HEIGHTS = [1.8, 1.25, 0.65]
+
+
+# الضرر الفعلي على مسافة معينة: كامل لحد المدى الرئيسي، وبعده بيقل تدريجياً
+func damage_at(kind: String, meters: float) -> float:
+	var spec = WEAPONS[kind]
+	var prime: float = max(1.0, float(spec["prime"]))
+	if meters <= prime:
+		return float(spec["dmg"])
+	# 23-12 (main ١١:٢٢): منحنى ببجي — ضرر كامل لحد prime، ونزول خطّي لحد "end".
+	# M416 عند ببجي: ٤٠ ضرر، كامل لحد ٦٠ م، وأقل قيمة عند ٤٤٥ م (pubg.wiki.gg/wiki/M416).
+	var end_m: float = float(spec.get("end", prime * 4.0))
+	if end_m <= prime:
+		end_m = prime * 4.0
+	var t: float = clamp((meters - prime) / (end_m - prime), 0.0, 1.0)
+	var f: float = lerpf(1.0, FALLOFF_FLOOR, t)
+	return float(spec["dmg"]) * f
+const SPEEDS = [4.8, 3.2, 1.3]        # مشي · انحناء · انبطاح (م/ث)
+const SPRINT_SPEED = 6.4              # السبرنت (وقوف بس)
+# معامل الارتداد حسب الوضعية: وقوف ١ · انحناء ٠٫٥ · انبطاح ٠٫٣٣ (زي ببجي)
+const RECOIL_STANCE = [1.0, 0.5, 0.33]  # تقديرنا — ببجي بتنشر نسب تغيير بس (باتش 43.1: RPD −١٠٪/−١٧٪/−٢٧٪)، مش أرقام مطلقة
+# نسبة الضرر الباقية بعد كل "مدى رئيسي" زيادة، وأقل نسبة ممكنة
+const FALLOFF_PER_PRIME = 0.22
+const FALLOFF_FLOOR = 0.5
+const GRAVITY = 20.0
+
+var game
+var rig
+var shape_node
+var capsule
+var sound
+var hp = 100.0
+var armor = 0.0
+# 22-12: دروع وخوذ بثلاث درجات — كل درجة نسبة تقليل مختلفة
+var armor_lvl := 0
+var helmet_lvl := 0
+var helmet_durability := 0.0
+const ARMOR_REDUCE := [0.0, 0.30, 0.40, 0.55]  # ببجي: ٤٠/٢٨/٢٤/١٨ ⇒ ٠٫٧٠/٠٫٦٠/٠٫٤٥
+
+
+func bag_cap() -> int:
+	return BAG_CAP[clampi(bag_lvl, 0, 3)]
+
+
+func bag_used() -> int:
+	var u: int = int(medkits) * MEDKIT_COST
+	for k in reserve:
+		u += int(reserve[k])
+	return u
+
+
+func bag_fits(units: int) -> bool:
+	return bag_used() + units <= bag_cap()
+var medkits = 0
+# 22-12: علاج متدرج — ضمادة · إسعاف · عدة طبية
+var heals := {"bandage": 0, "firstaid": 0, "medkit": 0}
+const HEAL_SPEC := {
+	"bandage": {"hp": 15.0, "cast": 2.0, "cap": 75.0, "title": "ضمادة"},
+	"firstaid": {"hp": 40.0, "cast": 4.0, "cap": 100.0, "title": "إسعاف"},
+	"medkit": {"hp": 100.0, "cast": 6.0, "cap": 100.0, "title": "عدة طبية"},
+}
+var last_hit_head := false
+var heal_left := 0.0
+var heal_kind := ""
+# 22-12: شنطة بثلاث سعات — وحدة السعة: رصاصة = 1، علاج = 20
+var bag_lvl := 0
+# 22-12: سكوبات — 1 نقطة حمرا · 2 سكوب 2x · 3 سكوب 4x (مضاعف الزوم)
+var scope_lvl := 0
+const SCOPE_ZOOM := [1.0, 1.15, 1.8, 3.2]
+const BAG_CAP := [60, 60, 120, 200]
+const MEDKIT_COST := 20
+var dead = false
+var stance = 0
+var yaw = 0.0
+var pitch = 0.0
+var aiming = false
+var weapon = "pistol"
+var clips = {"pistol": 15}
+var reserve = {"pistol": 60}
+var cooldown = 0.0
+var reload_left = 0.0
+var kills = 0
+var air = "ground"
+var chute_mesh
+var puppet = false
+var net_pos = Vector3.ZERO
+
+
+func set_puppet_stance(s: int):
+	if s != stance:
+		stance = s
+		capsule.height = HEIGHTS[s]
+		shape_node.position.y = HEIGHTS[s] / 2.0
+
+
+func puppet_tick(delta: float):
+	if dead:
+		rig.animate(delta, 0.0, stance, 0.0, true)
+		return
+	var old = global_position
+	var far = old.distance_to(net_pos) > 12.0
+	global_position = net_pos if far else old.lerp(net_pos, min(1.0, delta * 12.0))
+	rotation.y = yaw
+	rig.visible = air != "plane"
+	chute_mesh.visible = air == "chute"
+	var moved = global_position - old
+	rig.lod_skip = global_position.distance_to(game.player.global_position) > 45.0
+	rig.animate(delta, 0.0 if far else Vector2(moved.x, moved.z).length() / delta, stance, pitch, false)
+
+
+
+# مظلة بـ12 فص بلونين متبادلين + خامة قماش
+static func _chute_canopy(team: Color) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gores := 12
+	var rings := 7
+	# 22-12: المظلة كانت أكبر من الشخصية بمرتين — بقت بنسبة واقعية
+	var r_max := 1.30
+	var drop := 0.92
+	var c_a := Color(0.94, 0.94, 0.91)
+	var c_b := team.lightened(0.10)
+	for g in gores:
+		var a0 := TAU * float(g) / float(gores)
+		var a1 := TAU * float(g + 1) / float(gores)
+		var col := c_a if g % 2 == 0 else c_b
+		for j in rings - 1:
+			var t0 := float(j) / float(rings - 1)
+			var t1 := float(j + 1) / float(rings - 1)
+			var r0 := r_max * sin(t0 * PI * 0.5)
+			var r1 := r_max * sin(t1 * PI * 0.5)
+			var y0 := -drop * t0 * t0
+			var y1 := -drop * t1 * t1
+			var p00 := Vector3(cos(a0) * r0, y0, sin(a0) * r0)
+			var p01 := Vector3(cos(a1) * r0, y0, sin(a1) * r0)
+			var p10 := Vector3(cos(a0) * r1, y1, sin(a0) * r1)
+			var p11 := Vector3(cos(a1) * r1, y1, sin(a1) * r1)
+			var u0 := float(g) / float(gores)
+			var u1 := float(g + 1) / float(gores)
+			for tri in 2:
+				var vtx := [p00, p10, p11] if tri == 0 else [p00, p11, p01]
+				var uvs := [Vector2(u0, t0), Vector2(u0, t1), Vector2(u1, t1)] if tri == 0 else [Vector2(u0, t0), Vector2(u1, t1), Vector2(u1, t0)]
+				for k in 3:
+					st.set_color(col)
+					st.set_uv(uvs[k])
+					st.add_vertex(vtx[k])
+	st.generate_normals()
+	return st.commit()
+
+func setup(owner_game, uniform: Color, blocky_idx: int = -1):
+	game = owner_game
+	collision_layer = 2
+	collision_mask = 1
+	floor_snap_length = 0.4
+	floor_max_angle = deg_to_rad(55)
+	capsule = CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = HEIGHTS[0]
+	shape_node = CollisionShape3D.new()
+	shape_node.shape = capsule
+	shape_node.position.y = HEIGHTS[0] / 2.0
+	add_child(shape_node)
+	rig = Rig.new()
+	rig.blocky = blocky_idx   # -١ = العسكري القديم، ٠..١٧ = شخصية Kenney
+	add_child(rig)
+	rig.build(uniform)
+	# 23-12: كل ميش الشخصية على طبقة إضاءة خاصة (٤) عشان ضوء التعبئة يضربها هي بس
+	for _m in rig.find_children("*", "MeshInstance3D", true, false):
+		if _m.mesh != null:
+			_m.layers = 1 | 8
+	_tag_layers_later.call_deferred()
+	rig.set_long_gun(WEAPONS[weapon]["len"])
+	sound = AudioStreamPlayer3D.new()
+	sound.max_distance = 160.0
+	sound.unit_size = 12.0
+	sound.max_polyphony = 4
+	sound.position.y = 1.4
+	add_child(sound)
+	var canopy = _chute_canopy(uniform)
+	var cm = StandardMaterial3D.new()
+	cm.albedo_texture = load("res://textures/chute_fabric.png")
+	cm.vertex_color_use_as_albedo = true
+	cm.albedo_color = Color(1, 1, 1)
+	cm.roughness = 0.85
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cm.uv1_scale = Vector3(3.0, 3.0, 1.0)
+	chute_mesh = MeshInstance3D.new()
+	chute_mesh.mesh = canopy
+	chute_mesh.material_override = cm
+	chute_mesh.position.y = 4.0
+	chute_mesh.visible = false
+	add_child(chute_mesh)
+
+	# 24-12: شلت ١٢ ضلع BoxMesh — كانت أطول من القبة (٢.٠٥م) فبتطلع فوق السطح
+	# وبره الحرف. القبة أصلًا ١٢ فص بلونين متبادلين، فالضلوع تكرار + ١٢ draw call.
+	# حبال التعليق: ٦ حبال من حرف المظلة لكتف اللاعب
+	var line_mat = StandardMaterial3D.new()
+	line_mat.albedo_color = Color(0.85, 0.86, 0.88)
+	var lines := 6
+	for i in lines:
+		var a: float = TAU * float(i) / float(lines)
+		var from := Vector3(cos(a) * 1.30, -0.92, sin(a) * 1.30)
+		var to := Vector3(cos(a) * 0.30, -2.95, sin(a) * 0.30)
+		var mid := (from + to) * 0.5
+		var d := to - from
+		var ln = CylinderMesh.new()
+		ln.top_radius = 0.025
+		ln.bottom_radius = 0.025
+		ln.height = d.length()
+		ln.radial_segments = 5
+		var lmi = MeshInstance3D.new()
+		lmi.mesh = ln
+		lmi.material_override = line_mat
+		lmi.position = mid
+		lmi.basis = Basis(Quaternion(Vector3.UP, d.normalized()))
+		chute_mesh.add_child(lmi)
+	chute_mesh.rotation_degrees = Vector3(7, 0, 4)
+
+
+func set_stance(wanted: int):
+	if wanted == stance or dead:
+		return
+	if wanted < stance:
+		var rise = HEIGHTS[wanted] - HEIGHTS[stance]
+		if test_move(global_transform, Vector3(0, rise, 0)):
+			return
+	stance = wanted
+	capsule.radius = 0.3
+	capsule.height = HEIGHTS[stance]
+	shape_node.position.y = HEIGHTS[stance] / 2.0
+	# بعد تغيير الوضعية: ممنوع الجسم يغرق في الأرض (كان بيحصل بعد هبوط من ارتفاع)
+	if game and game.has_method("height_at"):
+		var g: float = game.height_at(global_position.x, global_position.z)
+		if global_position.y < g:
+			global_position.y = g
+
+
+func eye_position() -> Vector3:
+	return global_position + Vector3(0, HEIGHTS[stance] - 0.18, 0)
+
+
+func aim_direction() -> Vector3:
+	return Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
+
+
+func give_weapon(kind: String):
+	var spec = WEAPONS[kind]
+	if not clips.has(kind):
+		clips[kind] = spec["mag"]
+		reserve[kind] = spec["mag"] * 3
+	else:
+		reserve[kind] += spec["mag"] * 2
+
+
+func equip(kind: String):
+	if WEAPONS.has(kind) and WEAPONS[kind].get("ammo_only", false):
+		return
+	if clips.has(kind) and kind != weapon:
+		weapon = kind
+		reload_left = 0.0
+		cooldown = 0.25
+		rig.set_long_gun(WEAPONS[kind]["len"])
+
+
+# ===== جسر أزرار الـHUD (قايمة هوندا): كانت الأزرار بتنادي `p.action(...)`
+# والدالة مش موجودة أصلًا ⇒ أزرار ميتة وقت الضغط. هنا كل زر بيوصّل للفعل الحقيقي.
+var grenade_aiming := false
+var downed := false
+var down_timer := 0.0
+
+func action(what: String) -> void:
+	match what:
+		"grenade_aim":
+			grenade_aiming = true
+		"grenade":
+			grenade_aiming = false
+			if game != null and game.has_method("throw_grenade"):
+				game.throw_grenade(self)
+				_buzz(30, "grenade")
+		"reload":
+			start_reload()
+		"heal":
+			heal()
+		"revive":
+			revive()
+		"bag":
+			# 23-12 (بند ٤): شاشة الحقيبة — بندلّها على الـHUD.
+			if game != null and game.hud != null:
+				game.hud.bag_open = not game.hud.bag_open
+		"jump":
+			# اللاعب عنده want_jump في player.gd؛ الوحدة الأساسية مش محتاجة قفزة.
+			if "want_jump" in self:
+				set("want_jump", true)
+			elif has_method("try_jump"):
+				call("try_jump")
+		"aim":
+			aiming = not aiming
+		"swap", "weapon", "more":
+			cycle_weapon()
+		_:
+			print("ACTION_UNKNOWN ", what)
+
+
+func revive() -> void:
+	if not downed:
+		return
+	downed = false
+	down_timer = 0.0
+	hp = 40.0
+	print("REVIVED hp=", hp)
+
+
+func cycle_weapon() -> void:
+	var keys: Array = WEAPONS.keys()
+	var i: int = keys.find(weapon)
+	if i < 0:
+		i = 0
+	weapon = str(keys[(i + 1) % keys.size()])
+	print("WEAPON_SWAP ", weapon, " clip=", clips[weapon], " reserve=", reserve[weapon])
+
+
+func start_reload():
+	var spec = WEAPONS[weapon]
+	if reload_left <= 0.0 and clips[weapon] < spec["mag"] and reserve[weapon] > 0:
+		reload_left = spec["reload"]
+
+
+func heal_count() -> int:
+	return int(heals["bandage"]) + int(heals["firstaid"]) + int(heals["medkit"])
+
+
+func pick_heal() -> String:
+	if hp < float(HEAL_SPEC["bandage"]["cap"]) and int(heals["bandage"]) > 0:
+		return "bandage"
+	if hp < 100.0 and int(heals["firstaid"]) > 0:
+		return "firstaid"
+	if hp < 100.0 and int(heals["medkit"]) > 0:
+		return "medkit"
+	return ""
+
+
+func heal():
+	if dead or heal_left > 0.0:
+		return
+	var kind := pick_heal()
+	if kind == "":
+		return
+	heal_kind = kind
+	heal_left = float(HEAL_SPEC[kind]["cast"])
+	medkits = heal_count()
+
+
+func _tick_heal(delta: float):
+	if heal_left <= 0.0:
+		return
+	heal_left = maxf(0.0, heal_left - delta)
+	if heal_left > 0.0:
+		return
+	var spec: Dictionary = HEAL_SPEC[heal_kind]
+	if int(heals[heal_kind]) > 0:
+		heals[heal_kind] = int(heals[heal_kind]) - 1
+		if Net.is_authority():
+			hp = minf(float(spec["cap"]), hp + float(spec["hp"]))
+		else:
+			Net.ask_heal.rpc_id(1)
+	medkits = heal_count()
+	heal_kind = ""
+
+
+func tick_weapon(delta: float):
+	# ===== الإنعاش: عدّاد ٣٠ ثانية، وبعدها موت فعلي =====
+	if downed:
+		down_timer = maxf(0.0, down_timer - delta)
+		if down_timer <= 0.0:
+			downed = false
+			dead = true
+			collision_layer = 0
+			chute_mesh.visible = false
+			print("DOWNED_EXPIRED")
+			if game != null:
+				game.on_death(self, null)
+			return
+	_tick_heal(delta)
+	cooldown = max(0.0, cooldown - delta)
+	if reload_left > 0.0:
+		reload_left -= delta
+		if reload_left <= 0.0:
+			var take = min(WEAPONS[weapon]["mag"] - clips[weapon], reserve[weapon])
+			clips[weapon] += take
+			reserve[weapon] -= take
+
+
+# target_point: النقطة اللي بنصوّب عليها
+func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
+	# بند ٢١: نبضة قصيرة مع كل طلقة — أقوى مع القناصة.
+	_buzz(18 if weapon != "sniper" else 40, "fire")
+	if dead or air != "ground" or cooldown > 0.0 or reload_left > 0.0:
+		# ٢٤-١٢: قياس سبب رفض الطلقة — بدل التخمين.
+		print("FIRE_REJECT air=", air, " dead=", dead, " cd=", snappedf(cooldown, 0.01), " reload=", snappedf(reload_left, 0.01))
+		return false
+	if clips[weapon] <= 0:
+		start_reload()
+		return false
+	var spec = WEAPONS[weapon]
+	clips[weapon] -= 1
+	print("SHOT ", weapon, " clip=", clips[weapon], "/", spec["mag"])
+	cooldown = spec["rate"]
+	var spread = spec["spread"] + extra_spread
+	if aiming:
+		spread *= 0.35
+	if stance == 1:
+		spread *= 0.7
+	elif stance == 2:
+		spread *= 0.5
+	var from = eye_position()
+	var dir = (target_point - from).normalized()
+	var side = dir.cross(Vector3.UP).normalized()
+	var up = side.cross(dir).normalized()
+	var r = deg_to_rad(spread)
+	dir = (dir + side * randf_range(-r, r) + up * randf_range(-r, r)).normalized()
+	var query = PhysicsRayQueryParameters3D.create(from, from + dir * 500.0, 3, [get_rid()])
+	var hit = get_world_3d().direct_space_state.intersect_ray(query)
+	var end = from + dir * 200.0
+	if hit:
+		end = hit["position"]
+		var victim = hit["collider"]
+		if victim.has_method("take_damage"):
+			var head = victim.stance < 2 and end.y - victim.global_position.y > HEIGHTS[victim.stance] - 0.35
+			if Net.is_authority():
+				var dist = from.distance_to(end)
+				victim.take_damage(damage_at(weapon, dist) * (2.0 if head else 1.0), self, false, head)
+			else:
+				Net.hit.rpc_id(1, game.fighters.find(victim), head)
+			game.spawn_impact(end, Color(0.7, 0.05, 0.05))
+			if self == game.player:
+				game.hud.mark_hit(head)
+		else:
+			game.spawn_impact(end, Color(0.75, 0.68, 0.55))
+	rig.kick()
+	# 24-12: البوتات بتضرب وسلاحها ملهوش muzzle (rig موجود وmuzzle=nil) — كان بيولّد
+	# آلاف الأخطاء في الفريم وبيوقف التشغيل. بنستخدم فوهة الجسم كبديل.
+	var muzzle: Node3D = null
+	if rig != null and rig.get("muzzle") != null:
+		muzzle = rig.muzzle
+	if muzzle != null:
+		game.spawn_shot(muzzle.global_position, end)
+		if Net.mode == "client":
+			Net.shot.rpc_id(1, muzzle.global_position, end)
+		elif Net.online():
+			Net.fx.rpc(muzzle.global_position, end, game.fighters.find(self))
+	sound.stream = game.shot_sounds.get(weapon, game.shot_sounds.get("ar"))
+	sound.pitch_scale = randf_range(0.94, 1.06)
+	sound.play()
+	return true
+
+
+# ===== بند ٢١ (قايمة هوندا): اهتزاز الهاتف =====
+# بند ٢١ كان ناقص تمامًا: مفيش أي `vibrate_handheld` في المشروع.
+# الاهتزاز بيتنادى محليًا بس على جهاز اللاعب (مش شبكة)، وبيتقفل من الإعدادات.
+static var haptics_on := true
+var _haptic_last_ms := 0
+
+func _buzz(ms: int, what: String) -> void:
+	if not haptics_on:
+		return
+	if not OS.has_feature("mobile"):
+		return
+	var now := Time.get_ticks_msec()
+	if now - _haptic_last_ms < 45:
+		return
+	_haptic_last_ms = now
+	Input.vibrate_handheld(ms)
+	if OS.get_cmdline_user_args().has("--hapticsdbg"):
+		print("HAPTIC ", what, " ms=", ms)
+
+
+func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool = false):
+	if dead or not Net.is_authority():
+		return
+	if not ignore_armor:
+		var lvl: int = helmet_lvl if head else armor_lvl
+		var pool: float = helmet_durability if head else armor
+		if lvl > 0 and pool > 0.0:
+			var red: float = ARMOR_REDUCE[clampi(lvl, 0, 3)]
+			var absorbed: float = minf(pool, amount * red)
+			if head:
+				helmet_durability = maxf(0.0, helmet_durability - absorbed)
+			else:
+				armor = maxf(0.0, armor - absorbed)
+			amount -= absorbed
+	hp -= amount
+	if self == game.player:
+		_buzz(45 if amount < 20.0 else 80, "hurt")
+	last_hit_head = head
+	# 22-12: أرقام الضرر وعلامة الإصابة — بتتنادى من مسار الطلق الحقيقي
+	if attacker != null and attacker != self and game != null and game.hud != null and attacker == game.player:
+		var killed_now: bool = hp <= 0.0
+		game.hud.hit_number(amount, head, killed_now)
+	if rig:
+		rig.flash()
+	on_hurt(attacker)
+	if hp <= 0.0:
+		hp = 0.0
+		# ===== الإنعاش (قايمة هوندا): الضربة القاتلة بتحوّل اللاعب لـ«منهار» أولًا
+		# لمدة ٣٠ ثانية — بيقدر يزحف ويستنى إنعاش — وبعدها يموت. البوتات بتموت عادي.
+		if self == game.player and not downed:
+			downed = true
+			down_timer = 30.0
+			print("DOWNED timer=", down_timer)
+			game.hud.say("انهرت! عندك ٣٠ ثانية")
+			return
+		dead = true
+		downed = false
+		collision_layer = 0
+		chute_mesh.visible = false
+		game.on_death(self, attacker)
+
+
+func on_hurt(_attacker):
+	pass
+
+
+# بيتنادى لو الشخصية لسه في الجو
+var _fall_n := 0
+
+
+func fall_with_chute(_delta: float, move: Vector3):
+	var ground = game.height_at(global_position.x, global_position.z)
+	if air == "fall" and global_position.y - ground < 45.0:
+		open_chute()
+	var sink = 9.0 if air == "chute" else 38.0
+	# ٢٤-١٢: قياس منحدر السقوط — كل ١٠ فريمات نطبع الارتفاع والزمن عشان نعرف ليه المقيس ٧٫٤ م/ث والمكتوب ٣٨.
+	_fall_n += 1
+	if _fall_n % 10 == 0:
+		print("FALLTRACE air=", air, " t_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1), " vy=", snappedf(velocity.y, 0.1))
+	var glide = 13.0 if air == "chute" else 24.0
+	velocity = Vector3(move.x * glide, -sink, move.z * glide)
+	var _y0 := global_position.y
+	move_and_slide()
+	if air == "chute" and _fall_n % 40 == 0:
+		print("FALLSTEP delta=", snappedf(_delta, 0.001), " dy=", snappedf(global_position.y - _y0, 0.001), " vel_y=", snappedf(velocity.y, 0.1), " fps=", Engine.get_physics_frames())
+	if is_on_floor() or global_position.y <= ground + 0.1:
+		# ٢٤-١٢: قياس زمن الهبوط — بنطبع اللحظة والارتفاع عشان «٧٣ ثانية» تبقى رقم مقيس مش إحساس.
+		print("LANDED at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1), " was=", air, " who=", name)
+		air = "ground"
+		velocity = Vector3.ZERO
+		chute_mesh.visible = false
+		Sfx.play("land", global_position, -4.0)
+		# النزول من الطيارة بيسيب الكاميرا مايلة ٢٠° لتحت، فالجسم بيبان نايم في العشب.
+		# أول ما نوصل الأرض نرجّع النظر لمستوى الوقوف.
+		pitch = -0.06
+
+
+func open_chute():
+	if air == "fall":
+		air = "chute"
+		print("CHUTE_OPEN at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1))
+		chute_mesh.visible = true
+
+
+func keep_inside_map():
+	var lim = game.HALF - 2.0
+	global_position.x = clamp(global_position.x, -lim, lim)
+	global_position.z = clamp(global_position.z, -lim, lim)
+	var ground = game.height_at(global_position.x, global_position.z)
+	if global_position.y < ground - 3.0:
+		global_position.y = ground + 1.0
+
+
+# 22-12 (طلب main ٣ مرات): اللاعب بلون الأرض ومش بيتشاف في نص ثانية.
+# ظل بيضاوي تحت القدم — قرص مسطح أسود شفاف، Unshaded، مش بيعمل ظل ولا كوليجن.
+var _gshadow: MeshInstance3D = null
+
+func add_ground_shadow(rad: float = 0.60, alpha: float = 0.60) -> void:
+	if _gshadow != null:
+		return
+	# 24-12 (main): ظل تلامس بتدرّج شعاعي (أسود في النص → شفاف عند الحافة). قرص بلون سادة بيبان ستيكر.
+	var g := Gradient.new()
+	g.set_color(0, Color(0.0, 0.0, 0.0, 1.0))
+	g.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	g.add_point(0.45, Color(0.0, 0.0, 0.0, 0.90))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	# 24-12: QuadMesh مش بيترسم هنا (٠ بكسل في كادر التشخيص) — PlaneMesh بوش FACE_Y زي باقي المشروع
+	var q := PlaneMesh.new()
+	q.size = Vector2(rad * 2.6, rad * 2.6)
+	q.orientation = PlaneMesh.FACE_Y
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = gt
+	m.albedo_color = Color(1, 1, 1, alpha)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	if OS.get_cmdline_user_args().has("--discdebug"):
+		m.albedo_texture = null
+		m.albedo_color = Color(1, 0, 1, 1)
+	_gshadow = MeshInstance3D.new()
+	_gshadow.mesh = q
+	_gshadow.material_override = m
+	_gshadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_gshadow.basis = Basis.IDENTITY
+	# 24-12 (قياس): مفتاح لإخفاء قرص الظل — مقارنة قبل/بعد بالبكسل
+	if OS.get_cmdline_user_args().has("--nodisc"):
+		_gshadow.visible = false
+	add_child(_gshadow)
+
+
+# 24-12 (main): ظل تلامس بيتبع القدمين مش أصل الجسم — يختفي في الهوا ويلزق على الأرض بريكاست.
+func update_ground_shadow() -> void:
+	if _gshadow == null:
+		return
+	if air != "ground" or dead:
+		_gshadow.visible = false
+		return
+	# 24-12 (main): البيضاوي بيدور مع زاوية الكاميرا كل تريم — ثابت في اتجاهه = صح من زاوية وغلط من تانية
+	var yaw := 0.0
+	var off := Vector3.ZERO
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var dd := global_position - cam.global_position
+		dd.y = 0.0
+		if dd.length() > 0.01:
+			var dir := dd.normalized()
+			yaw = atan2(dir.x, dir.z)
+			off = Vector3.ZERO
+	var from := global_position + off + Vector3(0, 0.9, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -2.0, 0), 1, [get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		_gshadow.visible = false
+		return
+	var hp: Vector3 = hit["position"]
+	_gshadow.visible = true
+	# 24-12 (main): قرص ناعم أفقي (تدرّج شعاعي) — الحواف الحادة هي اللي كانت بتخليه ستيكر، مش اللون
+	_gshadow.basis = Basis(Vector3.UP, yaw)
+	# 24-12 (قياس): سطح العشب المرئي أعلى من سطح الفيزياء — القرص عند +٠٫٠١٢ كان مدفون (٠ بكسل)،
+	# وبيظهر عند +٠٫٠٦. القيمة المقاسة: +٠٫٠٦.
+	_gshadow.global_position = Vector3(hp.x, hp.y + 0.06, hp.z)
+	if OS.get_cmdline_user_args().has("--discdebug"):
+		_gshadow.global_position = Vector3(hp.x, hp.y + 0.06, hp.z)
+
+
+# 22-12 (طلب main): لون الهدوم بنّي على أرض صفراء-خضراء = تباين ٢٫٤٪. اللاعب لازم يتشاف
+# في نص ثانية، فالتلوين بقى جزء من اللعبة مش فلاج قياس. material_override هو اللي بيشتغل
+# على أسطح GLB (set_surface_override_material مابيأثرش عليها).
+func apply_uniform_tint(col: Color = Color(0.18, 0.30, 0.95)) -> void:
+	for m in find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var first = mi.get_active_material(0)
+		if first is StandardMaterial3D:
+			var ov: StandardMaterial3D = (first as StandardMaterial3D).duplicate()
+			ov.albedo_color = col
+			mi.material_override = ov
+		elif first is ShaderMaterial:
+			var sm: ShaderMaterial = (first as ShaderMaterial).duplicate()
+			sm.set_shader_parameter("base_color", Color(col.r * 0.5, col.g * 0.5, col.b * 0.5))
+			mi.material_override = sm
+
+
+# 23-12: بعض ميش الشخصية بيتولد بعد build — نوسم الطبقة بعد ما الشجرة تخلص
+func _tag_layers_later() -> void:
+	if rig == null or not is_instance_valid(rig):
+		return
+	for _m2 in rig.find_children("*", "MeshInstance3D", true, false):
+		if _m2.mesh != null:
+			_m2.layers = 1 | 8

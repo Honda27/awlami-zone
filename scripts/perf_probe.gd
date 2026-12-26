@@ -1,0 +1,177 @@
+extends Node
+# مسبار أداء داخل اللعبة: يقيس ٦٠ ثانية من اللعب الفعلي على الجهاز نفسه،
+# ويكتب النتيجة في user://perf_report.txt وفي اللوج (سطر PERF_REPORT).
+# مش بيطبع أي حاجة على الشاشة، ومش بيبدأ لوحده — main بينده start() لما الماتش يبدأ.
+# أول ٣ ثواني إحماء مش بتتحسب، عشان تحميل المشهد ميدخلش في الرقم.
+
+signal finished(report: Dictionary)
+
+var duration := 60.0
+var warmup := 3.0
+var running := false
+var report := {}
+
+var _t := 0.0
+var _warm := 0.0
+var _warming := false
+var _frames := 0
+var _sum := 0.0
+var _min := 9999.0
+var _max := 0.0
+var _slow := 0
+var _peak_static := 0
+var _peak_video := 0
+var _worst_frame_ms := 0.0
+var _temp_start := -1.0
+var _sample_t := 0.0
+var _overhead_sum := 0
+var _overhead_n := 0
+
+
+func start(seconds: float = 60.0, warm: float = 3.0) -> void:
+	if running:
+		return
+	# 22-12: مسار اللقطات (--demo-shadow) كان بيحجز ٦٠ ثانية في كل تشغيل للمسبار،
+	# فكل رندر بيعدي سقف الـ١٠٠ ثانية. المسبار يشتغل في تشغيل اللعب العادي بس.
+	if OS.get_cmdline_user_args().has("--demo-shadow"):
+		return
+	duration = seconds
+	warmup = warm
+	running = true
+	_warming = warm > 0.0
+	_t = 0.0
+	_warm = 0.0
+	_frames = 0
+	_sum = 0.0
+	_min = 9999.0
+	_max = 0.0
+	_slow = 0
+	_peak_static = 0
+	_peak_video = 0
+	_worst_frame_ms = 0.0
+	_sample_t = 0.0
+	_overhead_sum = 0
+	_overhead_n = 0
+	_temp_start = _read_temp_c()
+
+
+func _ready() -> void:
+	# بدون تشغيل تلقائي: القياس بيبدأ من main لما الماتش يبدأ.
+	# للتشغيل اليدوي على جهاز: godot -- --perf
+	if "--perf" in OS.get_cmdline_user_args():
+		start(_perf_sec())
+
+
+func _perf_sec() -> float:
+	# 24-12: مدة القياس من سطر الأوامر (--perfsec=15) عشان القياس يدخل في جولة واحدة
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--perfsec="):
+			return float(a.substr(10))
+	return 60.0
+
+
+func _read_temp_c() -> float:
+	var dir = DirAccess.open("/sys/class/thermal")
+	if dir == null:
+		return -1.0
+	var best := -1.0
+	for d in dir.get_directories():
+		if not d.begins_with("thermal_zone"):
+			continue
+		var f = FileAccess.open("/sys/class/thermal/%s/temp" % d, FileAccess.READ)
+		if f == null:
+			continue
+		var raw = f.get_as_text().strip_edges()
+		f.close()
+		var v = raw.to_float()
+		if v > 1000.0:
+			v = v / 1000.0
+		if v > best:
+			best = v
+	return best
+
+
+func progress() -> float:
+	return clamp(_t / duration, 0.0, 1.0)
+
+
+func _process(delta: float) -> void:
+	if not running:
+		return
+	var t0 := Time.get_ticks_usec()
+	if _warming:
+		_warm += delta
+		if _warm >= warmup:
+			_warming = false
+			_t = 0.0
+		_overhead_sum += Time.get_ticks_usec() - t0
+		_overhead_n += 1
+		return
+	_t += delta
+	_frames += 1
+	var ms := delta * 1000.0
+	if ms > _worst_frame_ms:
+		_worst_frame_ms = ms
+	if delta > 0.0:
+		var fps := 1.0 / delta
+		_sum += fps
+		if fps < _min:
+			_min = fps
+		if fps > _max:
+			_max = fps
+		if fps < 30.0:
+			_slow += 1
+	# قراءة مؤشرات الذاكرة ٤ مرات في الثانية بس، مش كل إطار
+	_sample_t += delta
+	if _sample_t >= 0.25:
+		_sample_t = 0.0
+		var st := int(Performance.get_monitor(Performance.MEMORY_STATIC))
+		if st > _peak_static:
+			_peak_static = st
+		var vid := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
+		if vid > _peak_video:
+			_peak_video = vid
+	if _t >= duration:
+		_finish()
+	_overhead_sum += Time.get_ticks_usec() - t0
+	_overhead_n += 1
+
+
+func _finish() -> void:
+	running = false
+	var avg: float = _sum / max(1, _frames)
+	report = {
+		"seconds": round(_t),
+		"frames": _frames,
+		"fps_min": int(round(_min)),
+		"fps_avg": int(round(avg)),
+		"fps_max": int(round(_max)),
+		"frames_below_30": _slow,
+		"worst_frame_ms": int(round(_worst_frame_ms)),
+		"ram_peak_mb": int(round(_peak_static / 1048576.0)),
+		"vram_peak_mb": int(round(_peak_video / 1048576.0)),
+		"temp_start_c": _temp_start,
+		"temp_end_c": _read_temp_c(),
+		"device": OS.get_model_name(),
+		"gpu": RenderingServer.get_video_adapter_name(),
+		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"warmup_s": warmup,
+		"probe_overhead_us": float(_overhead_sum) / max(1, _overhead_n),
+	}
+	var line := JSON.stringify(report)
+	print("PERF_REPORT " + line)
+	var f := FileAccess.open("user://perf_report.txt", FileAccess.WRITE)
+	if f:
+		f.store_line(line)
+		f.close()
+	finished.emit(report)
+
+
+func summary_text() -> String:
+	if report.is_empty():
+		return "لا يوجد قياس"
+	return "أقل %d · متوسط %d · أقصى %d fps\nرام %d MB · فيديو %d MB\nإطارات تحت 30: %d من %d\nأسوأ إطار %d ms · %d draw call" % [
+		report["fps_min"], report["fps_avg"], report["fps_max"],
+		report["ram_peak_mb"], report["vram_peak_mb"],
+		report["frames_below_30"], report["frames"],
+		report["worst_frame_ms"], report["draw_calls"]]

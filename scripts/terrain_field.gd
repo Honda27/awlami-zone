@@ -1,0 +1,139 @@
+class_name TerrainField
+extends RefCounted
+# تضاريس أولامي زون — 500×500 م، شبكة 5×5 خلية كل واحدة 100 م، 3 طبقات ارتفاع: 0 / 8 / 20 م.
+# كل خلية ليها طبقة من جدول ثابت، والانتقال بين الطبقات بممر (ramp) مش حيطة.
+# المصدر الوحيد للحقيقة في الارتفاع — أي حاجة عايزة تعرف الأرض كام تستخدم height().
+
+const HALF := 250.0          # نصف ضلع الخريطة: 500×500 م
+const CELL := 100.0          # خلية POI
+const GRID := 5              # 5×5 = 25 خلية
+const TIER_H := [0.0, 8.0, 20.0]
+const WATER_Y := -1.2
+
+# جدول الطبقات: 0 = سهل (0 م) · 1 = هضبة وسطى (8 م) · 2 = تلال (20 م)
+const TIERS := [
+	[0, 0, 1, 1, 2],
+	[0, 0, 1, 2, 2],
+	[1, 0, 1, 1, 2],
+	[1, 1, 0, 1, 1],
+	[0, 1, 0, 0, 1],
+]
+
+const RAMP := 0.33           # نسبة الخلية اللي فيها الميل، والباقي مستوي
+
+static var _detail: FastNoiseLite
+static var _ridge: FastNoiseLite
+static var _warp: FastNoiseLite
+static var _ready := false
+
+
+static func _init_noise() -> void:
+	if _ready:
+		return
+	_detail = FastNoiseLite.new()
+	_detail.seed = 31
+	_detail.frequency = 0.018
+	_detail.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_detail.fractal_octaves = 4
+	_warp = FastNoiseLite.new()
+	_warp.seed = 505
+	_warp.frequency = 0.0045
+	_warp.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_warp.fractal_octaves = 2
+	_ridge = FastNoiseLite.new()
+	_ridge.seed = 77
+	_ridge.frequency = 0.010
+	_ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_ridge.fractal_octaves = 3
+	_ready = true
+
+
+static func tier_cell(i: int, j: int) -> int:
+	return TIERS[clampi(j, 0, GRID - 1)][clampi(i, 0, GRID - 1)]
+
+
+static func cell_center(i: int, j: int) -> Vector2:
+	return Vector2(-HALF + CELL * (i + 0.5), -HALF + CELL * (j + 0.5))
+
+
+static func cell_of(x: float, z: float) -> Vector2i:
+	return Vector2i(clampi(int(floor((x + HALF) / CELL)), 0, GRID - 1), clampi(int(floor((z + HALF) / CELL)), 0, GRID - 1))
+
+
+static func tier_height_at(x: float, z: float) -> float:
+	var c := cell_of(x, z)
+	return TIER_H[tier_cell(c.x, c.y)]
+
+
+static func height(x: float, z: float) -> float:
+	_init_noise()
+	# كسر حدود الخلايا: إزاحة الضجيج بتحوّل حدود الـ100 م لخطوط عضوية
+	var wx := x + _warp.get_noise_2d(x, z) * 30.0
+	var wz := z + _warp.get_noise_2d(x + 1000.0, z - 1000.0) * 30.0
+	var f := (wx + HALF - CELL * 0.5) / CELL
+	var g := (wz + HALF - CELL * 0.5) / CELL
+	var i0 := clampi(int(floor(f)), 0, GRID - 2)
+	var j0 := clampi(int(floor(g)), 0, GRID - 2)
+	var tu := clampf(f - i0, 0.0, 1.0)
+	var tv := clampf(g - j0, 0.0, 1.0)
+	var su := smoothstep(RAMP, 1.0 - RAMP, tu)
+	var sv := smoothstep(RAMP, 1.0 - RAMP, tv)
+	var h00: float = TIER_H[tier_cell(i0, j0)]
+	var h10: float = TIER_H[tier_cell(i0 + 1, j0)]
+	var h01: float = TIER_H[tier_cell(i0, j0 + 1)]
+	var h11: float = TIER_H[tier_cell(i0 + 1, j0 + 1)]
+	var h := lerpf(lerpf(h00, h10, su), lerpf(h01, h11, su), sv)
+	# تمويج صغير — أقوى على المرتفعات، هادي على الأسطح المستوية
+	var det := _detail.get_noise_2d(x, z)
+	h += det * (0.55 + 1.60 * smoothstep(2.0, 14.0, h))
+	# حواف صخرية على طبقة الـ20 م
+	if h > 13.0:
+		var r: float = _ridge.get_noise_2d(x, z) * 0.5 + 0.5
+		h += r * r * 6.5 * smoothstep(13.0, 18.0, h)
+	# الساحل: نزول للمية برة منطقة اللعب
+	var edge := maxf(absf(x), absf(z))
+	if edge > HALF - 6.0:
+		h = lerpf(h, -4.0, smoothstep(HALF - 6.0, HALF + 26.0, edge))
+	return h
+
+
+static func macro(x: float, z: float) -> float:
+	_init_noise()
+	return clampf(_detail.get_noise_2d(x * 0.55, z * 0.55) * 0.5 + 0.5, 0.0, 1.0)
+
+
+static func slope_at(x: float, z: float, d := 1.5) -> float:
+	var hx := height(x + d, z) - height(x - d, z)
+	var hz := height(x, z + d) - height(x, z - d)
+	return Vector2(hx, hz).length() / (2.0 * d)
+
+
+static func is_flat(x: float, z: float, max_slope := 0.10) -> bool:
+	return slope_at(x, z) <= max_slope
+
+
+# نقطة مستوية جوه خلية معيّنة (للـPOI) — بترجع مركز قريب من سطح الطبقة
+static func flat_spot(i: int, j: int, rng: RandomNumberGenerator, radius := 26.0) -> Vector3:
+	var c := cell_center(i, j)
+	var best := Vector3(c.x, height(c.x, c.y), c.y)
+	var best_s := 99.0
+	for k in 24:
+		var a := rng.randf() * TAU
+		var r := rng.randf() * radius
+		var x := c.x + cos(a) * r
+		var z := c.y + sin(a) * r
+		var s := slope_at(x, z)
+		if s < best_s:
+			best_s = s
+			best = Vector3(x, height(x, z), z)
+			if s < 0.05:
+				break
+	return best
+
+
+static func tier_areas() -> Array:
+	var counts := [0, 0, 0]
+	for j in GRID:
+		for i in GRID:
+			counts[tier_cell(i, j)] += 1
+	return [counts[0] * CELL * CELL, counts[1] * CELL * CELL, counts[2] * CELL * CELL]

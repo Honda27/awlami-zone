@@ -1,0 +1,161 @@
+extends RefCounted
+# ============================================================================
+# وحدة terrain — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
+# الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H` — مفيش نسخة تانية من الحالة.
+# ============================================================================
+var H = null
+
+
+func _init(host) -> void:
+	H = host
+
+
+func ground_color(x: float, z: float, h0: float, h1: float, h2: float) -> Color:
+	var v = H._patch_noise.get_noise_2d(x, z)
+	var grass = Color(0.063, 0.140, 0.028).lerp(Color(0.126, 0.182, 0.042), clamp(v * 0.5 + 0.5, 0.0, 1.0))
+	var dirt = Color(0.140, 0.108, 0.059)
+	var c = grass.lerp(dirt, clamp((v - 0.28) * 2.4, 0.0, 1.0))
+	var slope = Vector2(h1 - h0, h2 - h0).length() / 2.0
+	if slope > 0.55:
+		c = c.lerp(Color(0.140, 0.136, 0.126), clamp((slope - 0.55) * 1.8, 0.0, 0.75))
+	return c
+
+
+func tri_count(mesh: Mesh) -> int:
+	var arr = mesh.surface_get_arrays(0)
+	if arr.size() > 0 and arr[Mesh.ARRAY_INDEX] != null:
+		return arr[Mesh.ARRAY_INDEX].size() / 3
+	return arr[Mesh.ARRAY_VERTEX].size() / 3
+
+
+# أوزان خلط الأرض لكل رأس — الشيدر بيستخدمها مباشرة (مفيش حساب لكل بكسل)
+
+
+func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: float) -> Color:
+	var h: float = grid[iz][ix]
+	var hx: float = grid[iz][mini(ix + 1, grid[0].size() - 1)] - grid[iz][maxi(ix - 1, 0)]
+	var hz: float = grid[mini(iz + 1, grid.size() - 1)][ix] - grid[maxi(iz - 1, 0)][ix]
+	var slope: float = Vector2(hx, hz).length() / (2.0 * step)
+	var w_sand: float = smoothstep(0.9, -0.6, h)
+	var w_rock: float = clampf(smoothstep(0.22, 0.50, slope) + smoothstep(17.0, 20.5, h) * 0.95, 0.0, 1.0)
+	var m: float = H.Field.macro(x, z)
+	var w_dirt: float = maxf(smoothstep(0.20, 0.44, slope) * (1.0 - w_rock), smoothstep(0.74, 0.94, m) * 0.28)
+	var w_grass: float = maxf(0.0, 1.0 - w_sand - w_rock - w_dirt)
+	var sum: float = w_grass + w_dirt + w_rock + w_sand + 1e-4
+	return Color(w_grass / sum, w_dirt / sum, w_rock / sum, 1.0 + (m - 0.5) * 0.36)
+
+
+# ===== البحيرة المصمّمة (بند ١٤٣) — حوض واحد محفور في التضاريس =====
+# الموقع اتقاس: أدنى بقعة أرض مسطّحة ≥٨٠ م من نقطة الهبوط (مسح ٤٠×٤٠ نقطة).
+
+
+func ground_h(x: float, z: float) -> float:
+	var h: float = H.game.height_at(x, z)
+	var d: float = Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length()
+	if d < H.LAKE_R:
+		var t: float = d / H.LAKE_R
+		h -= H.LAKE_DEPTH * (1.0 - t * t)
+	return h
+
+
+func chunk_mesh(x0: float, z0: float, size: float, step: float) -> ArrayMesh:
+	var cells = int(round(size / step))
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grid = []
+	grid.resize(cells + 1)
+	for iz in cells + 1:
+		var row = PackedFloat32Array()
+		row.resize(cells + 1)
+		for ix in cells + 1:
+			var hv: float = ground_h(x0 + ix * step, z0 + iz * step)
+			var rr: float = maxf(absf(x0 + ix * step), absf(z0 + iz * step))
+			if rr > H.SKIRT_R0:
+				var tt: float = clampf((rr - H.SKIRT_R0) / (H.SKIRT_R1 - H.SKIRT_R0), 0.0, 1.0)
+				hv -= H.SKIRT_DROP * tt * tt
+				H.skirt_verts += 1
+			row[ix] = hv
+		grid[iz] = row
+	for iz in cells + 1:
+		for ix in cells + 1:
+			var x = x0 + ix * step
+			var z = z0 + iz * step
+			st.set_uv(Vector2(x, z) * 0.1)
+			st.set_color(terrain_weights(x, z, grid, ix, iz, step))
+			st.add_vertex(Vector3(x, grid[iz][ix], z))
+	for iz in cells:
+		for ix in cells:
+			var a = iz * (cells + 1) + ix
+			var b = a + cells + 1
+			for index in [a, a + 1, b, a + 1, b + 1, b]:
+				st.add_index(index)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
+
+
+# أرضية مقسّمة شانكس: LOD قريب 2.5 م وLOD بعيد 5 م، والكوليزن من شبكة الـ5 م.
+
+
+func make_terrain():
+	H.terrain_gen_us = 0
+	H.terrain_col_us = 0
+	var t0 = Time.get_ticks_msec()
+	var chunk_m = (H.HALF * 2.0) / float(H.CHUNKS)
+	var body = StaticBody3D.new()
+	body.name = "TerrainBody"
+	var tris = 0
+	for cz in H.CHUNKS:
+		for cx in H.CHUNKS:
+			var x0 = -H.HALF + cx * chunk_m
+			var z0 = -H.HALF + cz * chunk_m
+			var _tg := Time.get_ticks_usec()
+			var near = chunk_mesh(x0, z0, chunk_m, H.STEP_NEAR)
+			var far = chunk_mesh(x0, z0, chunk_m, H.STEP_FAR)
+			H.terrain_gen_us += Time.get_ticks_usec() - _tg
+			tris += tri_count(near) + tri_count(far)
+			var mi_near = MeshInstance3D.new()
+			mi_near.mesh = near
+			mi_near.material_override = H.mats["ground"]
+			mi_near.visibility_range_begin = 0.0
+			mi_near.visibility_range_end = 130.0
+			H.add_child(mi_near)
+			var mi_far = MeshInstance3D.new()
+			mi_far.mesh = far
+			mi_far.material_override = H.mats["ground"]
+			mi_far.visibility_range_begin = 130.0
+			mi_far.visibility_range_end = 0.0
+			H.add_child(mi_far)
+			var cs = CollisionShape3D.new()
+			var _tc := Time.get_ticks_usec()
+			var tri = far.create_trimesh_shape()
+			H.terrain_col_us += Time.get_ticks_usec() - _tc
+			tri.backface_collision = true
+			cs.shape = tri
+			body.add_child(cs)
+	H.add_child(body)
+	H.terrain_tris = tris
+	H.terrain_ms = Time.get_ticks_msec() - t0
+	print("TERRAIN half=", H.HALF, " chunks=", H.CHUNKS * H.CHUNKS, " tris=", tris, " build_ms=", H.terrain_ms, " gen_ms=", snappedf(H.terrain_gen_us / 1000.0, 0.1), " col_ms=", snappedf(H.terrain_col_us / 1000.0, 0.1), " rest_ms=", snappedf((H.terrain_ms * 1000.0 - H.terrain_gen_us - H.terrain_col_us) / 1000.0, 0.1))
+	print("SKIRT verts=", H.skirt_verts, " max_drop=", H.SKIRT_DROP, " from_r=", H.SKIRT_R0, " to_r=", H.SKIRT_R1)
+
+
+# البيوت من كيت البناء — أبواب 2.10 م وطوابق 3.00 م بمقاس حقيقي
+
+
+func measure_y(n: Node, base: Transform3D) -> Vector2:
+	var lo := INF
+	var hi := -INF
+	for c in n.get_children():
+		var t: Transform3D = base
+		if c is Node3D:
+			t = base * (c as Node3D).transform
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			var a: AABB = t * (c as MeshInstance3D).mesh.get_aabb()
+			lo = min(lo, a.position.y)
+			hi = max(hi, a.position.y + a.size.y)
+		var r: Vector2 = measure_y(c, t)
+		if r.x != INF:
+			lo = min(lo, r.x)
+			hi = max(hi, r.y)
+	return Vector2(lo, hi)

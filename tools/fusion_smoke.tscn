@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://tools/fusion_smoke.gd" id="1_smoke"]
+
+[sub_resource type="PlaneMesh" id="Plane_1"]
+size = Vector2(40, 20)
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(0.25, 0.35, 0.22, 1)
+
+[node name="Smoke" type="Node3D"]
+script = ExtResource("1_smoke")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Plane_1")
+material_override = SubResource("Mat_1")
+
+[node name="Cam" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 0, 5, 13)
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.86, 0.35, -0.37, 0, 0.73, 0.68, 0.51, -0.59, 0.63, 0, 12, 0)
+shadow_enabled = true

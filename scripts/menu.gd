@@ -1,0 +1,2266 @@
+extends Node3D
+const FusionCfg = preload("res://scripts/fusion_config.gd")
+
+const ZP = preload("res://scripts/zone_pick.gd")
+# الشاشة الرئيسية — نفس مواد اللعبة: سما HDRI، أرض عشب PBR، شجر بلحاء وورق حقيقي،
+# وجندي موديل بعظم وأنيميشن. مفيش أي شكل مؤقت.
+
+const Rig = preload("res://scripts/rig.gd")
+const SkyShade = preload("res://scripts/sky.gd")
+const PerfProbe = preload("res://scripts/perf_probe.gd")
+const FONT_PATH = "res://fonts/NotoSansArabic-Regular.ttf"
+
+var hero
+var hero_shadow
+var cam
+var cam_pivot
+var t = 0.0
+var fade
+var font: Font
+var busy = false
+var leaf_mat
+var bark_mat
+# 24-12 (مراجع زون): حالة السبلاش — شريط تقدم حقيقي + سقف زمني + تخطي
+var _splash_layer: CanvasLayer = null
+var _splash_fill: ColorRect = null
+var _splash_pct: Label = null
+var _splash_t0: int = 0
+var _splash_done: bool = false
+var _splash_bar_w: float = 520.0
+const SPLASH_MIN_MS := 800
+
+
+func _ready():
+	# 24-12 (دمج دفعة ١): كادر المتجر لازم ١٠٨٠×١٩٢٠ — --win= كان بيتقرا في main بس
+	for _wa in OS.get_cmdline_user_args():
+		if _wa.begins_with("--win="):
+			var _wh: PackedStringArray = _wa.substr(6).split("x")
+			if _wh.size() == 2:
+				get_window().size = Vector2i(int(_wh[0]), int(_wh[1]))
+				print("WINSIZE menu win=", get_window().size)
+	if OS.get_cmdline_user_args().has("--privtest"):
+		_open_panel("priv")
+		get_tree().quit()
+		return
+	print("MENU_READY start at ", Time.get_ticks_msec(), "ms")
+	# 24-12 (main 9:09): السبلاش كان بيظهر بعد ٥٫٤ ثانية من بناء المنيو ⇒ شاشة سودة.
+	# بقى أول حاجة في _ready، فأول فريم عليه حاجة متحركة بدل السواد.
+	_make_font()
+	_make_splash()
+	_splash_step("البداية", 0.03)
+	if OS.get_cmdline_user_args().has("--menushot"):
+		_menushot.call_deferred()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--panelshot="):
+			_panelshot.call_deferred(a.substr(12))
+		if a == "--buytest":
+			_buytest.call_deferred()
+		if a == "--chesttest":
+			_chesttest.call_deferred()
+		if a == "--missiontest":
+			_missiontest.call_deferred()
+	Sfx.music_start.call_deferred("res://sfx/music_drums.ogg", -16.0)
+	_make_font()
+	_make_splash()
+	# 22-12: فلاج تشخيصي — الواجهة لوحدها على خلفية لون، عشان نصور أول شاشة على الرندر السوفتوير
+	if OS.get_cmdline_user_args().has("--uionly"):
+		_make_environment()
+		_make_ui()
+		return
+	# 24-12 (مراجع زون): الواجهة بتتبني **قبل** المشهد ٣D — كانت بتتبني آخر حاجة،
+	# فالقائمة كانت تظهر بعد ما الشجر والصخور والعشب يخلصوا (مقاس: SAFE_BOTTOM عند
+	# 4.0ث والقائمة عند 17.4ث = 13.4ث فراغ على الشاشة بلا مؤشر).
+	var _t_env0 := Time.get_ticks_msec()
+	_make_environment()
+	print("STEP environment=", Time.get_ticks_msec() - _t_env0, "ms at=", Time.get_ticks_msec())
+	var _t_ui0 := Time.get_ticks_msec()
+	_make_ui()
+	print("STEP ui=", Time.get_ticks_msec() - _t_ui0, "ms at=", Time.get_ticks_msec())
+	_splash_step("الواجهة", 0.15)
+	await get_tree().process_frame
+	var _t_g0 := Time.get_ticks_msec()
+	_make_ground()
+	print("STEP ground=", Time.get_ticks_msec() - _t_g0, "ms at=", Time.get_ticks_msec())
+	_splash_step("الأرض", 0.30)
+	await get_tree().process_frame
+	# 22-12: فلاج تشخيصي للتصوير على الرندر السوفتوير — العشب والشجر بيخلّوا أول كادر ياخد دقايق.
+	# الواجهة والمنصة والإضاءة زي ما هي.
+	if not OS.get_cmdline_user_args().has("--lite"):
+		_make_rocks()
+		_splash_step("الصخور", 0.45)
+		await get_tree().process_frame
+		_make_grass()
+		_splash_step("العشب", 0.62)
+		await get_tree().process_frame
+		_make_trees()
+		_splash_step("الشجر", 0.82)
+		await get_tree().process_frame
+	_make_lights()
+	_make_camera()
+	_make_hero()
+	_make_dust()
+	_splash_step("جاهز", 1.0)
+	_splash_finish()
+
+
+func _make_font():
+	if ResourceLoader.exists(FONT_PATH):
+		font = load(FONT_PATH)
+
+
+func _make_environment():
+	var env = Environment.new()
+	# 22-12: فلاج تشخيصي — شيدر السما الإجرائي (fbm 5 أوكتاف/بكسل) بيمنع تصوير القائمة على الرندر السوفتوير.
+	# ده بيستبدل السما بلون ثابت وقت التصوير بس، والواجهة زي ما هي.
+	if OS.get_cmdline_user_args().has("--plainbg"):
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.12, 0.16, 0.22)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.55, 0.60, 0.68)
+		env.ambient_light_energy = 0.6
+		return env
+	SkyShade.make(env)
+	if env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var sm = env.sky.sky_material as ShaderMaterial
+		sm.set_shader_parameter("horizon_color", Color(0.50, 0.61, 0.76))
+		sm.set_shader_parameter("top_color", Color(0.045, 0.10, 0.26))
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.13
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.85
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.62, 0.70, 0.82)
+	env.fog_light_energy = 0.9
+	env.fog_density = 0.0055
+	env.fog_depth_begin = 25.0
+	env.fog_depth_end = 110.0
+	env.fog_depth_curve = 1.0
+	env.fog_aerial_perspective = 0.35
+	env.fog_sky_affect = 0.0
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.85
+	env.adjustment_contrast = 1.10
+	env.adjustment_brightness = 1.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.08
+	var we = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+
+func _make_ground():
+	var plane = PlaneMesh.new()
+	plane.size = Vector2(160, 160)
+	plane.subdivide_width = 8
+	plane.subdivide_depth = 8
+	# 26-12: شيدر menu_ground مش موجود في أي أرشيف — بديل StandardMaterial3D بنفس التكستشر.
+	var m = StandardMaterial3D.new()
+	var _gc = load("res://textures/ground_color.jpg")
+	if _gc != null:
+		m.albedo_texture = _gc
+		m.uv1_scale = Vector3(40, 40, 1)
+	m.roughness = 0.95
+	var mi = MeshInstance3D.new()
+	mi.mesh = plane
+	mi.material_override = m
+	mi.position = Vector3(0, -0.02, 0)
+	add_child(mi)
+
+	var platform = CylinderMesh.new()
+	platform.top_radius = 2.20
+	platform.bottom_radius = 2.30
+	platform.height = 0.30
+	platform.radial_segments = 48
+	var pm = StandardMaterial3D.new()
+	pm.albedo_color = Color(0.34, 0.31, 0.27)
+	pm.roughness = 0.85
+	var pmi = MeshInstance3D.new()
+	pmi.mesh = platform
+	pmi.material_override = pm
+	pmi.position = Vector3(-1.15, 0.15, 0.35)
+	add_child(pmi)
+
+	var cs1 = MeshInstance3D.new()
+	var cq1 = PlaneMesh.new()
+	cq1.size = Vector2(5.9, 5.9)
+	cs1.mesh = cq1
+	cs1.material_override = _blob_material(0.28)
+	cs1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cs1.transform = Transform3D(Basis(Vector3.UP, 0.3), Vector3(-1.15, 0.015, 0.35))
+	add_child(cs1)
+	var cs2 = MeshInstance3D.new()
+	var cq2 = PlaneMesh.new()
+	cq2.size = Vector2(5.3, 5.3)
+	cs2.mesh = cq2
+	cs2.material_override = _blob_material(0.62)
+	cs2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cs2.transform = Transform3D(Basis(Vector3.UP, 0.9), Vector3(-1.15, 0.02, 0.35))
+	add_child(cs2)
+
+	var top_disc = CylinderMesh.new()
+	top_disc.top_radius = 2.20
+	top_disc.bottom_radius = 2.20
+	top_disc.height = 0.03
+	top_disc.radial_segments = 64
+	var tm = StandardMaterial3D.new()
+	tm.albedo_color = Color(0.52, 0.47, 0.40)
+	tm.roughness = 0.8
+	var tmi = MeshInstance3D.new()
+	tmi.mesh = top_disc
+	tmi.material_override = tm
+	tmi.position = Vector3(-1.15, 0.305, 0.35)
+	add_child(tmi)
+
+	var ring = TorusMesh.new()
+	ring.inner_radius = 2.20
+	ring.outer_radius = 2.345
+	ring.rings = 48
+	ring.ring_segments = 8
+	var rm = StandardMaterial3D.new()
+	rm.albedo_color = Color(0.851, 0.714, 0.290)
+	rm.metallic = 0.62
+	rm.roughness = 0.50
+	rm.emission_enabled = true
+	rm.emission = Color(0.851, 0.714, 0.290)
+	rm.emission_energy_multiplier = 0.22
+	var rmi = MeshInstance3D.new()
+	rmi.mesh = ring
+	rmi.material_override = rm
+	rmi.position = Vector3(-1.15, 0.318, 0.35)
+	rmi.scale = Vector3(1.0, 0.30, 1.0)
+	add_child(rmi)
+
+
+func _make_rocks():
+	var ps = load("res://models/rock/moon_rock_01_1k.gltf")
+	if ps == null:
+		return
+	var inst = ps.instantiate()
+	var src = null
+	for c in inst.find_children("*", "MeshInstance3D", true, false):
+		src = c
+		break
+	if src == null:
+		return
+	var mm = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = src.mesh
+	var mat = StandardMaterial3D.new()
+	mat.albedo_texture = load("res://textures/rock.png")
+	mat.roughness = 0.92
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	var mmi = MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 991
+	mm.instance_count = 18
+	for i in 18:
+		var ang = rng.randf() * TAU
+		var dist = rng.randf_range(4.2, 26.0)
+		var sc = rng.randf_range(0.35, 1.15)
+		var basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc)
+		mm.set_instance_transform(i, Transform3D(basis, Vector3(cos(ang) * dist, sc * 0.12, sin(ang) * dist - 2.0)))
+	add_child(mmi)
+	inst.queue_free()
+
+
+func _make_grass():
+	_grass_ring(Vector3(0, 0, -3.0), 3.3, 37.0, 16000, 0.8, 1.5, 7717, true, "res://textures/grass_card.png", Vector2(0.36, 0.32), 0.13)
+	# خصلات قريبة من الكاميرا — دي اللي بتدي إحساس بالأرض تحت رجلك
+
+
+func _load_tex(path: String) -> Texture2D:
+	var t = load(path)
+	if t != null:
+		return t
+	var img = Image.new()
+	if img.load(path) == OK:
+		return ImageTexture.create_from_image(img)
+	return null
+
+
+func _grass_ring(center: Vector3, r0: float, r1: float, count: int, smin: float, smax: float, seed_value: int, clear_path: bool, tex: String, card_size: Vector2, y_center: float):
+	var card = PlaneMesh.new()
+	card.size = card_size
+	var m = StandardMaterial3D.new()
+	m.albedo_texture = _load_tex(tex)
+	if m.albedo_texture == null:
+		m.albedo_texture = load("res://textures/grass_card.png")
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.35
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	var mm = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = card
+	mm.instance_count = count
+	var rng = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var placed = 0
+	for i in count:
+		var ang = rng.randf() * TAU
+		var dist = r0 + sqrt(rng.randf()) * (r1 - r0)
+		var pos = Vector3(center.x + cos(ang) * dist, y_center, center.z + sin(ang) * dist)
+		var keep = true
+		if clear_path:
+			if Vector2(pos.x + 1.15, pos.z - 0.35).length() < 3.4:
+				keep = false
+			var cx = -1.15 + sin((pos.z - 0.35) * 0.045) * 2.2
+			if abs(pos.x - cx) < 1.5:
+				keep = false
+			if abs(pos.x + 1.15) < 4.5:
+				keep = false
+		if keep:
+			var sc = rng.randf_range(smin, smax)
+			var b = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc)
+			mm.set_instance_transform(i, Transform3D(b, pos))
+			var tint = Color(0.45, 0.55, 0.32).lerp(Color(0.30, 0.40, 0.22), rng.randf())
+			mm.set_instance_color(i, tint)
+			placed += 1
+		else:
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -60.0, 0)))
+	var mmi = MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = m
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+
+func _leaf_material():
+	var m = StandardMaterial3D.new()
+	m.albedo_texture = load("res://textures/pine_leaves.png")
+	m.albedo_color = Color(0.70, 0.84, 0.52)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.45
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.95
+	m.vertex_color_use_as_albedo = true
+	return m
+
+
+func _bark_material():
+	var m = StandardMaterial3D.new()
+	m.albedo_texture = load("res://textures/bark.png")
+	m.albedo_color = Color(0.52, 0.45, 0.40)
+	m.roughness = 1.0
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	return m
+
+
+func _blob_material(a: float = 0.72) -> StandardMaterial3D:
+	var m = StandardMaterial3D.new()
+	m.albedo_texture = load("res://textures/tree_blob.png")
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0, 0, 0, a)
+	m.no_depth_test = false
+	return m
+
+
+func _crown_mesh() -> ArrayMesh:
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 4242
+	for i in 1100:
+		var tt = float(i) / 1100.0
+		var y = 0.64 + tt * 4.42
+		var rad = lerp(6.4, 0.9, pow(tt, 0.55))
+		var ang = rng.randf() * TAU
+		var rr = rad * sqrt(rng.randf())
+		var pos = Vector3(cos(ang) * rr, y, sin(ang) * rr)
+		var size = rng.randf_range(0.55, 0.82)
+		var quad = PlaneMesh.new()
+		quad.size = Vector2(size, size)
+		var rot = Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.9, 0.9)) * Basis(Vector3.FORWARD, rng.randf_range(-0.6, 0.6))
+		st.append_from(quad, 0, Transform3D(rot, pos))
+	st.generate_normals()
+	return st.commit()
+
+
+func _make_trees():
+	leaf_mat = _leaf_material()
+	bark_mat = _bark_material()
+	var crown = _crown_mesh()
+	var blob_mat = _blob_material()
+	var trunk = CylinderMesh.new()
+	trunk.top_radius = 0.10
+	trunk.bottom_radius = 0.30
+	trunk.height = 7.8
+	trunk.radial_segments = 8
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 8080
+	for i in 14:
+		var ang = -PI * 0.85 + i * 0.13 + rng.randf_range(-0.04, 0.04)
+		var dist = rng.randf_range(20.0, 42.0)
+		var base = Vector3(cos(ang) * dist, 0, sin(ang) * dist - 4.0)
+		var s = rng.randf_range(0.60, 1.25)
+		var tw = rng.randf_range(0.13, 0.26)
+		var bw = rng.randf_range(0.52, 0.82)
+		var th = rng.randf_range(2.7, 3.7)
+		var tk = CylinderMesh.new()
+		tk.top_radius = tw
+		tk.bottom_radius = bw
+		tk.height = th
+		tk.radial_segments = 9
+		var lean = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.07))
+		var rot = lean * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
+		var t1 = MeshInstance3D.new()
+		t1.mesh = tk
+		t1.material_override = bark_mat
+		t1.transform = Transform3D(rot, base + Vector3(0, th * 0.5 * s, 0))
+		add_child(t1)
+		var t2 = MeshInstance3D.new()
+		t2.mesh = crown
+		t2.material_override = leaf_mat
+		t2.transform = Transform3D(rot, base)
+		add_child(t2)
+		var bq = PlaneMesh.new()
+		bq.size = Vector2(11.0 * s, 8.6 * s)
+		var bm = MeshInstance3D.new()
+		bm.mesh = bq
+		bm.material_override = blob_mat
+		bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bm.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), base + Vector3(0, 0.035, 0))
+		add_child(bm)
+		var bq2 = PlaneMesh.new()
+		bq2.size = Vector2(4.2 * s, 4.2 * s)
+		var bm2 = MeshInstance3D.new()
+		bm2.mesh = bq2
+		bm2.material_override = _blob_material(0.55)
+		bm2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bm2.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), base + Vector3(0, 0.03, 0))
+		add_child(bm2)
+
+
+func _make_lights():
+	var key = DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-34, 138, 0)
+	key.light_color = Color(1.0, 0.90, 0.76)
+	key.light_energy = 1.35
+	key.shadow_enabled = true
+	key.directional_shadow_max_distance = 60.0
+	add_child(key)
+	var rim = DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-16, -60, 0)
+	rim.light_color = Color(0.55, 0.72, 1.0)
+	rim.light_energy = 0.42
+	rim.shadow_enabled = false
+	add_child(rim)
+
+
+func _is_portrait() -> bool:
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	return vs.y > vs.x
+
+
+func _make_hero():
+	# 24-12: الشخصية الحقيقية — Quaternius Animated Human (CC0، ١٬٥٧٨ مثلث، ٨ أنيميشنات).
+	var path := "res://models/char/quaternius/animated_human.glb"
+	var ps: PackedScene = load(path)
+	if ps == null:
+		# الاستيراد مش دايماً شغال على الـmount ده — بنقرا الـglb وقت التشغيل.
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(ProjectSettings.globalize_path(path), st) == OK:
+			var n3 := doc.generate_scene(st)
+			if n3 != null:
+				var packed := PackedScene.new()
+				if packed.pack(n3) == OK:
+					ps = packed
+	if ps == null:
+		print("HERO missing ", path)
+		return
+	var inst = ps.instantiate()
+	inst.position = Vector3(-1.15, 0.51, 1.25)
+	inst.scale = Vector3(0.42, 0.42, 0.42)
+	inst.rotation.y = 0.0  # يواجه الكاميرا
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(0.788, 0.635, 0.153)  # #C9A227 سكن «صحراوي» للعرض
+	hm.roughness = 0.7
+	hm.metallic = 0.0
+	var nmesh := 0
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = hm
+		nmesh += 1
+	add_child(inst)
+	hero = inst
+	# 24-12: الشخصية تظهر في الوضع الطولي بس — الأفقي شريطه ١١٠px ومش مكان لشخصية.
+	inst.visible = _is_portrait()
+	var ap = null
+	for a in inst.find_children("*", "AnimationPlayer", true, false):
+		ap = a
+		break
+	if ap == null:
+		# 26-12: ملف الشخصية مش جواه AnimationPlayer (Rocketbox بلا كليبات).
+		# نبني المكتبة من ريج العسكري (٨٠ عظمة Bip01 بنفس الأسماء) ونشغّل Idle.
+		var sdoc := GLTFDocument.new()
+		var sst := GLTFState.new()
+		var spath := "res://models/char/soldier_anim.glb"
+		if sdoc.append_from_file(ProjectSettings.globalize_path(spath), sst) == OK:
+			var sscn := sdoc.generate_scene(sst)
+			if sscn != null:
+				var lib := AnimationLibrary.new()
+				for sa in sscn.find_children("*", "AnimationPlayer", true, false):
+					var sap := sa as AnimationPlayer
+					for nm2 in sap.get_animation_list():
+						lib.add_animation(nm2, sap.get_animation(nm2).duplicate(true))
+					break
+				var nap := AnimationPlayer.new()
+				inst.add_child(nap)
+				nap.add_animation_library("", lib)
+				var sk: Skeleton3D = null
+				for x in inst.find_children("*", "Skeleton3D", true, false):
+					sk = x
+					break
+				if sk != null:
+					nap.root_node = nap.get_path_to(sk.get_parent())
+				ap = nap
+				print("HERO lib_clips=", lib.get_animation_list().size())
+	var anim_name := ""
+	if ap != null:
+		for nm in (ap as AnimationPlayer).get_animation_list():
+			if String(nm).to_lower().contains("idle"):
+				anim_name = String(nm)
+				break
+		if anim_name != "":
+			(ap as AnimationPlayer).play(anim_name)
+			(ap as AnimationPlayer).get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+	print("HERO spawned meshes=", nmesh, " anim=", anim_name, " ap=", ap != null)
+	# ظل ناعم تحت الشخصية على المنصة
+	var q = PlaneMesh.new()
+	q.size = Vector2(0.9, 0.9)
+	q.orientation = PlaneMesh.FACE_Y
+	var sm := MeshInstance3D.new()
+	sm.mesh = q
+	var m2 := StandardMaterial3D.new()
+	m2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m2.albedo_texture = load("res://textures/tree_blob.png")
+	m2.albedo_color = Color(0, 0, 0, 0.55)
+	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m2.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	sm.material_override = m2
+	sm.position = Vector3(-1.15, 0.515, 1.25)
+	add_child(sm)
+	hero_shadow = sm
+	sm.visible = _is_portrait()
+
+
+func _make_dust():
+	var p = CPUParticles3D.new()
+	p.amount = 80
+	p.lifetime = 7.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 4.0
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 40.0
+	p.initial_velocity_min = 0.04
+	p.initial_velocity_max = 0.18
+	p.gravity = Vector3(0, 0.01, 0)
+	p.scale_amount_min = 0.02
+	p.scale_amount_max = 0.05
+	var m = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.94, 0.82, 0.35)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var quad = QuadMesh.new()
+	quad.size = Vector2(0.05, 0.05)
+	quad.material = m
+	p.mesh = quad
+	p.position = Vector3(0, 1.6, 0)
+	add_child(p)
+
+
+func _make_camera():
+	cam_pivot = Node3D.new()
+	cam_pivot.position = Vector3(0, 1.05, 0)
+	add_child(cam_pivot)
+	cam = Camera3D.new()
+	cam.fov = 60.0
+	cam.position = Vector3(-1.15, 0.67, 9.6)
+	cam.rotation_degrees = Vector3(8.0, 0.0, 0)
+	cam_pivot.add_child(cam)
+	cam.current = true
+
+
+func _make_ui():
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	var root = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	var grad = Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0.72))
+	grad.set_color(1, Color(0, 0, 0, 0.0))
+	var gt = GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	var scrim = TextureRect.new()
+	scrim.texture = gt
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.anchor_left = 0.0
+	scrim.anchor_right = 1.0
+	scrim.anchor_top = 0.0
+	scrim.anchor_bottom = 0.34
+	scrim.offset_left = 0
+	scrim.offset_right = 0
+	scrim.offset_top = 0
+	scrim.offset_bottom = 0
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(scrim)
+
+	var title = Label.new()
+	title.text = "أولامي زون"
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", Color(1.0, 0.93, 0.75))
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
+	title.add_theme_constant_override("outline_size", 4)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 3)
+	title.add_theme_constant_override("shadow_outline_size", 6)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	title.offset_top = 2
+	title.offset_bottom = 46
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if font:
+		title.add_theme_font_override("font", font)
+	root.add_child(title)
+
+	var sub = Label.new()
+	sub.text = "صناعة HONDA"
+	sub.add_theme_font_size_override("font_size", 13)
+	sub.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
+	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.82))
+	sub.add_theme_constant_override("outline_size", 3)
+	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	sub.add_theme_constant_override("shadow_offset_x", 0)
+	sub.add_theme_constant_override("shadow_offset_y", 2)
+	# 23-12: «BY HONDA» كان فوق حروف العنوان — بقى ختم صغير في الركن
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# ٢٤-١٢ (main ١٠:٥٦): «صناعة HONDA» كان في الركن العلوي فوق الشمال وباين خارج التنسيق.
+	# بقى ختم صغير أسفل شمال، بعيد عن العنوان وعن شريط الفريق.
+	sub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	sub.offset_left = 12
+	sub.offset_right = 170
+	sub.offset_top = -26
+	sub.offset_bottom = -6
+	root.add_child(sub)
+
+	# 22-12: إسناد إلزامي — بيانات الخرائط من OpenStreetMap (ODbL). سطر صغير مش تقيل.
+	var osm := Label.new()
+	osm.text = "بيانات الخرائط من OpenStreetMap"
+	osm.add_theme_font_size_override("font_size", 10)
+	osm.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.55))
+	osm.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	osm.offset_left = 10
+	osm.offset_top = -20
+	osm.offset_right = 250
+	osm.offset_bottom = -4
+	if font:
+		osm.add_theme_font_override("font", font)
+	root.add_child(osm)
+
+	# 22-12: سطر واحد يقول اللعبة إيه لأول واحد يفتحها
+	var desc = Label.new()
+	desc.text = "باتل رويال · ٣٠ لاعب · آخر واحد واقف يفوز"
+	desc.add_theme_font_size_override("font_size", 18)
+	desc.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
+	desc.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	desc.add_theme_constant_override("outline_size", 3)
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	desc.offset_top = 50
+	desc.offset_bottom = 70
+	if font:
+		desc.add_theme_font_override("font", font)
+	root.add_child(desc)
+
+	var box = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	# 23-12 (كادر ١١:٤٩): الحاوية كانت بعرض ٤٢٠ على شاشة ٣٩٠ ومثبتة عند y=172،
+	# فكل الواجهة كانت مزنوقة فوق وبره الشاشة ٣٠ بكسل. بقت نسبية: ٦٪ هامش وتمركز عند ٣٦٪.
+	box.anchor_left = 0.225
+	box.anchor_right = 0.80
+	# ٢٤-١٢ (main ١٠:٥٦): العامود كان يبدأ عند ٢٠٪ (٧٨px) وسطر «باتل رويال…» عند ٨٠–١٠٨px،
+	# فشريط الأوضاع وسطر الخريطة كانوا مرسومين فوقه. بقى يبدأ تحت السطر عند ٢٨.٥٪.
+	box.anchor_top = 0.22
+	box.anchor_bottom = 0.22
+	box.offset_left = 0
+	box.offset_right = 0
+	box.offset_top = 0
+	box.offset_bottom = 0
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_END
+	box.add_theme_constant_override("separation", 4)
+	box.custom_minimum_size = Vector2(0, 0)
+	box.add_theme_constant_override("separation", 6)
+	root.add_child(box)
+	_measure_safe_bottom.call_deferred(box)
+	_make_lobby_rail(root)
+	_make_mode_bar(box)
+	_make_squad_panel(root)
+
+
+	# حقل إدخال واضح: عنوان صغير جوّاه فوق، سطح غاطس أغمق من الأزرار،
+	# حد رفيع فاتح، وخط ذهبي تحته. مستحيل يتلخبط مع زرار.
+	var ip = LineEdit.new()
+	ip.placeholder_text = "عنوان الأوضة"
+	ip.custom_minimum_size = Vector2(0, 52)
+	ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ip.add_theme_font_size_override("font_size", 18)
+	if font:
+		ip.add_theme_font_override("font", font)
+	ip.add_theme_color_override("font_color", Color(0.91, 0.886, 0.84))
+	ip.add_theme_color_override("font_placeholder_color", Color(0.541, 0.514, 0.471))
+	ip.add_theme_color_override("caret_color", Color(1.0, 0.82, 0.4))
+	ip.add_theme_color_override("selection_color", Color(1.0, 0.82, 0.4, 0.35))
+	ip.text_direction = Control.TEXT_DIRECTION_AUTO
+	ip.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ip.add_theme_stylebox_override("normal", _field_style(Color(0.85, 0.70, 0.36, 0.60)))
+	ip.add_theme_stylebox_override("focus", _field_style(Color(1.0, 0.82, 0.40, 0.98)))
+	ip.add_theme_stylebox_override("read_only", _field_style(Color(0.85, 0.70, 0.36, 0.35)))
+
+	var ph = Label.new()
+	ph.text = "اكتب العنوان هنا"
+	ph.add_theme_font_size_override("font_size", 22)
+	ph.add_theme_color_override("font_color", Color(0.541, 0.514, 0.471))
+	ph.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if font:
+		ph.add_theme_font_override("font", font)
+	ph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ph.offset_left = 18
+	ph.offset_right = -18
+	ph.offset_top = 0
+	ph.offset_bottom = 0
+	ph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ip.add_child(ph)
+	ip.text_changed.connect(func(t): ph.visible = t.strip_edges() == "")
+
+
+	var uline = ColorRect.new()
+	uline.color = Color(1.0, 0.78, 0.34, 0.85)
+	uline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uline.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	uline.offset_left = 16
+	uline.offset_right = -16
+	uline.offset_top = -9
+	uline.offset_bottom = -6
+	ip.add_child(uline)
+	ip.focus_entered.connect(func(): uline.color = Color(1.0, 0.9, 0.6, 1.0))
+	ip.focus_exited.connect(func(): uline.color = Color(1.0, 0.78, 0.34, 0.85))
+	var adv = VBoxContainer.new()
+	adv.add_theme_constant_override("separation", 10)
+	adv.visible = false
+	adv.add_child(ip)
+
+	# ===== ٢٤-١٢ (بندان ١٤ و٣٥): اسم الخريطة + اختيار منطقة الهبوط =====
+	ZP.ensure_loaded()
+	for _pa2 in OS.get_cmdline_user_args():
+		if _pa2.begins_with("--pick="):
+			ZP.chosen = int(_pa2.substr(7))
+			ZP.save()
+			print("PICKTEST set=", ZP.chosen, " name=", ZP.chosen_name())
+	# ٢٤-١٢ (main ١٠:٥٦): كانوا ٣ سطور منفصلة بخط ٢٦px (٣×٥٦px) فوق شبكة المواقع،
+	# فالعامود كله بيتصغّر لـ٣٢٪ والكلام يتداخل. بقى سطر واحد ٢٠px.
+	var hdrlab = Label.new()
+	hdrlab.text = "الخريطة: " + ZP.map_ar + "  ·  منطقة الهبوط: " + ZP.chosen_name()
+	hdrlab.add_theme_font_size_override("font_size", 15)
+	hdrlab.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
+	hdrlab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	hdrlab.add_theme_constant_override("outline_size", 3)
+	hdrlab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font:
+		hdrlab.add_theme_font_override("font", font)
+	box.add_child(hdrlab)
+
+	var grid = GridContainer.new()
+	# ٢٤-١٢: ٣ أعمدة × ٢ صفوف بدل ٢×٣ — يوفر ~٥٠px من ارتفاع العامود
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 24-12 (main ١٢:٥٤): العمود أطول من 390 ارتفاع بـ138px. سطر المواقع خرج من العمود
+	# وبقى شريط سفلي بعرض الشاشة — تحرير ~78px بدون أي تصغير، والعمود يدخل 1.0.
+	add_child(grid)
+	grid.anchor_left = 0.20
+	grid.anchor_right = 0.755
+	grid.anchor_top = 1.0
+	grid.anchor_bottom = 1.0
+	grid.offset_left = 0.0
+	grid.offset_right = 0.0
+	grid.offset_top = -110.0
+	grid.offset_bottom = -6.0
+	var site_btns: Array = []
+	for si in ZP.SITES.size():
+		var idx: int = si
+		var sb = Button.new()
+		sb.text = ZP.SITES[si]
+		sb.custom_minimum_size = Vector2(0, 24)
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sb.add_theme_font_size_override("font_size", 12)
+		sb.clip_text = true
+		if font:
+			sb.add_theme_font_override("font", font)
+		sb.pressed.connect(func():
+			ZP.chosen = idx
+			ZP.save()
+			hdrlab.text = "الخريطة: " + ZP.map_ar + "  ·  منطقة الهبوط: " + ZP.chosen_name()
+			for k2 in site_btns.size():
+				var bb: Button = site_btns[k2]
+				var on: bool = k2 == ZP.chosen
+				bb.add_theme_stylebox_override("normal", _box_style(Color(0.42, 0.34, 0.10, 0.96) if on else Color(0.18, 0.21, 0.27, 0.92), Color(1, 0.86, 0.5, 1.0) if on else Color(0.75, 0.80, 0.90, 0.55)))
+				bb.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if on else Color(0.88, 0.91, 0.96))
+		)
+		var on0: bool = si == ZP.chosen
+		sb.add_theme_stylebox_override("normal", _box_style(Color(0.42, 0.34, 0.10, 0.96) if on0 else Color(0.18, 0.21, 0.27, 0.92), Color(1, 0.86, 0.5, 1.0) if on0 else Color(0.75, 0.80, 0.90, 0.55)))
+		sb.add_theme_stylebox_override("hover", _box_style(Color(0.52, 0.42, 0.14, 0.98), Color(1, 0.9, 0.55, 1.0)))
+		sb.add_theme_stylebox_override("pressed", _box_style(Color(0.36, 0.29, 0.09, 1.0), Color(1, 0.8, 0.4, 1.0)))
+		sb.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if on0 else Color(0.88, 0.91, 0.96))
+		grid.add_child(sb)
+		site_btns.append(sb)
+	print("LOBBY sites=", ZP.SITES.size(), " default=", ZP.chosen_name(), " map=", ZP.map_ar)
+
+
+	# 23-12 (main ١١:٤٠): زرار «افتح أوضة لأصحابك» كان بينادي Net.open("host")،
+	# بيفتح سيرفر ENet ويطبع «السيرفر شغال على بورت 24545»، والقائمة بتختفي والشاشة
+	# تبقى سودا فاضية لآخر الجلسة — مفيش كود أوضة ولا شاشة انتظار ولا زرار رجوع.
+	# القرار: الزرار بيتشال، ومكانه لافتة «قريب» مش قابلة للضغط لحد ما الأوضة تتعمل.
+	var actions = [
+		["ابدأ المباراة", func(): Net.start_match(), true],
+	]
+	for a in actions:
+		var b = Button.new()
+		b.text = a[0]
+		b.custom_minimum_size = Vector2(0, 40)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_font_size_override("font_size", 22 if a[2] else 20)
+		if font:
+			b.add_theme_font_override("font", font)
+		b.add_theme_color_override("font_color", Color(0.09, 0.08, 0.05) if a[2] else Color(0.92, 0.94, 0.97))
+		var pk: String = "Grey"
+		var tn: Color = Color(1.0, 0.86, 0.55, 1.0) if a[2] else Color(0.72, 0.80, 0.92, 1.0)
+		b.add_theme_stylebox_override("normal", _kenney_box(pk, "button_rectangle_depth_flat", tn))
+		b.add_theme_stylebox_override("hover", _kenney_box(pk, "button_rectangle_depth_gradient", tn * 1.08))
+		b.add_theme_stylebox_override("pressed", _kenney_box(pk, "button_rectangle_depth_border", tn * 0.82))
+		# 24-12 (مراجع زون): فيدباك لمس فوري — الزرار بيصغر ٤٪ في ٦٠ms ويرجع في ١٠٠ms،
+		# وقفل اللمس المكرر أثناء التنفيذ (كان الضغط بيستجيب في 2.0ث بلا أي إحساس).
+		b.button_down.connect(func():
+			b.pivot_offset = b.size * 0.5
+			var tw := create_tween()
+			tw.tween_property(b, "scale", Vector2(0.96, 0.96), 0.06)
+		)
+		b.button_up.connect(func():
+			var tw := create_tween()
+			tw.tween_property(b, "scale", Vector2.ONE, 0.10)
+		)
+		b.pressed.connect(_on_press.bind(a[1]))
+		box.add_child(b)
+
+	var soon := Label.new()
+	# ٢٤-١٢ (قرار مهند): على armv7 بنسيب اللعبة شغالة بالبوتات، وبنقول للمستخدم إن الجماعي محتاج جهاز أحدث.
+	soon.text = "أوضة الأصحاب — قريب" if FusionCfg.supported() else FusionCfg.unsupported_notice()
+	soon.custom_minimum_size = Vector2(0, 34)
+	soon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	soon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	soon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	soon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	soon.add_theme_font_size_override("font_size", 18)
+	if font:
+		soon.add_theme_font_override("font", font)
+	soon.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94, 1.0))
+	# 24-12 (main ١:٢٧): اللافتة كانت نص سايب على الخلفية فبتبان كأنها سطر باهت فوق
+	# الزر. بقت شيب بخلفية وحدود وفاصل ١٦ وحدة قبلها وبعدها — قاطعة على أي مقاس.
+	var soon_chip := PanelContainer.new()
+	soon_chip.add_theme_stylebox_override("panel", _box_style(Color(0.10, 0.13, 0.18, 0.92), Color(0.65, 0.80, 1.0, 0.55)))
+	soon_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	soon_chip.add_child(soon)
+	# 24-12: اللافتة مخفية — مكانها في سطر الرأس، وتوفير ~٣٤px من ارتفاع العمود
+	soon_chip.visible = true
+	var gap_a := Control.new()
+	gap_a.custom_minimum_size = Vector2(0, 3)
+	gap_a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gap_b := Control.new()
+	gap_b.custom_minimum_size = Vector2(0, 3)
+	gap_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(gap_a)
+	box.add_child(soon_chip)
+	soon_chip.visible = false
+	box.add_child(gap_b)
+
+	var joinb = Button.new()
+	joinb.text = "انضم لعنوان أوضة"
+	joinb.custom_minimum_size = Vector2(0, 44)
+	joinb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	joinb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	joinb.add_theme_font_size_override("font_size", 24)
+	if font:
+		joinb.add_theme_font_override("font", font)
+	joinb.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
+	joinb.add_theme_stylebox_override("normal", _box_style(Color(0.20, 0.24, 0.31, 0.94), Color(1, 0.86, 0.5, 0.88)))
+	joinb.add_theme_stylebox_override("hover", _box_style(Color(0.27, 0.32, 0.40, 0.97), Color(1, 0.9, 0.55, 1.0)))
+	# 22-12: العنوان الافتراضي من الملف اللي على النت، ولو مش جاهز بنستنى الإشارة
+	if NetConfig.server_url() != "":
+		ip.text = NetConfig.server_url()
+	NetConfig.resolved.connect(func():
+		if ip.text.strip_edges() == "":
+			ip.text = NetConfig.server_url()
+	)
+	joinb.pressed.connect(func(): Net.open("client", ip.text))
+	adv.add_child(joinb)
+
+	var advbtn = Button.new()
+	advbtn.text = "إعدادات متقدمة ▾"
+	advbtn.custom_minimum_size = Vector2(420, 32)
+	advbtn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	advbtn.add_theme_font_size_override("font_size", 20)
+	if font:
+		advbtn.add_theme_font_override("font", font)
+	advbtn.add_theme_color_override("font_color", Color(0.85, 0.88, 0.92))
+	advbtn.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.85), Color(0.65, 0.80, 1.0, 0.55)))
+	advbtn.add_theme_stylebox_override("hover", _box_style(Color(0.22, 0.28, 0.36, 0.95), Color(0.75, 0.88, 1.0, 1.0)))
+	advbtn.pressed.connect(func():
+		adv.visible = not adv.visible
+		advbtn.text = "إعدادات متقدمة ▴" if adv.visible else "إعدادات متقدمة ▾")
+	# 24-12 (main ١:٠٦): الزر خرج من العمود (كان بيمنع الشريط السفلي يدخل) وبقى في العمود الشمال
+	add_child(advbtn)
+	advbtn.anchor_left = 0.02
+	advbtn.anchor_right = 0.215
+	advbtn.anchor_top = 0.0
+	advbtn.anchor_bottom = 0.0
+	advbtn.offset_left = 0.0
+	advbtn.offset_right = 0.0
+	advbtn.offset_top = 196.0
+	advbtn.offset_bottom = 224.0
+	advbtn.custom_minimum_size = Vector2(0, 28)
+
+	var fpsb = Button.new()
+	fpsb.custom_minimum_size = Vector2(240, 40)
+	# 24-12: عدّاد الإطارات تشخيصي — مخفي من القائمة (يتفتح من الإعدادات المتقدمة)
+	fpsb.visible = false
+	fpsb.text = "عرض الإطارات: " + ("مفتوح" if (Engine.has_meta("show_fps") and bool(Engine.get_meta("show_fps"))) else "مقفول")
+	fpsb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fpsb.add_theme_font_size_override("font_size", 18)
+	if font:
+		fpsb.add_theme_font_override("font", font)
+	fpsb.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+	fpsb.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.94), Color(0.65, 0.80, 1.0, 0.75)))
+	fpsb.add_theme_stylebox_override("hover", _box_style(Color(0.22, 0.28, 0.36, 0.97), Color(0.75, 0.88, 1.0, 1.0)))
+	fpsb.add_theme_stylebox_override("pressed", _box_style(Color(0.12, 0.16, 0.22, 1.0), Color(0.65, 0.80, 1.0, 1.0)))
+	fpsb.pressed.connect(func():
+		var now_on := not (Engine.has_meta("show_fps") and bool(Engine.get_meta("show_fps")))
+		Engine.set_meta("show_fps", now_on)
+		fpsb.text = "عرض الإطارات: " + ("مفتوح" if now_on else "مقفول"))
+	fpsb.custom_minimum_size = Vector2(420, 44)
+	adv.add_child(fpsb)
+
+	# ===== بند ٦ + ٤ (قايمة هوندا): اختيارات حقيقية في اللعب =====
+	# كل صف = قايمة من `Settings` نفسها (مصدر واحد للحقيقة)، والدوس بيلفّ على
+	# الاختيارات المتاحة فعلًا وبيكتب الاختيار على القرص فورًا.
+	var rows := [
+		["الخريطة", "map_id", Settings.MAPS],
+		["السلاح", "weapon_id", Settings.WEAPONS],
+		["سكن السلاح", "weapon_skin", Settings.WEAPON_SKINS],
+		["شكل الطيارة", "plane_skin", Settings.PLANE_SKINS],
+		["شكل الباراشوت", "chute_skin", Settings.CHUTE_SKINS],
+		["الشخصية", "character_id", Settings.CHARACTERS],
+	]
+	for row in rows:
+		var rtitle: String = row[0]
+		var key: String = row[1]
+		var opts: Array = row[2]
+		var b2 = Button.new()
+		b2.custom_minimum_size = Vector2(420, 44)
+		b2.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b2.add_theme_font_size_override("font_size", 17)
+		if font:
+			b2.add_theme_font_override("font", font)
+		b2.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+		b2.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.94), Color(0.65, 0.80, 1.0, 0.75)))
+		b2.add_theme_stylebox_override("hover", _box_style(Color(0.22, 0.28, 0.36, 0.97), Color(0.75, 0.88, 1.0, 1.0)))
+		b2.add_theme_stylebox_override("pressed", _box_style(Color(0.12, 0.16, 0.22, 1.0), Color(0.65, 0.80, 1.0, 1.0)))
+		var label_of := func(v: String) -> String:
+			return v
+		b2.text = "%s: %s (%d خيار)" % [rtitle, label_of.call(str(Settings.get(key))), opts.size()]
+		b2.pressed.connect(func():
+			var cur: String = str(Settings.get(key))
+			var idx: int = opts.find(cur)
+			idx = (idx + 1) % opts.size()
+			Settings.set(key, str(opts[idx]))
+			Settings.save_cfg()
+			b2.text = "%s: %s (%d خيار)" % [rtitle, str(Settings.get(key)), opts.size()]
+			print("SETTINGS_PICK ", key, "=", Settings.get(key)))
+		adv.add_child(b2)
+	box.add_child(adv)
+
+	var info = Label.new()
+	info.text = Net.status
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 15)
+	info.add_theme_color_override("font_color", Color(0.85, 0.88, 0.92))
+	if font:
+		info.add_theme_font_override("font", font)
+	box.add_child(info)
+	Net.changed.connect(func(): info.text = Net.status)
+
+	fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 1)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(fade)
+	var tw = create_tween()
+	tw.tween_property(fade, "color:a", 0.0, 0.7)
+
+
+# 23-12 (main ١١:٤٨): Kenney UI كان ١٨٧٨ ملف على الديسك وصفر مرجع من الكود.
+# دي أول وصلة حقيقية: أزرار الواجهة بقت StyleBoxTexture من باك Kenney نفسه.
+const KENNEY_UI := "res://assets/ui/kenney_ui/PNG/"
+var _kenney_cache := {}
+
+func _kenney_box(pack: String, file: String, tint: Color) -> StyleBoxTexture:
+	var key := pack + "/" + file
+	var tex: Texture2D = _kenney_cache.get(key)
+	if tex == null:
+		var rp := KENNEY_UI + pack + "/Default/" + file + ".png"
+		tex = load(rp)
+		if tex == null:
+			# 23-12: ملفات kenney_ui اتنسخت من غير أي .import (صفر ملف استيراد)،
+			# فـload() بترجع null واللوحة مش بتترسم. القراءة المباشرة مش محتاجة استيراد.
+			var img := Image.load_from_file(rp)
+			if img != null:
+				tex = ImageTexture.create_from_image(img)
+		_kenney_cache[key] = tex
+	var sb = StyleBoxTexture.new()
+	sb.texture = tex
+	sb.texture_margin_left = 10
+	sb.texture_margin_right = 10
+	sb.texture_margin_top = 10
+	sb.texture_margin_bottom = 10
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	sb.modulate_color = tint
+	return sb
+
+
+func _field_style(border: Color) -> StyleBoxFlat:
+	var s = StyleBoxFlat.new()
+	s.bg_color = Color(0.02, 0.03, 0.045, 0.94)
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(8)
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.content_margin_top = 40
+	s.content_margin_bottom = 6
+	return s
+
+
+
+# قياس المنطقة الآمنة: آخر عنصر لازم يبعد 48 بكسل شاشة عن حد الشاشة (شريط إيماءات أندرويد)
+func _measure_safe_bottom(box: Control) -> void:
+	# 22-12: كانت بتتنادى قبل ما العقدة تدخل الشجرة فـget_tree() بيرجع null وبيطبع خطأ كل تشغيل
+	if not is_inside_tree():
+		await tree_entered
+	await get_tree().process_frame
+	for c3 in box.get_children():
+		var cc3 := c3 as Control
+		if cc3 != null:
+			cc3.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# 24-12 (main ١:٢٧): على الشاشات القصيرة (٨٤٤×٣٩٠) العمود أطول من الشاشة،
+	# فآخر عنصر (زر «إعدادات متقدمة») كان بيطلع بره الكادر. بقى فيه ملاءمة محسوبة:
+	# لو ارتفاع العمود أكبر من المساحة المتاحة بنصغّره بنسبة k حوالين حرفه العلوي.
+	var vp := get_viewport().get_visible_rect().size
+	if vp.y > 0.0:
+		# 24-12: الملاءمة كانت بتتحسب قبل ما آخر عنصر (إعدادات متقدمة) يتضاف،
+		# فما كانتش بتشتغل والكادر بيفضل -403 بكسل. بقت ٣ تمريرات والقياس في كل واحدة.
+		for _it in 3:
+			await get_tree().process_frame
+			var _r: Rect2 = box.get_global_rect()
+			var _avail: float = vp.y - _r.position.y - 20.0
+			if _r.size.y > _avail and _avail > 60.0:
+				var k: float = _avail / _r.size.y
+				box.pivot_offset = Vector2(box.size.x * 0.5, 0.0)
+				box.scale = Vector2(box.scale.x * k, box.scale.y * k)
+				print("MENU_FIT iter=%d content_h=%.1f avail=%.1f k=%.3f" % [_it, _r.size.y, _avail, k])
+	var win := get_window().size
+	if win.y <= 0:
+		return
+	var sc := float(win.y) / 720.0
+	var need: float = 48.0 / maxf(sc, 0.01)
+	var bottom: float = box.get_global_rect().end.y
+	var limit: float = 720.0 - need
+	var gap: float = (720.0 - bottom) * sc
+	print("SAFE_BOTTOM bottom=%.1f limit=%.1f gap_px=%.1f need_px=48.0 ok=%s" % [bottom, limit, gap, str(gap >= 47.5)])
+	for c2 in box.get_children():
+		var cc := c2 as Control
+		if cc != null:
+			print("  CHILD ", cc.get_class(), " h=%.1f min=%.1f vis=%s" % [cc.size.y, cc.custom_minimum_size.y, str(cc.visible)])
+
+
+func _box_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var s = StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(3)
+	s.set_corner_radius_all(14)
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	return s
+
+
+func _host_start():
+	if Net.mode == "host":
+		Net.start_match()
+
+
+func _on_press(action: Callable):
+	if busy:
+		return
+	busy = true
+	# 24-12 (مراجع زون): التلاشي كان ٠.٣ث وبعده فراغ لحد ما شاشة التحميل تظهر
+	# (مقاس في vc97: ٢٬٢٤٤ms من اللمسة لظهور التحميل، واللاعب مش شايف حاجة).
+	# بقى ٠.١٥ث + نص «بنحمّل الماتش…» فورًا، فالفيدباك أول ١٥٠ms مش ٢.٢ ثانية.
+	var tw = create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.15)
+	tw.tween_callback(func():
+		var lbl := Label.new()
+		lbl.text = "بنحمّل الماتش…"
+		lbl.add_theme_font_size_override("font_size", 26)
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.75))
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		lbl.offset_left = -200
+		lbl.offset_right = 200
+		lbl.offset_top = -18
+		lbl.offset_bottom = 18
+		if font:
+			lbl.add_theme_font_override("font", font)
+		add_child(lbl)
+	)
+	tw.tween_callback(action)
+
+
+# 23-12: كادر الواجهة — بيصوّر الشاشة الرئيسية ويخرج.
+func _panelshot(kind: String) -> void:
+	# 24-12 (main ٤:٢٨): كادر اللوحة لازم يكون بورتريه ٣٩٠×٨٤٤ زي اللعبة — الكادر
+	# اللي كان بيطلع ٨٤٤×٣٩٠ (لاندسكيب) هو اللي كان بيقطّع آخر صف، مش اللوحة.
+	get_window().size = Vector2i(390, 844)
+	await get_tree().process_frame
+	print("WINSIZE panelshot=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
+	for i in 25:
+		await get_tree().process_frame
+	_open_panel(kind)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/panel_" + kind + ".png")
+	print("PANELSHOT saved kind=", kind, " ", img.get_size())
+	get_tree().quit()
+
+
+# 23-12: اختبار شراء حقيقي — بيدوس زر «شراء» بنفس مسار الضغط، ويصوّر قبل/بعد
+func _buytest() -> void:
+	for i in 25:
+		await get_tree().process_frame
+	_open_panel("store")
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var before := get_viewport().get_texture().get_image()
+	before.save_png("/workspace/shots/buy_before.png")
+	print("BUYTEST before saved points=", int(_read_progress()["points"]))
+	var target: Button = null
+	for n in _panel_layer.get_children():
+		for c in n.get_children():
+			target = _find_buy(c)
+			if target != null:
+				break
+	if target == null:
+		print("BUYTEST no buy button found")
+		get_tree().quit()
+		return
+	target.emit_signal("pressed")
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var after := get_viewport().get_texture().get_image()
+	after.save_png("/workspace/shots/buy_after.png")
+	print("BUYTEST after saved points=", int(_read_progress()["points"]), " owned=", _owned_chars())
+	get_tree().quit()
+
+
+# 23-12: اختبار فتح الصندوق من نفس زر الضغط
+func _chesttest() -> void:
+	for i in 25:
+		await get_tree().process_frame
+	_open_panel("store")
+	for i in 12:
+		await get_tree().process_frame
+	var b := _find_buy(_panel_layer, "افتح")
+	if b == null:
+		print("CHESTTEST no open button")
+		get_tree().quit()
+		return
+	_force_char = true
+	print("CHESTTEST label=", _chest_label(), " points=", int(_read_progress()["points"]))
+	b.emit_signal("pressed")
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/chest_after.png")
+	print("CHESTTEST after label=", _chest_label(), " points=", int(_read_progress()["points"]), " owned=", _owned_chars())
+	get_tree().quit()
+
+
+# 23-12 (بند ٩٥): استلام مكافأة المهمة من نفس مسار الضغط
+func _missiontest() -> void:
+	for i in 25:
+		await get_tree().process_frame
+	_open_panel("missions")
+	for i in 12:
+		await get_tree().process_frame
+	print("MISSIONTEST before points=", int(_read_progress()["points"]))
+	for round_i in 4:
+		var b := _find_buy(_panel_layer, "استلم")
+		if b == null:
+			print("MISSIONTEST no more claim buttons round=", round_i)
+			break
+		b.emit_signal("pressed")
+		for i in 8:
+			await get_tree().process_frame
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/mission_after.png")
+	print("MISSIONTEST after points=", int(_read_progress()["points"]))
+	get_tree().quit()
+
+
+func _find_buy(n: Node, txt: String = "شراء") -> Button:
+	if n is Button and n.text == txt:
+		return n
+	for c in n.get_children():
+		var r := _find_buy(c, txt)
+		if r != null:
+			return r
+	return null
+
+
+func _menushot() -> void:
+	# 24-12 (main ٤:٣٣): القائمة بورتريه ٣٩٠×٨٤٤ — زي كل مسارات التصوير.
+	get_window().size = Vector2i(390, 844)
+	await get_tree().process_frame
+	print("WINSIZE menushot=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
+	for i in 40:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/menu.png")
+	print("MENUSHOT saved ", img.get_size())
+	get_tree().quit()
+
+
+func _process(delta):
+	t += delta
+	if cam_pivot:
+		cam_pivot.rotation.y = sin(t * 0.18) * 0.12 + 0.10
+		cam_pivot.position.y = 1.05 + sin(t * 0.5) * 0.02
+	if hero != null:
+		var _pr := _is_portrait()
+		if hero.visible != _pr:
+			hero.visible = _pr
+			if hero_shadow != null:
+				hero_shadow.visible = _pr
+	if hero and hero.has_method("animate"):
+		hero.animate(delta, 0.0, 0, 0.0, false)
+
+# 22-12: شاشة البداية — الاسم بلون اللوجو + ختم «awlamy H.Ps» + «By» + رقم النسخة.
+# تظهر مرة واحدة في الجلسة (static) ومش مع كل تنقل.
+static var _splash_shown := false
+const GAME_VERSION := "3.25.1"
+const GAME_CODE := 101
+
+func _splash_shot() -> void:
+	get_window().size = Vector2i(390, 844)
+	for _i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/splash.png")
+	print("SPLASH saved ", img.get_size(), " ver=", GAME_VERSION, " code=", GAME_CODE)
+
+
+# 24-12 (مراجع زون): خطوة بناء خلصت — الشريط والنسبة بيتحركوا بالرقم الحقيقي.
+func _splash_step(label: String, frac: float) -> void:
+	if _splash_fill != null and is_instance_valid(_splash_fill):
+		_splash_fill.size = Vector2(maxf(0.0, (_splash_bar_w - 10.0) * clampf(frac, 0.0, 1.0)), 24.0)
+	if _splash_pct != null and is_instance_valid(_splash_pct):
+		_splash_pct.text = "%d%% · %s" % [int(round(frac * 100.0)), label]
+	print("SPLASH pct=", int(round(frac * 100.0)), " step=", label, " at=", Time.get_ticks_msec() - _splash_t0, "ms")
+
+
+# 24-12 (مراجع زون): السبلاش بيتقفل بعد أقل مدة مقاسة (800ms) أو باللمس.
+func _splash_finish() -> void:
+	if _splash_done:
+		return
+	var elapsed := Time.get_ticks_msec() - _splash_t0
+	if elapsed < SPLASH_MIN_MS:
+		await get_tree().create_timer(float(SPLASH_MIN_MS - elapsed) / 1000.0).timeout
+	# 24-12 (main 9:09): «شاشة شبه فاضية» بعد السبلاش — السبب إن السبلاش كان بيتشال
+	# قبل ما أول فريم من المشهد يرسم. بنستنى فريمين مرسومين فعليًا قبل الشيل.
+	var _th := Time.get_ticks_msec()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	print("SPLASH waited_for_first_frames=", Time.get_ticks_msec() - _th, "ms")
+	_splash_done = true
+	if _splash_layer != null and is_instance_valid(_splash_layer):
+		_splash_layer.queue_free()
+	_splash_layer = null
+	print("SPLASH hidden at ", Time.get_ticks_msec() - _splash_t0, "ms")
+	# 24-12 (دمج دفعة ١): بدء تلقائي مقفول على --asm بس — المسار العادي بيفضل يستنى «ابدأ المباراة»
+	if OS.get_cmdline_user_args().has("--asm"):
+		print("ASM autostart")
+		Net.start_match()
+
+
+func _make_splash():
+	print("SPLASH make at ", Time.get_ticks_msec(), "ms since process start")
+	if _splash_shown:
+		return
+	_splash_shown = true
+	_splash_t0 = Time.get_ticks_msec()
+	var layer := CanvasLayer.new()
+	layer.name = "Splash"
+	layer.layer = 60
+	add_child(layer)
+	_splash_layer = layer
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.05, 0.04, 1.0)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(bg)
+	var col := Color(1.0, 0.93, 0.75)
+
+	# 24-12 (مراجع زون): كل عناصر السبلاش جوه VBox ممتد على الشاشة كلها ومتوسّط
+	# رأسيًا. قبل كده كانت مثبتة بإزاحات ثابتة من فوق (١١٨–٢٩٦ من ٣٩٠ بكسل)، فعلى
+	# شاشة ٣٩٠×٨٤٤ النص كله بيتكدّس في السُبع العلوي و٧٠٪ من الشاشة أسود فاضي.
+	var center := VBoxContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_theme_constant_override("separation", 8)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center)
+
+	# 24-12 (مراجع زون): المقاسات بقت نسبية لعرض الشاشة. على ٣٩٠ عرض كان العنوان
+	# ٥٤px بيتقصّ من اليمين والشريط ٥٢٠px بيخرج بره الشاشة (مقاس في اختبار ٣٩٠×٨٤٤).
+	var vw: float = float(get_viewport().get_visible_rect().size.x)
+	var k: float = clampf(vw / 844.0, 0.55, 1.0)
+	# الاسم الرسمي زي ما هو في المتجر (package/name = "Awlamy Zone")
+	var name_lbl := Label.new()
+	name_lbl.text = "Awlamy Zone"
+	name_lbl.add_theme_font_size_override("font_size", int(round(62.0 * k)))
+	name_lbl.add_theme_color_override("font_color", col)
+	name_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	name_lbl.add_theme_constant_override("shadow_offset_y", 4)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center.add_child(name_lbl)
+
+	# الاسم العربي تحته — هوية مش عنوان
+	var ar_lbl := Label.new()
+	ar_lbl.text = "أولامي زون"
+	ar_lbl.add_theme_font_size_override("font_size", int(round(34.0 * k)))
+	ar_lbl.add_theme_color_override("font_color", Color(0.92, 0.88, 0.78))
+	ar_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font:
+		ar_lbl.add_theme_font_override("font", font)
+	center.add_child(ar_lbl)
+
+	# الختم
+	var seal := Label.new()
+	seal.text = "awlamy H.Ps"
+	seal.add_theme_font_size_override("font_size", int(round(26.0 * k)))
+	seal.add_theme_color_override("font_color", col)
+	seal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center.add_child(seal)
+
+	var by := Label.new()
+	by.text = "By HONDA"
+	by.add_theme_font_size_override("font_size", int(round(26.0 * k)))
+	by.add_theme_color_override("font_color", Color(0.88, 0.86, 0.78))
+	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center.add_child(by)
+
+	# 24-12 (مراجع زون): شريط تقدم حقيقي + نسبة، جوه نفس الـVBox المتوسّط
+	# (قبل كده كان مثبت بـ-104/-70 من تحت ويركب على نص «By HONDA»).
+	var bar := Control.new()
+	var bar_w: float = minf(520.0 * k, vw * 0.78)
+	bar.custom_minimum_size = Vector2(bar_w, 34)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	center.add_child(bar)
+	var track := ColorRect.new()
+	track.color = Color(0.14, 0.18, 0.22, 1.0)
+	track.position = Vector2.ZERO
+	track.size = Vector2(bar_w, 34)
+	_splash_bar_w = bar_w
+	bar.add_child(track)
+	_splash_fill = ColorRect.new()
+	_splash_fill.color = Color(0.30, 0.78, 0.45, 1.0)
+	_splash_fill.position = Vector2(5, 5)
+	_splash_fill.size = Vector2(0, 24)
+	track.add_child(_splash_fill)
+	_splash_pct = Label.new()
+	_splash_pct.text = "0%"
+	_splash_pct.add_theme_font_size_override("font_size", 28)
+	_splash_pct.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+	_splash_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font:
+		_splash_pct.add_theme_font_override("font", font)
+	center.add_child(_splash_pct)
+
+	# التخطي: أي لمسة على الخلفية بتقفل السبلاش فورًا
+	bg.gui_input.connect(func(ev):
+		if ev is InputEventScreenTouch and ev.pressed:
+			_splash_finish()
+		elif ev is InputEventMouseButton and ev.pressed:
+			_splash_finish()
+	)
+
+	var ver := Label.new()
+	ver.text = "v%s · %d" % [GAME_VERSION, GAME_CODE]
+	ver.add_theme_font_size_override("font_size", 11)
+	ver.add_theme_color_override("font_color", Color(0.75, 0.74, 0.68))
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.offset_left = -120
+	ver.offset_top = -28
+	ver.offset_right = -12
+	ver.offset_bottom = -8
+	layer.add_child(ver)
+
+	# 24-12 (main ٥:٢٤): كادر السبلاش — رقم الإصدار بيظهر هنا بس (٢٫٥ ثانية) فمحتاج
+	# حفظ فوري بعد الرسم بدل آخر الرن.
+	if OS.get_cmdline_user_args().has("--splashshot"):
+		_splash_shot.call_deferred()
+
+	# شبكة أمان: لو حصل أي عطل في مسار البناء، السبلاش يتقفل بعد ٦ ثواني بالكتير.
+	var t := Timer.new()
+	t.wait_time = 6.0
+	t.one_shot = true
+	t.autostart = true
+	t.timeout.connect(func() -> void: _splash_finish())
+	layer.add_child(t)
+
+
+# ===== 23-12 (بنود ٢٠-٢٢ + اللوبي): شريط يمين زي مرجع PUBG Mobile،
+# كل زر بيفتح لوحة بمحتوى حقيقي مقروء من الحفظ. المراجع متشاف عليها كادر كادر.
+var _panel_layer: CanvasLayer = null
+const PROGRESS_PATH := "user://awlami_points.json"
+
+
+func _read_progress() -> Dictionary:
+	var d := {"points": 0, "chests": 0, "level": 1, "xp": 0, "matches": 0, "wins": 0, "total_kills": 0}
+	var f := FileAccess.open(PROGRESS_PATH, FileAccess.READ)
+	if f != null:
+		var raw = JSON.parse_string(f.get_as_text())
+		f.close()
+		if raw is Dictionary:
+			for k in d.keys():
+				d[k] = int(raw.get(k, d[k]))
+	return d
+
+
+# ===== 23-12 (بند ١٠ الاقتصاد): ملكية بتتحفظ، وشراء بيخصم فعلًا ويطبع قبل/بعد
+const OWNED_PATH := "user://awlami_owned.json"
+
+
+func _owned_chars() -> Array:
+	var out := []
+	var f := FileAccess.open(OWNED_PATH, FileAccess.READ)
+	if f != null:
+		var raw = JSON.parse_string(f.get_as_text())
+		f.close()
+		if raw is Array:
+			for x in raw:
+				out.append(str(x))
+	return out
+
+
+func _save_owned(list: Array) -> void:
+	var f := FileAccess.open(OWNED_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(list))
+		f.close()
+
+
+func _save_progress(d: Dictionary) -> void:
+	var f := FileAccess.open(PROGRESS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(d))
+		f.close()
+
+
+# ===== 23-12 (بند ١٠٠ الصندوق): صندوق مجاني كل ٤ ساعات، المكافأة بتتحفظ وبتطبع
+const CHEST_PATH := "user://awlami_chest.json"
+const CHEST_COOLDOWN := 4 * 3600
+var _force_char := false
+
+
+# 23-12 (بند ١٠٢ الندرة): كل شخصية ليها درجة، وبتظهر مع المكافأة
+func _rarity_of(cid: String) -> String:
+	var i := Settings.CHARACTERS.find(cid)
+	if i < 0:
+		return "عادي"
+	if i >= 10:
+		return "أسطوري"
+	if i >= 6:
+		return "نادر"
+	return "عادي"
+
+
+# ===== 23-12 (بنود ٩٢‑٩٦): مهام يومية بتتصفّر كل يوم، والمكافأة بتتستلم مرة واحدة
+const MISSIONS_PATH := "user://awlami_missions.json"
+
+
+func _today_str() -> String:
+	return str(Time.get_datetime_string_from_system()).substr(0, 10)
+
+
+func _missions_state() -> Dictionary:
+	var d := {"day": _today_str(), "claimed": []}
+	var f := FileAccess.open(MISSIONS_PATH, FileAccess.READ)
+	if f != null:
+		var raw = JSON.parse_string(f.get_as_text())
+		f.close()
+		if raw is Dictionary:
+			if str(raw.get("day", "")) == _today_str():
+				d["claimed"] = raw.get("claimed", [])
+			else:
+				print("MISSIONS daily_reset from=", str(raw.get("day", "")), " to=", _today_str())
+				var fw := FileAccess.open(MISSIONS_PATH, FileAccess.WRITE)
+				if fw != null:
+					fw.store_string(JSON.stringify({"day": _today_str(), "claimed": []}))
+					fw.close()
+					print("MISSIONS daily_reset saved claimed=[]")
+	return d
+
+
+func _week_str() -> String:
+	var t := Time.get_datetime_dict_from_system()
+	return str(t["year"]) + "-W" + str(int(Time.get_unix_time_from_system() / 604800))
+
+
+func _missions_state_key(kind: String) -> Dictionary:
+	if kind == "week":
+		return _missions_state()
+	return _missions_state()
+
+
+func _claim_mission(mid: String, rew: int) -> void:
+	var st := _missions_state()
+	var cl: Array = st["claimed"]
+	if mid in cl:
+		print("MISSION already claimed=", mid)
+		return
+	cl.append(mid)
+	var f := FileAccess.open(MISSIONS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"day": _today_str(), "claimed": cl}))
+		f.close()
+	var pr := _read_progress()
+	var before := int(pr["points"])
+	pr["points"] = before + rew
+	_save_progress(pr)
+	print("MISSION claim id=", mid, " reward=", rew, " balance=", before, "->", before + rew, " claimed=", cl)
+	_open_panel("missions")
+
+
+func _chest_state() -> Dictionary:
+	var d := {"last_open": 0, "log": []}
+	var f := FileAccess.open(CHEST_PATH, FileAccess.READ)
+	if f != null:
+		var raw = JSON.parse_string(f.get_as_text())
+		f.close()
+		if raw is Dictionary:
+			d["last_open"] = int(raw.get("last_open", 0))
+			var lg = raw.get("log", [])
+			if lg is Array:
+				d["log"] = lg
+	return d
+
+
+func _chest_label() -> String:
+	var left := CHEST_COOLDOWN - (int(Time.get_unix_time_from_system()) - int(_chest_state()["last_open"]))
+	if left <= 0:
+		return "جاهز — دوس افتح"
+	var h := left / 3600
+	var m := (left % 3600) / 60
+	return "بعد " + str(h) + " س " + str(m) + " د"
+
+
+func _open_chest() -> void:
+	var st := _chest_state()
+	var now := int(Time.get_unix_time_from_system())
+	var pr0 := _read_progress()
+	var bank := int(pr0.get("chests", 0))
+	if now - int(st["last_open"]) < CHEST_COOLDOWN:
+		if bank <= 0:
+			print("CHEST locked left=", CHEST_COOLDOWN - (now - int(st["last_open"])), " bank=0")
+			return
+		pr0["chests"] = bank - 1
+		_save_progress(pr0)
+		print("CHEST from_bank left=", bank - 1)
+	var pr := _read_progress()
+	var before := int(pr["points"])
+	var own := _owned_chars()
+	# مكافأة: ٤٠٪ شخصية مش مملوكة، غير كده نقاط ١٠٠‑٢٥٠
+	# بند ١٠٣: المكرر ما بيروحش هدر — بيتحول نقاط حسب ندرته
+	var pool := []
+	for c in Settings.CHARACTERS:
+		if c != "Male_Adult_01":
+			pool.append(c)
+	var got := ""
+	var kind := ""
+	var reward_txt := ""
+	if pool.size() > 0 and (_force_char or randi() % 100 < 40):
+		got = str(pool[randi() % pool.size()])
+		var rar0 := _rarity_of(got)
+		if got in own:
+			var conv := 60
+			if rar0 == "أسطوري":
+				conv = 400
+			elif rar0 == "نادر":
+				conv = 150
+			pr["points"] = before + conv
+			kind = "dup"
+			reward_txt = _char_display(got) + " مكرر · +" + str(conv) + " نقطة"
+			print("CHEST open reward=dup:", got, " rarity=", rar0, " converted=", conv, " balance=", before, "->", before + conv)
+		else:
+			own.append(got)
+			_save_owned(own)
+			pr["points"] = before
+			kind = "char"
+			reward_txt = _char_display(got) + " · " + rar0
+			print("CHEST open reward=char:", got, " rarity=", rar0, " balance=", before, "->", before, " owned=", own.size())
+	else:
+		var roll := randi() % 100
+		var pts := 100
+		var rar := "عادي"
+		if roll >= 92:
+			pts = 400
+			rar = "أسطوري"
+		elif roll >= 70:
+			pts = 250
+			rar = "نادر"
+		pr["points"] = before + pts
+		kind = "points"
+		reward_txt = str(pts) + " نقطة · " + rar
+		print("CHEST open reward=points:", pts, " rarity=", rar, " balance=", before, "->", before + pts)
+	_save_progress(pr)
+	var st2 := _chest_state()
+	var log_list: Array = st2.get("log", [])
+	log_list.push_front(str(Time.get_datetime_string_from_system()).substr(11, 5) + " · " + reward_txt)
+	while log_list.size() > 5:
+		log_list.pop_back()
+	var f := FileAccess.open(CHEST_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"last_open": now, "log": log_list}))
+		f.close()
+	print("CHEST log=", log_list)
+	_open_panel("store")
+
+
+func _buy_char(cid: String, price: int) -> void:
+	var pr := _read_progress()
+	var before := int(pr["points"])
+	var own := _owned_chars()
+	if cid in own:
+		print("BUY skip owned=", cid)
+		return
+	if before < price:
+		print("BUY_FAIL cid=", cid, " price=", price, " balance=", before, " short=", price - before)
+		return
+	pr["points"] = before - price
+	_save_progress(pr)
+	own.append(cid)
+	_save_owned(own)
+	print("BUY ok cid=", cid, " price=", price, " balance=", before, "->", before - price, " owned=", own.size())
+	_open_panel("store")
+
+
+func _rank_name(level: int) -> String:
+	# سلم رتب من ٨ درجات، كل ٣ مستويات درجة (نفس منطق فكرة الرتب في المرجع)
+	var names := ["برونزي", "فضي", "ذهبي", "بلاتيني", "ماسي", "نخبة", "سيد", "أسطورة"]
+	var idx := clampi((level - 1) / 3, 0, names.size() - 1)
+	return names[idx] + " " + str(clampi(((level - 1) % 3) + 1, 1, 3))
+
+
+func _rail_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = border
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_top = 1
+	st.content_margin_bottom = 1
+	st.content_margin_left = 6
+	st.content_margin_right = 6
+	return st
+
+
+func _make_lobby_rail(root: Control) -> void:
+	var rail := VBoxContainer.new()
+	rail.anchor_left = 1.0
+	rail.anchor_right = 1.0
+	rail.anchor_top = 0.20
+	rail.anchor_bottom = 0.20
+	rail.offset_left = -150
+	rail.offset_right = -6
+	rail.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	rail.grow_vertical = Control.GROW_DIRECTION_END
+	rail.add_theme_constant_override("separation", 4)
+	root.add_child(rail)
+	var items := [
+		["البريد", "mail"], ["الإعدادات", "settings"], ["الرتبة", "rank"],
+		["المتجر", "store"], ["المهام", "missions"], ["الأصدقاء", "friends"],
+		["الترخيصات", "lic"], ["الخصوصية", "priv"],
+	]
+	for it in items:
+		var b := Button.new()
+		b.text = it[0]
+		b.custom_minimum_size = Vector2(144, 26)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 23-12: واجهة عربية — النص على اليمين مش الشمال
+		b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.text_direction = Control.TEXT_DIRECTION_RTL
+		b.add_theme_font_size_override("font_size", 14)
+		if font:
+			b.add_theme_font_override("font", font)
+		b.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+		b.add_theme_stylebox_override("normal", _rail_style(Color(0.10, 0.13, 0.18, 0.86), Color(0.85, 0.72, 0.42, 0.55)))
+		b.add_theme_stylebox_override("hover", _rail_style(Color(0.16, 0.20, 0.27, 0.96), Color(1.0, 0.86, 0.5, 1.0)))
+		b.add_theme_stylebox_override("pressed", _rail_style(Color(0.06, 0.08, 0.11, 1.0), Color(1.0, 0.9, 0.6, 1.0)))
+		b.pressed.connect(_open_panel.bind(it[1]))
+		rail.add_child(b)
+
+
+func _char_display(id: String) -> String:
+	# 23-12 (main ٦:٥٥): أسماء ملفات إنجليزي ممنوعة في واجهة عربية — بنعرض اسم عربي
+	# والـid بيفضل هو المفتاح في الكود والحفظ.
+	var names := {
+		"Male_Adult_01": "آدم", "Male_Adult_02": "عمر", "Male_Adult_03": "يوسف",
+		"Male_Adult_04": "كريم", "Male_Adult_05": "زياد", "Male_Adult_06": "حمزة",
+		"Female_Adult_01": "سلمى", "Female_Adult_02": "نور", "Female_Adult_03": "مريم",
+		"Female_Adult_04": "ليلى", "Female_Adult_05": "هدى", "Female_Adult_06": "ريم",
+	}
+	return str(names.get(id, id))
+
+
+# 23-12: أرقام عربية-هندية في اللوحات — الواجهة كلها عربية والأرقام كانت لاتينية
+func _ar_digits(t: String) -> String:
+	var out := ""
+	for ch in t:
+		var i := "0123456789".find(ch)
+		out += ("٠١٢٣٤٥٦٧٨٩"[i] if i >= 0 else ch)
+	return out
+
+
+func _panel_rows(kind: String) -> Array:
+	var pr := _read_progress()
+	var rows := []
+	match kind:
+		"rank":
+			rows.append(["الرتبة", _rank_name(int(pr["level"]))])
+			rows.append(["المستوى", str(pr["level"])])
+			rows.append(["نقاط الخبرة", str(pr["xp"])])
+			rows.append(["ماتشات", str(pr["matches"])])
+			rows.append(["انتصارات", str(pr["wins"])])
+			rows.append(["إجمالي القتلات", str(pr["total_kills"])])
+			# 24-12 (D-04): سلم الرتب كامل — الحالية مضوّية والباقي رمادي، بدل ٦٠٪ فراغ.
+			var _rn := ["برونزي", "فضي", "ذهبي", "بلاتيني", "ماسي", "نخبة", "سيد", "أسطورة"]
+			var _lvl := int(pr["level"])
+			var _cur := clampi((_lvl - 1) / 3, 0, _rn.size() - 1)
+			rows.append([" ", " "])
+			for _i in _rn.size():
+				if _i > 0 and _i % 3 == 0:
+					rows.append([" ", " "])
+				rows.append([_rn[_i] + " \u2066" + str(_i * 3 + 1) + "–" + str(_i * 3 + 3) + "\u2069",
+					"← إنت هنا" if _i == _cur else "مقفول"])
+		"mail":
+			rows.append(["صندوق البريد", "فاضي — مفيش رسائل"])
+		"store":
+			rows.append(["رصيدك", str(pr["points"]) + " نقطة"])
+			rows.append(["الصندوق المجاني", _chest_label(), "chest"])
+			rows.append(["محتوى الصندوق", "شخصية (٤٠٪) أو ١٠٠‑٤٠٠ نقطة · المكرر يتحول نقاط"])
+			rows.append(["صناديق الماتشات", str(pr.get("chests", 0)) + " صندوق"])
+			for l in _chest_state().get("log", []).slice(0, 2):
+				rows.append(["آخر فتح", str(l)])
+			var own := _owned_chars()
+			for c in Settings.CHARACTERS:
+				var price := 0 if c == "Male_Adult_01" else 1200
+				var got: bool = price == 0 or (c in own)
+				rows.append([_char_display(c), "مملوك" if got else str(price) + " نقطة", "" if got else "char:" + c])
+		"missions":
+			var kills := int(pr["total_kills"])
+			var m := int(pr["matches"])
+			var w := int(pr["wins"])
+			var cl: Array = _missions_state()["claimed"]
+			var defs := [["kills25", "اقتل 25 واحدًا", mini(kills, 25), 25, 150],
+				["matches5", "العب 5 ماتشات", mini(m, 5), 5, 100],
+				["win1", "اكسب ماتش واحدة", mini(w, 1), 1, 200]]
+			# بند ٩٣ + ٩٩: أسبوعية وموسمية — نفس مسار الاستلام بمفتاح مختلف
+			var wk := _week_str()
+			var wcl: Array = _missions_state_key("week").get("claimed", [])
+			defs.append(["wk_matches20", "العب 20 ماتش (أسبوعي)", mini(m, 20), 20, 400])
+			defs.append(["wk_kills100", "اقتل 100 (أسبوعي)", mini(kills, 100), 100, 600])
+			defs.append(["season_50", "مهام الموسم: 50 قتلة", mini(kills, 50), 50, 800])
+			var _done_n := 0
+			var _rew_sum := 0
+			for _d0 in defs:
+				_rew_sum += int(_d0[4])
+				if int(_d0[2]) >= int(_d0[3]):
+					_done_n += 1
+			for d in defs:
+				var done: bool = int(d[2]) >= int(d[3])
+				var got: bool = str(d[0]) in cl
+				var tail := ""
+				if got:
+					tail = "مستلمة"
+				elif done:
+					tail = "جاهزة"
+				# 24-12 (كادر panel_missions): الرقمين كانوا بيتقلبوا حوالين «·» والحالة.
+				# عزل LTR حوالين «المُنجَز / الهدف» بس، والحالة تفضل عربي بره العزل.
+				rows.append([str(d[1]), "\u2066%d / %d\u2069" % [int(d[2]), int(d[3])] + ("  ·  " + tail if tail != "" else ""),
+					"" if (got or not done) else "claim:" + str(d[0]) + ":" + str(d[4])])
+			# 24-12 (main 8:25): المكافآت مقسومة عشان الرقم الكبير يبقى قابل للتحقق من اللي فوقه.
+			var _d_day := int(defs[0][4]) + int(defs[1][4]) + int(defs[2][4])
+			var _d_week := int(defs[3][4]) + int(defs[4][4])
+			var _d_season := int(defs[5][4])
+			rows.append(["ملخص الأسبوع", str(_done_n) + " من " + str(defs.size()) + " خلصت"])
+			rows.append(["مكافأة اليوم", str(_d_day) + " نقطة"])
+			rows.append(["مكافأة الأسبوع", str(_d_week) + " نقطة"])
+			rows.append(["مكافأة الموسم", str(_d_season) + " نقطة"])
+			rows.append(["إجمالي المكافآت", str(_rew_sum) + " نقطة"])
+			rows.append(["المكافأة الكاملة", "جاهزة للاستلام" if _done_n >= defs.size() else "تستلمها لما تخلص " + str(defs.size())])
+		"friends":
+			rows.append(["قائمة الأصدقاء", "فاضية — ابعت كود الأوضة لصاحبك"])
+			var addr := NetConfig.server_url()
+			rows.append(["كود الأوضة", addr if addr != "" else "لسه بيجهّز…"])
+		"lic":
+			# 24-12 (D-03، أمر main 8:15): كل الأصول المسجّلة في ASSETS-LICENSES.md بالحرف
+			# (١٥ أصل) + المكتبات اللي كانت ظاهرة قبل كده. الاسم = owner/repo زي الملف،
+			# والقيمة = الترخيص بس — مفيش روابط طويلة تتقسم في نص الكلمة (D-02).
+			rows.append(["Touhid-HZ/shooter-asset-library", "CC0 1.0"])
+			rows.append(["iamnbutler/world-kit", "MIT + CC0 1.0"])
+			rows.append(["microsoft/Microsoft-Rocketbox", "MIT"])
+			rows.append(["microsoft/Microsoft-Rocketbox · Military_Male_01", "MIT"])
+			rows.append(["2365836149-sketch/sfxbrew", "MIT"])
+			rows.append(["mikolajdobrucki/ikonate", "MIT"])
+			rows.append(["malcolmriley/unused-textures", "CC-BY-4.0"])
+			rows.append(["cayden970207/nb3-pixel-character-craft", "CC0-1.0 + MIT"])
+			rows.append(["dunkerbunker/PixelAdventureProject", "MIT"])
+			rows.append(["erikbuck/MazeVenture", "BSD-3-Clause"])
+			rows.append(["Polyy.AI — Low-Poly Guns Pack", "CC0 1.0"])
+			rows.append(["Kenney — UI Pack 2.0", "CC0 1.0"])
+			rows.append(["ambientCG — Asphalt014 · Concrete034 · PavingStones131", "CC0 1.0"])
+			rows.append(["Poly Haven — HDRIs (3 EXR)", "CC0"])
+			rows.append(["Godot Engine", "MIT"])
+			rows.append(["Terrain3D", "MIT"])
+			rows.append(["limboai", "MIT"])
+			rows.append(["OpenStreetMap", "ODbL"])
+			rows.append(["creativecommons.org/licenses/by/4.0", ""])
+		"priv":
+			rows.append(["بنحفظ إيه", "إعداداتك وتقدّمك على جهازك بس"])
+			rows.append(["السيرفر", "معرّف جهاز عشوائي للدخول — من غير اسمك ولا إيميلك"])
+			rows.append(["إعلانات", "مفيش"])
+			rows.append(["تتبّع", "مفيش"])
+			rows.append(["مسح البيانات", "حذف اللعبة بيمسح كل حاجة"])
+		_:
+			rows.append(["—", "—"])
+	return rows
+
+
+const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
+
+
+func _open_panel(kind: String) -> void:
+	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)
+	if kind == "priv":
+		var _ok := OS.shell_open(PRIVACY_URL)
+		print("PRIVLINK url=", PRIVACY_URL, " shell_open_err=", _ok)
+		return
+	if kind == "settings":
+		var sp = load("res://scripts/settings_panel.gd").new()
+		add_child(sp)
+		return
+	if _panel_layer != null:
+		_panel_layer.queue_free()
+		_panel_layer = null
+	_panel_layer = CanvasLayer.new()
+	_panel_layer.layer = 300
+	add_child(_panel_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.03, 0.05, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel_layer.add_child(bg)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 24
+	box.offset_right = -24
+	box.offset_top = 14
+	box.offset_bottom = -14
+	box.add_theme_constant_override("separation", 8)
+	_panel_layer.add_child(box)
+	var titles := {"rank": "الرتبة والتقدم", "store": "المتجر", "missions": "المهام", "friends": "الأصدقاء",
+		"lic": "الترخيصات", "priv": "الخصوصية", "mail": "البريد"}
+	var t := Label.new()
+	t.text = str(titles.get(kind, kind))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 24-12 (main ٤:٣٠): كانفس ٨٤٤ بيتصغّر لـ٣٩٠ (×٠٫٤٦٢) — الخط ٣٠ كان بيطلع ١٤ بكسل حقيقي.
+	t.add_theme_font_size_override("font_size", 48)
+	t.add_theme_color_override("font_color", Color(1.0, 0.93, 0.75))
+	if font:
+		t.add_theme_font_override("font", font)
+	box.add_child(t)
+	# 23-12 (main ٦:٥٧): الصف الأخير كان بيتقطع على حد التمرير — حاوية بتغطية
+	# تلاشي في الآخر، فالصف اللي تحت بيبان كإنه بيكمّل بدل ما يبان مقصوص.
+	var holder := Control.new()
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.clip_contents = true
+	box.add_child(holder)
+	var sc := ScrollContainer.new()
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	holder.add_child(sc)
+	var fade := TextureRect.new()
+	var fg := Gradient.new()
+	fg.set_color(0, Color(0.02, 0.03, 0.05, 0.0))
+	fg.set_color(1, Color(0.02, 0.03, 0.05, 1.0))
+	var ft := GradientTexture2D.new()
+	ft.gradient = fg
+	ft.fill_from = Vector2(0, 0)
+	ft.fill_to = Vector2(0, 1)
+	fade.texture = ft
+	fade.stretch_mode = TextureRect.STRETCH_SCALE
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	fade.offset_top = -34
+	fade.offset_bottom = 0
+	holder.add_child(fade)
+	var lm := MarginContainer.new()
+	lm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lm.add_theme_constant_override("margin_right", 26)
+	sc.add_child(lm)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 0)
+	lm.add_child(list)
+	for r in _panel_rows(kind):
+		# 24-12 (D-02/D-03): شاشة التراخيص بسطر واحد لكل أصل (اسم + ترخيص) بدل عمودين،
+		# عشان الأسماء الطويلة تلفّ طبيعي والترخيص يفضل مقروء من غير أي قص في نص كلمة.
+		if kind == "lic":
+			var rt := RichTextLabel.new()
+			rt.bbcode_enabled = true
+			rt.fit_content = true
+			rt.scroll_active = false
+			rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			rt.add_theme_font_size_override("normal_font_size", 28)
+			if font:
+				rt.add_theme_font_override("normal_font", font)
+			var _nm := str(r[0])
+			var _lc := str(r[1])
+			rt.text = ("\u2066" + _nm + "\u2069") + ("   [color=#ffdb80]" + _lc + "[/color]" if _lc != "" else "")
+			list.add_child(rt)
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var a := Label.new()
+		a.text = str(r[0])
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a.add_theme_font_size_override("font_size", 36)
+		a.add_theme_color_override("font_color", Color(0.86, 0.9, 0.95))
+		if font:
+			a.add_theme_font_override("font", font)
+		var b2 := Label.new()
+		var raw := str(r[1])
+		# 24-12 (كادر panel_lic): «CC0» كانت بتطلع «CC·» لأن _ar_digits كانت بتحوّل
+		# الصفر اللاتيني لصفر عربي (نقطة). والقيم المختلطة (لاتيني + عربي) كانت
+		# حروفها بتتراكب. الحل: القيم اللي فيها حروف لاتينية ما تتغيّرش أرقامها،
+		# وتتحاط في عزل LTR كامل (U+2066 … U+2069).
+		var _has_lat := false
+		for _ci in raw.length():
+			var _ch := raw[_ci]
+			if (_ch >= "A" and _ch <= "Z") or (_ch >= "a" and _ch <= "z"):
+				_has_lat = true
+				break
+		if _has_lat:
+			b2.text = "\u2066" + raw + "\u2069"
+		elif kind == "rank" or kind == "missions":
+			# 24-12 (main 8:31): أرقام لاتينية في الرتب والمهام — العربي الصغير بيتقري غلط.
+			b2.text = raw
+		elif raw.begins_with("\u2066"):
+			# 24-12 (main 8:26): الأرقام اللي متعزلة LTR خلاص بتفضل لاتينية —
+			# «٥» العربية بتتقري «٠» على الشاشة (شكوى main على «٥ / ٥»).
+			b2.text = raw
+		else:
+			b2.text = _ar_digits(raw)
+		# 24-12 (main ٤:٣٢): القيم الطويلة (روابط الترخيص) كانت بتطلع بره الشاشة بعد
+		# ما كبّرنا الخط — بقت تتلفّ وتتقاسم عرض الصف مع الاسم.
+		# 24-12 (D-02): الروابط كانت بتتقسم في نص الكلمة (AUTOWRAP_ARBITRARY).
+		# في شاشة التراخيص بنلفّ على حدود الكلمة/الشرطة وبخط أصغر.
+		if kind == "lic":
+			# الاسم الطويل يلفّ هو، والقيمة تاخد عرض ثابت عشان ماتتسحقش حرف حرف.
+			b2.add_theme_font_size_override("font_size", 30)
+			b2.autowrap_mode = TextServer.AUTOWRAP_OFF
+			b2.size_flags_horizontal = Control.SIZE_SHRINK_END
+			b2.custom_minimum_size = Vector2(190, 0)
+			a.add_theme_font_size_override("font_size", 30)
+			a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		else:
+			# 24-12 (D-04): عمود القيمة كان بيتسحق حرف حرف لما الاسم يطول — عرض أدنى ثابت.
+			b2.add_theme_font_size_override("font_size", 38)
+			b2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b2.custom_minimum_size = Vector2(200, 0)
+			a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b2.size_flags_stretch_ratio = 1.3
+		# 24-12 (D-04): الرتب المقفولة رمادي مش دهبي — الحالية بس هي المضوّية.
+		b2.add_theme_color_override("font_color", Color(0.58, 0.61, 0.66) if str(r[1]) == "مقفول" else Color(1.0, 0.86, 0.5))
+		if font:
+			b2.add_theme_font_override("font", font)
+		row.add_child(a)
+		row.add_child(b2)
+		if r.size() > 2 and str(r[2]) != "":
+			var act := str(r[2])
+			var buy := Button.new()
+			buy.text = "افتح" if act == "chest" else "شراء"
+			buy.custom_minimum_size = Vector2(170, 62)
+			buy.add_theme_font_size_override("font_size", 32)
+			if font:
+				buy.add_theme_font_override("font", font)
+			buy.add_theme_stylebox_override("normal", _rail_style(Color(0.13, 0.42, 0.22, 0.95), Color(0.55, 1.0, 0.62, 0.9)))
+			var pr2 := 1200
+			if act.begins_with("claim:"):
+				buy.text = "استلم"
+				var parts := act.split(":")
+				var mid := str(parts[1])
+				var rew := int(parts[2])
+				buy.pressed.connect(func(): _claim_mission(mid, rew))
+			elif act == "chest":
+				buy.pressed.connect(func(): _open_chest())
+			else:
+				var cid := act.substr(5)
+				buy.pressed.connect(func(): _buy_char(cid, pr2))
+			row.add_child(buy)
+		list.add_child(row)
+	var pad := Control.new()
+	pad.custom_minimum_size = Vector2(0, 22)
+	list.add_child(pad)
+	# 23-12 (بند ٢٦): دعوة صاحبك — نسخ كود الأوضة، والانضمام بكود حد بعته لك
+	if kind == "friends":
+		var rowc := HBoxContainer.new()
+		rowc.add_theme_constant_override("separation", 8)
+		var copyb := Button.new()
+		copyb.text = "انسخ كود الأوضة"
+		copyb.custom_minimum_size = Vector2(0, 40)
+		copyb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		copyb.add_theme_font_size_override("font_size", 18)
+		if font:
+			copyb.add_theme_font_override("font", font)
+		copyb.add_theme_stylebox_override("normal", _rail_style(Color(0.16, 0.20, 0.26, 0.95), Color(0.85, 0.72, 0.42, 0.8)))
+		copyb.pressed.connect(func():
+			var a := NetConfig.server_url()
+			if a != "":
+				DisplayServer.clipboard_set(a)
+				print("INVITE copied=", a))
+		var codein := LineEdit.new()
+		codein.placeholder_text = "الصق الكود هنا"
+		codein.custom_minimum_size = Vector2(0, 40)
+		codein.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		codein.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		codein.add_theme_font_size_override("font_size", 18)
+		if font:
+			codein.add_theme_font_override("font", font)
+		var joinb2 := Button.new()
+		joinb2.text = "انضم"
+		joinb2.custom_minimum_size = Vector2(0, 40)
+		joinb2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		joinb2.add_theme_font_size_override("font_size", 18)
+		if font:
+			joinb2.add_theme_font_override("font", font)
+		joinb2.add_theme_stylebox_override("normal", _rail_style(Color(0.13, 0.42, 0.22, 0.95), Color(0.55, 1.0, 0.62, 0.9)))
+		joinb2.pressed.connect(func():
+			var c := codein.text.strip_edges()
+			if c != "":
+				print("INVITE join code=", c)
+				Net.open("client", c))
+		rowc.add_child(copyb)
+		rowc.add_child(codein)
+		rowc.add_child(joinb2)
+		box.add_child(rowc)
+	var back := Button.new()
+	back.text = "رجوع"
+	back.custom_minimum_size = Vector2(0, 48)
+	back.add_theme_font_size_override("font_size", 40)
+	if font:
+		back.add_theme_font_override("font", font)
+	back.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.95), Color(1.0, 0.86, 0.5, 0.9)))
+	back.pressed.connect(func():
+		if _panel_layer != null:
+			_panel_layer.queue_free()
+			_panel_layer = null)
+	box.add_child(back)
+	print("LOBBY panel open kind=", kind, " rows=", _panel_rows(kind).size())
+
+# ===== 23-12 (بند ٢٥): اختيار الوضع في اللوبي — سولو/دوز/سكواد، بيتحفظ =====
+func _make_mode_bar(root: Control) -> void:
+	# 23-12: الشريط جوّه العمود نفسه (مش عايم فوق العنوان) عشان مفيش تراكب على ٣٩٠
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.custom_minimum_size = Vector2(0, 30)
+	root.add_child(hb)
+	root.move_child(hb, 0)
+	# 24-12 (main ٤:٢٠): «مفيش إنجليزي جوّه العربي» — الإنجليزي المتعرّب بيتغيّر لعربي.
+	var modes := [["فردي", "solo"], ["ثنائي", "duo"], ["فرقة", "squad"]]
+	var label := Label.new()
+	label.custom_minimum_size = Vector2(52, 0)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	if font:
+		label.add_theme_font_override("font", font)
+	var refresh := func():
+		for i in hb.get_child_count():
+			var c = hb.get_child(i)
+			if c is Button:
+				var on: bool = c.get_meta("mode") == Settings.mode
+				c.add_theme_stylebox_override("normal", _rail_style(
+					Color(0.55, 0.42, 0.12, 0.95) if on else Color(0.10, 0.13, 0.18, 0.86),
+					Color(1.0, 0.86, 0.5, 1.0) if on else Color(0.85, 0.72, 0.42, 0.45)))
+		var n := "١" if Settings.mode == "solo" else ("٢" if Settings.mode == "duo" else "٤")
+		label.text = n + " / " + n
+		label.visible = false
+	for m in modes:
+		var b := Button.new()
+		b.text = m[0]
+		b.set_meta("mode", m[1])
+		b.custom_minimum_size = Vector2(0, 30)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 16)
+		if font:
+			b.add_theme_font_override("font", font)
+		b.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+		b.pressed.connect(func():
+			Settings.mode = m[1]
+			Settings.save_cfg()
+			print("LOBBY mode=", Settings.mode)
+			refresh.call()
+			_refresh_squad())
+		hb.add_child(b)
+	refresh.call()
+
+# ===== 23-12 (بند ٢٣ + ٢٤): قائمة الفريق في اللوبي — ١/٤ بأسماء، وزرار جاهز =====
+var _ready_state := false
+var _squad_head: Label = null
+var _ready_btn: Button = null
+
+
+func _squad_size() -> int:
+	return 1 if Settings.mode == "solo" else (2 if Settings.mode == "duo" else 4)
+
+
+func _make_squad_panel(root: Control) -> void:
+	var col := VBoxContainer.new()
+	col.anchor_left = 0.0
+	col.anchor_right = 0.0
+	col.anchor_top = 0.20
+	col.anchor_bottom = 0.20
+	col.offset_left = 6
+	col.offset_right = 184
+	col.grow_vertical = Control.GROW_DIRECTION_END
+	col.add_theme_constant_override("separation", 4)
+	root.add_child(col)
+	_squad_head = Label.new()
+	_squad_head.add_theme_font_size_override("font_size", 15)
+	_squad_head.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	_squad_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if font:
+		_squad_head.add_theme_font_override("font", font)
+	col.add_child(_squad_head)
+	_ready_btn = Button.new()
+	_ready_btn.custom_minimum_size = Vector2(182, 28)
+	_ready_btn.add_theme_font_size_override("font_size", 15)
+	_ready_btn.text_direction = Control.TEXT_DIRECTION_RTL
+	_ready_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font:
+		_ready_btn.add_theme_font_override("font", font)
+	_ready_btn.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	_ready_btn.pressed.connect(func():
+		_ready_state = not _ready_state
+		print("LOBBY ready=", _ready_state)
+		_refresh_squad())
+	col.add_child(_ready_btn)
+	_refresh_squad()
+
+
+func _refresh_squad() -> void:
+	if _squad_head == null:
+		return
+	var n := _squad_size()
+	_squad_head.text = "الفريق ١/%d" % n
+	# الصفوف بتتبني من جديد كل مرة الوضع بيتغيّر
+	for c in _squad_head.get_parent().get_children():
+		if c.has_meta("slot"):
+			c.queue_free()
+	var pr := _read_progress()
+	var names := ["أنت · " + _rank_name(int(pr["level"])), "بوت · رفيق", "بوت · سند", "بوت · ظل"]
+	for i in n:
+		var row := PanelContainer.new()
+		row.set_meta("slot", true)
+		row.custom_minimum_size = Vector2(182, 30)
+		row.add_theme_stylebox_override("panel", _rail_style(
+			Color(0.10, 0.13, 0.18, 0.90) if i == 0 else Color(0.08, 0.10, 0.14, 0.80),
+			Color(1.0, 0.86, 0.5, 0.95) if i == 0 else Color(0.7, 0.75, 0.85, 0.45)))
+		var lb := Label.new()
+		lb.text = names[i]
+		lb.add_theme_font_size_override("font_size", 14)
+		lb.add_theme_color_override("font_color", Color(0.93, 0.95, 0.98))
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if font:
+			lb.add_theme_font_override("font", font)
+		row.add_child(lb)
+		_squad_head.get_parent().add_child(row)
+		_squad_head.get_parent().move_child(row, _squad_head.get_index() + 1 + i)
+	_ready_btn.text = "جاهز ✓" if _ready_state else "جاهز"
+	_ready_btn.add_theme_stylebox_override("normal", _rail_style(
+		Color(0.13, 0.42, 0.22, 0.95) if _ready_state else Color(0.16, 0.20, 0.26, 0.95),
+		Color(0.45, 0.95, 0.55, 1.0) if _ready_state else Color(0.85, 0.72, 0.42, 0.6)))

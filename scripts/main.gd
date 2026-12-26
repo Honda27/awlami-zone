@@ -1,0 +1,3284 @@
+extends Node3D
+# أولامي زون - BY HONDA
+
+const Player = preload("res://scripts/player.gd")
+const World = preload("res://scripts/world.gd")
+const Env = preload("res://scripts/env.gd")
+const Menu = preload("res://scripts/menu.gd")
+const Bot = preload("res://scripts/bot.gd")
+const Hud = preload("res://scripts/hud.gd")
+const FusionConfig = preload("res://scripts/fusion_config.gd")
+
+const HALF = 250.0
+const Field = preload("res://scripts/terrain_field.gd")
+var bot_count := 29
+const RADII = [240.0, 150.0, 85.0, 45.0, 18.0, 3.0]
+const WAIT_TIME = 50.0
+const SHRINK_TIME = 40.0
+
+var noise = FastNoiseLite.new()
+var house_spots = []
+var player
+var hud
+
+# 26-12 (main ١:٥٠ م): `hud` بيكون Nil وقت بدء الماتش، فكل نداء عليه بيرمي
+# "Nonexistent function 'say' in base 'Nil'" مرة كل تشغيل. الحماية هنا مرة واحدة
+# بدل ما تتكرر قبل كل نداء. مفيش حذف لأي رسالة — الرسالة بتتنفذ لما hud يبقى موجود.
+func _say(t: String) -> void:
+	if hud != null:
+		_say(t)
+
+
+func _feed_add(t: String) -> void:
+	if hud != null:
+		hud.feed_add(t)
+var plane
+var fighters = []
+var loot = []
+var crates = []
+var shot_sounds = {}
+var loot_seq = 0
+var info_label
+var over = false
+var match_time := 0.0
+var won = false
+var place = 0
+
+var zone_center = Vector2.ZERO
+var zone_radius = RADII[0]
+var next_center = Vector2.ZERO
+var zone_stage = 0
+var zone_timer = WAIT_TIME
+var shrinking = false
+var from_center = Vector2.ZERO
+var from_radius = RADII[0]
+var zone_wall
+var spectate_target = null
+var spec_cam: Camera3D = null
+var airdrop_timer = 60.0
+var mats = {}
+var world
+var _boot_ms := 0
+var env_node
+var menu
+
+
+# 22-12: نقاط اللعب — عملة متجر الأسلحة، بتتخزن على الجهاز (مش فلوس)
+var points := 0
+var chests := 0
+const PTS_KILL := 15
+const PTS_PLACE := [0, 120, 80, 55, 35, 20]
+const PTS_PATH := "user://awlami_points.json"
+var _place_awarded := false
+var _match_recorded := false
+
+
+# ===== بند ١٥ (قايمة هوندا): حفظ التقدم =====
+# كان بيحفظ `points` بس. دلوقتي بيحفظ المستوى والخبرة والماتشات والقتلات والانتصارات،
+# وكلها بتتحمّل عند فتح اللعبة وبتتكتب عند نهاية الماتش.
+var level := 1
+var xp := 0
+var matches := 0
+var wins := 0
+var total_kills := 0
+const XP_PER_LEVEL := 500
+
+
+func load_points():
+	var f := FileAccess.open(PTS_PATH, FileAccess.READ)
+	if f != null:
+		var d = JSON.parse_string(f.get_as_text())
+		f.close()
+		if d is Dictionary:
+			points = int(d.get("points", 0))
+			chests = int(d.get("chests", 0))
+			level = int(d.get("level", 1))
+			xp = int(d.get("xp", 0))
+			matches = int(d.get("matches", 0))
+			wins = int(d.get("wins", 0))
+			total_kills = int(d.get("total_kills", 0))
+	print("PROGRESS loaded points=", points, " level=", level, " xp=", xp, " matches=", matches, " wins=", wins, " kills=", total_kills)
+
+
+func save_points():
+	var f := FileAccess.open(PTS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({
+			"points": points, "chests": chests, "level": level, "xp": xp,
+			"matches": matches, "wins": wins, "total_kills": total_kills}))
+		f.close()
+
+
+# 23-12 (بند ٧٣): آخر XP مكتسب — بيتعرض في شاشة نهاية الماتش
+var last_xp_gain := 0
+
+
+func add_xp(n: int) -> void:
+	last_xp_gain = n
+	xp += n
+	while xp >= XP_PER_LEVEL:
+		xp -= XP_PER_LEVEL
+		level += 1
+		print("LEVEL_UP ", level)
+	save_points()
+	print("PROGRESS xp+", n, " level=", level, " xp=", xp)
+
+
+func record_match(kills_now: int, won: bool) -> void:
+	# 23-12 (بند ١٠٥): كل ماتش بيدي صندوق — بيتحفظ مع التقدم
+	chests += 1
+	matches += 1
+	total_kills += kills_now
+	if won:
+		wins += 1
+	add_xp(120 if won else 40 + kills_now * 10)
+	save_points()
+	print("PROGRESS match_done matches=", matches, " wins=", wins, " kills_total=", total_kills)
+
+
+func add_points(n: int, why: String):
+	points += n
+	save_points()
+	print("POINTS +", n, " (", why, ") total=", points)
+	if hud != null:
+		_say("+" + _ar_num(n) + " نقطة · المجموع " + _ar_num(points))
+
+
+func _ar_num(n: int) -> String:
+	var s2 := str(n)
+	var out := ""
+	for ch in s2:
+		var i := "0123456789".find(ch)
+		out += "٠١٢٣٤٥٦٧٨٩"[i] if i >= 0 else ch
+	return out
+
+
+# 23-12: كادر الـHUD — بيستنى اللاعب يتحط على الأرض وبعدين يصوّر ويخرج.
+func _closeshot() -> void:
+	# 24-12 (main ٧:٠٦): تحت xvfb الفريم ~١ ثانية، فانتظار النزول لوحده ٧٠ ثانية.
+	# مع --fastshot بننزّل اللاعب فورًا ونسقّف الانتظار على ٦٠ فريم.
+	if OS.get_cmdline_user_args().has("--fastshot") and player != null and player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	var _w := 0
+	for i in (60 if OS.get_cmdline_user_args().has("--fastshot") else 900):
+		await get_tree().process_frame
+		_w = i
+		if player != null and player.is_on_floor():
+			break
+	if player != null:
+		print("CLOSEDBG waited=", _w, " pos=", player.global_position, " on_floor=", player.is_on_floor(), " armfix=", not OS.get_cmdline_user_args().has("--noarmfix"))
+	if player == null:
+		print("CLOSE no player")
+		get_tree().quit()
+		return
+	# 24-12 (main ٧:٠٣): مقارنة الإضاءة كانت غلط — كل رن بيولد اللاعب في مكان مختلف
+	# (القديم z=-7.3 والجديد z=49.5). بقى فيه موضع ثابت للمقارنة.
+	for _pa3 in OS.get_cmdline_user_args():
+		if _pa3.begins_with("--fixpos="):
+			var _xz: PackedStringArray = _pa3.substr(9).split(",")
+			if _xz.size() == 2:
+				var _fx: float = float(_xz[0])
+				var _fz: float = float(_xz[1])
+				player.global_position = Vector3(_fx, height_at(_fx, _fz) + 1.2, _fz)
+				player.velocity = Vector3.ZERO
+				for _k in 6:
+					await get_tree().process_frame
+				print("FIXPOS set=", player.global_position, " on_floor=", player.is_on_floor())
+	# 24-12 (دمج): --asm بعد ما اللاعب يتولد ويستقر — مسار --closeshot هو الوحيد اللي بيضمن ده
+	if OS.get_cmdline_user_args().has("--asm"):
+		await _asm_shot()
+	# 24-12 (main ٣:٣٧): كادر اللعبة بورتريه ٣٩٠×٨٤٤ — بنضبط حجم النافذة هنا
+	# (زي --hudshot) عشان البكسل المقاس في الكادر يطابق بكسلات اللعبة الحقيقية.
+	# 24-12 (main ٧:٤٣): --win=WxH كان بيتجاهَل في مسار الكادر (كان متقرأ في مسار تاني بس).
+	var _win_arg := ""
+	for _wa2 in OS.get_cmdline_user_args():
+		if _wa2.begins_with("--win="):
+			_win_arg = _wa2.substr(6)
+	if _win_arg != "":
+		var _wh2: PackedStringArray = _win_arg.split("x")
+		if _wh2.size() == 2:
+			get_window().size = Vector2i(int(_wh2[0]), int(_wh2[1]))
+			await get_tree().process_frame
+			print("WINSIZE closeshot win=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
+	elif not OS.get_cmdline_user_args().has("--keepres"):
+		await _portrait()
+	# 24-12 (main ١٢:٤٢): جرد الميشات الغامقة/بدون تكستشر في الشجرة كلها — اسم + مسار + سطوع.
+	if OS.get_cmdline_user_args().has("--matdump"):
+		var _n := 0
+		for _mi in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+			var _m := _mi as MeshInstance3D
+			if _m.mesh == null:
+				continue
+			for _si in _m.mesh.get_surface_count():
+				var _sm = _m.get_surface_override_material(_si)
+				if _sm == null:
+					_sm = _m.material_override
+				if _sm == null:
+					_sm = _m.mesh.surface_get_material(_si)
+				var _alb := Color(1, 1, 1)
+				var _hastex := false
+				var _nm := ""
+				if _sm is StandardMaterial3D:
+					_alb = (_sm as StandardMaterial3D).albedo_color
+					_hastex = (_sm as StandardMaterial3D).albedo_texture != null
+					_nm = (_sm as StandardMaterial3D).resource_name
+				var _lum := 0.2126 * _alb.r + 0.7152 * _alb.g + 0.0722 * _alb.b
+				if _lum < 0.25:
+					_n += 1
+					print("MATDARK path=", str(_m.get_path()), " surf=", _si, " mat=", _nm, " albedo=", _alb, " lum=", snappedf(_lum, 0.001), " tex=", _hastex, " visible=", _m.is_visible_in_tree())
+		print("MATDARK total=", _n)
+	# 24-12: جرد الأجسام الضخمة/الرفيعة الطويلة — عشان نعرف مين بيعمل الشريحة
+	# الرمادية والمكعب البني اللي ظهروا في كادر main ٢:٣٣.
+	if OS.get_cmdline_user_args().has("--bigdump"):
+		var _big: Array = []
+		for _mi2 in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+			var _m2 := _mi2 as MeshInstance3D
+			if _m2.mesh == null or not _m2.is_visible_in_tree():
+				continue
+			var _a2: AABB = _m2.global_transform * _m2.mesh.get_aabb()
+			var _sz2 := _a2.size
+			var _tall: bool = _sz2.y > 2.5 and maxf(_sz2.x, _sz2.z) < 1.6
+			var _huge: bool = _sz2.x * _sz2.y * _sz2.z > 60.0
+			if not (_tall or _huge):
+				continue
+			var _alb2 := Color(1, 1, 1)
+			var _tex2 := false
+			var _sm2 = _m2.get_surface_override_material(0)
+			if _sm2 == null:
+				_sm2 = _m2.material_override
+			if _sm2 == null:
+				_sm2 = _m2.mesh.surface_get_material(0)
+			if _sm2 is StandardMaterial3D:
+				_alb2 = (_sm2 as StandardMaterial3D).albedo_color
+				_tex2 = (_sm2 as StandardMaterial3D).albedo_texture != null
+			_big.append([_sz2.x * _sz2.y * _sz2.z, str(_m2.get_path()), _a2.position, _sz2, _alb2, _tex2, "tall" if _tall else "huge"])
+		_big.sort_custom(func(a, b): return a[0] > b[0])
+		print("BIGDUMP n=", _big.size())
+		for _i3 in mini(24, _big.size()):
+			var _r: Array = _big[_i3]
+			print("BIG kind=", _r[6], " path=", _r[1], " pos=", _r[2], " size=", _r[3], " albedo=", _r[4], " tex=", _r[5])
+	# 24-12: كاميرا على العربية — دليل على الخامة بعد التعديل.
+	if OS.get_cmdline_user_args().has("--carshot") and vehicles.size() > 0:
+		var _ci := 0
+		for _a in OS.get_cmdline_user_args():
+			if _a.begins_with("--car="):
+				_ci = int(_a.substr(6))
+		_ci = clampi(_ci, 0, vehicles.size() - 1)
+		var _v = vehicles[_ci]
+		var _vp: Vector3 = (_v as Node3D).global_position
+		var _we := get_tree().root.find_child("WorldEnvironment", true, false)
+		if _we != null and (_we as WorldEnvironment).environment != null:
+			(_we as WorldEnvironment).environment.fog_enabled = false
+			print("CARSHOT fog_off=true")
+		var _c := Camera3D.new()
+		get_tree().root.add_child(_c)
+		_c.global_position = _vp + Vector3(0.0, 3.2, 7.0)
+		_c.look_at(_vp + Vector3(0, 0.9, 0), Vector3.UP)
+		_c.fov = 55.0
+		var _ab := AABB()
+		var _first := true
+		for _mm2 in (_v as Node3D).find_children("*", "MeshInstance3D", true, false):
+			var _mi2 := _mm2 as MeshInstance3D
+			if _mi2.mesh == null:
+				continue
+			var _bb: AABB = _mi2.global_transform * _mi2.get_aabb()
+			if _first:
+				_ab = _bb
+				_first = false
+			else:
+				_ab = _ab.merge(_bb)
+		print("CARSHOT aabb_pos=", _ab.position, " aabb_size=", _ab.size)
+		_c.current = true
+		var _nmesh := 0
+		for _mm in (_v as Node3D).find_children("*", "MeshInstance3D", true, false):
+			_nmesh += 1
+		print("CARSHOT pos=", _vp, " cam=", _c.global_position, " dist=", snappedf(_c.global_position.distance_to(_vp), 0.01), " meshes=", _nmesh, " current=", _c.current)
+		for _i in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var _img: Image = get_viewport().get_texture().get_image()
+		_img.save_png("/workspace/shots/car.png")
+		print("CARSHOT saved /workspace/shots/car.png size=", _img.get_size())
+		get_tree().quit()
+		return
+	var rg = player.get("rig")
+	var cam := get_viewport().get_camera_3d()
+	var c3: Camera3D = null
+	if rg != null:
+		var mnode = rg.model_node
+		var mpos := Vector3.ZERO
+		var maabb := AABB()
+		var vis := false
+		if mnode != null:
+			mpos = (mnode as Node3D).global_position
+			vis = (mnode as Node3D).is_visible_in_tree()
+			for mm in (mnode as Node3D).find_children("*", "MeshInstance3D", true, false):
+				maabb = maabb.merge((mm as MeshInstance3D).global_transform * (mm as MeshInstance3D).get_aabb())
+		print("CLOSEDBG model=", mnode != null, " vis=", vis, " mpos=", mpos, " aabb_pos=", maabb.position, " aabb_size=", maabb.size, " player_pos=", player.global_position)
+		var hmn = rg.get("human_model")
+		if hmn != null:
+			print("CLOSEDBG human_model pos=", (hmn as Node3D).global_position, " scale=", (hmn as Node3D).scale, " vis=", (hmn as Node3D).is_visible_in_tree())
+		var camg := get_viewport().get_camera_3d()
+		if camg != null:
+			print("CLOSEDBG cam pos=", camg.global_position, " fwd=", -camg.global_transform.basis.z)
+	if rg != null and rg.skel != null and cam != null:
+		var sk: Skeleton3D = rg.skel
+		var li := sk.find_bone("mixamorig:LeftArm")
+		var lh := sk.find_bone("mixamorig:LeftHand")
+		var ri := sk.find_bone("mixamorig:RightArm")
+		var rh := sk.find_bone("mixamorig:RightHand")
+		var chest: Vector3 = player.global_position + Vector3(0, 1.2, 0)
+		if li >= 0 and lh >= 0:
+			var a: Vector3 = sk.global_transform * sk.get_bone_global_pose(li).origin
+			var b: Vector3 = sk.global_transform * sk.get_bone_global_pose(lh).origin
+			var d: Vector3 = (b - a).normalized()
+			print("CLOSE left_arm_to_hand=", d.snapped(Vector3(0.01,0.01,0.01)), " deg_from_down=", snappedf(rad_to_deg(d.angle_to(Vector3.DOWN)), 0.1))
+		if ri >= 0 and rh >= 0:
+			var a2: Vector3 = sk.global_transform * sk.get_bone_global_pose(ri).origin
+			var b2: Vector3 = sk.global_transform * sk.get_bone_global_pose(rh).origin
+			var d2: Vector3 = (b2 - a2).normalized()
+			print("CLOSE right_arm_to_hand=", d2.snapped(Vector3(0.01,0.01,0.01)), " deg_from_down=", snappedf(rad_to_deg(d2.angle_to(Vector3.DOWN)), 0.1))
+		var fwd: Vector3 = -player.global_transform.basis.z
+		# 23-12: الكاميرا اللي كانت بتتحرك هي كاميرا اللاعب نفسها، وسكربت اللاعب
+		# بيرجّعها كل فريم — فالكادر كان بيطلع من عين اللاعب مش من قدامه.
+		# كاميرا مستقلة بتتحط current كل فريم عشان محدش يرجّعها.
+		c3 = Camera3D.new()
+		c3.fov = 42.0
+		get_tree().current_scene.add_child(c3)
+		var aim_at: Vector3 = player.global_position + Vector3(0, 1.00, 0)
+		c3.global_position = aim_at + fwd * 2.8 + Vector3(0, 0.10, 0)
+		c3.look_at(aim_at, Vector3.UP)
+		# 23-12: كاميرا اللعب ورا اللاعب، فالإيد اليمين والسلاح بيتحجبوا ورا الجسم.
+		# --sideshot بيحط الكاميرا على يمين اللاعب نفسه عشان القبض على المقبض يبان.
+		if OS.get_cmdline_user_args().has("--sideshot"):
+			var rgt: Vector3 = player.global_transform.basis.x.normalized()
+			# 23-12: السلاح بقى على الصدر مش على الحوض — الكاميرا بقت على مستوى ١٫٢٤ م.
+			var hip: Vector3 = player.global_position + Vector3(0, 1.24, 0)
+			c3.fov = 35.0
+			c3.global_position = hip - rgt * 2.10 + fwd * 0.55
+			c3.look_at(hip + fwd * 0.06, Vector3.UP)
+			# 23-12: الهود بيغطي نص الكادر الجانبي — بيتشال وقت التصوير بس.
+			if hud != null:
+				hud.visible = false
+			print("SIDECAM pos=", c3.global_position, " right=", rgt)
+		# 23-12 (main ١١:٣٤): «متجيبش كادر غير لما القبض يبقى مظبوط» — محتاج كادر
+		# مخصّص على الإيد نفسها بدل ما الإيد تطلع على حرف الكادر. الكاميرا ٦٠ سم
+		# من عظمة الكف على ناحية اليمين، fov 30، ومتوجّهة على الكف بالظبط.
+		# 23-12: عظام mixamorig مش موجودة في موديل UAL (أسماؤها Bip01)، فـrh كان -1
+		# والكاميرا ما كانتش بتشتغل. بناخد عظمة الكف من الريج نفسه.
+		var _hb: int = rg.hand_bone
+		var _hs: Skeleton3D = rg.hand_skel if rg.hand_skel != null else sk
+		# 23-12: كادر من ورا اللاعب (زي اللعب الحقيقي) — الكاميرا القدامية بتخلّي
+		# الماسورة تبان ناحية المشاهد وده مش اللي بيتشوف في اللعب.
+		if OS.get_cmdline_user_args().has("--backshot"):
+			c3.fov = 60.0
+			c3.global_position = player.global_position - fwd * 3.2 + Vector3(0, 1.55, 0)
+			c3.look_at(player.global_position + Vector3(0, 1.15, 0) + fwd * 6.0, Vector3.UP)
+			print("BACKCAM pos=", c3.global_position, " fwd=", fwd)
+		if OS.get_cmdline_user_args().has("--handcam") and _hb >= 0 and _hs != null:
+			var hw: Vector3 = (_hs.global_transform * _hs.get_bone_global_pose(_hb)).origin
+			var rgt2: Vector3 = player.global_transform.basis.x.normalized()
+			# 23-12: ٦٠ سم كانت جوّه الإيد نفسها — الكادر بقى ١٢٠ سم وfov 38
+			c3.fov = 38.0
+			# 23-12: الكاميرا كانت على ناحية الشمال (‎-rgt) فجسم السلاح بيغطي الإيد.
+			# الإيد اليمين هي اللي ماسكة، فالكاميرا بقت على ناحية اليمين (+rgt).
+			c3.global_position = hw + rgt2 * 1.20 + Vector3(0, 0.16, 0)
+			# 24-12 (main ٣:٤٧): كاميرا من ناحية راحة الإيد — الكاميرا اليمين بتشوف ضهر
+			# الإيد، فأي حاجة جوّه القبضة بتتخبى وراها. من ناحية الراحة السلاح يبان.
+			if OS.get_cmdline_user_args().has("--handcam2"):
+				c3.global_position = hw - rgt2 * 1.20 + Vector3(0, 0.16, 0)
+			c3.look_at(hw, Vector3.UP)
+			if hud != null:
+				hud.visible = false
+			print("HANDCAM pos=", c3.global_position, " hand=", hw)
+			# 24-12: إسقاط النقاط المهمة على البكسل — عشان المقارنة مع الكادر تبقى رقم.
+			if rg.gun != null:
+				var _gw: Vector3 = rg.gun.global_transform * rg._gun_grip_local(rg.gun)
+				print("PROJ wrist_px=", c3.unproject_position(hw).snapped(Vector2(1, 1)),
+					" grip_px=", c3.unproject_position(_gw).snapped(Vector2(1, 1)),
+					" gun_pos_px=", c3.unproject_position(rg.gun.global_position).snapped(Vector2(1, 1)),
+					" vp=", get_viewport().get_visible_rect().size,
+					" cam_d_m=", snappedf(c3.global_position.distance_to(hw), 0.01))
+				# 24-12 (main ٣:٣٠): معايرة بالبكسل من الكاميرا الفعلية.
+				# الهدف = مركز القبضة المرئي في فريم ٣٩٠×٨٤٤ (قاسه: ٢٤٣،٣٥٠).
+				# 24-12: المعايرة بتشتغل بس بـ--pixcal — آخر تجربة حرّكت السلاح ناحية غلط،
+				# فمش عايزها تشتغل تلقائيًا وتخرّب الحالة الأحسن.
+				var _vp2 := get_viewport().get_visible_rect().size
+				var _upp: float = 2.0 * c3.global_position.distance_to(hw) * tan(deg_to_rad(c3.fov) * 0.5) / _vp2.y
+				var _target := Vector2(243.0 / 390.0 * _vp2.x, 350.0 / 844.0 * _vp2.y)
+				var _dpx: Vector2 = _target - c3.unproject_position(hw)
+				# 24-12: تحويل البكسل لعالم بـproject_position (أدق من ضرب الأساس — الأساس
+				# طلع معكوس في المحور الأفقي والسلاح اتحرك ناحية غلط).
+				var _depth: float = c3.global_position.distance_to(hw)
+				var _shift_world: Vector3 = c3.project_position(_target, _depth) - hw
+				var _bb2: Basis = (rg.hand_skel.global_transform * rg.hand_skel.get_bone_global_pose(rg.hand_bone)).basis.orthonormalized()
+				if OS.get_cmdline_user_args().has("--pixcal"):
+					rg._grip_offset_cm = _bb2.inverse() * _shift_world * 100.0
+				print("PIXCAL2 units_per_px=", snappedf(_upp, 0.000001), " dpx=", _dpx.snapped(Vector2(0.1, 0.1)),
+					" shift_cm=", (_shift_world * 100.0).snapped(Vector3(0.1, 0.1, 0.1)),
+					" grip_offset_cm=", rg._grip_offset_cm.snapped(Vector3(0.1, 0.1, 0.1)))
+		c3.current = true
+		print("CLOSECAM pos=", c3.global_position, " target=", chest, " fwd=", fwd)
+		# قياس الزاوية من البكسلات اللي هتترسم فعلاً (مش من البونز)
+		var lsh: int = rg._arm_bone(sk, "Left")
+		var lfo: int = rg._fore_bone(sk, "Left")
+		var lha: int = rg._hand_bone(sk, "Left")
+		if lsh >= 0 and lfo >= 0 and lha >= 0:
+			var w_sh: Vector3 = sk.global_transform * sk.get_bone_global_pose(lsh).origin
+			var w_fo: Vector3 = sk.global_transform * sk.get_bone_global_pose(lfo).origin
+			var w_ha: Vector3 = sk.global_transform * sk.get_bone_global_pose(lha).origin
+			var p_sh: Vector2 = c3.unproject_position(w_sh)
+			var p_fo: Vector2 = c3.unproject_position(w_fo)
+			var p_ha: Vector2 = c3.unproject_position(w_ha)
+			var d1: Vector2 = p_fo - p_sh
+			var d2: Vector2 = p_ha - p_fo
+			print("CLOSEPIX shoulder=", p_sh, " elbow=", p_fo, " hand=", p_ha)
+			print("CLOSEPIX upper_deg_from_horiz=", snappedf(rad_to_deg(atan2(absf(d1.y), absf(d1.x))), 0.1), " fore_deg_from_horiz=", snappedf(rad_to_deg(atan2(absf(d2.y), absf(d2.x))), 0.1), " hand_dx=", snappedf(absf(p_ha.x - p_sh.x), 0.1), " hand_dy=", snappedf(absf(p_ha.y - p_sh.y), 0.1))
+		c3.current = true
+		# 24-12 (main ٣:٣٧): حلقة معايرة بالبكسل على مساحة القبضة — الرقم هو الحكم، مش الصورة.
+		if (OS.get_cmdline_user_args().has("--pixloop") or OS.get_cmdline_user_args().has("--pixmeasure")) and rg.gun != null and rg.hand_bone >= 0:
+			var _hs2: Skeleton3D = rg.hand_skel if rg.hand_skel != null else sk
+			var _hb2: int = rg.hand_bone
+			var _vp3 := get_viewport().get_visible_rect().size
+			var _spx: float = _vp3.y / 844.0
+			var _prev_len := -1.0
+			var _prev_d := Vector2.ZERO
+			var _iters0: int = 4 if OS.get_cmdline_user_args().has("--pixloop") else 1
+			if OS.get_cmdline_user_args().has("--gunprobe"):
+				# 24-12: مقارنة مسار الربط اليدوي بمسار العظمة على فريمين متتاليين.
+				await RenderingServer.frame_post_draw
+				var _bx3: Transform3D = _hs2.global_transform * _hs2.get_bone_global_pose(_hb2)
+				var _g0: Transform3D = rg.gun.global_transform
+				var _loc3: Transform3D = _bx3.affine_inverse() * _g0
+				print("PROBE attach gun_origin=", _g0.origin, " bone_origin=", _bx3.origin, " gun_scale=", _g0.basis.get_scale())
+				rg._gun_local_fixed = _loc3
+				rg._gun_fixed_on = true
+				await RenderingServer.frame_post_draw
+				var _bx4: Transform3D = _hs2.global_transform * _hs2.get_bone_global_pose(_hb2)
+				var _g1: Transform3D = rg.gun.global_transform
+				print("PROBE fixed gun_origin=", _g1.origin, " bone_origin=", _bx4.origin, " gun_scale=", _g1.basis.get_scale(), " origin_diff_cm=", snappedf(_g1.origin.distance_to(_g0.origin) * 100.0, 0.1), " bone_moved_cm=", snappedf(_bx4.origin.distance_to(_bx3.origin) * 100.0, 0.1))
+				var _dlp: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, 1, "PROBECHK")
+				print("PROBE abs390=", snappedf(_dlp, 0.1))
+				get_tree().quit()
+				return
+			var _dl0: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, _iters0, "PIXLOOP")
+			print("GRIPOFFSET_FINAL cm=", rg._grip_offset_cm.snapped(Vector3(0.001, 0.001, 0.001)), " abs390=", snappedf(_dl0, 0.1))
+			if OS.get_cmdline_user_args().has("--gunfixed"):
+				# 24-12 (main ٤:٠٣): نثبّت التحويل في مساحة العظمة على الفريم الحلو،
+				# وبعدين نقيس تاني بعد كذا فريم من الأنيميشن الطبيعي.
+				var _hbx: Transform3D = _hs2.global_transform * _hs2.get_bone_global_pose(_hb2)
+				rg._gun_local_fixed = _hbx.affine_inverse() * rg.gun.global_transform
+				rg._gun_fixed_on = true
+				var _lb: Basis = rg._gun_local_fixed.basis
+				var _lo: Vector3 = rg._gun_local_fixed.origin
+				# 24-12 (main ٤:٠٦): عنصر بعنصر — مش بنعتمد على شكل print الـBasis.
+				print("LOCALNUM ", _lb.x.x, " ", _lb.x.y, " ", _lb.x.z, " ", _lb.y.x, " ", _lb.y.y, " ", _lb.y.z, " ", _lb.z.x, " ", _lb.z.y, " ", _lb.z.z, " ORIG ", _lo.x, " ", _lo.y, " ", _lo.z)
+				# 24-12 (main ٤:١٠): الملف هو المصدر — بنكتب الـLOCAL JSON ونقراه تاني.
+				var _arr := [_lb.x.x, _lb.x.y, _lb.x.z, _lb.y.x, _lb.y.y, _lb.y.z, _lb.z.x, _lb.z.y, _lb.z.z]
+				var _js := JSON.stringify({"basis": _arr, "origin": [_lo.x, _lo.y, _lo.z]})
+				var _d9 := DirAccess.open("res://")
+				if _d9 != null and not _d9.dir_exists("data"):
+					_d9.make_dir("data")
+				var _f9 := FileAccess.open("res://data/gun_local.json", FileAccess.WRITE)
+				if _f9 != null:
+					_f9.store_string(_js)
+					_f9.close()
+					print("GUNLOCAL_WROTE ", _js)
+				var _p9 = JSON.parse_string(FileAccess.get_file_as_string("res://data/gun_local.json"))
+				var _rb := Basis.IDENTITY
+				if typeof(_p9) == TYPE_DICTIONARY:
+					var _b9: Array = _p9["basis"]
+					_rb = Basis(Vector3(_b9[0], _b9[1], _b9[2]), Vector3(_b9[3], _b9[4], _b9[5]), Vector3(_b9[6], _b9[7], _b9[8]))
+				# Godot 4: مفيش get_column — بنقارن عنصر بعنصر.
+				var _df: float = maxf(maxf(maxf(absf(_rb.x.x - _lb.x.x), absf(_rb.x.y - _lb.x.y)), absf(_rb.x.z - _lb.x.z)),
+					maxf(absf(_rb.y.x - _lb.y.x), maxf(absf(_rb.y.y - _lb.y.y), absf(_rb.y.z - _lb.y.z))))
+				_df = maxf(_df, maxf(maxf(absf(_rb.z.x - _lb.z.x), absf(_rb.z.y - _lb.z.y)), absf(_rb.z.z - _lb.z.z)))
+				print("LOCALREBUILD maxdiff=", snappedf(_df, 0.0001))
+				for _k in 3:
+					await RenderingServer.frame_post_draw
+				var _dl2: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, 1, "FIXEDCHK")
+				print("FIXEDCHK abs390=", snappedf(_dl2, 0.1))
+			if OS.get_cmdline_user_args().has("--gunsweep"):
+				# 24-12 (main ٣:٤٧): ست لفّات ثابتة — نختار بالعين اللي المقبض فيها جوّه الصوابع.
+				for _rr in [["Xp90", Basis(Vector3.RIGHT, PI * 0.5)], ["Xm90", Basis(Vector3.RIGHT, -PI * 0.5)],
+						["Yp90", Basis(Vector3.UP, PI * 0.5)], ["Ym90", Basis(Vector3.UP, -PI * 0.5)],
+						["Zp90", Basis(Vector3.BACK, PI * 0.5)], ["Zm90", Basis(Vector3.BACK, -PI * 0.5)]]:
+					rg._sweep_rot = _rr[1]
+					rg._grip_offset_cm = Vector3.ZERO
+					var _dl: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, 3, "SWEEP_" + str(_rr[0]))
+					var _im := get_viewport().get_texture().get_image()
+					_im.save_png("/workspace/shots/sweep_" + str(_rr[0]) + ".png")
+					print("SWEEPSAVED ", _rr[0], " abs390=", snappedf(_dl, 0.1))
+				rg._sweep_rot = Basis.IDENTITY
+	if OS.get_cmdline_user_args().has("--posedbg") and player != null:
+		await _posedbg()
+	# 24-12 (main 7:03): سلسلة إضاءة في نفس الرن — نفس البذرة ونفس الموضع، فالفرق الوحيد هو أرقام الإضاءة.
+	if OS.get_cmdline_user_args().has("--lightseries") and env_node != null:
+		var _sets := [["A_old", 2.10, 0.30, 0.55], ["B_018", 3.00, 0.18, 0.25], ["C_000", 3.00, 0.00, 0.00]]
+		for _s in _sets:
+			env_node.sun.light_energy = float(_s[1])
+			env_node.fill.light_energy = float(_s[2])
+			env_node.char_fill.light_energy = float(_s[3])
+			for _i in 10:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var _im2 := get_viewport().get_texture().get_image()
+			_im2.save_png("/workspace/shots/ls_" + str(_s[0]) + ".png")
+			print("LSSAVED ", _s[0], " sun=", _s[1], " fill=", _s[2], " cf=", _s[3])
+	# 24-12 (main 7:57): عدّ المثلثات بالمصدر — قبل أي تعديل.
+	if OS.get_cmdline_user_args().has("--tricount"):
+		var _g := {}
+		var _tot := 0
+		for _n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+			var _mi2 := _n as MeshInstance3D
+			var _mm2 := _n as MultiMeshInstance3D
+			var _mesh: Mesh = null
+			var _inst := 1
+			if _mm2 != null and _mm2.multimesh != null:
+				_mesh = _mm2.multimesh.mesh
+				_inst = _mm2.multimesh.instance_count
+			elif _mi2 != null:
+				_mesh = _mi2.mesh
+			if _mesh == null:
+				continue
+			var _t := 0
+			for _si in _mesh.get_surface_count():
+				var _arr = _mesh.surface_get_arrays(_si)
+				if _arr.size() > 0 and _arr[Mesh.ARRAY_VERTEX] != null:
+					var _idx = _arr[Mesh.ARRAY_INDEX]
+					_t += (int(_idx.size()) / 3) if (_idx != null and int(_idx.size()) > 0) else int(_arr[Mesh.ARRAY_VERTEX].size()) / 3
+			_t *= _inst
+			_tot += _t
+			var _key := ""
+			var _rp: String = _mesh.resource_path
+			if _rp != "":
+				var _parts: PackedStringArray = _rp.replace("res://", "").split("/")
+				_key = "/".join(_parts.slice(0, mini(3, _parts.size())))
+			else:
+				var _pp: Node = _n.get_parent()
+				var _chain := ""
+				for _d in 3:
+					if _pp == null:
+						break
+					_chain = str(_pp.name) + ("/" + _chain if _chain != "" else "")
+					_pp = _pp.get_parent()
+				_key = "code:" + _chain
+			_g[_key] = int(_g.get(_key, 0)) + _t
+			if _key.begins_with("models/ph"):
+				print("TRIASSET ", _key, " per_mesh=", _t / maxi(1, _inst), " copies=", _inst, " total=", _t)
+		print("TRI total=", _tot)
+		print("VRAM tex_mb=", snappedf(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) / 1048576.0, 0.1),
+			" buffer_mb=", snappedf(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED)) / 1048576.0, 0.1))
+		var _kv := []
+		for _k in _g.keys():
+			_kv.append([int(_g[_k]), str(_k)])
+		_kv.sort_custom(func(a, b): return a[0] > b[0])
+		for _i in mini(12, _kv.size()):
+			print("TRI ", _kv[_i][1], " = ", _kv[_i][0], " (", snappedf(float(_kv[_i][0]) * 100.0 / float(maxi(1, _tot)), 0.1), "%)")
+	# 24-12 (بند 263): زمن أول كادر + FPS + أرقام مستقلة عن الجهاز.
+	if OS.get_cmdline_user_args().has("--perfshot"):
+		print("PERF first_frame_ms=", Time.get_ticks_msec(), " (software render under xvfb, not device)")
+		for _k in 4:
+			await get_tree().process_frame
+		var _t0 := Time.get_ticks_msec()
+		var _f0 := Engine.get_frames_drawn()
+		for _k in 5:
+			await get_tree().process_frame
+		var _dt := Time.get_ticks_msec() - _t0
+		var _df := Engine.get_frames_drawn() - _f0
+		print("PERF sw_fps=", snappedf(float(_df) * 1000.0 / float(maxi(1, _dt)), 0.01), " frames=", _df, " window_ms=", _dt)
+		print("PERF nodes=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+			" draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			" objs_in_frame=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+			" prims=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+			" vram_mb=", snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 1))
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/close.png")
+	print("CLOSE saved ", img.get_size())
+	get_tree().quit()
+
+
+# 24-12: محاذاة المقبض على القبضة بالبكسل. ترجع آخر |delta| بمساحة ٣٩٠.
+# نقطة القبض = أدنى ١٠٪ من فيرتكسات الميش المرئي (قاعدة المقبض)، ونقطة القبضة =
+# منتصف (الرسغ ← أطراف الصوابع). بتتكرر لحد ٣ مرات وبتعكس الإشارة لو الفرق كبر.
+func _pixalign(rg, c3: Camera3D, hs2: Skeleton3D, hb2: int, spx: float, iters: int, tag: String) -> float:
+	var sgn := Vector2(1, 1)
+	var prev_len := -1.0
+	var prev_d := Vector2.ZERO
+	var last := 99999.0
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	for it in iters:
+		await RenderingServer.frame_post_draw
+		var wr: Vector3 = (hs2.global_transform * hs2.get_bone_global_pose(hb2)).origin
+		var ts := Vector3.ZERO
+		var tn := 0
+		for fi in ["1", "2", "3", "4"]:
+			var ti: int = hs2.find_bone("Bip01 R Finger" + fi + "2")
+			if ti >= 0:
+				ts += (hs2.global_transform * hs2.get_bone_global_pose(ti)).origin
+				tn += 1
+		if tn == 0:
+			print(tag, " no finger bones")
+			return 99999.0
+		var fist_w: Vector3 = (wr + ts / float(tn)) * 0.5
+		var low_y := -1e9
+		var hi_y := 1e9
+		var pts: Array[Vector2] = []
+		for mi in rg.gun.find_children("*", "MeshInstance3D", true, false):
+			var m: Mesh = (mi as MeshInstance3D).mesh
+			if m == null:
+				continue
+			for si in m.get_surface_count():
+				var ar: Array = m.surface_get_arrays(si)
+				for v in (ar[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+					var p: Vector2 = c3.unproject_position((mi as Node3D).global_transform * v)
+					pts.append(p)
+					low_y = maxf(low_y, p.y)
+					hi_y = minf(hi_y, p.y)
+		if pts.is_empty():
+			print(tag, " no gun verts")
+			return 99999.0
+		# 24-12: نقطة القبض من صندوق المقبض في الموديل نفسه (أدنى كتلة خلفية = المقبض)
+		# مش من «أدنى فيرتكس في الكادر» (ده كان بيوقع على قوس الزناد).
+		var anchor: Vector2
+		if OS.get_cmdline_user_args().has("--gripanchor"):
+			var lo3 := Vector3(1e9, 1e9, 1e9)
+			var pts3: Array[Vector3] = []
+			var rel3: Transform3D = rg.gun.global_transform.affine_inverse()
+			for mi3 in rg.gun.find_children("*", "MeshInstance3D", true, false):
+				var m3: Mesh = (mi3 as MeshInstance3D).mesh
+				if m3 == null:
+					continue
+				var rt3: Transform3D = rel3 * (mi3 as Node3D).global_transform
+				for s3 in m3.get_surface_count():
+					var ar3: Array = m3.surface_get_arrays(s3)
+					for v3 in (ar3[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+						var l3: Vector3 = rt3 * v3
+						lo3.y = minf(lo3.y, l3.y)
+						pts3.append(l3)
+			var gmin3 := Vector3(1e9, 1e9, 1e9)
+			var gmax3 := Vector3(-1e9, -1e9, -1e9)
+			for l3 in pts3:
+				if l3.y <= lo3.y + 0.06 and l3.z <= 0.05:
+					gmin3 = Vector3(minf(gmin3.x, l3.x), minf(gmin3.y, l3.y), minf(gmin3.z, l3.z))
+					gmax3 = Vector3(maxf(gmax3.x, l3.x), maxf(gmax3.y, l3.y), maxf(gmax3.z, l3.z))
+			var base3 := Vector3((gmin3.x + gmax3.x) * 0.5, gmin3.y, (gmin3.z + gmax3.z) * 0.5)
+			var aw3: Vector3 = rg.gun.global_transform * base3
+			anchor = c3.unproject_position(aw3)
+			print(tag, " gripbox_min=", gmin3.snapped(Vector3(0.001, 0.001, 0.001)),
+				" max=", gmax3.snapped(Vector3(0.001, 0.001, 0.001)),
+				" base=", base3.snapped(Vector3(0.001, 0.001, 0.001)), " n=", pts3.size())
+		else:
+			var thr: float = low_y - 0.10 * maxf(low_y - hi_y, 1.0)
+			var sx := 0.0
+			var sn := 0
+			for p2 in pts:
+				if p2.y >= thr:
+					sx += p2.x
+					sn += 1
+			anchor = Vector2(sx / float(maxi(sn, 1)), low_y)
+		var fist_px: Vector2 = c3.unproject_position(fist_w)
+		var d: Vector2 = fist_px - anchor
+		last = d.length() / spx
+		print(tag, " i=", it, " fist_px390=", (fist_px / spx).snapped(Vector2(1, 1)),
+			" grip_px390=", (anchor / spx).snapped(Vector2(1, 1)),
+			" d390=", (d / spx).snapped(Vector2(0.1, 0.1)),
+			" abs390=", snappedf(last, 0.1))
+		if d.length() <= 10.0 * spx or rg._gun_fixed_on:
+			return last
+		if it > 0 and d.length() > prev_len:
+			if absf(d.x) > absf(prev_d.x):
+				sgn.x = -sgn.x
+			if absf(d.y) > absf(prev_d.y):
+				sgn.y = -sgn.y
+			print(tag, " flip sgn=", sgn)
+		var dep: float = c3.global_position.distance_to(rg.gun.global_position)
+		var upp: float = 2.0 * dep * tan(deg_to_rad(c3.fov) * 0.5) / vp.y
+		var cb: Basis = c3.global_transform.basis
+		var want: Vector3 = cb.x * (d.x * upp * sgn.x) + cb.y * (-d.y * upp * sgn.y)
+		var bb: Basis = (hs2.global_transform * hs2.get_bone_global_pose(hb2)).basis.orthonormalized()
+		rg._grip_offset_cm += bb.inverse() * want * 100.0
+		prev_len = d.length()
+		prev_d = d
+	return last
+
+
+func _posedbg() -> void:
+	for i in 200:
+		await get_tree().process_frame
+		if player != null and player.is_on_floor():
+			break
+	var rg = player.get("rig") if player != null else null
+	if rg == null:
+		print("POSEDBG no rig")
+		get_tree().quit()
+		return
+	print("POSEDBG gun_baked=", rg._gun_baked, " ik_ready=", rg._ik_ready, " arm_clip_on=", rg._arm_clip_on())
+	var ap: AnimationPlayer = rg.anim if rg.anim != null else rg.human_anim
+	if ap != null:
+		print("POSEDBG anim=", ap.name, " assigned=", ap.assigned_animation)
+		print("POSEDBG clips=", ap.get_animation_list().slice(0, 24))
+	if rg.skel != null:
+		for bn in ["mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftHand", "mixamorig_RightHand"]:
+			var bi: int = int(rg.bone.get(bn, -1))
+			if bi >= 0:
+				var wp: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(bi).origin
+				print("POSEDBG bone=", bn, " world=", wp.snapped(Vector3(0.01, 0.01, 0.01)))
+	# 24-12 (بند 157): عرض الوقفة بالسنتيمتر — المسافة بين القدمين، والمسافة بين الكعبين على محور X.
+	if rg.skel != null:
+		var _lf: int = -1
+		var _rf: int = -1
+		for _bn in ["Bip01 L Foot", "Bip01 R Foot", "Bip01 L Toe0", "Bip01 R Toe0"]:
+			var _bi2: int = rg.skel.find_bone(_bn)
+			if _bi2 < 0:
+				continue
+			var _wp2: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(_bi2).origin
+			print("STANCE bone=", _bn, " world=", _wp2.snapped(Vector3(0.01, 0.01, 0.01)))
+			if _bn.ends_with("L Foot"):
+				_lf = _bi2
+			elif _bn.ends_with("R Foot"):
+				_rf = _bi2
+		if _lf >= 0 and _rf >= 0:
+			var _lw: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(_lf).origin
+			var _rw: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(_rf).origin
+			print("STANCE width_cm=", snappedf(_lw.distance_to(_rw) * 100.0, 0.1), " dx_cm=", snappedf(absf(_lw.x - _rw.x) * 100.0, 0.1), " dz_cm=", snappedf(absf(_lw.z - _rw.z) * 100.0, 0.1))
+	get_tree().quit()
+
+
+func _dmgdbg() -> void:
+	var CS = load("res://scripts/character.gd")
+	var ch = CS.new()
+	for wk in ["akm", "m416", "pistol"]:
+		var line: String = "DMG " + str(wk)
+		for m in [10.0, 36.0, 50.0, 445.0, 500.0, 600.0]:
+			line += "  %dm=%.2f" % [int(m), ch.damage_at(wk, m)]
+		print(line, "  prime=", CS.WEAPONS[wk]["prime"], " end=", CS.WEAPONS[wk].get("end", -1.0))
+	get_tree().quit()
+
+
+func _hudshot() -> void:
+	# 24-12 (main ٥:٢٦): تحت xvfb الفريم بياخد ١٠٠+ ملي ثانية، فـ٢٠٠ فريم انتظار = ٢٥ ثانية
+	# زيادة على تحميل العالم ⇒ الرن بيتقطع قبل الحفظ. مع --fastshot بننزّل اللاعب فورًا
+	# وبنسقّف الانتظار على ٦٠ فريم.
+	var _fast := OS.get_cmdline_user_args().has("--fastshot")
+	var _keepmsg := OS.get_cmdline_user_args().has("--keepmsg")
+	# 24-12: نص الهبوط بيتشال بمجرد ما اللاعب يسيب الطيارة (hud.gd:_process)،
+	# فكادر النص لازم يبقى واللاعب لسه في الطيارة — من غير إنزال ومن غير انتظار أرض.
+	if _fast and not _keepmsg and player != null and player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	# 23-12: الكادر لازم يكون بعد ما اللاعب ينزل على الأرض — قبل كده الكاميرا في السما.
+	for i in (4 if _keepmsg else (60 if _fast else 200)):
+		await get_tree().process_frame
+		if player != null and player.is_inside_tree() and player.is_on_floor():
+			break
+	# 23-12: قياس وضعية الأفاتار بالأرقام (مش كادر) — بعد ما الكليب يتشغّل.
+	if player != null and "rig" in player:
+		var _rig = player.rig
+		if _rig != null and _rig.has_method("print_pose_probe"):
+			_rig.print_pose_probe()
+		if _rig != null and OS.get_cmdline_user_args().has("--armcal"):
+			_rig.arm_calibrate()
+	if plane != null:
+		var psz := Vector3.ZERO
+		for mi in plane.find_children("*", "MeshInstance3D", true, false):
+			var mm := (mi as MeshInstance3D).mesh
+			if mm != null:
+				var bb: AABB = mm.get_aabb()
+				var ws: Vector3 = bb.size * (mi as Node3D).global_transform.basis.get_scale()
+				psz = Vector3(maxf(psz.x, ws.x), maxf(psz.y, ws.y), maxf(psz.z, ws.z))
+		print("PLANESIZE aabb_m=", psz, " player_h=1.8 ratio=", snappedf(maxf(psz.x, psz.z) / 1.8, 0.1))
+	print("HUDSHOT grounded=", player != null and player.is_on_floor(), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
+	if OS.get_cmdline_user_args().has("--posedbg") and player != null:
+		var rg = player.get("rig")
+		if rg != null:
+			print("POSEDBG gun_baked=", rg._gun_baked, " ik_ready=", rg._ik_ready, " arm_clip_on=", rg._arm_clip_on())
+			var ap: AnimationPlayer = rg.anim if rg.anim != null else rg.human_anim
+			if ap != null:
+				print("POSEDBG anim=", ap.name, " assigned=", ap.assigned_animation)
+				print("POSEDBG clips=", ap.get_animation_list().slice(0, 20))
+			if rg.skel != null:
+				var nms := []
+				for i in min(60, rg.skel.get_bone_count()):
+					nms.append(rg.skel.get_bone_name(i))
+				print("POSEDBG skel_bones=", rg.skel.get_bone_count(), " names=", nms)
+			if rg.skel != null:
+				for bn in ["mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftHand", "mixamorig_RightHand"]:
+					var bi: int = int(rg.bone.get(bn, -1))
+					if bi >= 0:
+						var wp: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(bi).origin
+						print("POSEDBG bone=", bn, " world=", wp.snapped(Vector3(0.01, 0.01, 0.01)))
+		else:
+			print("POSEDBG player has no rig")
+	# 23-12 (main ٩:٤٥): «قيس على ٣٩٠» — الشاشة الحقيقية موبايل ٣٩٠ عرض. الكادر
+	# الافتراضي ٨٤٤×٣٩٠ أفقي، فبنقدر نغيّر مقاس النافذة وقت التشغيل (من غير لمس
+	# project.godot) ونصوّر على ٣٩٠×٨٤٤.
+	# 24-12: مقاس نافذة حر للقياس على ٣٦٠/٣٩٠/٤٣٠ (قاعدة الحجم المقروء)
+	for _wa in OS.get_cmdline_user_args():
+		if _wa.begins_with("--win="):
+			var _wh: PackedStringArray = _wa.substr(6).split("x")
+			if _wh.size() == 2:
+				get_window().size = Vector2i(int(_wh[0]), int(_wh[1]))
+				print("WINSIZE win=", get_window().size)
+	if OS.get_cmdline_user_args().has("--portrait"):
+		if not OS.get_cmdline_user_args().has("--win="):
+			get_window().size = Vector2i(390, 844)
+		print("WINSIZE set=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
+		for _pw in 6:
+			await get_tree().process_frame
+	# 23-12 (طلب main): كادر يوري بانر الرسائل تحت الـHUD مش فوقه
+	if hud != null and OS.get_cmdline_user_args().has("--keepmsg"):
+		# 24-12: كادر لنص الهبوط زي ما بيظهر في اللعب — نفس التعبير اللي في hud._ready
+		_say("اضغط مسافة عشان تنزل من الطيارة" if (hud != null and not hud.touch) else "اضغط زر قفز للهبوط")
+		if hud != null:
+			hud.message_left = 999.0
+	elif hud != null:
+		_say("الحقيبة مليانة")
+	# 23-12 (main ٢:١٠): الكادر كان بياخد أول فريم من الأنيميشن (وضعية بلاستيكية).
+	# ٤٠ فريم بتخلي الوقفة تستقر قبل التصوير.
+	var _nf := 4 if OS.get_cmdline_user_args().has("--fastshot") else 18
+	for i in _nf:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/hud390.png")
+	# 24-12 (main ٦:٣٦): «المستطيل الأخضر في الملعب» — نطبع أقرب ميش لنقطة الشاشة
+	for _pa in OS.get_cmdline_user_args():
+		if _pa.begins_with("--pickpx="):
+			var _xy: PackedStringArray = _pa.substr(9).split(",")
+			if _xy.size() == 2:
+				var _cam2 := get_viewport().get_camera_3d()
+				var _tgt := Vector2(float(_xy[0]), float(_xy[1]))
+				var _best := 1e9
+				var _bname := "NONE"
+				for _mi in find_children("*", "MeshInstance3D", true, false):
+					if not (_mi is MeshInstance3D) or not _mi.is_visible_in_tree():
+						continue
+					var _sp: Vector2 = _cam2.unproject_position((_mi as MeshInstance3D).global_transform.origin)
+					var _d2: float = _sp.distance_to(_tgt)
+					if _d2 < _best:
+						_best = _d2
+						var _sz: Vector3 = Vector3.ZERO
+						if (_mi as MeshInstance3D).mesh != null:
+							_sz = (_mi as MeshInstance3D).mesh.get_aabb().size
+						_bname = "name=%s path=%s mesh=%s aabb_m=%s screen=%s dist_px=%.1f parent=%s" % [
+							_mi.name, str(_mi.get_path()), (_mi as MeshInstance3D).mesh.resource_path if (_mi as MeshInstance3D).mesh != null else "null",
+							str(_sz), str(_sp.round()), _d2, _mi.get_parent().name]
+				print("PICKPX ", _tgt, " -> ", _bname)
+	print("HUDSHOT saved ", img.get_size(), " player=", player != null, " dead=", player.dead if player != null else true, " hp=", snappedf(player.hp, 0.1) if player != null else -1.0)
+	var meshes := 0
+	var bones := 0
+	if player != null and player.rig != null:
+		for mi3 in player.rig.find_children("*", "MeshInstance3D", true, false):
+			meshes += 1
+		for sk3 in player.rig.find_children("*", "Skeleton3D", true, false):
+			bones = maxi(bones, (sk3 as Skeleton3D).get_bone_count())
+	print("CHARSHAPE meshes=", meshes, " bones=", bones)
+	# كادر تاني بعد ٥ خطوات — يتأكد إن الـHUD ثابت ومش بيتحرك مع الكاميرا
+	var fwd: Vector3 = -player.global_transform.basis.z
+	player.global_position += Vector3(fwd.x, 0.0, fwd.z).normalized() * 5.0
+	for i in 20:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img2 := get_viewport().get_texture().get_image()
+	img2.save_png("/workspace/shots/hud390_walk.png")
+	print("HUDSHOT walk saved ", img2.get_size())
+	get_tree().quit()
+
+
+# 23-12 (main ٢:٠٥): فحص شامل — كل ميش في المشهد: أقل نقطة فيه مقابل الأرض تحته.
+func _audit() -> void:
+	for i in 240:
+		await get_tree().process_frame
+		if player != null and player.is_inside_tree() and player.is_on_floor():
+			break
+	var space := get_world_3d().direct_space_state
+	var total := 0
+	var floating := 0
+	var sunk := 0
+	var rows: Array = []
+	for mi in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var aabb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		var c: Vector3 = aabb.get_center()
+		var from := Vector3(c.x, aabb.position.y + 60.0, c.z)
+		var q := PhysicsRayQueryParameters3D.create(from, Vector3(c.x, aabb.position.y - 60.0, c.z))
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		var gy: float = (hit["position"] as Vector3).y
+		var gap: float = aabb.position.y - gy
+		total += 1
+		if gap > 0.35:
+			floating += 1
+			rows.append([String(mi.name), snappedf(gap, 0.01)])
+		elif gap < -0.35:
+			sunk += 1
+			rows.append([String(mi.name), snappedf(gap, 0.01)])
+	print("AUDIT meshes=", total, " floating=", floating, " sunk=", sunk, " ok=", total - floating - sunk)
+	for r in rows.slice(0, 12):
+		print("AUDIT_BAD ", r[0], " gap_m=", r[1])
+	get_tree().quit()
+
+
+func _animdbg() -> void:
+	# 23-12 (main ١٢:٥٩ و١:٠١): أرقام السلاح + قياس شكل الحركة — كله من التشغيل نفسه.
+	for d in [10.0, 60.0, 200.0, 445.0]:
+		var b: float = player.damage_at("m416", d)
+		print("DMG m416 m=%d base=%.1f vest1=%.1f vest2=%.1f vest3=%.1f" % [int(d), b, b * 0.70, b * 0.60, b * 0.45])
+	for k in ["m416", "akm", "ar", "smg"]:
+		var sp = player.WEAPONS[k]
+		print("SPEC ", k, " mag=", sp["mag"], " rpm=", snappedf(60.0 / float(sp["rate"]), 1.0), " reload=", sp["reload"], " prime=", sp["prime"], " end=", sp.get("end", -1.0))
+	print("SPEEDS ", player.SPEEDS, " sprint=", player.SPRINT_SPEED)
+	var sk: Skeleton3D = null
+	var ap: AnimationPlayer = null
+	if player.rig != null:
+		for s1 in player.rig.find_children("*", "Skeleton3D", true, false):
+			sk = s1
+			break
+		for a1 in player.rig.find_children("*", "AnimationPlayer", true, false):
+			ap = a1
+			break
+	if sk == null or ap == null:
+		print("ANIMDBG no skeleton/player")
+		get_tree().quit()
+		return
+	print("ANIMDBG bones=", sk.get_bone_count(), " clips=", ap.get_animation_list().size(), " ", ap.get_animation_list())
+	var fi := -1
+	for bi in sk.get_bone_count():
+		var bn := sk.get_bone_name(bi).to_lower()
+		if bn.contains("foot") and (bn.ends_with("l") or bn.contains("left")):
+			fi = bi
+	if fi < 0:
+		for bi in sk.get_bone_count():
+			if sk.get_bone_name(bi).to_lower().contains("foot"):
+				fi = bi
+				break
+	print("FOOT bone=", sk.get_bone_name(fi) if fi >= 0 else "NONE")
+	for cn in ap.get_animation_list():
+		var an: Animation = ap.get_animation(cn)
+		print("CLIP ", cn, " len=", snappedf(an.length, 0.01), " tracks=", an.get_track_count(), " loop=", an.loop_mode)
+		if fi < 0:
+			continue
+		ap.play(cn, 0.0)
+		var mn := 1e9
+		var mx := -1e9
+		var ymin := 1e9
+		for i in 120:
+			await get_tree().process_frame
+			var wp: Vector3 = sk.global_transform * sk.get_bone_global_pose(fi).origin
+			var fwd: float = (wp - player.global_position).dot(-player.global_transform.basis.z)
+			mn = minf(mn, fwd)
+			mx = maxf(mx, fwd)
+			ymin = minf(ymin, wp.y - player.global_position.y)
+		var stride: float = mx - mn
+		var per: float = an.length / maxf(ap.speed_scale, 0.01)
+		print("STRIDE ", cn, " stride_m=", snappedf(stride, 0.001), " period_s=", snappedf(per, 0.01), " implied_mps=", snappedf(stride / per, 0.01), " foot_lowest_m=", snappedf(ymin, 0.001))
+	print("ANIMFPS engine_fps=", Engine.get_frames_per_second(), " speed_scale=", ap.speed_scale)
+	print("ROT turn_rate=", player.get("TURN_SPEED") if player.get("TURN_SPEED") != null else -1.0)
+	get_tree().quit()
+
+
+func _exit_tree() -> void:
+	# 23-12 (main ٤:٤١): تحرير ستريمات الصوت قبل إغلاق الشجرة — كان بيفضل
+	# «3 resources still in use at exit» في اللوج.
+	Sfx.shutdown()
+
+
+# ===== بند ١٩: شاشة تحميل =====
+var _load_layer: CanvasLayer = null
+# 23-12 (بند ٣): شريط تحميل بنسبة حقيقية — كل خطوة بناء بتزيد العدّاد،
+# والشريط من Kenney UI (مش draw_*) زي قاعدة «أي UI بمصدر جاهز».
+var _load_fill: ColorRect = null
+var _load_pct: Label = null
+var _load_done := 0
+const LOAD_STEPS := 10
+const LOAD_BAR_W := 520.0
+const LOAD_BAR_H := 34.0
+
+func _show_loading() -> void:
+	_load_layer = CanvasLayer.new()
+	_load_layer.layer = 128
+	add_child(_load_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.07, 0.09, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_load_layer.add_child(bg)
+	# 23-12: الكلام كان مزيّح يمين — الحاوية بقت مليانة الشاشة والنص في نصها.
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_load_layer.add_child(box)
+	var t := Label.new()
+	t.text = "أولامي زون"
+	t.add_theme_font_size_override("font_size", 44)
+	t.add_theme_color_override("font_color", Color(1.0, 0.93, 0.75))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	var sub := Label.new()
+	sub.text = "بنجهّز الخريطة والمباني…"
+	sub.add_theme_font_size_override("font_size", 20)
+	sub.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	# شريط التقدم: مسار رمادي + تعبئة خضراء، مقصوصة بعرض النسبة
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(LOAD_BAR_W, LOAD_BAR_H)
+	bar.size = Vector2(LOAD_BAR_W, LOAD_BAR_H)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(bar)
+	# 24-12 (مراجع زون): الشريط كان TextureRect من Kenney — وفي البيلد المنشور
+	# الصورة مش بتتحمّل، فالشريط بيطلع **غير مرئي** (مقاس: كادر التحميل فيه نص
+	# وبلا شريط وبلا نسبة). بقى ColorRect مرسوم — مستحيل يختفي مهما نقصت الأصول.
+	var track := ColorRect.new()
+	track.color = Color(0.16, 0.20, 0.24, 1.0)
+	track.position = Vector2.ZERO
+	track.size = Vector2(LOAD_BAR_W, LOAD_BAR_H)
+	bar.add_child(track)
+	_load_fill = ColorRect.new()
+	_load_fill.color = Color(0.30, 0.78, 0.45, 1.0)
+	_load_fill.position = Vector2(5, 5)
+	_load_fill.size = Vector2(0, LOAD_BAR_H - 10.0)
+	bar.add_child(_load_fill)
+	_load_pct = Label.new()
+	_load_pct.text = "0%"
+	_load_pct.add_theme_font_size_override("font_size", 20)
+	_load_pct.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+	_load_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_load_pct)
+	_load_done = 0
+	print("LOADING shown steps=", LOAD_STEPS)
+
+# 23-12 (بند ٣): خطوة خلصت من خطوات البناء — الشريط بيتحرك بالرقم الحقيقي.
+func _load_progress(step_name: String) -> void:
+	_load_done += 1
+	var pct := int(round(100.0 * float(_load_done) / float(LOAD_STEPS)))
+	if _load_fill != null:
+		_load_fill.size = Vector2(maxf(0.0, (LOAD_BAR_W - 10.0) * float(pct) / 100.0), LOAD_BAR_H - 10.0)
+	if _load_pct != null:
+		_load_pct.text = "%d%%  ·  %s" % [pct, step_name]
+	print("LOADING pct=", pct, " step=", step_name)
+	# دليل بصري: كادر في نص التحميل — `--loadshot2`
+	if pct >= 50 and OS.get_cmdline_user_args().has("--loadshot2"):
+		_capture_loading.call_deferred()
+
+
+# 23-12: صور Kenney بتتحمّل من الملف مباشرة — الـ`.ctex` مش موجود في التصدير،
+# و`load()` بيرجّع null (مقاس في اللوج: Failed loading resource … .ctex).
+func _load_tex(path: String) -> Texture2D:
+	var t: Texture2D = null
+	if ResourceLoader.exists(path):
+		t = load(path) as Texture2D
+	if t == null and FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			t = ImageTexture.create_from_image(img)
+			print("LOADTEX runtime ", path.get_file(), " ", img.get_width(), "x", img.get_height())
+	return t
+
+
+# 23-12 (بند ٧٤): رجوع للوبي من شاشة النهاية — بنقفل الأوضة ونعيد تحميل المشهد
+func back_to_lobby() -> void:
+	print("BACK_TO_LOBBY")
+	Net.leave()
+	Net.started = false
+	get_tree().reload_current_scene()
+
+
+# 24-12 (main ٤:٣٣): كل مسار تصوير بيضبط النافذة على ٣٩٠×٨٤٤ — عشان مفيش كادر
+# يطلع بلاندسكيب بالغلط (كان بيقطّع اللوحات ويصغّر الخط).
+func _portrait() -> void:
+	if get_window().size != Vector2i(390, 844):
+		get_window().size = Vector2i(390, 844)
+	await get_tree().process_frame
+	print("WINSIZE portrait=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
+
+
+func _endshot() -> void:
+	await _portrait()
+	# 23-12: كادر نهاية الماتش — بيثبت إن XP والترتيب بيظهروا فعلًا
+	for i in 30:
+		await get_tree().process_frame
+	# 23-12 (main ١١:٤٧): كادر بقتل = ٠ عشان عيب «قتلت ٠٠» يتقاس بدل ما يتخمّن
+	# 23-12 (main ١٢:٠٢): كادر فوز بقيم واقعية عشان تتأكد صيغة الوقت والقتل والمستوى.
+	# (القيم دي بتتحط من أداة التصوير — الصيغة اللي بنقيسها هي موضوع الكادر.)
+	if player != null:
+		player.kills = 0 if OS.get_cmdline_user_args().has("--endzero") else 4
+	match_time = 102.0
+	record_match(3, true)
+	_finish(true, 1)
+	for i in 20:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png("/workspace/shots/end390.png")
+		print("ENDSHOT saved ", img.get_size(), " xp_gain=", last_xp_gain)
+	get_tree().quit()
+
+
+func _capture_loading() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png("/workspace/shots/loading50.png")
+		print("LOADSHOT50 saved ", img.get_size())
+	get_tree().quit()
+
+
+func _hide_loading() -> void:
+	if _load_layer != null:
+		_load_layer.queue_free()
+		_load_layer = null
+		print("LOADING hidden")
+
+
+func size_hint_x() -> float:
+	return get_viewport().get_visible_rect().size.x
+
+
+func _ready():
+	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
+	_boot_ms = Time.get_ticks_msec()
+	if OS.get_cmdline_user_args().has("--dmgdbg"):
+		_dmgdbg.call_deferred()
+		return
+	# 24-12: النداء القديم هنا كان بيقفل اللعبة قبل ما اللاعب يتولد (POSEDBG no rig).
+	# القياس بقى جوّه _closeshot بعد ما الموضع يتثبت.
+		return
+	if not Net.started:
+		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
+		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
+		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
+		if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+			Net.start_match()
+			return
+		set_process(false)
+		_make_menu()
+		return
+	if OS.get_cmdline_user_args().has("--closeshot"):
+		_closeshot.call_deferred()
+	# 24-12 (دمج دفعة ١): تركيب المباني من قطع world-kit — ٣ تركيبات + JSON + كادر
+	if OS.get_cmdline_user_args().has("--asm"):
+		_asm_shot.call_deferred()
+		return
+	Input.emulate_mouse_from_touch = false
+	if OS.get_cmdline_user_args().has("--audit"):
+		_audit.call_deferred()
+		return
+	if OS.get_cmdline_user_args().has("--animdbg"):
+		_animdbg.call_deferred()
+		return
+	if OS.get_cmdline_user_args().has("--hudshot"):
+		_hudshot.call_deferred()
+	# القياس يبدأ مع الماتش نفسه (بعد إحماء ٣ ثواني) مش مع المنيو
+	if has_node("/root/Perf"):
+		get_node("/root/Perf").start(Perf._perf_sec() if Perf.has_method("_perf_sec") else 60.0)
+	# ===== شاشة التحميل (بند ١٩): لوحة فوق كل حاجة من أول فريم، وبتختفي لما
+	# العالم يخلص. كل خطوة بناء تقيلة بينها `await` عشان الشاشة ترسم فعلًا.
+	_show_loading()
+	if OS.get_cmdline_user_args().has("--loadingshot"):
+		# دليل بصري لشاشة التحميل: فريمين وبعدها صورة وخروج (بدون بناء العالم).
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		if img != null:
+			img.save_png("/workspace/shots/loading390.png")
+			print("LOADINGSHOT saved ", img.get_size())
+		get_tree().quit()
+		return
+	load_points()
+	_load_progress("الحفظ")
+	# 23-12 (بند ١): دخول Nakama في الخلفية — لو فشل، اللعبة بتكمل offline.
+	if has_node("/root/Nakama"):
+		get_node("/root/Nakama").login()
+	seed(Net.match_seed)
+	noise.seed = randi()
+	noise.frequency = 0.008
+	noise.fractal_octaves = 4
+	_pick_house_spots()
+	_build_house_grid()
+	_load_progress("مواقع المباني")
+	_make_materials()
+	_load_progress("المواد")
+	await get_tree().process_frame
+	world = World.new()
+	world.name = "World"
+	add_child(world)
+	world.build(self)
+	# 24-12 (main ١:٠٦): الميني-ماب الموحّد — كان في الريبو ومفيش حاجة بتستدعيه.
+	# بياخد مصدره من World.street_roads اللي _make_streets() بتملاها.
+	var _mm_script = preload("res://scripts/zone_minimap.gd")
+	var _mm = _mm_script.new()
+	_mm.name = "ZoneMinimap"
+	add_child(_mm)
+	_mm.setup(null, self)
+	print("ZONEMM spawned")
+	_load_progress("العالم")
+	await get_tree().process_frame
+	env_node = Env.new()
+	env_node.name = "Env"
+	add_child(env_node)
+	env_node.build(self)
+	_load_progress("البيئة")
+	await get_tree().process_frame
+	_make_sounds()
+	_load_progress("الصوت")
+	_make_zone()
+	_load_progress("المنطقة")
+	await get_tree().process_frame
+	_spawn_vehicles()
+	_load_progress("المركبات")
+	_spawn_ual_characters()
+	_load_progress("الشخصيات")
+	Settings.apply_all(get_tree())
+	_lock_landscape()
+	_load_progress("الإعدادات")
+	await get_tree().process_frame
+	_hide_loading()
+	if OS.get_cmdline_user_args().has("--endshot"):
+		_endshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--nakamascore"):
+		var nk := get_node_or_null("/root/Nakama")
+		print("NAKAMA selftest hook nk=", nk != null, " args=", OS.get_cmdline_user_args())
+		if nk != null:
+			nk.self_test()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--rb="):
+			# 23-12: أفاتار Rocketbox للاعب (اختياري) — مثال: --rb=Male_Adult_01
+			preload("res://scripts/rig.gd").rb_avatar = a.substr(5)
+		if a.begins_with("--bots="):
+			bot_count = int(a.substr(7))
+		if a.begins_with("--aihz="):
+			# 22-12 (طلب main ٦:١١): الـAI على ١٢ هرتز بدل ٦٠ — round-robin على الإطارات
+			var hz := maxf(1.0, float(a.substr(7)))
+			Bot.ai_div = maxi(1, int(round(60.0 / hz)))
+	# 23-12 (بند ٦): الأفاتار المختار في الإعدادات هو اللي بيلعب — لو مفيش سطر أوامر.
+	if preload("res://scripts/rig.gd").rb_avatar == "" and Settings.character_id != "":
+		preload("res://scripts/rig.gd").rb_avatar = Settings.character_id
+		print("SETTINGS_APPLY character=", Settings.character_id)
+	# 23-12 (طلب main ٤:١٠): البذرة كانت بتتظبط بعد ما كل حاجة اتوزّعت عشوائي
+	# (_spawn_fighters و_scatter_loot وrandomize) — يعني ملهاش أي تأثير، والضوضاء
+	# بين تشغيلين متطابقين فضلت ١٧ درجة سطوع. البذرة بقت تتظبط قبل أي توزيع،
+	# وrandomize() بيتخطى لما البذرة ثابتة.
+	var _fixed_seed := -1
+	for a_seed0 in OS.get_cmdline_user_args():
+		if a_seed0.begins_with("--seed="):
+			_fixed_seed = int(a_seed0.split("=")[1])
+	if _fixed_seed >= 0:
+		seed(_fixed_seed)
+		print("SEED fixed=", _fixed_seed, " (applied before spawn/scatter)")
+	_spawn_fighters()
+	_make_fx_pool()
+	seed(Net.match_seed + 1)
+	_scatter_loot()
+	if _fixed_seed < 0:
+		randomize()
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	hud = Hud.new()
+	hud.game = self
+	if player:
+		layer.add_child(hud)
+	Net.game = self
+
+
+func _make_menu():
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.emulate_mouse_from_touch = true
+	menu = Menu.new()
+	menu.name = "Menu"
+	add_child(menu)
+	return
+
+
+func _make_menu_old():
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	var box = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.custom_minimum_size.x = 420
+	layer.add_child(box)
+	var title = Label.new()
+	title.text = "AWLAMY ZONE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var ip = LineEdit.new()
+	ip.placeholder_text = "عنوان السيرفر"
+	var actions = [
+		["لعب لوحدك", func(): Net.start_match()],
+		["اعمل أوضة", func(): Net.open("host")],
+		["ابدأ الماتش (صاحب الأوضة)", _host_start],
+		["ادخل على العنوان", func(): Net.open("client", ip.text)],
+	]
+	box.add_child(ip)
+	for a in actions:
+		var b = Button.new()
+		b.text = a[0]
+		b.custom_minimum_size.y = 56
+		b.pressed.connect(a[1])
+		box.add_child(b)
+	var info = Label.new()
+	info.text = Net.status
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(info)
+	info_label = info
+	Net.changed.connect(_refresh_info)
+
+
+func _host_start():
+	if Net.mode == "host":
+		Net.start_match()
+
+
+func _refresh_info():
+	info_label.text = Net.status
+
+
+static var perf_us := 0
+
+
+func _process(delta):
+	var _t0 := Time.get_ticks_usec()
+	_anim_tick(delta)
+	_process_body(delta)
+	perf_us += Time.get_ticks_usec() - _t0
+
+
+func _process_body(delta):
+	_fx_tick()
+	_update_grenades(delta)
+	# 23-12: plane بيتعمل بعد بدء الماتش، وأول فريم بيكون null ⇒ كان بيطلع
+	# «Invalid access to property or key 'visible' on Nil» كل تشغيل.
+	if plane != null and plane.visible:
+		plane.position.x += delta * 30.0
+		if plane.position.x > HALF + 120.0:
+			plane.visible = false
+	if over:
+		return
+	match_time += delta
+	_update_spectate(delta)
+	_update_crates(delta)
+	if not Net.is_authority():
+		return
+	_update_zone(delta)
+	airdrop_timer -= delta
+	if airdrop_timer <= 0.0:
+		airdrop_timer = 80.0
+		_drop_crate()
+
+
+func _unhandled_input(event):
+	if over and event is InputEventKey and event.pressed and event.physical_keycode == KEY_ENTER:
+		restart()
+
+
+func restart():
+	Net.leave()
+	get_tree().reload_current_scene()
+
+
+func alive_count() -> int:
+	var n = 0
+	for f in fighters:
+		if not f.dead:
+			n += 1
+	return n
+
+
+func on_death(victim, attacker):
+	if Net.is_authority():
+		if attacker and attacker != victim:
+			attacker.kills += 1
+		drop_loot(victim.weapon, victim.global_position + Vector3(0.6, 0, 0))
+		if randf() < 0.5:
+			drop_loot("medkit", victim.global_position + Vector3(-0.6, 0, 0))
+		if Net.online():
+			Net.died.rpc(fighters.find(victim), fighters.find(attacker))
+	if hud:
+		# 22-12: أسماء مفهومة في السجل — عمره ما يطلع اسم داخلي للمشهد
+		var vn := feed_name(victim)
+		var an := "الدائرة" if attacker == null else feed_name(attacker)
+		# 22-12: سجل القتل بالسلاح وعلامة الرأس
+		var wtitle := ""
+		if attacker != null and attacker is CharacterBody3D and attacker.get("weapon") != null:
+			wtitle = str(attacker.WEAPONS[attacker.weapon]["title"])
+		var htag := " · رأس" if victim.last_hit_head else ""
+		var wtxt := (" · " + wtitle) if (wtitle != "" and attacker != null) else ""
+		_feed_add("%s قتل %s%s%s" % [an, vn, wtxt, htag])
+	if player and attacker == player and victim != player:
+		add_points(PTS_KILL, "kill")
+	var alive = alive_count()
+	if player and victim == player:
+		place = alive + 1
+		if Net.mode == "host" and alive > 1:
+			_say("إنت مت، سيب اللعبة مفتوحة للباقين")
+		elif not over:
+			_start_spectate()
+	if alive <= 1 and not over:
+		if player:
+			_finish(not player.dead, place if player.dead else 1)
+		else:
+			over = true
+			get_tree().create_timer(10.0).timeout.connect(Net.reset_server)
+
+
+func drop_loot(kind: String, at: Vector3):
+	_add_loot(kind, at)
+	if Net.online():
+		Net.dropped.rpc(kind, at)
+
+
+# 22-12: اسم اللاعب في سجل القتل — «إنت» أو «خصم N»، مفيش أسماء عُقد داخلية
+# 22-12: ٣ عربيات على أرض مستوية نسبيًا
+# 22-12: شخصيات Quaternius UAL — CC0 · ٤٦ حركة · ١٣٬٧٤٣ مثلث
+var ual_characters: Array = []
+func _spawn_ual_characters() -> void:
+	if OS.get_cmdline_user_args().has("--noual"):
+		print("UAL_SPAWN skipped")
+		return
+	if not ResourceLoader.exists("res://models/char/ual/AnimationLibrary_Godot_Standard.gltf"):
+		print("UAL missing")
+		return
+	var packed = load("res://models/char/ual/AnimationLibrary_Godot_Standard.gltf")
+	if packed == null:
+		print("UAL load_failed")
+		return
+	var spots := [Vector3(16, 0, 14), Vector3(9, 0, 22)]
+	var clips := ["Idle", "Jog_Fwd"]
+	for i in spots.size():
+		var sp: Vector3 = spots[i]
+		var n = packed.instantiate()
+		add_child(n)
+		n.global_position = Vector3(sp.x, height_at(sp.x, sp.z) + 0.05, sp.z)
+		n.rotation.y = randf() * TAU
+		var ap = n.find_child("AnimationPlayer", true, false)
+		if ap != null:
+			ap.play(clips[i % clips.size()])
+		ual_characters.append(n)
+	print("UAL_SPAWN count=", ual_characters.size())
+
+
+func _spawn_vehicles() -> void:
+	var spots := [Vector3(-34, 0, -26), Vector3(46, 0, 12), Vector3(-12, 0, 62)]
+	var V := load("res://scripts/vehicle.gd")
+	for sp in spots:
+		var v = V.new()
+		add_child(v)
+		v.global_position = Vector3(sp.x, height_at(sp.x, sp.z) + 1.1, sp.z)
+		v.rotation.y = randf() * TAU
+		vehicles.append(v)
+	print("VEHICLES n=", vehicles.size())
+
+
+# 22-12: أقرب عربية في متناول اللاعب
+# 22-12: فتح شاشة الإعدادات من جوه المباراة
+var settings_panel = null
+func open_settings() -> void:
+	if settings_panel != null and is_instance_valid(settings_panel):
+		settings_panel.queue_free()
+		settings_panel = null
+		return
+	settings_panel = load("res://scripts/settings_panel.gd").new()
+	if hud != null and hud.get_parent() != null:
+		hud.get_parent().add_child(settings_panel)
+
+
+func vehicle_in_reach(at: Vector3) -> Variant:
+	var best = null
+	var best_d := 3.6
+	for v in vehicles:
+		if v == null or v.driver != null:
+			continue
+		var d: float = v.global_position.distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = v
+	return best
+
+
+func feed_name(c) -> String:
+	if c == null:
+		return "الدائرة"
+	if c == player:
+		return "إنت"
+	var i: int = fighters.find(c)
+	return "خصم %d" % (i + 1) if i >= 0 else "خصم"
+
+
+func sync_zone(z: Array):
+	zone_center = z[0]
+	zone_radius = z[1]
+	next_center = z[2]
+	zone_stage = z[3]
+	zone_timer = z[4]
+	shrinking = z[5]
+	# 23-12: zone_wall بيتعمل بعد بدء الماتش ⇒ كان بيطلع «Invalid assignment ... on Nil» كل تشغيل.
+	if zone_wall != null:
+		zone_wall.position = Vector3(zone_center.x, 30, zone_center.y)
+		zone_wall.scale = Vector3(zone_radius, 1, zone_radius)
+
+
+# مشاهد بعد الموت: كاميرا على أقرب لاعب حي، وبعد 5 ثواني شاشة النهاية
+func _start_spectate():
+	var best = null
+	var bd := 1.0e9
+	for f in fighters:
+		if f != player and not f.dead:
+			var d: float = f.global_position.distance_to(player.global_position)
+			if d < bd:
+				bd = d
+				best = f
+	spectate_target = best
+	if spec_cam == null:
+		spec_cam = Camera3D.new()
+		spec_cam.fov = 75.0
+		spec_cam.cull_mask = 0xFFFFF & ~(1 << 19)
+		add_child(spec_cam)
+	if best != null:
+		spec_cam.current = true
+		_say("بتتفرج على أقرب لاعب")
+	else:
+		_finish(false, place)
+		return
+	get_tree().create_timer(5.0).timeout.connect(func(): if not over: _finish(false, place))
+
+
+func _update_spectate(delta: float):
+	if spec_cam == null or not spec_cam.current:
+		return
+	if spectate_target == null or not is_instance_valid(spectate_target) or spectate_target.dead:
+		_start_spectate()
+		return
+	var eye: Vector3 = spectate_target.eye_position()
+	var back: Vector3 = Vector3(0, 2.8, 9.5).rotated(Vector3.UP, spectate_target.yaw)
+	spec_cam.global_position = spec_cam.global_position.lerp(eye + back, min(1.0, delta * 4.0))
+	spec_cam.look_at(eye, Vector3.UP)
+
+
+func _finish(victory: bool, rank: int):
+	over = true
+	# 23-12 (بند ١٥): نهاية الماتش بتتسجل في التقدم المحفوظ — مرة واحدة.
+	if not _match_recorded:
+		_match_recorded = true
+		record_match(int(player.kills) if player != null else 0, victory)
+		# 23-12 (بند ١): الترتيب — قتلات الماتش بتتبعت للسيرفر.
+		if has_node("/root/Nakama"):
+			get_node("/root/Nakama").submit_score("kills", int(player.kills) if player != null else 0)
+			get_node("/root/Nakama").submit_score("wins", 1 if victory else 0)
+	# 22-12: نقاط المركز مرة واحدة في الماتش
+	if not _place_awarded:
+		_place_awarded = true
+		var pr: int = PTS_PLACE[clampi(rank, 0, PTS_PLACE.size() - 1)]
+		add_points(pr, "place=" + str(rank))
+	won = victory
+	place = rank
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if plane != null:
+		plane.visible = false
+	# مفيش براشوتات ولا أعمدة لوت في كادر النهاية
+	for f in fighters:
+		if f == null:
+			continue
+		if f.chute_mesh != null:
+			f.chute_mesh.visible = false
+		# اللي لسه في الهوا بيبان نقطة سودة في سما كادر النهاية
+		if f != player and f.air != "ground":
+			f.visible = false
+	if world != null:
+		# أعمدة اللوت متخزّنة كـMultiMesh — بنخفي الـMultiMeshInstance3D اللي شايلها
+		for mi in world.find_children("*", "MultiMeshInstance3D", true, false):
+			var mmi := mi as MultiMeshInstance3D
+			if mmi.multimesh != null and mmi.multimesh.mesh is CylinderMesh:
+				mmi.visible = false
+	# كاميرا النهاية: بنبعد ونعلى من نفس محور النظر — بدل ما اللاعب يخلص الماتش
+	# وهو شايف geometry خام على بُعد مترين.
+	if player != null:
+		# نتفرج من ناحية الشمس على اللاعب: المشهد بيبقى مضيّء والسما داخلة في الكادر
+		var to_sun := Vector3(0, 0, -1)
+		if env_node != null and env_node.sun != null:
+			to_sun = -env_node.sun.global_transform.basis.z
+			to_sun.y = 0.0
+			to_sun = to_sun.normalized()
+		var cc := Camera3D.new()
+		add_child(cc)
+		# لقطة بانورامية ثابتة على الخريطة بدل ما نلزق في ركن اللاعب
+		cc.global_position = Vector3(0.0, 52.0, 150.0)
+		cc.look_at(Vector3(0.0, 6.0, -40.0), Vector3.UP)
+		cc.fov = 64.0
+		cc.far = 900.0
+		cc.cull_mask = 0xFFFFF & ~(1 << 19)
+		cc.current = true
+
+
+# ---------- الأرض ----------
+
+func height_at(x: float, z: float) -> float:
+	var h = Field.height(x, z)
+	# تسوية أرض البيوت: بالشبكة مش بلف على كل بيوت الخريطة
+	if _house_grid.is_empty():
+		for spot in house_spots:
+			var d0 = Vector2(x, z).distance_to(Vector2(spot.x, spot.z))
+			if d0 < 18.0:
+				h = lerp(spot.y, h, smoothstep(10.0, 18.0, d0))
+		return h
+	var cx := int(floor(x / HOUSE_CELL))
+	var cz := int(floor(z / HOUSE_CELL))
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var bucket = _house_grid.get(Vector2i(cx + dx, cz + dz))
+			if bucket == null:
+				continue
+			for hp in bucket:
+				var d = Vector2(x, z).distance_to(hp)
+				if d < 18.0:
+					h = lerp(_house_grid_y.get(hp, h), h, smoothstep(10.0, 18.0, d))
+	return h
+
+# 24-12 (main ٢:٢٩): نقطة الهبوط لازم تكون على أسفلت — أقرب نقطة على شبكة الشوارع
+func snap_to_road(p: Vector3) -> Vector3:
+	if world == null or not ("street_roads" in world):
+		return p
+	var best := Vector3.INF
+	var bd := 1e9
+	for e in (world.street_roads as Array):
+		var pts = e[0]
+		for q in pts:
+			var dx: float = (q as Vector2).x - p.x
+			var dz: float = (q as Vector2).y - p.z
+			var d2: float = dx * dx + dz * dz
+			if d2 < bd:
+				bd = d2
+				best = Vector3((q as Vector2).x, 0.0, (q as Vector2).y)
+	if bd > 60.0 * 60.0:
+		print("SNAP_ROAD far dist=", snappedf(sqrt(bd), 0.1))
+		return p
+	# 24-12: ٠.٦ كان بيسيب اللاعب ينزل من فوق ويزحف. الأسفلت على +0.12، فاللاعب على +0.2.
+	# 24-12: نقطة الهبوط لازم تبقى جوّه الدائرة الآمنة — كان اللاعب بيبدأ برّه.
+	var _c3 = zone_center
+	var _cc3 := Vector2(_c3.x, _c3.y) if _c3 is Vector2 else Vector2(_c3.x, _c3.z)
+	var _d3: float = Vector2(best.x - _cc3.x, best.z - _cc3.y).length()
+	var _max3: float = maxf(8.0, float(zone_radius) - 15.0)
+	if _d3 > _max3:
+		var _k3: float = _max3 / maxf(_d3, 0.001)
+		best.x = _cc3.x + (best.x - _cc3.x) * _k3
+		best.z = _cc3.y + (best.z - _cc3.y) * _k3
+		print("SNAP_ZONECLAMP from_dist=", snappedf(_d3, 0.1), " to_dist=", snappedf(_max3, 0.1), " radius=", snappedf(float(zone_radius), 0.1))
+	# 24-12 (عيب في الكادر): اللاعب كان بينزل في حارة ضيقة والحيطة على نص متر من الكاميرا.
+	# بنختار من نقاط الطريق القريبة أبعد نقطة عن أقرب مبنى (≥ ٦ م).
+	if house_spots.size() > 0:
+		var _best2 := best
+		var _clear := _clearance(best)
+		if _clear < 6.0:
+			for e2 in (world.street_roads as Array):
+				for q2 in (e2[0] as Array):
+					var cand := Vector3((q2 as Vector2).x, 0.0, (q2 as Vector2).y)
+					if cand.distance_to(best) > 45.0:
+						continue
+					var cc := _clearance(cand)
+					if cc > _clear:
+						_clear = cc
+						_best2 = cand
+			if _best2 != best:
+				print("SPAWN_CLEAR from=", snappedf(_clearance(best), 0.1), " to=", snappedf(_clear, 0.1))
+				best = _best2
+	best.y = height_at(best.x, best.z) + 0.2
+	print("SNAP_ROAD dist=", snappedf(sqrt(bd), 0.1), " to=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
+	return best
+
+
+func _clearance(p: Vector3) -> float:
+	# أقرب مسافة أفقية من نقطة لأي مبنى (مركز بيت) — مقياس مساحة الأمان
+	var best := 1e9
+	for hs in house_spots:
+		var d: float = Vector2(p.x - hs.x, p.z - hs.z).length()
+		if d < best:
+			best = d
+	return best
+
+
+func random_ground_point(center: Vector2, radius: float) -> Vector3:
+	var p = center + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius
+	p.x = clamp(p.x, -HALF + 5.0, HALF - 5.0)
+	p.y = clamp(p.y, -HALF + 5.0, HALF - 5.0)
+	return Vector3(p.x, height_at(p.x, p.y), p.y)
+
+
+func _pick_house_spots():
+	# 22-12: تخطيط تجمّعات مش شبكة منتظمة — قرية كبيرة + مزارع + نقطة عالية،
+	# والمباني جوه كل تجمّع بتتباعد عن بعضها وعن أي تجمّع تاني.
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 20261221
+	# النقطة العالية = أعلى خلية في الخريطة (مبنية من نفس دالة الارتفاع)
+	var hi := Vector2i(2, 2)
+	var hh := -1e9
+	for j in Field.GRID:
+		for i in Field.GRID:
+			var c: Vector2 = Field.cell_center(i, j)
+			var h: float = Field.height(c.x, c.y)
+			if h > hh:
+				hh = h
+				hi = Vector2i(i, j)
+	# 23-12 (main ١٢:١٨): ٣١ مبنى على خريطة كاملة = فراغ. الكثافة بقت ٧٠ مبنى ومسافة أقل بينهم.
+	var pois := [
+		{"cell": hi, "n": 12, "r": 20.0, "name": "high"},
+		{"cell": Vector2i(2, 2), "n": 40, "r": 38.0, "name": "village"},
+		{"cell": Vector2i(0, 3), "n": 9, "r": 17.0, "name": "farm_n"},
+		{"cell": Vector2i(4, 1), "n": 9, "r": 17.0, "name": "farm_s"},
+	]
+	var min_gap := 7.0
+	for p in pois:
+		var cc: Vector2 = Field.cell_center(p["cell"].x, p["cell"].y)
+		var made := 0
+		var guard := 0
+		while made < int(p["n"]) and guard < 4000:
+			guard += 1
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * float(p["r"])
+			var x := cc.x + cos(a) * r
+			var z := cc.y + sin(a) * r
+			# دور على أنسب نقطة قريبة (أقل ميل) — المباني متتعلقش على منحدر
+			var bx := x
+			var bz := z
+			var bs := Field.slope_at(x, z)
+			for k in 6:
+				var a2 := rng.randf() * TAU
+				var r2 := rng.randf() * 5.0
+				var tx := x + cos(a2) * r2
+				var tz := z + sin(a2) * r2
+				var ts: float = Field.slope_at(tx, tz)
+				if ts < bs:
+					bs = ts
+					bx = tx
+					bz = tz
+			var clash := false
+			for s in house_spots:
+				if Vector2(s.x - bx, s.z - bz).length() < min_gap:
+					clash = true
+					break
+			if clash:
+				continue
+			house_spots.append(Vector3(bx, Field.height(bx, bz), bz))
+			made += 1
+		print("POI ", p["name"], " placed=", made, "/", p["n"])
+func _material(color: Color, rough: float, grain: float, freq: float):
+	var m = StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	if grain > 0.0:
+		var n = FastNoiseLite.new()
+		n.frequency = freq
+		var ramp = Gradient.new()
+		ramp.set_color(0, Color(1.0 - grain, 1.0 - grain, 1.0 - grain))
+		ramp.set_color(1, Color.WHITE)
+		var tex = NoiseTexture2D.new()
+		tex.noise = n
+		tex.seamless = true
+		tex.color_ramp = ramp
+		m.albedo_texture = tex
+		var bump = NoiseTexture2D.new()
+		bump.noise = n
+		bump.seamless = true
+		bump.as_normal_map = true
+		bump.bump_strength = 4.0
+		m.normal_enabled = true
+		m.normal_texture = bump
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	return m
+
+
+func _make_materials():
+	mats["ground"] = _material(Color(0.30, 0.38, 0.16), 1.0, 0.45, 0.03)
+	mats["wall"] = _material(Color(0.68, 0.61, 0.50), 0.9, 0.25, 0.05)
+	mats["roof"] = _material(Color(0.45, 0.18, 0.12), 0.8, 0.3, 0.08)
+	mats["bark"] = _material(Color(0.28, 0.19, 0.12), 1.0, 0.4, 0.1)
+	mats["leaf"] = _material(Color(0.13, 0.27, 0.11), 0.9, 0.4, 0.15)
+	mats["rock"] = _material(Color(0.42, 0.42, 0.40), 0.95, 0.4, 0.04)
+
+
+# 23-12 (main ١:١٨): المحتوى أفقي ٢٫١:١ — كان بيترسم في شريط ٢٢٪ والباقي سواد.
+# القفل بقى SENSOR_LANDSCAPE (يقبل الاتجاهين) والـviewport رجع ٨٤٤×٣٩٠.
+func _lock_landscape() -> void:
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
+		print("ORIENT locked=sensor_landscape actual=", DisplayServer.screen_get_orientation(),
+			" win=", DisplayServer.window_get_size())
+
+
+func _make_environment():
+	var sky_mat = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.22, 0.40, 0.68)
+	sky_mat.sky_horizon_color = Color(0.78, 0.74, 0.66)
+	sky_mat.ground_horizon_color = Color(0.62, 0.60, 0.52)
+	var sky = Sky.new()
+	sky.sky_material = sky_mat
+	var env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.44, 0.48, 0.36)
+	env.fog_density = 0.0042
+	env.fog_sky_affect = 0.35
+	env.glow_enabled = true
+	if not OS.has_feature("mobile"):
+		env.ssao_enabled = true
+		env.ssil_enabled = true
+	var we = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun = DirectionalLight3D.new()
+	sun.add_to_group("sun")
+	sun.rotation_degrees = Vector3(-38, -35, 0)
+	sun.light_color = Color(1.0, 0.93, 0.80)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120.0
+	sun.shadow_bias = 0.09
+	sun.shadow_normal_bias = 2.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	add_child(sun)
+
+
+func _make_terrain():
+	var step = 4.0
+	var cells = int(HALF * 2.0 / step)
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in cells + 1:
+		for ix in cells + 1:
+			var x = -HALF + ix * step
+			var z = -HALF + iz * step
+			st.set_uv(Vector2(x, z) * 0.1)
+			st.add_vertex(Vector3(x, height_at(x, z), z))
+	for iz in cells:
+		for ix in cells:
+			var a = iz * (cells + 1) + ix
+			var b = a + cells + 1
+			for index in [a, a + 1, b, a + 1, b + 1, b]:
+				st.add_index(index)
+	st.generate_normals()
+	st.generate_tangents()
+	var mesh = st.commit()
+	var body = StaticBody3D.new()
+	var mi = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mats["ground"]
+	body.add_child(mi)
+	var cs = CollisionShape3D.new()
+	var tri = mesh.create_trimesh_shape()
+	tri.backface_collision = true
+	cs.shape = tri
+	body.add_child(cs)
+	add_child(body)
+
+
+func _solid_box(at: Vector3, dims: Vector3, mat):
+	var body = StaticBody3D.new()
+	body.position = at
+	var mesh = BoxMesh.new()
+	mesh.size = dims
+	var mi = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	body.add_child(mi)
+	var shape = BoxShape3D.new()
+	shape.size = dims
+	var cs = CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	return body
+
+
+func _make_house(spot: Vector3):
+	var w = 9.0
+	var d = 8.0
+	var h = 3.2
+	var t = 0.3
+	var base = spot + Vector3(0, h / 2.0, 0)
+	var wall = mats["wall"]
+	_solid_box(base + Vector3(0, 0, -d / 2.0), Vector3(w, h, t), wall)
+	_solid_box(base + Vector3(-w / 2.0, 0, 0), Vector3(t, h, d), wall)
+	_solid_box(base + Vector3(w / 2.0, 0, 0), Vector3(t, h, d), wall)
+	_solid_box(base + Vector3(-2.9, 0, d / 2.0), Vector3(3.2, h, t), wall)
+	_solid_box(base + Vector3(2.9, 0, d / 2.0), Vector3(3.2, h, t), wall)
+	_solid_box(base + Vector3(0, 1.25, d / 2.0), Vector3(2.6, 0.7, t), wall)
+	_solid_box(spot + Vector3(0, h + 0.15, 0), Vector3(w + 0.8, 0.3, d + 0.8), mats["roof"])
+	_solid_box(spot + Vector3(-1.8, 0.5, -1.5), Vector3(1.8, 1.0, 0.8), mats["bark"])
+
+
+# شبكة بيوت: البحث كان بيلف على كل بيوت الخريطة لكل نقطة عشب
+const HOUSE_CELL := 16.0
+var _house_grid := {}
+var _house_grid_y := {}
+
+
+func _build_house_grid():
+	_house_grid.clear()
+	for s in house_spots:
+		var key := Vector2i(int(floor(s.x / HOUSE_CELL)), int(floor(s.z / HOUSE_CELL)))
+		if not _house_grid.has(key):
+			_house_grid[key] = []
+		_house_grid[key].append(Vector2(s.x, s.z))
+		_house_grid_y[Vector2(s.x, s.z)] = s.y
+
+
+func _near_house(p: Vector3, gap: float) -> bool:
+	if _house_grid.is_empty():
+		for s in house_spots:
+			if Vector2(p.x, p.z).distance_to(Vector2(s.x, s.z)) < gap:
+				return true
+		return false
+	var cx := int(floor(p.x / HOUSE_CELL))
+	var cz := int(floor(p.z / HOUSE_CELL))
+	var span := int(ceil(gap / HOUSE_CELL))
+	for dz in range(-span, span + 1):
+		for dx in range(-span, span + 1):
+			var bucket = _house_grid.get(Vector2i(cx + dx, cz + dz))
+			if bucket == null:
+				continue
+			for hp in bucket:
+				if Vector2(p.x, p.z).distance_to(hp) < gap:
+					return true
+	return false
+
+
+func _make_trees():
+	var trunk = CylinderMesh.new()
+	trunk.top_radius = 0.18
+	trunk.bottom_radius = 0.3
+	trunk.height = 4.0
+	var crowns = []
+	for i in 3:
+		var cone = CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 2.2 - i * 0.5
+		cone.height = 2.4
+		cone.radial_segments = 10
+		crowns.append(cone)
+	var shape = CylinderShape3D.new()
+	shape.radius = 0.3
+	shape.height = 4.0
+	for n in 420:
+		var p = random_ground_point(Vector2.ZERO, HALF * 1.35)
+		if _near_house(p, 11.0):
+			continue
+		var tree = StaticBody3D.new()
+		tree.position = p
+		tree.rotation.y = randf() * TAU
+		tree.scale = Vector3.ONE * randf_range(0.8, 1.35)
+		var mi = MeshInstance3D.new()
+		mi.mesh = trunk
+		mi.material_override = mats["bark"]
+		mi.position.y = 2.0
+		tree.add_child(mi)
+		for i in 3:
+			var leaf = MeshInstance3D.new()
+			leaf.mesh = crowns[i]
+			leaf.material_override = mats["leaf"]
+			leaf.position.y = 3.4 + i * 1.1
+			tree.add_child(leaf)
+		var cs = CollisionShape3D.new()
+		cs.shape = shape
+		cs.position.y = 2.0
+		tree.add_child(cs)
+		add_child(tree)
+
+
+func _make_rocks():
+	var mesh = SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	var shape = mesh.create_convex_shape()
+	for n in 110:
+		var p = random_ground_point(Vector2.ZERO, HALF * 1.3)
+		if _near_house(p, 10.0):
+			continue
+		var s = randf_range(0.7, 2.0)
+		var body = StaticBody3D.new()
+		body.position = p
+		body.rotation = Vector3(randf() * 0.4, randf() * TAU, randf() * 0.4)
+		var mi = MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mats["rock"]
+		mi.scale = Vector3(s, s * 0.7, s * 0.85)
+		body.add_child(mi)
+		var cs = CollisionShape3D.new()
+		var points = shape.points
+		for i in points.size():
+			points[i] = points[i] * mi.scale
+		var hull = ConvexPolygonShape3D.new()
+		hull.points = points
+		cs.shape = hull
+		body.add_child(cs)
+		add_child(body)
+
+
+func _make_grass():
+	var blade = PrismMesh.new()
+	blade.size = Vector3(0.09, 0.45, 0.01)
+	var gm = StandardMaterial3D.new()
+	gm.albedo_color = Color(0.36, 0.47, 0.18)
+	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade.material = gm
+	var mm = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = blade
+	mm.instance_count = 6000 if OS.has_feature("mobile") else 30000
+	for i in mm.instance_count:
+		var p = random_ground_point(Vector2.ZERO, HALF * 1.3)
+		var b = Basis(Vector3.UP, randf() * TAU).scaled(Vector3.ONE * randf_range(0.6, 1.4))
+		if _near_house(p, 7.0):
+			b = b.scaled(Vector3.ZERO)
+		mm.set_instance_transform(i, Transform3D(b, p + Vector3(0, 0.18, 0)))
+	var node = MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+# ---------- الطيارة ----------
+# كانت ٣ صناديق. دي طيارة نقل من بدائيات: جسم أسطواني مخروطي، جناح كاسح،
+# ذيل، محركين بمروحة، وكابينة بزجاج غامق. أبعاد حقيقية: ١٤م طول · ١٨م باع.
+# 23-12 (main ١:٣٦): موديل طيارة حقيقي CC0 بدل البديل الهندسي.
+# tevy كان مطلوب (LODs) بس ملفه بـEXT_meshopt_compression وGodot 4.4 مش بيفكّه
+# (import بيرجع valid=false). Mint «Military Cargo Plane» CC0 ١٩٬١٦٨ مثلث بلا إضافات ⇒ بيستورد.
+const PLANE_MODEL := "res://models/plane/mintplane.glb"
+const PLANE_TARGET_LEN := 18.0
+
+func _make_plane_model() -> bool:
+	if not ResourceLoader.exists(PLANE_MODEL):
+		print("PLANE_MODEL missing")
+		return false
+	var ps = load(PLANE_MODEL)
+	if ps == null:
+		# 23-12: الملف موجود على الديسك بس سجل الاستيراد في المشروع مش شايفه
+		# (محتاج `godot --import` كامل، وده بيعدي ١١٠ ثانية في الساندبوكس).
+		print("PLANE_MODEL load_failed exists=", ResourceLoader.exists(PLANE_MODEL))
+		return false
+	var inst = ps.instantiate()
+	var holder = Node3D.new()
+	holder.add_child(inst)
+	plane.add_child(holder)
+	# قياس الطول الحقيقي من الـAABB وبعدها نسبّعه على ١٨ م
+	var bb := AABB()
+	var first := true
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var a: AABB = (mi as Node3D).transform * mi.mesh.get_aabb()
+		bb = a if first else bb.merge(a)
+		first = false
+	var long_axis := maxf(bb.size.x, bb.size.z)
+	# لو الطول على Z، نلف ٩٠° عشان يبقى على X زي حركة الطيارة
+	if bb.size.z > bb.size.x:
+		holder.rotation_degrees.y = 90.0
+	var sc: float = PLANE_TARGET_LEN / maxf(long_axis, 0.01)
+	holder.scale = Vector3(sc, sc, sc)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	print("PLANE_MODEL aabb=", bb.size, " scale=", snappedf(sc, 0.001), " len_m=", snappedf(long_axis * sc, 0.1))
+	return true
+
+
+func _make_plane_body():
+	if _make_plane_model():
+		return
+	var body = mats.get("metal", _material(Color(0.62, 0.65, 0.67), 0.42, 0.05, 0.6))
+	var dark = _material(Color(0.16, 0.18, 0.20), 0.35, 0.0, 0.0)
+	var glass = _material(Color(0.10, 0.14, 0.18), 0.12, 0.0, 0.0)
+
+	# الجسم: أسطوانة على المحور Z + مقدمة مخروطية + ذيل مخروطي
+	var fus = CylinderMesh.new()
+	fus.top_radius = 1.25
+	fus.bottom_radius = 1.25
+	fus.height = 12.0
+	fus.radial_segments = 16
+	fus.rings = 1
+	var fmi = MeshInstance3D.new()
+	fmi.mesh = fus
+	fmi.material_override = body
+	fmi.rotation_degrees = Vector3(90, 0, 0)
+	plane.add_child(fmi)
+
+	var nose = CylinderMesh.new()
+	nose.top_radius = 0.12
+	nose.bottom_radius = 1.25
+	nose.height = 3.2
+	nose.radial_segments = 16
+	var nmi = MeshInstance3D.new()
+	nmi.mesh = nose
+	nmi.material_override = body
+	nmi.rotation_degrees = Vector3(-90, 0, 0)
+	nmi.position = Vector3(0, 0, -7.6)
+	plane.add_child(nmi)
+
+	var tailcone = CylinderMesh.new()
+	tailcone.top_radius = 1.25
+	tailcone.bottom_radius = 0.30
+	tailcone.height = 3.0
+	tailcone.radial_segments = 16
+	var tmi = MeshInstance3D.new()
+	tmi.mesh = tailcone
+	tmi.material_override = body
+	tmi.rotation_degrees = Vector3(90, 0, 0)
+	tmi.position = Vector3(0, 0.25, 7.5)
+	plane.add_child(tmi)
+
+	# الجناح: كاسح للخلف ٨° وميل بسيط
+	var wing = BoxMesh.new()
+	wing.size = Vector3(18.0, 0.30, 3.0)
+	var wmi = MeshInstance3D.new()
+	wmi.mesh = wing
+	wmi.material_override = body
+	wmi.position = Vector3(0, -0.35, 0.8)
+	wmi.rotation_degrees = Vector3(0, 8.0, 0)
+	plane.add_child(wmi)
+	# طرف الجناح مدبب
+	for side in [-1.0, 1.0]:
+		var tip = CylinderMesh.new()
+		tip.top_radius = 0.15
+		tip.bottom_radius = 1.5
+		tip.height = 2.6
+		tip.radial_segments = 8
+		var tpmi = MeshInstance3D.new()
+		tpmi.mesh = tip
+		tpmi.material_override = body
+		tpmi.position = Vector3(9.0 * side, -0.35, 0.8)
+		tpmi.rotation_degrees = Vector3(0, 0, 90)
+		tpmi.scale = Vector3(0.22, 1.0, 1.0)
+		plane.add_child(tpmi)
+
+	# الذيل: دفة رأسية + موازنات أفقية
+	var fin = BoxMesh.new()
+	fin.size = Vector3(0.26, 3.2, 2.2)
+	var finmi = MeshInstance3D.new()
+	finmi.mesh = fin
+	finmi.material_override = body
+	finmi.position = Vector3(0, 2.0, 8.2)
+	plane.add_child(finmi)
+	var hstab = BoxMesh.new()
+	hstab.size = Vector3(6.4, 0.22, 1.6)
+	var hsmi = MeshInstance3D.new()
+	hsmi.mesh = hstab
+	hsmi.material_override = body
+	hsmi.position = Vector3(0, 0.35, 8.4)
+	plane.add_child(hsmi)
+
+	# محركين تحت الجناح + مروحة
+	for side in [-1.0, 1.0]:
+		var eng = CylinderMesh.new()
+		eng.top_radius = 0.55
+		eng.bottom_radius = 0.65
+		eng.height = 2.6
+		eng.radial_segments = 12
+		var emi = MeshInstance3D.new()
+		emi.mesh = eng
+		emi.material_override = body
+		emi.rotation_degrees = Vector3(90, 0, 0)
+		emi.position = Vector3(4.2 * side, -0.95, 0.4)
+		plane.add_child(emi)
+		var prop = CylinderMesh.new()
+		prop.top_radius = 1.15
+		prop.bottom_radius = 1.15
+		prop.height = 0.08
+		prop.radial_segments = 16
+		var pmi = MeshInstance3D.new()
+		pmi.mesh = prop
+		pmi.material_override = dark
+		pmi.rotation_degrees = Vector3(90, 0, 0)
+		pmi.position = Vector3(4.2 * side, -0.95, -1.0)
+		plane.add_child(pmi)
+
+	# كابينة الزجاج
+	var cab = BoxMesh.new()
+	cab.size = Vector3(1.5, 0.55, 1.6)
+	var cmi = MeshInstance3D.new()
+	cmi.mesh = cab
+	cmi.material_override = glass
+	cmi.position = Vector3(0, 0.95, -5.4)
+	plane.add_child(cmi)
+
+
+# ---------- اللاعبين واللوت ----------
+
+func _spawn_fighters():
+	# 24-12: _process كان بيتقفل في مسار المنيو (set_process(false)) وما بيترجعش —
+	# فعدّاد الأنيميشن والتايمرات ما كانوش بيشتغلوا في الماتش.
+	set_process(true)
+	# 22-12: قرار مهند — اللاعب العسكري اللابس درع (soldier.glb: ١١٬٤٥٦ مثلث · ٤٩ عظمة · السلاح على mixamorig_RightHand).
+	# Male_Casual وMakeHuman فاضلين في المشروع زي ما هما؛ الشغل عليهم متوقف لحد ما يبقى في هدوم.
+	preload("res://scripts/rig.gd").force_human = true
+	Sfx.ambience_start("res://sfx/ambience_wind.ogg", -20.0)
+	Sfx.music_stop()
+	plane = Node3D.new()
+	plane.position = Vector3(-HALF - 20.0, 165.0, randf_range(-60.0, 60.0))
+	_make_plane_body()
+	add_child(plane)
+	# 23-12: قياس طول الطيارة بالمتر مقابل اللاعب (١٫٨ م).
+	var psz2 := Vector3.ZERO
+	for mi2 in plane.find_children("*", "MeshInstance3D", true, false):
+		var mm2 := (mi2 as MeshInstance3D).mesh
+		if mm2 != null:
+			var bb2: AABB = mm2.get_aabb()
+			var ws2: Vector3 = bb2.size * (mi2 as Node3D).global_transform.basis.get_scale()
+			psz2 = Vector3(maxf(psz2.x, ws2.x), maxf(psz2.y, ws2.y), maxf(psz2.z, ws2.z))
+	print("PLANESIZE len_m=", snappedf(maxf(psz2.x, psz2.z), 0.1), " h_m=", snappedf(psz2.y, 0.1), " vs_player=", snappedf(maxf(psz2.x, psz2.z) / 1.8, 0.1), " y=", plane.position.y)
+
+	var colors = [Color(0.45, 0.36, 0.22), Color(0.22, 0.24, 0.32), Color(0.35, 0.18, 0.15), Color(0.25, 0.25, 0.25)]
+	var me = multiplayer.get_unique_id()
+	var humans = Net.roster if Net.online() else [me]
+	for i in max(humans.size(), bot_count + 1):
+		var human = i < humans.size()
+		var f = Player.new() if human and humans[i] == me else Bot.new()
+		add_child(f)
+		if human and humans[i] == me:
+			player = f
+			f.setup_player(self)
+			f.yaw = -PI / 2.0
+			f.pitch = -0.12
+		else:
+			f.position = random_ground_point(Vector2.ZERO, HALF * 1.2) + Vector3(0, randf_range(60.0, 170.0), 0)
+			# 24-12 (main ١:٥٦): البوتات على الموديل البشري المرجّح (عليه UAL) — blocky بقى خيار بـ--blockybots
+			var _bidx: int = -1
+			if OS.get_cmdline_user_args().has("--blockybots"):
+				_bidx = (i - 1 + 18) % 18
+			f.setup_bot(self, colors[i % colors.size()], _bidx)
+			# شريحة round-robin — كل بوت بيحدّث في إطار مختلف
+			f.ai_slot = i % maxi(1, Bot.ai_div)
+			f.puppet = human or not Net.is_authority()
+		if human:
+			f.air = "plane"
+			f.chute_mesh.visible = false
+			f.position = plane.position + Vector3(-42.0, -2.0, 0)
+			# ٢٤-١٢: راية قياس بس — تحط اللاعب على الأرض فورًا عشان نقدر نصوّر الشوارع
+			# من مستوى الأرض من غير ما نستنى النزول (الفيزيك في بيئة القياس بطيء).
+			if OS.get_cmdline_user_args().has("--onground"):
+				# نحط اللاعب على أول نقطة شارع حقيقية عشان الكادر يبان فيه شارع.
+				var gp: Vector3 = random_ground_point(Vector2.ZERO, HALF * 0.6)
+				var _rf := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+				if _rf != null:
+					var _j = JSON.parse_string(_rf.get_as_text())
+					if _j != null and _j.has("roads"):
+						var _pts: Array = _j["roads"][0]["pts"]
+						var _p0: Array = _pts[int(_pts.size() / 2)]
+						var _sc: float = (HALF * 2.0) / 3764.04
+						gp = Vector3((float(_p0[0]) - 151.82) * _sc, 0.0, (float(_p0[1]) - 250.01) * _sc)
+				f.position = Vector3(gp.x, height_at(gp.x, gp.z) + 0.6, gp.z)
+				# 24-12: نقطة القياس نفسها على أسفلت — أقرب نقطة على شبكة الشوارع
+				f.position = snap_to_road(f.position)
+				f.air = "ground"
+				# 24-12: اللاعب كان بيزحف ١٦م بعد السناب قبل التصوير ⇒ بنثبّته
+				if OS.get_cmdline_user_args().has("--freeze"):
+					f.velocity = Vector3.ZERO
+					f.set_physics_process(false)
+				print("ONGROUND at=", snappedf(f.position.x, 0.1), ",", snappedf(f.position.z, 0.1))
+		f.net_pos = f.position
+		f.add_ground_shadow()
+		if human and humans[i] == me:
+			# 23-12: التلوين المسطّح بيحوّل الموديل كله للون واحد (المعيار: تفاصيل بمواد مختلفة).
+			# بنلوّن بس لو الموديل مش هيومان؛ الهيومان بيفضل بمواده.
+			if not preload("res://scripts/rig.gd").force_human:
+				f.apply_uniform_tint()
+		fighters.append(f)
+	if OS.get_cmdline_user_args().has("--animprobe"):
+		_anim_probe()
+
+
+# 24-12 (طلب main): عدّاد أنيميشن حقيقي — كل شخصية: هل عظمة فيها اتحركت خلال ٠٫٧ ثانية؟
+# مش كوروتين: بياخد عيّنة في _process وبعد ٠٫٧ ث يطبع النتيجة، فلو حصل خطأ السطر الأول يبان.
+var _anim_before: Array = []
+var _anim_t := -1.0
+
+
+# 24-12: عدّاد الأنيميشن — عيّنة فورية + تقرير حالة الـAnimationPlayer (التايمرات مش بتضرب في البيلد ده)
+func _anim_probe() -> void:
+	_anim_before.clear()
+	var _shown := 0
+	for f in fighters:
+		var sk = null
+		if f != null:
+			sk = f.find_child("Skeleton3D", true, false)
+		if sk != null and (sk as Skeleton3D).get_bone_count() > 1:
+			var _p: Array = []
+			var _bc: int = (sk as Skeleton3D).get_bone_count()
+			for bi in [1, 3, 5, 10, 20, 30]:
+				if bi < _bc:
+					_p.append((sk as Skeleton3D).get_bone_global_pose(bi).origin)
+			_anim_before.append([sk, _p])
+			if _shown < 3:
+				_shown += 1
+				# الريج اسمه @Node3D@... مش "Rig" — بنلاقي الـAnimationPlayer بالنوع
+				var ap = null
+				var _aps = f.find_children("*", "AnimationPlayer", true, false)
+				if _aps.size() > 0:
+					ap = _aps[0]
+					var _names: Array = []
+					for a in (ap as AnimationPlayer).get_animation_list():
+						_names.append(str(a))
+					print("ANIMLIB idx=", _shown, " players=", _aps.size(), " clips=", _names.slice(0, 8), " total=", _names.size())
+				var _an := "none"
+				var _playing := "n/a"
+				var _pos := -1.0
+				if ap != null:
+					_an = str((ap as AnimationPlayer).current_animation)
+					_playing = str((ap as AnimationPlayer).is_playing())
+					_pos = (ap as AnimationPlayer).current_animation_position
+				print("ANIMSTATE idx=", _shown, " bones=", _bc, " anim=", _an, " playing=", _playing, " pos=", snappedf(_pos, 0.01))
+		else:
+			_anim_before.append([sk, null])
+	print("ANIMPROBE sampled=", _anim_before.size(), " with_skeleton=", _anim_before.filter(func(e): return e[1] != null).size())
+	_anim_t = 0.0
+
+
+
+func _anim_tick(delta: float) -> void:
+	if _anim_t < 0.0:
+		return
+	_anim_t += delta
+	if _anim_t < 25.0:
+		return
+	_anim_t = -1.0
+	var moving := 0
+	var with_skel := 0
+	for e in _anim_before:
+		if e[0] == null or e[1] == null:
+			continue
+		with_skel += 1
+		var _old: Array = e[1]
+		var _i := 0
+		for bi in [1, 3, 5, 10, 20, 30]:
+			if _i >= _old.size():
+				break
+			var d: float = ((e[0] as Skeleton3D).get_bone_global_pose(bi).origin - (_old[_i] as Vector3)).length()
+			if d > 0.001:
+				moving += 1
+				break
+			_i += 1
+	print("ANIMPROBE_25S total=", _anim_before.size(), " with_skeleton=", with_skel, " moving=", moving)
+
+
+func _scatter_loot():
+	var kinds = ["ar", "ar", "smg", "smg", "sniper", "medkit", "medkit", "armor", "helmet", "bag", "scope", "bandage", "firstaid", "ammo", "ammo"]
+	# 23-12 (#23 دفعة 1): الدفعة الأولى بتنزل في اللوت كمان، مش بس في التدقيق
+	kinds += ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant"]
+	kinds += ["ammo_556", "ammo_762", "ammo_9mm", "ammo_45", "ammo_12g", "ammo_300", "ammo_50", "ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570"]
+	for s in house_spots:
+		for i in 3:
+			_add_loot(kinds.pick_random(), s + Vector3(-2.5 + i * 2.5, 0, 1.0))
+	for i in 45:
+		_add_loot(kinds.pick_random(), random_ground_point(Vector2.ZERO, HALF * 1.2))
+	# 23-12 (#23): تدقيق الدفعة الأولى — كل نوع: الاسم + الرندر + الإضافة + الالتقاط
+	if OS.get_cmdline_user_args().has("--items"):
+		var batch := ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant",
+			"ammo_556", "ammo_762", "ammo_9mm", "ammo_45", "ammo_12g", "ammo_300", "ammo_50",
+			"ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570"]
+		var ok := 0
+		for k in batch:
+			var t: String = loot_title(k)
+			var has_mm := false
+			for w in get_children():
+				if w.get("loot_mm") != null and (w.loot_mm as Dictionary).has(k):
+					has_mm = true
+			var before := loot.size()
+			# 23-12: العنصر قدام الكاميرا عشان يبان في اللقطة
+			var cm := get_viewport().get_camera_3d()
+			var fwd := -cm.global_transform.basis.z
+			var spot := cm.global_position + fwd * 7.0 + fwd.cross(Vector3.UP) * (float(ok) * 0.55 - 5.0)
+			spot.y = height_at(spot.x, spot.z) + 0.25
+			_add_loot(k, spot)
+			var added := loot.size() > before
+			var pick := false
+			if added:
+				pick = loot_in_reach(loot[loot.size() - 1]["node"].position) != null
+			if t != "" and has_mm and added and pick:
+				ok += 1
+			print("ITEM ", k, " title=", t, " render=", has_mm, " spawn=", added, " pickup=", pick)
+		print("ITEMS_AUDIT ok=", ok, " of ", batch.size())
+
+
+func _add_loot(kind: String, at: Vector3):
+	var colors = {"ar": Color(1.0, 0.6, 0.1), "smg": Color(1.0, 0.85, 0.2), "sniper": Color(0.8, 0.2, 1.0),
+		"pistol": Color(0.8, 0.8, 0.8), "medkit": Color(1.0, 0.2, 0.2), "armor": Color(0.2, 0.55, 1.0), "helmet": Color(0.55, 0.75, 1.0), "bag": Color(0.85, 0.72, 0.35), "scope": Color(0.95, 0.95, 0.98), "bandage": Color(1.0, 0.85, 0.85), "firstaid": Color(1.0, 0.55, 0.55), "ammo": Color(0.3, 0.9, 0.4)}
+	# العقدة دي مكان اللوت بس — الرسم بيتم في world.gd بـMultiMesh لكل نوع
+	var node = Node3D.new()
+	node.position = Vector3(at.x, height_at(at.x, at.z) + 0.25, at.z)
+	add_child(node)
+	loot_seq += 1
+	loot.append({"id": loot_seq, "kind": kind, "node": node})
+
+
+func loot_title(kind: String) -> String:
+	var names = {"medkit": "علاج", "armor": "درع", "helmet": "خوذة", "bag": "شنطة", "scope": "سكوب", "bandage": "ضمادة", "firstaid": "إسعاف", "ammo": "ذخيرة",
+		"ammo_556": "ذخيرة \u20665.56\u2069", "ammo_762": "ذخيرة \u20667.62\u2069", "ammo_9mm": "ذخيرة \u20669mm\u2069", "ammo_45": "ذخيرة \u2066.45\u2069",
+		"ammo_12g": "ذخيرة شوزن", "ammo_300": "ذخيرة \u2066.300\u2069", "ammo_50": "ذخيرة \u2066.50\u2069", "ammo_40mm": "قنبلة ٤٠",
+		"ammo_60mm": "قذيفة هاون", "ammo_arrow": "سهم", "ammo_flare": "صاروخ إشارة", "ammo_4570": "ذخيرة \u2066.45-70\u2069"}
+	if names.has(kind):
+		return names[kind]
+	return Player.WEAPONS[kind]["title"]
+
+
+func loot_in_reach(at: Vector3) -> Variant:
+	for item in loot:
+		if item["node"].position.distance_to(at) < 2.2:
+			return item
+	return null
+
+
+func nearest_loot(at: Vector3, reach: float):
+	var best = null
+	var best_d = reach
+	for item in loot:
+		var d = item["node"].position.distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = item["node"].position
+	return best
+
+
+func pickup_near(who):
+	var item: Variant = loot_in_reach(who.global_position)
+	if item == null:
+		return
+	if Net.is_authority():
+		server_pickup(item["id"], who)
+	else:
+		Net.ask_pickup.rpc_id(1, item["id"])
+
+
+func server_pickup(id: int, who):
+	for item in loot:
+		if item["id"] == id and item["node"].position.distance_to(who.global_position) < 4.0:
+			if Net.online():
+				Net.took.rpc(id, fighters.find(who))
+			apply_pickup(id, who)
+			return
+
+
+func apply_pickup(id: int, who):
+	var found = loot.filter(func(i): return i["id"] == id)
+	if found.is_empty():
+		return
+	var item = found[0]
+	var kind = item["kind"]
+	if kind == "medkit" or kind == "bandage" or kind == "firstaid":
+		if not who.bag_fits(who.MEDKIT_COST):
+			_say("الشنطة مليانة")
+			print("BAG_REJECT item=", kind, " used=", who.bag_used(), " cap=", who.bag_cap())
+			return
+		who.heals[kind] = int(who.heals[kind]) + 1
+		who.medkits = who.heal_count()
+	elif kind == "scope":
+		who.scope_lvl = mini(who.scope_lvl + 1, 3)
+		_say("سكوب %s" % ["", "نقطة حمرا", "٢×", "٤×"][who.scope_lvl])
+	elif kind == "bag":
+		who.bag_lvl = mini(who.bag_lvl + 1, 3)
+		_say("شنطة أكبر — سعة %d" % who.bag_cap())
+	elif kind == "armor":
+		# 22-12: الدرع بقى بدرجات — بتاخد أعلى درجة
+		who.armor_lvl = maxi(who.armor_lvl, randi_range(1, 3))
+		who.armor = 100.0
+	elif kind == "helmet":
+		who.helmet_lvl = maxi(who.helmet_lvl, randi_range(1, 3))
+		who.helmet_durability = 100.0
+	elif kind == "ammo":
+		var add := 0
+		for k in who.reserve:
+			add += int(who.WEAPONS[k]["mag"]) * 2
+		if not who.bag_fits(add):
+			_say("الشنطة مليانة")
+			print("BAG_REJECT item=ammo add=", add, " used=", who.bag_used(), " cap=", who.bag_cap())
+			return
+		for k in who.reserve:
+			who.reserve[k] += who.WEAPONS[k]["mag"] * 2
+	else:
+		var first_time = not who.clips.has(kind)
+		who.give_weapon(kind)
+		if first_time and who.weapon == "pistol":
+			who.equip(kind)
+	if who == player:
+		_say("أخذت " + loot_title(kind))
+	item["node"].queue_free()
+	loot.erase(item)
+
+
+# ---------- صندوق الإمداد ----------
+
+func _drop_crate():
+	var p = random_ground_point(zone_center, min(zone_radius * 0.6, HALF * 0.8))
+	if Net.online():
+		Net.crate.rpc(p)
+	spawn_crate(p)
+
+
+func spawn_crate(p: Vector3):
+	var node = Node3D.new()
+	node.position = p + Vector3(0, 90, 0)
+	var bm = BoxMesh.new()
+	bm.size = Vector3(1.6, 1.2, 1.6)
+	var mi = MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = _material(Color(0.7, 0.1, 0.1), 0.6, 0.0, 0.0)
+	node.add_child(mi)
+	var lamp = OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.2, 0.1)
+	lamp.light_energy = 5.0
+	lamp.omni_range = 14.0
+	lamp.position.y = 2.0
+	node.add_child(lamp)
+	add_child(node)
+	crates.append({"node": node, "ground": p.y})
+	_say("صندوق إمداد نازل")
+
+
+func _update_crates(delta):
+	for crate in crates.duplicate():
+		var node = crate["node"]
+		node.position.y -= delta * 7.0
+		if node.position.y <= crate["ground"] + 0.6:
+			var at = node.position
+			for i in (3 if Net.is_authority() else 0):
+				drop_loot(["sniper", "armor", "medkit"][i], at + Vector3(i * 1.2 - 1.2, 0, 1.6))
+			node.position.y = crate["ground"] + 0.6
+			crates.erase(crate)
+
+
+# ---------- الدائرة ----------
+
+func _make_zone():
+	var mesh = CylinderMesh.new()
+	mesh.top_radius = 1.0
+	mesh.bottom_radius = 1.0
+	mesh.height = 260.0
+	mesh.radial_segments = 96
+	mesh.cap_top = false
+	mesh.cap_bottom = false
+	var m = ShaderMaterial.new()
+	m.shader = load("res://shaders/zone_wall.gdshader")
+	m.set_shader_parameter("wall_height", 260.0)
+	zone_wall = MeshInstance3D.new()
+	zone_wall.mesh = mesh
+	zone_wall.material_override = m
+	# الجدار مش بيرمي ظل: كان بيقطع نص الشاشة بخط ظل رأسي حاد
+	zone_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(zone_wall)
+	_plan_next_circle()
+
+
+func _plan_next_circle():
+	if zone_stage + 1 >= RADII.size():
+		return
+	var room = min(zone_radius - RADII[zone_stage + 1], HALF * 0.6)
+	next_center = zone_center + Vector2.from_angle(randf() * TAU) * randf() * room
+	next_center = next_center.clamp(Vector2(-HALF, -HALF) * 0.7, Vector2(HALF, HALF) * 0.7)
+
+
+func _update_zone(delta):
+	if zone_stage + 1 < RADII.size():
+		zone_timer -= delta
+		if shrinking:
+			var t = clamp(1.0 - zone_timer / SHRINK_TIME, 0.0, 1.0)
+			zone_center = from_center.lerp(next_center, t)
+			zone_radius = lerp(from_radius, RADII[zone_stage + 1], t)
+			if zone_timer <= 0.0:
+				shrinking = false
+				zone_stage += 1
+				zone_timer = WAIT_TIME
+				_plan_next_circle()
+		elif zone_timer <= 0.0:
+			shrinking = true
+			zone_timer = SHRINK_TIME
+			from_center = zone_center
+			from_radius = zone_radius
+			_say("الدائرة بتقفل")
+	# 23-12: zone_wall بيتعمل بعد بدء الماتش ⇒ كان بيطلع Invalid assignment on Nil كل تشغيل.
+	if zone_wall != null:
+		zone_wall.position = Vector3(zone_center.x, 30, zone_center.y)
+		zone_wall.scale = Vector3(zone_radius, 1, zone_radius)
+	var burn = (1.0 + zone_stage * 2.0) * delta
+	for f in fighters:
+		if not f.dead and f.air == "ground" and not over:
+			if Vector2(f.position.x, f.position.z).distance_to(zone_center) > zone_radius:
+				f.take_damage(burn, null, true)
+
+
+# ---------- المؤثرات والصوت ----------
+
+func _flash_mesh(mesh: Mesh, color: Color, life: float):
+	var m = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	var mi = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	get_tree().create_timer(life).timeout.connect(mi.queue_free)
+	return mi
+
+
+# بركة آثار: مش بنعمل نود ومادة وتايمر لكل طلقة — بنعيد استخدام جاهز
+var _fx_tracers: Array = []
+var _fx_lights: Array = []
+var _fx_until: Array = []
+var _fx_tn := 0
+var _fx_ln := 0
+var _fx_luntil: Array = []
+var _fx_puffs: Array = []
+var _fx_puntil: Array = []
+var _fx_pstart: Array = []
+var _fx_pn := 0
+# 22-12: ساعة الـFX بوقت اللعبة (get_process_delta_time) — الوقت الحقيقي كان بيخلي وميض الفوهة يختفي قبل ما يتصوّر إطار
+var _fx_clock := 0.0
+var _fx_flash: Array = []
+var _fx_funtil: Array = []
+var _fx_fn := 0
+
+
+func _make_fx_pool():
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.02, 0.02, 1.0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.85, 0.4, 0.55)
+	for i in 24:
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_fx_tracers.append(mi)
+		_fx_until.append(0.0)
+	var sph := SphereMesh.new()
+	sph.radius = 0.09
+	sph.height = 0.18
+	for i in 20:
+		var pm := StandardMaterial3D.new()
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var pi := MeshInstance3D.new()
+		pi.mesh = sph
+		pi.material_override = pm
+		pi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pi.visible = false
+		add_child(pi)
+		_fx_puffs.append(pi)
+		_fx_puntil.append(0.0)
+		_fx_pstart.append(0.0)
+	var fm := SphereMesh.new()
+	fm.radius = 0.085
+	fm.height = 0.17
+	for i in 10:
+		var fmat := StandardMaterial3D.new()
+		fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fmat.albedo_color = Color(1.0, 0.86, 0.45)
+		fmat.emission_enabled = true
+		fmat.emission = Color(1.0, 0.8, 0.35)
+		fmat.emission_energy_multiplier = 2.5
+		var fi := MeshInstance3D.new()
+		fi.mesh = fm
+		fi.material_override = fmat
+		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fi.visible = false
+		add_child(fi)
+		_fx_flash.append(fi)
+		_fx_funtil.append(0.0)
+	for i in 6:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.7, 0.3)
+		l.light_energy = 3.0
+		l.omni_range = 6.0
+		l.visible = false
+		add_child(l)
+		_fx_lights.append(l)
+		_fx_luntil.append(0.0)
+
+
+func _fx_tick():
+	_fx_clock += get_process_delta_time() * 1000.0
+	var now := int(_fx_clock)
+	for i in _fx_tracers.size():
+		if _fx_until[i] > 0.0 and now >= int(_fx_until[i]):
+			_fx_until[i] = 0.0
+			(_fx_tracers[i] as MeshInstance3D).visible = false
+	for i in _fx_puffs.size():
+		if _fx_puntil[i] > 0.0:
+			if now >= int(_fx_puntil[i]):
+				_fx_puntil[i] = 0.0
+				(_fx_puffs[i] as MeshInstance3D).visible = false
+			else:
+				var prog: float = clampf(float(now - _fx_pstart[i]) / 200.0, 0.0, 1.0)
+				(_fx_puffs[i] as MeshInstance3D).scale = Vector3.ONE * (1.0 + 1.5 * prog)
+	for i in _fx_lights.size():
+		if _fx_luntil[i] > 0.0 and now >= int(_fx_luntil[i]):
+			_fx_luntil[i] = 0.0
+			(_fx_lights[i] as OmniLight3D).visible = false
+	for i in _fx_flash.size():
+		if _fx_funtil[i] > 0.0 and now >= int(_fx_funtil[i]):
+			_fx_funtil[i] = 0.0
+			(_fx_flash[i] as MeshInstance3D).visible = false
+
+
+# ---------- القنبلة اليدوية ----------
+const GRENADE_RADIUS := 6.0
+const GRENADE_DMG_CENTER := 95.0
+const GRENADE_DMG_EDGE := 12.0
+const GRENADE_FUSE := 2.6
+var grenades: Array = []
+# 22-12: مركبات
+var vehicles: Array = []
+var _boom_sphere: MeshInstance3D
+var _boom_light: OmniLight3D
+var _boom_t := 0.0
+
+
+func throw_grenade(who) -> void:
+	if over or who == null or who.dead:
+		return
+	var n := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.11
+	sm.height = 0.22
+	n.mesh = sm
+	n.material_override = _material(Color(0.20, 0.24, 0.17), 0.75, 0.0, 0.0)
+	add_child(n)
+	var fwd: Vector3 = -who.global_transform.basis.z
+	n.global_position = who.global_position + Vector3(0, 1.5, 0) + fwd * 0.5
+	grenades.append({"node": n, "vel": fwd * 15.0 + Vector3.UP * 5.5, "t": GRENADE_FUSE})
+
+
+func _update_grenades(delta: float) -> void:
+	if _boom_t > 0.0:
+		_boom_t -= delta
+		var k: float = clampf(1.0 - _boom_t / 0.30, 0.0, 1.0)
+		if _boom_sphere != null:
+			_boom_sphere.scale = Vector3.ONE * (0.6 + k * 4.2)
+			_boom_sphere.visible = _boom_t > 0.0
+		if _boom_light != null:
+			_boom_light.light_energy = maxf(0.0, 8.0 * (1.0 - k))
+	if grenades.is_empty():
+		return
+	for g in grenades.duplicate():
+		var n: MeshInstance3D = g["node"]
+		if n == null or not is_instance_valid(n):
+			grenades.erase(g)
+			continue
+		var v: Vector3 = g["vel"]
+		v.y -= 22.0 * delta
+		var p: Vector3 = n.global_position + v * delta
+		var gh: float = height_at(p.x, p.z) + 0.11
+		if p.y <= gh:
+			p.y = gh
+			v = Vector3(v.x * 0.45, absf(v.y) * 0.35, v.z * 0.45)
+			if v.length() < 1.2:
+				v = Vector3.ZERO
+		n.global_position = p
+		g["vel"] = v
+		g["t"] = float(g["t"]) - delta
+		if float(g["t"]) <= 0.0:
+			_detonate(p)
+			grenades.erase(g)
+			n.queue_free()
+
+
+func _detonate(at: Vector3) -> void:
+	Sfx.play("explosion", at, 3.0)
+	if _boom_sphere == null:
+		_boom_sphere = MeshInstance3D.new()
+		var bm := SphereMesh.new()
+		bm.radius = 1.0
+		bm.height = 2.0
+		_boom_sphere.mesh = bm
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = Color(1.0, 0.72, 0.30)
+		bmat.emission_enabled = true
+		bmat.emission = Color(1.0, 0.55, 0.15)
+		bmat.emission_energy_multiplier = 2.5
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bmat.albedo_color.a = 0.55
+		_boom_sphere.material_override = bmat
+		_boom_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_boom_sphere)
+	if _boom_light == null:
+		_boom_light = OmniLight3D.new()
+		_boom_light.omni_range = 14.0
+		_boom_light.light_color = Color(1.0, 0.68, 0.35)
+		add_child(_boom_light)
+	_boom_sphere.global_position = at
+	_boom_sphere.scale = Vector3.ONE * 0.6
+	_boom_sphere.visible = true
+	_boom_light.global_position = at + Vector3(0, 0.6, 0)
+	_boom_light.light_energy = 8.0
+	_boom_t = 0.30
+	var hit := 0
+	var best := 0.0
+	for f in fighters:
+		if f == null or f.dead:
+			continue
+		var d: float = f.global_position.distance_to(at)
+		if d <= GRENADE_RADIUS:
+			var t2: float = clampf(d / GRENADE_RADIUS, 0.0, 1.0)
+			var dmg: float = lerpf(GRENADE_DMG_CENTER, GRENADE_DMG_EDGE, t2)
+			best = maxf(best, dmg)
+			f.take_damage(dmg, player, true)
+			hit += 1
+	print("GRENADE_BOOM at=", at, " radius=%.1f" % GRENADE_RADIUS, " hit=", hit, " max_dmg=%.1f" % best)
+
+
+func spawn_shot(from: Vector3, to: Vector3):
+	Sfx.play("shot", from, -2.0)
+	var now := int(_fx_clock)
+	var length = from.distance_to(to)
+	if length > 0.5 and _fx_tracers.size() > 0:
+		var i := _fx_tn % _fx_tracers.size()
+		_fx_tn += 1
+		var tracer: MeshInstance3D = _fx_tracers[i]
+		tracer.visible = true
+		tracer.scale = Vector3(1.0, 1.0, length)
+		var up := Vector3.UP if abs((to - from).normalized().y) < 0.99 else Vector3.RIGHT
+		tracer.look_at_from_position((from + to) / 2.0, to, up)
+		tracer.scale = Vector3(1.0, 1.0, length)
+		_fx_until[i] = float(now + 70)
+	if _fx_lights.size() > 0:
+		var j := _fx_ln % _fx_lights.size()
+		_fx_ln += 1
+		var light: OmniLight3D = _fx_lights[j]
+		light.visible = true
+		light.global_position = from
+		_fx_luntil[j] = float(now + 70)
+	if _fx_flash.size() > 0:
+		var f := _fx_fn % _fx_flash.size()
+		_fx_fn += 1
+		var fl: MeshInstance3D = _fx_flash[f]
+		fl.visible = true
+		fl.global_position = from
+		fl.scale = Vector3.ONE * randf_range(0.8, 1.4)
+		_fx_funtil[f] = float(now + 70)
+
+
+func spawn_impact(at: Vector3, color: Color):
+	if _fx_puffs.is_empty():
+		return
+	var now := int(_fx_clock)
+	var i := _fx_pn % _fx_puffs.size()
+	_fx_pn += 1
+	var puff: MeshInstance3D = _fx_puffs[i]
+	puff.visible = true
+	puff.position = at
+	puff.scale = Vector3.ONE
+	(puff.material_override as StandardMaterial3D).albedo_color = color
+	_fx_pstart[i] = float(now)
+	_fx_puntil[i] = float(now + 200)
+
+
+func _make_sounds():
+	var lengths = {"pistol": 0.18, "ar": 0.22, "smg": 0.14, "sniper": 0.6}
+	# 23-12: الـ٨ بنادق الجديدة كانت من غير صوت ⇒ shot_sounds[qbz95] بيقع عند كل طلقة.
+	# الجذر: كل سلاح في WEAPONS لازم له مدة صوت، مش الأربعة الأساسية بس.
+	for kind2 in Player.WEAPONS:
+		if Player.WEAPONS[kind2].get("ammo_only", false):
+			continue
+		if not lengths.has(kind2):
+			var rr2: float = float(Player.WEAPONS[kind2]["rate"])
+			lengths[kind2] = clampf(0.12 + rr2 * 0.5, 0.12, 0.35)
+	var rate = 22050
+	for kind in lengths:
+		var count = int(rate * lengths[kind])
+		var data = PackedByteArray()
+		data.resize(count * 2)
+		var low = 0.0
+		for i in count:
+			var t = float(i) / count
+			low = lerp(low, randf_range(-1.0, 1.0), 0.45)
+			var v = low * pow(1.0 - t, 3.0) + sin(i * TAU * 90.0 / rate) * pow(1.0 - t, 6.0) * 0.5
+			data.encode_s16(i * 2, int(clamp(v, -1.0, 1.0) * 30000.0))
+		var wav = AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = rate
+		wav.data = data
+		shot_sounds[kind] = wav
+
+
+# ===== دمج دفعة ١ (وكيل الاستوديو): تركيب المباني =====
+const ASM2 := {
+	"small_house_6x6": {
+		"wall": "wall_board_a",
+		"w": 0.0, "d": 0.0, "nx": 2, "floors": 2,
+		"door": ["wall_board_door_m", "door_plank_m"],
+		"roof": ["roof_gable40_s50_end", "roof_gable40_s50_strip", 5.94, 2.50],
+	},
+	"apartment_12x12": {
+		"wall": "wall_ashlar_a",
+		"w": 0.0, "d": 0.0, "nx": 3,
+		"door": ["wall_ashlar_door_m", "door_plank_m"],
+		"roof": ["roof_gable40_s50_end", "roof_gable40_s50_strip", 5.94, 2.87],
+	},
+	"shop_12x6": {
+		"wall": "wall_ashlar_a",
+		"w": 0.0, "d": 0.0, "nx": 4,
+		"door": ["shopfront_shutter_a", 0.0],
+		"roof": ["roof_gable40_s50_end", "roof_gable40_s50_strip", 5.94, 2.50],
+	},
+}
+
+
+# 24-12: أي طرف من القطعة أعلى؟ (عشان السقف يطلع Λ مش V) — بقراءة رؤوس الميش نفسها.
+func _piece_high_at_maxz(n: Node3D) -> bool:
+	var y_lo := 0.0
+	var y_hi := 0.0
+	var c := 0.0
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null or m.get_surface_count() == 0:
+			continue
+		var arr: Array = m.surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var xf: Transform3D = (mi as MeshInstance3D).global_transform
+		var zc := 0.0
+		for v in vs:
+			zc += v.z
+		zc = zc / float(maxi(1, vs.size()))
+		for v in vs:
+			var g: Vector3 = xf * v
+			if v.z > zc:
+				y_hi += g.y
+				c += 1.0
+			else:
+				y_lo += g.y
+	if c <= 0.0:
+		return true
+	return (y_hi / c) > (y_lo / maxf(1.0, float(c)))
+
+
+# 24-12: تركيب بالمقاطع — كل حيطة بتتملى بلاطات على طول المقطع بالظبط (مفيش فرجة).
+func _asm_shot() -> void:
+	print("ASM enter t_ms=", Time.get_ticks_msec())
+	# 24-12 (دمج): --asm بيبدأ من السبلاش قبل ما اللاعب يتولد — بنستناه
+	var _w0 := 0
+	while player == null and _w0 < 3000:
+		await get_tree().process_frame
+		_w0 += 1
+	print("ASM player_waited=", _w0, " frames player=", player != null)
+	if player == null:
+		return
+	var base: Vector3 = player.global_position
+	var empty_spot := Vector3.ZERO
+	var best := -1.0
+	for gx in 24:
+		for gz in 24:
+			var px: float = -200.0 + float(gx) * 17.0
+			var pz: float = -200.0 + float(gz) * 17.0
+			var dmin := 1e9
+			for hs in house_spots:
+				var dd: float = Vector2(px - hs.x, pz - hs.z).length()
+				if dd < dmin:
+					dmin = dd
+			if dmin > best:
+				best = dmin
+				empty_spot = Vector3(px, 0.0, pz)
+	print("ASM empty_spot=", empty_spot.snapped(Vector3(0.1, 0.1, 0.1)), " nearest_house_m=", snappedf(best, 0.1), " houses=", house_spots.size())
+	if player != null:
+		player.set_process(true)
+		print("ASM player_process=on")
+	var keys := ["small_house_6x6", "apartment_12x12", "shop_12x6"]
+	for ai in keys.size():
+		var key: String = keys[ai]
+		var spec: Dictionary = ASM2[key]
+		var w: float = 0.0
+		var d: float = 0.0
+		var wall_name: String = spec["wall"]
+		var camf: Vector3 = -player.cam.global_transform.basis.z
+		camf.y = 0.0
+		camf = camf.normalized()
+		var side_v := Vector3(-camf.z, 0.0, camf.x)
+		var origin: Vector3 = player.global_position + camf * 16.0 + side_v * (float(ai) * 22.0 - 22.0)
+		origin.y = height_at(origin.x, origin.z)
+		print("ASM dir cam_forward=", camf.snapped(Vector3(0.01, 0.01, 0.01)), " origin=", origin.snapped(Vector3(0.1, 0.1, 0.1)), " player=", player.global_position.snapped(Vector3(0.1, 0.1, 0.1)))
+		var root := Node3D.new()
+		add_child(root)
+		root.global_position = origin
+		# المقاس من القطعة نفسها: عرض الشريحة وعمقها مقاسين من AABB الميش، والفراغات على الموديول
+		var psp: PackedScene = load("res://models/buildings/" + str(spec["roof"][1]) + ".glb")
+		if psp != null:
+			var probe0: Node3D = psp.instantiate()
+			root.add_child(probe0)
+			var ps0 := _tree_aabb(probe0)
+			probe0.queue_free()
+			var nxp: int = int(spec.get("nx", 3))
+			w = float(nxp) * ps0.size.x - 0.6
+			d = ps0.size.z - 0.6
+		var placed := 0
+		var wall_top := 0.0
+		var segs := [
+			[Vector3(-w * 0.5, 0, d * 0.5), Vector3(w * 0.5, 0, d * 0.5)],
+			[Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w * 0.5, 0, -d * 0.5)],
+			[Vector3(-w * 0.5, 0, -d * 0.5), Vector3(-w * 0.5, 0, d * 0.5)],
+			[Vector3(w * 0.5, 0, -d * 0.5), Vector3(w * 0.5, 0, d * 0.5)],
+		]
+		var door_w := 1.25
+		var front_z: float = d * 0.5
+		var floors: int = int(spec.get("floors", 1))
+		var floor_h := 0.0
+		for fl in floors:
+			var yoff := Vector3(0.0, floor_h * float(fl), 0.0)
+			for si in segs.size():
+				var a0: Vector3 = segs[si][0]
+				var b0: Vector3 = segs[si][1]
+				var runs: Array = [[a0, b0]]
+				if si == 0:
+					# الحيطة الأمامية: فرجتين مقطوعتين بالباب — الفرجة = عرض الباب بالظبط
+					runs = [
+						[Vector3(-w * 0.5, 0, front_z), Vector3(-door_w * 0.5, 0, front_z)],
+						[Vector3(door_w * 0.5, 0, front_z), Vector3(w * 0.5, 0, front_z)],
+					]
+				for run in runs:
+					var ra0: Vector3 = run[0]
+					var rb1: Vector3 = run[1]
+					var ln: float = ra0.distance_to(rb1)
+					var n: int = maxi(1, int(round(ln / 2.5)))
+					var seg_len: float = ln / float(n)
+					var dir: Vector3 = (rb1 - ra0).normalized()
+					var rot_y: float = rad_to_deg(atan2(dir.x, dir.z)) - 90.0
+					for pi in n:
+						var ctr: Vector3 = ra0 + dir * (seg_len * (float(pi) + 0.5))
+						var nm: String = wall_name
+						var pn: PackedScene = load("res://models/buildings/" + nm + ".glb")
+						if pn == null:
+							continue
+						var wn: Node3D = pn.instantiate()
+						root.add_child(wn)
+						wn.set_meta("pname", nm)
+						wn.rotation_degrees.y = rot_y
+						wn.global_position = root.global_position + ctr + yoff
+						var wa := _tree_aabb(wn)
+						# البلاطة المتدورة ٩٠° طولها على محورها Z مش X
+						if absf(rot_y) > 45.0:
+							wn.scale.z = seg_len / maxf(0.01, wa.size.z)
+						else:
+							wn.scale.x = seg_len / maxf(0.01, wa.size.x)
+						wa = _tree_aabb(wn)
+						var wtgt: Vector3 = root.global_position + ctr + yoff
+						wn.global_position += Vector3(wtgt.x - wa.get_center().x, root.global_position.y - wa.position.y, wtgt.z - wa.get_center().z)
+						wa = _tree_aabb(wn)
+						wall_top = maxf(wall_top, wa.end.y - root.global_position.y)
+						placed += 1
+			# الباب: بيتحط في الفرجة بالظبط، وعرضه بيتظبط على ١٫٢٥ م
+			if fl == 0:
+				floor_h = wall_top
+			if fl == 0:
+				var door_name: String = str(spec["door"][0])
+				var pd: PackedScene = load("res://models/buildings/" + door_name + ".glb")
+				var door_node: Node3D = null
+				if pd != null:
+					door_node = pd.instantiate()
+					root.add_child(door_node)
+					door_node.set_meta("pname", door_name)
+					var da := _tree_aabb(door_node)
+					if da.size.x > 0.01:
+						door_node.scale.x = door_w / da.size.x
+					da = _tree_aabb(door_node)
+					if da.size.y > 0.01 and wall_top > 0.5:
+						door_node.scale.y = wall_top / da.size.y
+					da = _tree_aabb(door_node)
+					door_node.global_position += Vector3(root.global_position.x - da.get_center().x, root.global_position.y - da.position.y, root.global_position.z + front_z - da.get_center().z)
+					placed += 1
+				# الضلفة: باب حقيقي في الفرجة، بمقاسه الطبيعي مش ممدود
+				var leaf_name: String = str(spec["door"][1]) if (spec["door"] as Array).size() > 1 else ""
+				if leaf_name != "":
+					var pl: PackedScene = load("res://models/buildings/" + leaf_name + ".glb")
+					if pl != null:
+						var lf: Node3D = pl.instantiate()
+						root.add_child(lf)
+						lf.set_meta("pname", leaf_name)
+						var la := _tree_aabb(lf)
+						if la.size.x > 0.01:
+							lf.scale.x = door_w / la.size.x
+						la = _tree_aabb(lf)
+						lf.global_position += Vector3(root.global_position.x - la.get_center().x, root.global_position.y - la.position.y, root.global_position.z + front_z - la.get_center().z)
+						placed += 1
+				# قياس فرجة الباب: من AABB الحيطة المركّبة نفسها — يمين وشمال
+				var gap_l := -1e9
+				var gap_r := 1e9
+				var door_top_g := -1e9
+				for mi6 in root.find_children("*", "MeshInstance3D", true, false):
+					var mm6: Mesh = (mi6 as MeshInstance3D).mesh
+					if mm6 == null:
+						continue
+					var a6: AABB = (mi6 as MeshInstance3D).global_transform * mm6.get_aabb()
+					var pn6 := ""
+					var par6 := (mi6 as MeshInstance3D).get_parent()
+					while par6 != null:
+						if par6.has_meta("pname"):
+							pn6 = str(par6.get_meta("pname"))
+							break
+						par6 = par6.get_parent()
+					if pn6 == door_name:
+						door_top_g = maxf(door_top_g, a6.end.y)
+						continue
+					if a6.position.z > root.global_position.z + front_z - 0.6 and a6.size.y > 1.0:
+						var lx0: float = a6.position.x - root.global_position.x
+						var lx1: float = a6.end.x - root.global_position.x
+						if lx1 <= 0.0:
+							gap_l = maxf(gap_l, lx1)
+						elif lx0 >= 0.0:
+							gap_r = minf(gap_r, lx0)
+				if gap_l > -1e8 and gap_r < 1e8:
+					print("ASM door %s gap_mm=%.0f door_w_mm=%.0f door_top_above_wall_mm=%.0f" % [key, (gap_r - gap_l) * 1000.0, door_w * 1000.0, (door_top_g - (root.global_position.y + wall_top)) * 1000.0])
+		var roof_root := Node3D.new()
+		root.add_child(roof_root)
+		var roof_name_end: String = str(spec["roof"][0])
+		var roof_name_strip: String = str(spec["roof"][1])
+		var ps2: PackedScene = load("res://models/buildings/" + roof_name_strip + ".glb")
+		if ps2 == null:
+			return
+		var probe: Node3D = ps2.instantiate()
+		roof_root.add_child(probe)
+		var pa := _tree_aabb(probe)
+		var st_sz: Vector3 = pa.size
+		probe.queue_free()
+		# مقاس من الميش نفسه: الشريحة سقف جملون كامل — ريدج في نص الـZ والطنف على الطرفين.
+		# يبقى: عمق المبنى = عمق الشريحة − ٠٫٦ (بروز ٠٫٣٠ من الجهتين)، والعرض = عدد × عرض الشريحة − ٠٫٦.
+		var wt_glob0: float = root.global_position.y + wall_top
+		var nx: int = maxi(1, int(round((w + 0.6) / maxf(0.01, st_sz.x))))
+		for ix in nx:
+			var sn: Node3D = ps2.instantiate()
+			roof_root.add_child(sn)
+			sn.set_meta("pname", roof_name_strip)
+			var xs: float = -w * 0.5 - 0.3 + st_sz.x * (float(ix) + 0.5)
+			var sa := _tree_aabb(sn)
+			var sc := sa.get_center()
+			sn.global_position += Vector3(root.global_position.x + xs - sc.x, wt_glob0 - sa.position.y, root.global_position.z - sc.z)
+			placed += 1
+		var pe: PackedScene = load("res://models/buildings/" + roof_name_end + ".glb")
+		if pe != null:
+			for ex in [-1.0, 1.0]:
+				var en: Node3D = pe.instantiate()
+				roof_root.add_child(en)
+				en.set_meta("pname", roof_name_end)
+				en.rotation_degrees.y = 0.0 if ex > 0.0 else 180.0
+				var ea := _tree_aabb(en)
+				var ec := ea.get_center()
+				var ex_c: float = w * 0.5 + 0.30 - ea.size.x * 0.5
+				en.global_position += Vector3(root.global_position.x + ex * ex_c - ec.x, wt_glob0 - ea.position.y, root.global_position.z - ec.z)
+				placed += 1
+		var ra4 := _tree_aabb(roof_root)
+		print("ASM roof %s building_m=(%.2f,%.2f) roof_m=(%.2f,%.2f) overhang_m=(%.2f,%.2f) strips=%d rise_m=%.2f" % [key, w, d, ra4.size.x, ra4.size.z, (ra4.size.x - w) * 0.5, (ra4.size.z - d) * 0.5, nx, st_sz.y])
+		var wt_glob: float = root.global_position.y + wall_top
+		for pass_i in 2:
+			var rb0 := 1e9
+			var wt0 := -1e9
+			for mi5 in root.find_children("*", "MeshInstance3D", true, false):
+				var mm5: Mesh = (mi5 as MeshInstance3D).mesh
+				if mm5 == null:
+					continue
+				var a5: AABB = (mi5 as MeshInstance3D).global_transform * mm5.get_aabb()
+				var pn5 := ""
+				var par5 := (mi5 as MeshInstance3D).get_parent()
+				while par5 != null:
+					if par5.has_meta("pname"):
+						pn5 = str(par5.get_meta("pname"))
+						break
+					par5 = par5.get_parent()
+				if pn5.begins_with("roof_"):
+					rb0 = minf(rb0, a5.position.y)
+				else:
+					wt0 = maxf(wt0, a5.end.y)
+			if rb0 < 1e8 and wt0 > -1e8:
+				roof_root.global_position.y += wt0 - rb0
+		var b := _tree_aabb(root)
+		print("ASM name=%s pieces=%d target_m=(%.1f,%.1f) final_m=(%.2f,%.2f,%.2f)" % [key, placed, w, d, b.size.x, b.size.y, b.size.z])
+		var roof_bot_g := 1e9
+		var wall_top_g := -1e9
+		for mi3 in root.find_children("*", "MeshInstance3D", true, false):
+			var mm3: Mesh = (mi3 as MeshInstance3D).mesh
+			if mm3 == null:
+				continue
+			var a3: AABB = (mi3 as MeshInstance3D).global_transform * mm3.get_aabb()
+			var pn3 := ""
+			var par3 := (mi3 as MeshInstance3D).get_parent()
+			while par3 != null:
+				if par3.has_meta("pname"):
+					pn3 = str(par3.get_meta("pname"))
+					break
+				par3 = par3.get_parent()
+			if pn3.begins_with("roof_"):
+				roof_bot_g = minf(roof_bot_g, a3.position.y)
+			else:
+				wall_top_g = maxf(wall_top_g, a3.end.y)
+		if roof_bot_g < 1e8 and wall_top_g > -1e8:
+			print("ASM gap %s roof_bottom_y=%.3f wall_top_y=%.3f gap_mm=%.0f" % [key, roof_bot_g, wall_top_g, (roof_bot_g - wall_top_g) * 1000.0])
+		# 24-12 (main): كل تركيبة بتتكتب ملف بيانات — القطع + إزاحاتها + الدور + المقاس
+		var pcs: Array = []
+		for mi7 in root.find_children("*", "Node3D", true, false):
+			if not mi7.has_meta("pname"):
+				continue
+			var n7: Node3D = mi7
+			var rel: Vector3 = n7.global_position - root.global_position
+			pcs.append({
+				"piece": str(n7.get_meta("pname")),
+				"pos_m": [snappedf(rel.x, 0.01), snappedf(rel.y, 0.01), snappedf(rel.z, 0.01)],
+				"rot_y_deg": snappedf(n7.rotation_degrees.y, 0.1),
+				"scale": [snappedf(n7.scale.x, 0.001), snappedf(n7.scale.y, 0.001), snappedf(n7.scale.z, 0.001)],
+			})
+		var bj := _tree_aabb(root)
+		var out := {
+			"id": key,
+			"module_m": 2.87,
+			"floors": int(spec.get("floors", 1)),
+			"floor_height_m": snappedf(floor_h, 0.01),
+			"footprint_m": [snappedf(w, 0.01), snappedf(d, 0.01)],
+			"total_m": [snappedf(bj.size.x, 0.01), snappedf(bj.size.y, 0.01), snappedf(bj.size.z, 0.01)],
+			"roof_overhang_m": [0.30, 0.30],
+			"door_gap_mm": 1250,
+			"pieces_count": pcs.size(),
+			"pieces": pcs,
+		}
+		var f7 := FileAccess.open("res://data/buildings/" + key + ".json", FileAccess.WRITE)
+		if f7 != null:
+			f7.store_string(JSON.stringify(out, "  "))
+			f7.close()
+			print("ASM json %s pieces=%d floors=%d file=data/buildings/%s.json" % [key, pcs.size(), int(spec.get("floors", 1)), key])
+		var cc2 := b.get_center()
+		var camx := Camera3D.new()
+		get_tree().root.add_child(camx)
+		camx.fov = 62.0
+		# الكادر من الشارع: الكاميرا قصاد واجهة الباب (+Z) مش على الجنب
+		var dist2: float = maxf(b.size.x, b.size.z) * 1.45 + 5.0
+		camx.global_position = Vector3(cc2.x, origin.y + b.size.y * 0.58, origin.z + d * 0.5 + dist2)
+		camx.look_at(Vector3(cc2.x, origin.y + b.size.y * 0.42, origin.z))
+		await get_tree().process_frame
+		camx.make_current()
+		await RenderingServer.frame_post_draw
+		print("ASM camcheck current=", get_viewport().get_camera_3d() == camx, " cam=", camx.global_position.snapped(Vector3(0.1,0.1,0.1)), " target=", cc2.snapped(Vector3(0.1,0.1,0.1)))
+		var im := get_viewport().get_texture().get_image()
+		im.save_png("/workspace/shots/asm4_%s.png" % key)
+		print("ASM shot=", key)
+		camx.queue_free()
+		for i in 2:
+			await get_tree().process_frame
+
+
+func _tree_aabb(root: Node3D) -> AABB:
+	var bb := AABB()
+	var first := true
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var mm: Mesh = (mi as MeshInstance3D).mesh
+		if mm == null:
+			continue
+		var a: AABB = (mi as MeshInstance3D).global_transform * mm.get_aabb()
+		bb = a if first else bb.merge(a)
+		first = false
+	return bb
+
+

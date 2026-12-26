@@ -1,0 +1,280 @@
+extends Node
+# الشبكة: السيرفر هو الحكم في الدم واللوت والدايرة والبوتات
+
+const PORT = 24545
+const MAX_PLAYERS = 30
+const WEAPON_IDS = ["pistol", "ar", "smg", "sniper"]
+const AIRS = ["ground", "plane", "fall", "chute"]
+
+signal changed
+var mode = "offline" # offline / host / client / server
+var started = false
+var game
+var roster = []
+var match_seed = 0
+var status = ""
+var tick = 0.0
+var countdown = 30.0
+var last_hit = {}
+
+
+func _ready():
+	multiplayer.peer_connected.connect(_joined)
+	multiplayer.peer_disconnected.connect(_left)
+	multiplayer.connected_to_server.connect(func(): _say("اتوصلت.. مستني البداية"))
+	multiplayer.connection_failed.connect(func(): _drop("الاتصال فشل"))
+	multiplayer.server_disconnected.connect(func(): _drop("السيرفر قفل"))
+	if "--server" in OS.get_cmdline_user_args():
+		open("server")
+	# 23-12 (main ١:٥٠): مدخل عميل صريح للاختبار متعدد الجلسات — من غير حساب ولا NetConfig.
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--client="):
+			open("client", a.substr(9))
+
+
+func is_authority() -> bool:
+	return mode != "client"
+
+
+func online() -> bool:
+	return mode != "offline"
+
+
+func _say(text: String):
+	status = text
+	print(text)
+	changed.emit()
+
+
+func open(as_mode: String, ip: String = ""):
+	# 22-12: العنوان مش مكتوب في الكود — لو اللاعب مدخلش عنوان، بناخده من الملف اللي على النت
+	if as_mode == "client" and ip.strip_edges() == "":
+		ip = NetConfig.server_url()
+		if ip.strip_edges() == "":
+			_say("العنوان لسه بيجي من النت — جرّب تاني بعد شوية")
+			return
+	leave()
+	var peer = ENetMultiplayerPeer.new()
+	var err
+	if as_mode == "client":
+		err = peer.create_client(ip.strip_edges(), PORT)
+	else:
+		err = peer.create_server(PORT, MAX_PLAYERS if as_mode == "server" else MAX_PLAYERS - 1)
+	if err != OK:
+		_say("مش قادر أفتح الاتصال (%d)" % err)
+		return
+	multiplayer.multiplayer_peer = peer
+	mode = as_mode
+	roster = [1] if mode == "host" else []
+	_say("بيتصل..." if mode == "client" else "السيرفر شغال على بورت %d" % PORT)
+
+
+func leave():
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	mode = "offline"
+	started = false
+	game = null
+	roster = []
+	last_hit = {}
+	countdown = 30.0
+
+
+func _drop(why: String):
+	leave()
+	_say(why)
+	get_tree().reload_current_scene()
+
+
+func _joined(id: int):
+	if multiplayer.is_server() and not started:
+		roster.append(id)
+		_say("اللاعبين: %d / %d" % [roster.size(), MAX_PLAYERS])
+
+
+func _left(id: int):
+	if not multiplayer.is_server():
+		return
+	if not started:
+		roster.erase(id)
+		_say("اللاعبين: %d / %d" % [roster.size(), MAX_PLAYERS])
+	elif game and id in roster:
+		game.fighters[roster.find(id)].take_damage(9999.0, null, true)
+
+
+func start_match():
+	if not multiplayer.is_server() or started:
+		return
+	var new_seed = randi()
+	if online():
+		multiplayer.multiplayer_peer.refuse_new_connections = true
+		begin.rpc(new_seed, roster)
+	begin(new_seed, roster)
+
+
+@rpc("authority", "reliable")
+func begin(new_seed: int, ids: Array):
+	match_seed = new_seed
+	roster = ids
+	started = true
+	get_tree().reload_current_scene()
+
+
+func _physics_process(delta):
+	if mode == "server" and not started and roster.size() >= 2:
+		countdown -= delta
+		if countdown <= 0.0 or roster.size() >= MAX_PLAYERS:
+			start_match()
+	if not online() or not started or game == null:
+		return
+	tick += delta
+	if tick < 1.0 / 60.0:
+		return
+	tick = 0.0
+	if mode == "client":
+		var p = game.player
+		if p and not p.dead:
+			var q = p.global_position
+			state.rpc_id(1, PackedFloat32Array([q.x, q.y, q.z, p.yaw, p.pitch, _flags(p)]))
+		return
+	var data = PackedFloat32Array()
+	for f in game.fighters:
+		var q = f.global_position
+		data.append_array([q.x, q.y, q.z, f.yaw, f.pitch, _flags(f), f.hp, f.armor, f.kills])
+	var z = [game.zone_center, game.zone_radius, game.next_center, game.zone_stage, game.zone_timer, game.shrinking]
+	snapshot.rpc(data, z)
+
+
+func _flags(f) -> int:
+	return f.stance + AIRS.find(f.air) * 4 + WEAPON_IDS.find(f.weapon) * 16
+
+
+func _apply_flags(f, flags: int):
+	f.set_puppet_stance(clampi(flags % 4, 0, 2))
+	f.air = AIRS[(flags / 4) % 4]
+	var w = WEAPON_IDS[(flags / 16) % 4]
+	if f.weapon != w:
+		f.weapon = w
+		f.rig.set_long_gun(f.WEAPONS[w]["len"])
+
+
+func _sender():
+	var i = roster.find(multiplayer.get_remote_sender_id())
+	if game == null or i < 0 or game.fighters[i].dead:
+		return null
+	return game.fighters[i]
+
+
+@rpc("any_peer", "unreliable_ordered")
+func state(d: PackedFloat32Array):
+	var f = _sender()
+	if f == null or d.size() != 6:
+		return
+	f.net_pos = Vector3(d[0], d[1], d[2])
+	f.yaw = d[3]
+	f.pitch = d[4]
+	_apply_flags(f, int(d[5]))
+
+
+@rpc("authority", "unreliable_ordered")
+func snapshot(d: PackedFloat32Array, z: Array):
+	if game == null or d.size() != game.fighters.size() * 9:
+		return
+	for i in game.fighters.size():
+		var f = game.fighters[i]
+		var o = i * 9
+		if f == game.player:
+			if d[o + 6] < f.hp:
+				f.on_hurt(null)
+		else:
+			f.net_pos = Vector3(d[o], d[o + 1], d[o + 2])
+			f.yaw = d[o + 3]
+			f.pitch = d[o + 4]
+			_apply_flags(f, int(d[o + 5]))
+		f.hp = d[o + 6]
+		f.armor = d[o + 7]
+		f.kills = int(d[o + 8])
+	game.sync_zone(z)
+
+
+@rpc("any_peer", "reliable")
+func hit(victim: int, head: bool):
+	var f = _sender()
+	if f == null or victim < 0 or victim >= game.fighters.size():
+		return
+	var v = game.fighters[victim]
+	var spec = f.WEAPONS[f.weapon]
+	var now = Time.get_ticks_msec()
+	if v == f or v.dead or now - last_hit.get(f, 0) < spec["rate"] * 700.0:
+		return
+	# لازم يكون فيه خط رؤية (مفيش ضرب من ورا حيطة)
+	var ray = PhysicsRayQueryParameters3D.create(f.eye_position(), v.eye_position(), 1)
+	if f.get_world_3d().direct_space_state.intersect_ray(ray):
+		return
+	last_hit[f] = now
+	var dist = f.eye_position().distance_to(v.eye_position())
+	v.take_damage(f.damage_at(f.weapon, dist) * (2.0 if head else 1.0), f, false, head)
+
+
+@rpc("any_peer", "reliable")
+func ask_pickup(id: int):
+	var f = _sender()
+	if f:
+		game.server_pickup(id, f)
+
+
+@rpc("any_peer", "reliable")
+func ask_heal():
+	var f = _sender()
+	if f:
+		f.heal()
+
+
+@rpc("any_peer", "unreliable")
+func shot(from: Vector3, to: Vector3):
+	var f = _sender()
+	if f:
+		game.spawn_shot(from, to)
+		fx.rpc(from, to, roster.find(multiplayer.get_remote_sender_id()))
+
+
+@rpc("authority", "unreliable")
+func fx(from: Vector3, to: Vector3, who: int):
+	if game and game.fighters[who] != game.player:
+		game.spawn_shot(from, to)
+
+
+@rpc("authority", "reliable")
+func took(id: int, who: int):
+	if game:
+		game.apply_pickup(id, game.fighters[who])
+
+
+@rpc("authority", "reliable")
+func dropped(kind: String, at: Vector3):
+	if game:
+		game._add_loot(kind, at)
+
+
+@rpc("authority", "reliable")
+func crate(at: Vector3):
+	if game:
+		game.spawn_crate(at)
+
+
+@rpc("authority", "reliable")
+func died(victim: int, attacker: int):
+	if game == null:
+		return
+	var v = game.fighters[victim]
+	v.dead = true
+	v.hp = 0.0
+	v.collision_layer = 0
+	v.chute_mesh.visible = false
+	game.on_death(v, game.fighters[attacker] if attacker >= 0 else null)
+
+
+func reset_server():
+	_drop("")
+	open("server")
