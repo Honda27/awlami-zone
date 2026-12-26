@@ -22,8 +22,14 @@ func _run() -> void:
 	capture.buffer_length = 0.75
 	AudioServer.add_bus_effect(bus_id, capture)
 	var catalog := JSON.parse_string(FileAccess.get_file_as_string("res://sfx/library/index.json")) as Dictionary
-	var rows: Array = catalog.files
-	_assert(rows.size() == 60, "manifest count")
+	var all_rows: Array = catalog.files
+	var rows: Array = []
+	for row in all_rows:
+		if bool(row.get("game_active", false)):
+			rows.append(row)
+	var shared_count := all_rows.size() - rows.size()
+	_assert(all_rows.size() == 79 and rows.size() == 60 and shared_count == 19, "catalog partition")
+	print("SFX_PROBE_CATALOG all=", all_rows.size(), " active=", rows.size(), " shared_only=", shared_count)
 	SoundBank.enter_scene("audio_probe")
 	# Allow the system audio sink to wake before independently testing each file.
 	SoundBank.flat("ambience/field", -20.0)
@@ -33,11 +39,6 @@ func _run() -> void:
 	var replayed := 0
 	for row in rows:
 		var id: String = row.id
-		for child in root.get_node("Sfx").get_children():
-			if child is AudioStreamPlayer and child.name.begins_with("Flat"):
-				child.stop()
-		await create_timer(0.036).timeout
-		capture.clear_buffer()
 		for child in root.get_node("Sfx").get_children():
 			if child is AudioStreamPlayer and child.name.begins_with("Flat"):
 				child.stop()
@@ -72,6 +73,8 @@ func _run() -> void:
 	SoundBank.surface_step(null, Vector3(1, 0, -1))
 	var test_world := SurfaceFixture.new()
 	SoundBank.surface_step(test_world, Vector3(1, 0, -1))
+	test_world.surface = "water"
+	SoundBank.surface_step(test_world, Vector3(1, 0, -1))
 	test_world.free()
 	for state in ["menu", "gameplay", "chase", "win", "loss", "lobby"]:
 		# Chase timeout is normally armed by cue_combat(), not score().
@@ -104,8 +107,9 @@ func _verify_wrap(player_id: String, label: String) -> void:
 
 
 class SurfaceFixture extends Node:
+	var surface := "asphalt"
 	func surface_at(_at: Vector3) -> String:
-		return "asphalt"
+		return surface
 
 
 func _capture_peak(cap: AudioEffectCapture) -> float:

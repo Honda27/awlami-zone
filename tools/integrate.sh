@@ -66,6 +66,12 @@ for f in $changed; do
   [ $ok -eq 1 ] || extra="$extra $f"
 done
 [ -z "$extra" ] || fail "touched-files" "unexpected:$extra"
+# خطوة ثابتة: أصول كانت مجمّدة لازم ترجع قبل التصدير (main ٩:٥٣)
+if [ -f tools/restore_frozen_assets.sh ]; then
+  R=$(bash tools/restore_frozen_assets.sh 2>&1 | tail -1)
+  echo "INTEGRATE restore: $R"
+  case "$R" in *"copied="*) : ;; *) fail "restore_frozen_assets" "$R";; esac
+fi
 # البوابات
 MG=$(stat -c%s scripts/main.gd); [ "$MG" -ge 134660 ] || fail "gate-main.gd" "size=$MG"
 GLB=$(find . -name '*.glb' | wc -l); [ "$GLB" -gt 0 ] || fail "gate-models" "glb=$GLB"

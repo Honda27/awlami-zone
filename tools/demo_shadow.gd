@@ -167,7 +167,7 @@ func _ar_font_test():
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
 	var f: Font = load("res://fonts/NotoSansArabic-Regular.ttf")
-	var f2: Font = load("res://fonts/NotoSansArabic-Bold.ttf")
+	var f2: Font = load("res://fonts/IBMPlexSansArabic-Bold.ttf")
 	print("ARFONT regular=", f != null, " bold=", f2 != null, " fallback_same=", f == ThemeDB.fallback_font)
 	var k: float = 3.3
 	var lines := [
@@ -1092,18 +1092,18 @@ func _short_name(kind: String) -> String:
 
 func _qguns_shot(g):
 	var models := {
-		"assaultrifle-1": "res://models/guns_q/AssaultRifle_1.fbx",
-		"assaultrifle-2": "res://models/guns_q/AssaultRifle_2.fbx",
-		"assaultrifle-3": "res://models/guns_q/AssaultRifle_3.fbx",
-		"assaultrifle-4": "res://models/guns_q/AssaultRifle_4.fbx",
-		"assaultrifle-5": "res://models/guns_q/AssaultRifle_5.fbx",
-		"assaultrifle2-1": "res://models/guns_q/AssaultRifle2_1.fbx",
-		"assaultrifle2-2": "res://models/guns_q/AssaultRifle2_2.fbx",
-		"assaultrifle2-3": "res://models/guns_q/AssaultRifle2_3.fbx",
-		"assaultrifle2-4": "res://models/guns_q/AssaultRifle2_4.fbx",
-		"bullpup-1": "res://models/guns_q/Bullpup_1.fbx",
-		"bullpup-2": "res://models/guns_q/Bullpup_2.fbx",
-		"bullpup-3": "res://models/guns_q/Bullpup_3.fbx",
+		"assaultrifle-1": "res://models/guns/Rifle.glb",
+		"assaultrifle-2": "res://models/guns/AR_m4.glb",
+		"assaultrifle-3": "res://guns_polyy/full/modern_tactical_carbine.glb",
+		"assaultrifle-4": "res://guns_polyy/full/compact_submachine_gun.glb",
+		"assaultrifle-5": "res://guns_polyy/full/belt_fed_light_machine_gun.glb",
+		"assaultrifle2-1": "res://models/guns/AR_m4.glb",
+		"assaultrifle2-2": "res://guns_polyy/full/compact_submachine_gun.glb",
+		"assaultrifle2-3": "res://models/guns/Rifle.glb",
+		"assaultrifle2-4": "res://guns_polyy/full/modern_tactical_carbine.glb",
+		"bullpup-1": "res://models/guns/Rifle.glb",
+		"bullpup-2": "res://models/guns/AR_m4.glb",
+		"bullpup-3": "res://guns_polyy/full/modern_tactical_carbine.glb",
 	}
 	var hh = g.get("hud")
 	if hh != null and is_instance_valid(hh):
@@ -2678,7 +2678,7 @@ func _human_run():
 	cam.look_at(Vector3(28, gy + 0.95, 56) + Vector3(1, 0, 0) * 4.0, Vector3.UP)
 	cam.current = true
 	# 22-12: قياس بشري واقعي — موديل واحد بكادر قريب، مع تطبيع الطول لـ١٫٨٠ م
-	var files := ["res://models/char/makehuman_male.glb"]
+	var files := ["res://models/char/Male_Casual.glb"]
 	var k := 0
 	for fpath in files:
 		if not ResourceLoader.exists(fpath):
@@ -3781,11 +3781,11 @@ func _street_run():
 		var env2 = we2.environment
 		if env2.sky != null and env2.sky.sky_material is PanoramaSkyMaterial:
 			var pano2 = env2.sky.sky_material as PanoramaSkyMaterial
-			var sp := "res://textures/sky/kloofendal_clear_1k.exr"
+			var sp := "res://textures/sky_day.hdr"
 			if skyk == "dusk":
-				sp = "res://textures/sky/venice_sunset_1k.exr"
+				sp = "res://textures/sky_day.hdr"
 			elif skyk == "old":
-				sp = "res://textures/sky_day.exr"
+				sp = "res://textures/sky_day.hdr"
 			var t2 = load(sp)
 			if t2 != null:
 				pano2.panorama = t2
@@ -3834,17 +3834,17 @@ func _street_run():
 	rm.albedo_color = Color(0.20, 0.20, 0.21)
 	rm.roughness = 1.0
 	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var rtex = load("res://textures/pbr/Asphalt014/Asphalt014_2K-JPG_Color.jpg")
+	var rtex = load("res://textures/pbr/aerial_mud_1_diff_1k.jpg")
 	if rtex != null:
 		rm.albedo_texture = rtex
 		print("STREET road_tex=", rtex.resource_path, " w=", rtex.get_width())
-	var rnrm = load("res://textures/pbr/Asphalt014/Asphalt014_2K-JPG_NormalDX.jpg")
+	var rnrm = load("res://textures/pbr/aerial_mud_1_nor_gl_1k.jpg")
 	if rnrm != null:
 		rm.normal_enabled = true
 		rm.normal_texture = rnrm
 		rm.normal_scale = 0.35
 		print("STREET road_normal=", rnrm.resource_path)
-	var rrgh = load("res://textures/pbr/Asphalt014/Asphalt014_2K-JPG_Roughness.jpg")
+	var rrgh = load("res://textures/pbr/aerial_mud_1_rough_1k.jpg")
 	if rrgh != null:
 		pass
 	mi.material_override = rm
@@ -3886,11 +3886,11 @@ func _street_run():
 	smat.albedo_color = Color(0.52, 0.50, 0.47)
 	smat.roughness = 0.9
 	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var sc_tex = load("res://textures/pbr/PavingStones131/PavingStones131_2K-JPG_Color.jpg")
+	var sc_tex = load("res://textures/pbr/aerial_grass_rock_diff_1k.jpg")
 	if sc_tex != null:
 		smat.albedo_texture = sc_tex
 		print("STREET walk_tex=", sc_tex.resource_path, " w=", sc_tex.get_width())
-	var sn_tex = load("res://textures/pbr/PavingStones131/PavingStones131_2K-JPG_NormalDX.jpg")
+	var sn_tex = load("res://textures/pbr/aerial_grass_rock_nor_gl_1k.jpg")
 	if sn_tex != null:
 		smat.normal_enabled = true
 		smat.normal_texture = sn_tex
@@ -4294,7 +4294,7 @@ func _street_run():
 	bm.albedo_texture = btex
 	bm.albedo_color = Color(0.86, 0.84, 0.80)
 	print("STREET facade_tex=", btex.get_width(), "x", btex.get_height())
-	var bnrm = load("res://textures/pbr/Concrete034/Concrete034_2K-JPG_NormalDX.jpg")
+	var bnrm = load("res://textures/terrain/Concrete034_normal.jpg")
 	if bnrm != null:
 		bm.normal_enabled = true
 		bm.normal_texture = bnrm
@@ -5292,7 +5292,7 @@ func _build_city(gref, parent: Node3D, limit_n: int = 2000) -> Dictionary:
 	# 22-12: المادة فيها normal map — من غير تانجنت الميش بيطلع لون فلت/ماجنتا
 	var mats3 := []
 	for k8 in 3:
-		var tx8 = load(["res://textures/Bricks105_color.jpg", "res://textures/Plaster001_color.jpg", "res://textures/Concrete034_color.jpg"][k8])
+		var tx8 = load(["res://textures/Bricks105_color.jpg", "res://textures/Plaster001_color.jpg", "res://textures/terrain/Concrete034_color.jpg"][k8])
 		if tx8 == null:
 			tx8 = load("res://textures/wall_plaster.png")
 		var mm8 := StandardMaterial3D.new()

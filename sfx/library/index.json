@@ -40,7 +40,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 0,
-      "preview_play_s": 0.697
+      "preview_play_s": 0.697,
+      "game_active": true
     },
     {
       "id": "weapons/akm",
@@ -77,7 +78,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 1117,
-      "preview_play_s": 0.817
+      "preview_play_s": 0.817,
+      "game_active": true
     },
     {
       "id": "weapons/m416",
@@ -114,7 +116,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 2354,
-      "preview_play_s": 0.607
+      "preview_play_s": 0.607,
+      "game_active": true
     },
     {
       "id": "weapons/scarl",
@@ -151,7 +154,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 3381,
-      "preview_play_s": 0.707
+      "preview_play_s": 0.707,
+      "game_active": true
     },
     {
       "id": "weapons/g36c",
@@ -188,7 +192,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 4508,
-      "preview_play_s": 0.567
+      "preview_play_s": 0.567,
+      "game_active": true
     },
     {
       "id": "weapons/qbz95",
@@ -225,7 +230,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 5495,
-      "preview_play_s": 0.617
+      "preview_play_s": 0.617,
+      "game_active": true
     },
     {
       "id": "weapons/ace32",
@@ -262,7 +268,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 6533,
-      "preview_play_s": 0.827
+      "preview_play_s": 0.827,
+      "game_active": true
     },
     {
       "id": "weapons/beryl",
@@ -299,7 +306,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 7780,
-      "preview_play_s": 0.847
+      "preview_play_s": 0.847,
+      "game_active": true
     },
     {
       "id": "weapons/mutant",
@@ -336,7 +344,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 9047,
-      "preview_play_s": 0.827
+      "preview_play_s": 0.827,
+      "game_active": true
     },
     {
       "id": "weapons/ar",
@@ -373,7 +382,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 10294,
-      "preview_play_s": 0.707
+      "preview_play_s": 0.707,
+      "game_active": true
     },
     {
       "id": "weapons/smg",
@@ -410,7 +420,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 11421,
-      "preview_play_s": 0.517
+      "preview_play_s": 0.517,
+      "game_active": true
     },
     {
       "id": "weapons/sniper",
@@ -447,7 +458,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 12358,
-      "preview_play_s": 1.03
+      "preview_play_s": 1.03,
+      "game_active": true
     },
     {
       "id": "weapons/mag_out",
@@ -484,7 +496,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 13808,
-      "preview_play_s": 0.347
+      "preview_play_s": 0.347,
+      "game_active": true
     },
     {
       "id": "weapons/mag_in",
@@ -521,7 +534,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 14575,
-      "preview_play_s": 0.407
+      "preview_play_s": 0.407,
+      "game_active": true
     },
     {
       "id": "weapons/dry_fire",
@@ -558,7 +572,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 15402,
-      "preview_play_s": 0.177
+      "preview_play_s": 0.177,
+      "game_active": true
     },
     {
       "id": "weapons/reload_end",
@@ -595,7 +610,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 15999,
-      "preview_play_s": 0.271
+      "preview_play_s": 0.271,
+      "game_active": true
     },
     {
       "id": "footsteps/grass_1",
@@ -631,7 +647,9 @@
       "preview_start_ms": 16690,
       "preview_play_s": 0.173,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/grass_1.ogg"
     },
     {
       "id": "footsteps/grass_2",
@@ -667,7 +685,9 @@
       "preview_start_ms": 17283,
       "preview_play_s": 0.184,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/grass_2.ogg"
     },
     {
       "id": "footsteps/grass_3",
@@ -703,7 +723,9 @@
       "preview_start_ms": 17888,
       "preview_play_s": 0.175,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/grass_3.ogg"
     },
     {
       "id": "footsteps/concrete_1",
@@ -739,7 +761,9 @@
       "preview_start_ms": 18482,
       "preview_play_s": 0.1,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/concrete_1.ogg"
     },
     {
       "id": "footsteps/concrete_2",
@@ -775,7 +799,9 @@
       "preview_start_ms": 19002,
       "preview_play_s": 0.102,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/concrete_2.ogg"
     },
     {
       "id": "footsteps/concrete_3",
@@ -811,7 +837,9 @@
       "preview_start_ms": 19524,
       "preview_play_s": 0.107,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/concrete_3.ogg"
     },
     {
       "id": "footsteps/asphalt_1",
@@ -848,7 +876,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 20051,
-      "preview_play_s": 0.367
+      "preview_play_s": 0.367,
+      "game_active": true
     },
     {
       "id": "footsteps/asphalt_2",
@@ -885,7 +914,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 20838,
-      "preview_play_s": 0.367
+      "preview_play_s": 0.367,
+      "game_active": true
     },
     {
       "id": "footsteps/asphalt_3",
@@ -922,7 +952,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 21625,
-      "preview_play_s": 0.39
+      "preview_play_s": 0.39,
+      "game_active": true
     },
     {
       "id": "footsteps/metal_1",
@@ -959,7 +990,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 22436,
-      "preview_play_s": 0.096
+      "preview_play_s": 0.096,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/metal_1.ogg"
     },
     {
       "id": "footsteps/metal_2",
@@ -996,7 +1029,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 22952,
-      "preview_play_s": 0.165
+      "preview_play_s": 0.165,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/metal_2.ogg"
     },
     {
       "id": "footsteps/metal_3",
@@ -1033,7 +1068,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 23537,
-      "preview_play_s": 0.125
+      "preview_play_s": 0.125,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/metal_3.ogg"
     },
     {
       "id": "footsteps/dirt_1",
@@ -1069,7 +1106,8 @@
       "preview_start_ms": 24082,
       "preview_play_s": 0.317,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "footsteps/dirt_2",
@@ -1105,7 +1143,8 @@
       "preview_start_ms": 24819,
       "preview_play_s": 0.238,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "footsteps/dirt_3",
@@ -1141,7 +1180,8 @@
       "preview_start_ms": 25477,
       "preview_play_s": 0.317,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "footsteps/water_1",
@@ -1177,7 +1217,8 @@
       "preview_start_ms": 26214,
       "preview_play_s": 0.517,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "footsteps/water_2",
@@ -1213,7 +1254,8 @@
       "preview_start_ms": 27151,
       "preview_play_s": 0.517,
       "recording_type": "recorded_foley",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "gameplay/jump",
@@ -1250,7 +1292,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 28088,
-      "preview_play_s": 0.105
+      "preview_play_s": 0.105,
+      "game_active": true
     },
     {
       "id": "gameplay/land",
@@ -1287,7 +1330,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 28613,
-      "preview_play_s": 0.397
+      "preview_play_s": 0.397,
+      "game_active": true
     },
     {
       "id": "gameplay/impact",
@@ -1324,7 +1368,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 29430,
-      "preview_play_s": 0.307
+      "preview_play_s": 0.307,
+      "game_active": true
     },
     {
       "id": "gameplay/hurt",
@@ -1361,7 +1406,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 30157,
-      "preview_play_s": 0.401
+      "preview_play_s": 0.401,
+      "game_active": true
     },
     {
       "id": "gameplay/hurt_heavy",
@@ -1398,7 +1444,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 30978,
-      "preview_play_s": 0.422
+      "preview_play_s": 0.422,
+      "game_active": true
     },
     {
       "id": "gameplay/downed",
@@ -1435,7 +1482,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 31820,
-      "preview_play_s": 0.397
+      "preview_play_s": 0.397,
+      "game_active": true
     },
     {
       "id": "gameplay/hit_marker",
@@ -1472,7 +1520,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 32637,
-      "preview_play_s": 0.379
+      "preview_play_s": 0.379,
+      "game_active": true
     },
     {
       "id": "gameplay/hit_head",
@@ -1509,7 +1558,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 33437,
-      "preview_play_s": 0.397
+      "preview_play_s": 0.397,
+      "game_active": true
     },
     {
       "id": "gameplay/explosion",
@@ -1555,7 +1605,8 @@
       "recording_type": "field_recording_plus_foley",
       "changed_from_v1": true,
       "preview_start_ms": 34254,
-      "preview_play_s": 1.82
+      "preview_play_s": 1.82,
+      "game_active": true
     },
     {
       "id": "gameplay/eliminated",
@@ -1601,7 +1652,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 36494,
-      "preview_play_s": 0.817
+      "preview_play_s": 0.817,
+      "game_active": true
     },
     {
       "id": "gameplay/chute_open",
@@ -1647,7 +1699,8 @@
       "recording_type": "recorded_foley_plus_field",
       "changed_from_v1": true,
       "preview_start_ms": 37731,
-      "preview_play_s": 1.06
+      "preview_play_s": 1.06,
+      "game_active": true
     },
     {
       "id": "ambience/field",
@@ -1684,7 +1737,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 39211,
-      "preview_play_s": 5.0
+      "preview_play_s": 5.0,
+      "game_active": true
     },
     {
       "id": "ambience/chute_air",
@@ -1721,7 +1775,8 @@
       "recording_type": "field_recording",
       "changed_from_v1": true,
       "preview_start_ms": 44631,
-      "preview_play_s": 5.0
+      "preview_play_s": 5.0,
+      "game_active": true
     },
     {
       "id": "stingers/menu",
@@ -1767,7 +1822,8 @@
       "recording_type": "recorded_instruments_plus_foley",
       "changed_from_v1": true,
       "preview_start_ms": 50051,
-      "preview_play_s": 1.04
+      "preview_play_s": 1.04,
+      "game_active": true
     },
     {
       "id": "ui/tap",
@@ -1804,7 +1860,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 51511,
-      "preview_play_s": 0.08
+      "preview_play_s": 0.08,
+      "game_active": true
     },
     {
       "id": "ui/back",
@@ -1841,7 +1898,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 52011,
-      "preview_play_s": 0.091
+      "preview_play_s": 0.091,
+      "game_active": true
     },
     {
       "id": "ui/toggle",
@@ -1878,7 +1936,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 52522,
-      "preview_play_s": 0.213
+      "preview_play_s": 0.213,
+      "game_active": true
     },
     {
       "id": "ui/open",
@@ -1915,7 +1974,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 53155,
-      "preview_play_s": 0.182
+      "preview_play_s": 0.182,
+      "game_active": true
     },
     {
       "id": "ui/close",
@@ -1952,7 +2012,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 53757,
-      "preview_play_s": 0.253
+      "preview_play_s": 0.253,
+      "game_active": true
     },
     {
       "id": "ui/select",
@@ -1989,7 +2050,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 54430,
-      "preview_play_s": 0.034
+      "preview_play_s": 0.034,
+      "game_active": true
     },
     {
       "id": "ui/item_drop",
@@ -2026,7 +2088,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 54884,
-      "preview_play_s": 0.38
+      "preview_play_s": 0.38,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/item_drop.ogg"
     },
     {
       "id": "ui/tab_switch",
@@ -2063,7 +2127,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 55685,
-      "preview_play_s": 0.219
+      "preview_play_s": 0.219,
+      "game_active": true
     },
     {
       "id": "ui/editor_cut",
@@ -2100,7 +2165,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 56324,
-      "preview_play_s": 0.053
+      "preview_play_s": 0.053,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/editor_cut.ogg"
     },
     {
       "id": "ui/editor_snap",
@@ -2137,7 +2204,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 56796,
-      "preview_play_s": 0.11
+      "preview_play_s": 0.11,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/editor_snap.ogg"
     },
     {
       "id": "ui/editor_record",
@@ -2174,7 +2243,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 57327,
-      "preview_play_s": 0.175
+      "preview_play_s": 0.175,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/editor_record.ogg"
     },
     {
       "id": "ui/editor_stop",
@@ -2211,7 +2282,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 57922,
-      "preview_play_s": 0.235
+      "preview_play_s": 0.235,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/editor_stop.ogg"
     },
     {
       "id": "ui/editor_undo",
@@ -2248,7 +2321,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 58577,
-      "preview_play_s": 0.471
+      "preview_play_s": 0.471,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/editor_undo.ogg"
     },
     {
       "id": "notifications/message",
@@ -2294,7 +2369,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 59467,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": true
     },
     {
       "id": "notifications/success",
@@ -2340,7 +2416,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 60415,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/notifications/success.ogg"
     },
     {
       "id": "notifications/warning",
@@ -2386,7 +2464,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 61362,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": true
     },
     {
       "id": "notifications/error",
@@ -2432,7 +2511,8 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 62309,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": true
     },
     {
       "id": "notifications/export_complete",
@@ -2478,7 +2558,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 63256,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/notifications/export_complete.ogg"
     },
     {
       "id": "notifications/job_finished",
@@ -2524,7 +2606,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 64203,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/notifications/job_finished.ogg"
     },
     {
       "id": "notifications/urgent",
@@ -2570,7 +2654,9 @@
       "recording_type": "recorded_foley",
       "changed_from_v1": true,
       "preview_start_ms": 65150,
-      "preview_play_s": 0.527
+      "preview_play_s": 0.527,
+      "game_active": false,
+      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/notifications/urgent.ogg"
     },
     {
       "id": "music/menu",
@@ -2607,7 +2693,8 @@
       "recording_type": "recorded_instruments",
       "changed_from_v1": true,
       "preview_start_ms": 66097,
-      "preview_play_s": 8.745
+      "preview_play_s": 8.745,
+      "game_active": true
     },
     {
       "id": "music/gameplay",
@@ -2644,7 +2731,8 @@
       "recording_type": "recorded_instruments",
       "changed_from_v1": true,
       "preview_start_ms": 75262,
-      "preview_play_s": 9.0
+      "preview_play_s": 9.0,
+      "game_active": true
     },
     {
       "id": "music/chase",
@@ -2708,7 +2796,8 @@
       "recording_type": "recorded_instruments_plus_foley",
       "changed_from_v1": true,
       "preview_start_ms": 84682,
-      "preview_play_s": 9.0
+      "preview_play_s": 9.0,
+      "game_active": true
     },
     {
       "id": "music/win",
@@ -2745,7 +2834,8 @@
       "recording_type": "recorded_instruments",
       "changed_from_v1": true,
       "preview_start_ms": 94102,
-      "preview_play_s": 9.0
+      "preview_play_s": 9.0,
+      "game_active": true
     },
     {
       "id": "music/loss",
@@ -2782,7 +2872,8 @@
       "recording_type": "recorded_instruments",
       "changed_from_v1": true,
       "preview_start_ms": 103522,
-      "preview_play_s": 9.0
+      "preview_play_s": 9.0,
+      "game_active": true
     },
     {
       "id": "music/lobby",
@@ -2819,7 +2910,8 @@
       "recording_type": "recorded_instruments",
       "changed_from_v1": true,
       "preview_start_ms": 112942,
-      "preview_play_s": 9.0
+      "preview_play_s": 9.0,
+      "game_active": true
     },
     {
       "id": "announcer/start",
@@ -2855,7 +2947,8 @@
       "preview_start_ms": 122362,
       "preview_play_s": 2.427,
       "recording_type": "generated_voice",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "announcer/countdown",
@@ -2891,7 +2984,8 @@
       "preview_start_ms": 125209,
       "preview_play_s": 3.899,
       "recording_type": "generated_voice",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "announcer/final-two",
@@ -2927,7 +3021,8 @@
       "preview_start_ms": 129529,
       "preview_play_s": 2.57,
       "recording_type": "generated_voice",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "announcer/win",
@@ -2963,7 +3058,8 @@
       "preview_start_ms": 132519,
       "preview_play_s": 1.394,
       "recording_type": "generated_voice",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "announcer/lose",
@@ -2999,7 +3095,8 @@
       "preview_start_ms": 134333,
       "preview_play_s": 2.175,
       "recording_type": "generated_voice",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     },
     {
       "id": "announcer/shrink",
@@ -3035,7 +3132,13 @@
       "preview_start_ms": 136927,
       "preview_play_s": 1.855,
       "recording_type": "generated_voice",
-      "changed_from_v1": false
+      "changed_from_v1": false,
+      "game_active": true
     }
-  ]
+  ],
+  "game_export": {
+    "active_count": 60,
+    "shared_only_count": 19,
+    "notes": "Only game_active cues are shipped in the game. Shared-only recordings are preserved in the project archives."
+  }
 }
