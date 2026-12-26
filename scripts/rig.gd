@@ -2906,7 +2906,10 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	if dead:
 		cands = ["Death_A", "death", p + "mil_death", p + "HumanArmature|Man_Death", p + "Death"]
 	elif stance >= 1:
-		cands = ["sit", p + "mil_idle", p + "HumanArmature|Man_Sitting", p + "Sit"]
+		# ٢٦-١٢: "sit" مش موجود في الريج — الكلايب المتاحة فيها قرفصاء مش جلوس.
+		# بنجرّب الأسماء الحقيقية الأول، وآخر حل idle بدل ما نرمي خطأ كل فريم.
+		cands = ["sit", "Sitting", p + "mil_idle", p + "HumanArmature|Man_Sitting", p + "Sit",
+			"crouch", "Crouch", p + "HumanArmature|Man_Crouch", "Idle", "idle", p + "idle"]
 	elif speed > 4.6:
 		# 23-12 (main ٣:٢٥): الكليبات الأصلية idle/walk/run كلها نسخة واحدة بحركة ٢٫٣°.
 		# الكليبين الحقيقيين في الموديل: _002 (٠٫٨ث · رفع رجل ٢٨ وحدة = جري) و_001 (١٫١ث · ١٢ وحدة = مشي).
