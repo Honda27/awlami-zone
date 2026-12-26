@@ -28,3 +28,4 @@ res://tools/tris.tscn::ac23cf8f19a91a9818fb5025ca55bd4d::1798299605::res://.godo
 res://main.tscn::1b079f555a16f70a6753b1917bb2d50c::1798299605::res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn
 res://shooter_hud/shooter_hud/damage_indicator.tscn::fe0dfdaec804c4e3100a5efcaa06d43b::1798314350::res://.godot/exported/133200997/export-de73f976462c39ff1b09edf341a138e6-damage_indicator.scn
 res://shooter_hud/shooter_hud/hud.tscn::4c87475cdd95392ed75028ac91ad602c::1798314350::res://.godot/exported/133200997/export-cc90eafc5c8255a3c03d27c2b47d1e87-hud.scn
+res://shooter_hud/shooter_hud/killfeed.tscn::d00138c7011e70b076b8d79446792a6d::1798314491::res://.godot/exported/133200997/export-7e950628c94dca8e73893d62f03d5cd5-killfeed.scn
