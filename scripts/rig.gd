@@ -2388,7 +2388,7 @@ func _build_human():
 		# 26-12 (قياس): الملف موجود على الديسك من غير `.import` (كلون نضيف أو استيراد
 		# لسه ما جاش) ⇒ ResourceLoader.exists() بيرجع false واللاعب بيطلع **بلا جسم**:
 		# rig.visible=true وكل ميشاته in_tree=false. بنحمّل الـglb مباشرة ونكمّل نفس المسار.
-		_direct_model = _load_gltf_direct(path)
+		_direct_model = _load_gltf_direct_scene(path)
 		if _direct_model == null:
 			print("HUMAN_MISSING path=", path)
 			return
@@ -2641,6 +2641,25 @@ var _rb_built := false
 var _rb_used := false
 
 # قراءة GLB وقت التشغيل بدون استيراد — GLTFDocument بيبني المشهد من الملف مباشرة.
+static var _direct_packed := {}
+
+
+# 26-12: تحميل مباشر مع كاش — كل مقاتل كان بيعيد قراءة الـglb من أوله (١٣٫٦ ميجا × ١٠)
+# وده كان بيقتل العملية بالـOOM على السوفتوير. بنعمل PackedScene مرة واحدة وبنستنسخ منه.
+func _load_gltf_direct_scene(res_path: String) -> Node3D:
+	if _direct_packed.has(res_path):
+		return (_direct_packed[res_path] as PackedScene).instantiate() as Node3D
+	var n := _load_gltf_direct(res_path)
+	if n == null:
+		return null
+	var ps := PackedScene.new()
+	if ps.pack(n) == OK:
+		_direct_packed[res_path] = ps
+		n.free()
+		return (ps as PackedScene).instantiate() as Node3D
+	return n
+
+
 func _load_gltf_direct(res_path: String) -> Node3D:
 	if not FileAccess.file_exists(res_path):
 		return null

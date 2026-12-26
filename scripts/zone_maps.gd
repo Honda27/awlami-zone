@@ -458,7 +458,7 @@ const MAPS := {
 	},
 	"forest": {
 		"name_ar": "الغابة",
-		"starter": "res://models/forest/fps-survival-forest-outpost-fortified-fo-e26da282-starter-scene.glb",
+		"starter": "res://models/desert/desert-caravanserai-and-bazaar-ochre-car-e45a309c-starter-scene.glb",
 		"ground": Color(0.28, 0.34, 0.21), "nature": true, "solid_all": true,
 		"sun": Color(1.0, 0.96, 0.86), "sun_energy": 1.0, "sun_rot": Vector3(-34, 118, 0),
 		"sky_top": Color(0.34, 0.47, 0.62), "sky_horizon": Color(0.78, 0.82, 0.80),

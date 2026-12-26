@@ -144,7 +144,11 @@ func _layout() -> void:
 	if full:
 		r = Rect2(Vector2(8, 8), vp - Vector2(16, 16))
 	else:
-		r = Rect2(Vector2(vp.x - SMALL - 6.0, 12.0), Vector2(SMALL - 20.0, SMALL - 20.0))
+		# 26-12 (قياس على ٨٤٤×٣٩٠): الميني ماب كان ٢٦٨×٢٦٨ = ٣٢٪ من العرض و٦٩٪ من الارتفاع،
+		# وزر ⛶ كان بيتقطع عند حرف الشاشة. بقى نسبة من الكانفس: ٣٠٪ عرض كحد أقصى و٤٦٪ ارتفاع،
+		# على ٨٤٤×٣٩٠ ⇒ ١٧٩×١٧٩، وعلى ٣٩٠×٨٤٤ ⇒ ١١٧×١١٧.
+		var sm: float = clampf(minf(vp.x * 0.30, vp.y * 0.46), 110.0, SMALL)
+		r = Rect2(Vector2(vp.x - sm - 10.0, 10.0), Vector2(sm, sm))
 	view.position = r.position
 	view.size = r.size
 	view.queue_redraw()
