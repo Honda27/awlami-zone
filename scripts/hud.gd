@@ -192,6 +192,36 @@ func _measure_report() -> void:
 	if worst_l > 1e8:
 		worst_l = 0.0
 	print("HUDMEASURE canvas_w=%.1f canvas_h=%.1f texts=%d out_of_bounds=%d min_x=%.1f max_x=%.1f" % [cw, ch, _mtxt.size(), bad.size(), worst_l, worst_r])
+	# 26-12 (بوابة مهند: صفر □): نعدّ كل حرف في كل نص، ولو مش موجود في الخط العربي
+	# ولا في خط اللاتيني الاحتياطي يبقى □ محتمل — بنطبعه برقمه.
+	var f_ar := _ar_font_get()
+	var f_lat: Font = null
+	if ResourceLoader.exists(LAT_FONT_PATH):
+		f_lat = load(LAT_FONT_PATH)
+	var tofu := 0
+	var seen := {}
+	var tofu_chars := ""
+	for e in _mtxt:
+		var t := String(e[0])
+		for i in t.length():
+			var cp := t.unicode_at(i)
+			if cp < 33:
+				continue
+			# علامات اتجاه/تنسيق غير مرئية (LRM/RLM/LRI/PDI/ZWJ…) مش □ — بتتخطى
+			if cp >= 0x200B and cp <= 0x200F:
+				continue
+			if cp >= 0x2066 and cp <= 0x2069:
+				continue
+			if f_ar != null and f_ar.has_char(cp):
+				continue
+			if f_lat != null and f_lat.has_char(cp):
+				continue
+			if not seen.has(cp):
+				seen[cp] = true
+				tofu += 1
+				tofu_chars += char(cp)
+				print("HUDTOFU code=", cp, " char=", char(cp), " ctx=", t.substr(0, 40))
+	print("HUDTOFU_TOTAL missing_unique=", tofu, " chars=", tofu_chars, " texts=", _mtxt.size())
 	for e in bad:
 		print("HUDOOB txt=%s fs=%d x0=%.1f x1=%.1f w=%.1f" % [str(e[0]).substr(0, 40), int(e[1]), float(e[2]), float(e[3]), float(e[3]) - float(e[2])])
 	_mtxt.clear()
@@ -441,6 +471,7 @@ func _input(event):
 # 22-12 (عيب مقيس): Noto Sans Arabic بيرسم همزة «إ» طايرة فوق الألف فبتتقري حرف زيادة
 # على ٢٨ بكسل. IBM Plex Sans Arabic Bold بيرسمها متصلة (اتقارن في font_cmp.png).
 # الخط القديم موجود في fonts/ ومسيبه — الرجوع له تغيير سطر واحد.
+const LAT_FONT_PATH := "res://shooter_hud/shooter_hud/fonts/kenney_future.ttf"
 const AR_FONT_PATH = "res://fonts/IBMPlexSansArabic-Bold.ttf"
 var _ar_font: Font = null
 
@@ -1071,7 +1102,14 @@ func _draw():
 	# 24-12 (main ١٠:٣٠): «الذخيرة مقلوبة». الشرطة بتخلي الرقمين يتقروا في الاتجاهين،
 	# وعزل LRI اللي كان مستخدم مكانش كافي. بقى زي شريط الصحة بالظبط: كل جزء بيترسم
 	# بموضعه (المخزن يمين، الاحتياطي شمال) والفاصل كلمة «من» — مستحيل تتقرا غلط.
-	_num_pair(acx2 - tsz2.x - 18.0, ax.position.y + asz.y * 0.5 + 10.0, p.clips[p.weapon], p.reserve[p.weapon], 34, Color(1, 1, 1))
+	# 26-12 (عيب من جهاز أندرويد حقيقي): «مسدس ١٠ من ٦» — الرقمين متعكوسين.
+	# الحل الجذري: نص واحد معزول LTR (U+2066 … U+2069) بترتيب «المخزن / الاحتياطي» —
+	# مستحيل يتقلب في أي اتجاه قراءة، ومفيش كلمة عربية في النص تتسبب في انعكاس.
+	# 26-12: كلمة «من» جوه عزل RTL (U+2067 … U+2069) — بتتقرا «المخزن من الاحتياطي»
+	# بالترتيب العربي الصح، ومفيش انعكاس لأن الاتجاه مثبّت حوالين النص كله.
+	var _ammo_pair: String = "\u2067%d من %d\u2069" % [p.clips[p.weapon], p.reserve[p.weapon]]
+	_text_vc(ax.position.y + asz.y * 0.5 + 10.0, acx2 - tsz2.x - 18.0 - _text_size(_ammo_pair, 34).x, _ammo_pair, 34, Color(1, 1, 1), false, -1.0)
+	print("HUDAMMO weapon=", str(spec["title"]), " text=", _ammo_pair, " clips=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon])
 	if OS.get_cmdline_user_args().has("--huddbg"):
 		print("HUDDBG ammo weapon=", str(spec["title"]), " clip=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon], " rect=", ax)
 	# 22-12: «علاج ٠» — الصفر العربي نقطة، فكان بيبان كنقطة زيادة بعد الكلمة.
