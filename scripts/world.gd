@@ -291,6 +291,82 @@ func loot_model_report() -> int:
 	return ok
 
 
+func merge_unnamed_statics() -> int:
+	# 26-12 (main ٩:٤٨): ~١٠٠ ميش فردي مضاف على World مباشرة = ~٢٠٠ نداء رسم.
+	# بنخبزهم في ميش واحد لكل مادة (نفس الـtransform) ونشيل الأصل — ستاتيك بالكامل.
+	var groups := {}
+	var victims: Array = []
+	for c in get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if not String(mi.name).begins_with("World_"):
+			continue
+		var key: int = 0
+		if mi.material_override != null:
+			key = mi.material_override.get_instance_id()
+		if not groups.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[key] = [st, mi.material_override, 0]
+		var st2: SurfaceTool = groups[key][0]
+		var xf: Transform3D = mi.transform
+		for si in mi.mesh.get_surface_count():
+			st2.append_from(mi.mesh, si, xf)
+		groups[key][1] = mi.material_override
+		groups[key][2] = int(groups[key][2]) + 1
+		victims.append(mi)
+	var made := 0
+	for k in groups.keys():
+		var g: Array = groups[k]
+		if int(g[2]) < 2:
+			continue
+		var m: ArrayMesh = (g[0] as SurfaceTool).commit()
+		if m == null:
+			continue
+		var out := MeshInstance3D.new()
+		out.name = "WorldMerged" + str(made)
+		out.mesh = m
+		out.material_override = g[1]
+		add_child(out)
+		made += 1
+	if made > 0:
+		for v in victims:
+			var gk: int = 0
+			if (v as MeshInstance3D).material_override != null:
+				gk = (v as MeshInstance3D).material_override.get_instance_id()
+			if int(groups[gk][2]) >= 2:
+				v.queue_free()
+	print("WORLD_MERGE groups=", made, " merged_nodes=", victims.size())
+	return made
+
+
+func name_unnamed_nodes() -> int:
+	# 26-12 (main ٩:٤٥): جدول فيه «unnamed» مش جدول. كل عقدة من غير اسم بتاخد
+	# اسم من ميشها (اسم الملف) — مصدرها يبان في التقرير.
+	var n := 0
+	for mi in find_children("*", "MultiMeshInstance3D", true, false):
+		var m := mi as MultiMeshInstance3D
+		if m == null or not String(m.name).begins_with("@"):
+			continue
+		var base := String(m.get_parent().name).substr(0, 16) if m.get_parent() != null else "mm"
+		if m.multimesh != null and m.multimesh.mesh != null and m.multimesh.mesh.resource_path != "":
+			base = String(m.multimesh.mesh.resource_path).get_file().get_basename().substr(0, 18)
+		m.name = "%s_%d" % [base, n]
+		n += 1
+	for mi2 in find_children("*", "MeshInstance3D", true, false):
+		var m2 := mi2 as MeshInstance3D
+		if m2 == null or not String(m2.name).begins_with("@"):
+			continue
+		var base2 := String(m2.get_parent().name).substr(0, 16) if m2.get_parent() != null else "mesh"
+		if m2.mesh != null and m2.mesh.resource_path != "":
+			base2 = String(m2.mesh.resource_path).get_file().get_basename().substr(0, 18)
+		m2.name = "%s_%d" % [base2, n]
+		n += 1
+	print("NODE_NAMES renamed=", n)
+	return n
+
+
 func build_surface_grid() -> void:
 	surface_grid.clear()
 	var cell := SURFACE_CELL
@@ -434,15 +510,18 @@ func draw_report() -> void:
 
 
 func _draw_src(n: Node) -> String:
-	# نطلع لحد الابن المباشر للـWorld — ده المصدر الحقيقي (TownLOD · TreesBody · Streets …)
+	# 26-12 (main ٩:٤٥): لو العقدة نفسها من غير اسم، بنطلع لأقرب أب مسمّى —
+	# عشان الجدول ما يبقاش فيه «unnamed» من غير مصدر.
 	var cur: Node = n
 	var guard := 0
 	while cur != null and cur.get_parent() != null and cur.get_parent() != self and guard < 24:
+		if not String(cur.name).begins_with("@"):
+			break
 		cur = cur.get_parent()
 		guard += 1
 	var top: String = String(cur.name) if cur != null else "?"
 	if top.begins_with("@"):
-		top = "unnamed"
+		top = "World"
 	var kind := "Mesh"
 	if n is MultiMeshInstance3D:
 		kind = "MM"
@@ -456,7 +535,6 @@ func _draw_report_later() -> void:
 	for i in 60:
 		await get_tree().process_frame
 	print("DRAWCALL frame=", Engine.get_frames_drawn(), " fps=", snappedf(Engine.get_frames_per_second(), 0.1))
-	# ٢٦-١٢ (main): الرقم فوق متوقع — رقم المحرك هو الحقيقة، والسطرين في نفس الفريم.
 	print("DRAWCALL_ENGINE calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
 		" objects=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)),
 		" primitives=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
