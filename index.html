@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل المصادر — أولامي زون</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--txt:#e6edf3;--dim:#8b949e;
+--shipped:#3fb950;--inrepo:#58a6ff;--work:#d29922;--blocked:#f85149;--rejected:#8b949e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+header{padding:20px 24px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 4px;font-size:20px}
+.sub{color:var(--dim);font-size:12px}
+.wrap{padding:18px 24px}
+.counters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px}
+.card b{display:block;font-size:22px;line-height:1.2}
+.card span{color:var(--dim);font-size:12px}
+.c-shipped b{color:var(--shipped)}.c-inrepo b{color:var(--inrepo)}.c-work b{color:var(--work)}
+.c-blocked b{color:var(--blocked)}.c-rejected b{color:var(--rejected)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:999px;
+padding:6px 14px;cursor:pointer;font:inherit;font-size:13px}
+button.on{border-color:var(--txt)}
+input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+color:var(--txt);padding:7px 12px;font:inherit;min-width:220px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#1c2128;color:var(--dim);font-weight:600;font-size:12px;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11px;border:1px solid}
+.s-shipped{color:var(--shipped);border-color:var(--shipped)}
+.s-in_repo{color:var(--inrepo);border-color:var(--inrepo)}
+.s-used_in_work{color:var(--work);border-color:var(--work)}
+.s-blocked{color:var(--blocked);border-color:var(--blocked)}
+.s-rejected{color:var(--rejected);border-color:var(--rejected)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--dim)}
+.empty{padding:24px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>سجل المصادر — أولامي زون</h1>
+  <div class="sub" id="meta">…</div>
+</header>
+<div class="wrap">
+  <div class="counters" id="counters"></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="بحث بالاسم أو الـid…">
+    <button data-f="all" class="on">الكل</button>
+    <button data-f="shipped">شغّال في البناء</button>
+    <button data-f="in_repo">في الريبو</button>
+    <button data-f="used_in_work">أداة شغل</button>
+    <button data-f="blocked">متوقف</button>
+    <button data-f="rejected">مرفوض</button>
+  </div>
+  <table>
+    <thead><tr>
+      <th>#</th><th>المصدر</th><th>النوع</th><th>الحالة</th><th>الدليل</th><th>الحجم (ميجا)</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>مفيش نتائج.</div>
+</div>
+<script>
+const LABEL={shipped:'شغّال في البناء',in_repo:'في الريبو',used_in_work:'أداة شغل',blocked:'متوقف',rejected:'مرفوض'};
+let DATA=[],FILTER='all',Q='';
+const $=s=>document.querySelector(s);
+function render(){
+  const rows=DATA.filter(d=>(FILTER==='all'||d.status===FILTER) &&
+    (Q===''||(d.name+' '+d.id+' '+d.evidence).toLowerCase().includes(Q)));
+  $('#rows').innerHTML=rows.map((d,i)=>`<tr>
+    <td class="mono">${i+1}</td>
+    <td><b>${d.name}</b><div class="mono">${d.id}</div></td>
+    <td class="mono">${d.type}</td>
+    <td><span class="tag s-${d.status}">${LABEL[d.status]||d.status}</span></td>
+    <td>${d.evidence}</td>
+    <td class="mono">${d.size_mb||0}</td></tr>`).join('');
+  $('#empty').hidden=rows.length>0;
+}
+function counters(){
+  const c={shipped:0,in_repo:0,used_in_work:0,blocked:0,rejected:0};
+  DATA.forEach(d=>{if(c[d.status]!==undefined)c[d.status]++});
+  $('#counters').innerHTML=`<div class="card"><b>${DATA.length}</b><span>إجمالي المصادر</span></div>`+
+    Object.entries(c).map(([k,v])=>`<div class="card c-${k.replace('_','')}"><b>${v}</b><span>${LABEL[k]}</span></div>`).join('');
+}
+async function boot(){
+  try{
+    const r=await fetch('sources.json',{cache:'no-store'});
+    const j=await r.json();
+    DATA=j.sources||[];
+    $('#meta').textContent=`${j.repo||''} · ${j.branch||''} · ${j.generated||''} · ${DATA.length} مصدر`;
+    counters();render();
+  }catch(e){
+    $('#meta').textContent='فشل تحميل sources.json: '+e.message;
+  }
+}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-f]').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');FILTER=b.dataset.f;render();
+});
+$('#q').oninput=e=>{Q=e.target.value.trim().toLowerCase();render();};
+boot();
+</script>
+</body>
+</html>
