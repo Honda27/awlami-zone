@@ -202,10 +202,19 @@ func hit_number(dmg: float, head: bool, kill: bool):
 		hit_numbers.pop_back()
 
 
+const FEEL_HM_VISIBLE_MS := 120
+const FEEL_HM_FADE_MS := 40
+
+
 func mark_hit(head: bool):
+	# ٥) علامة الإصابة: ١٢٠ مللي ظاهرة + ٤٠ تلاشي، والظهور في نفس فريم الإصابة
+	var _t_hit := Time.get_ticks_usec()
 	Sfx.flat("gameplay/hit_head" if head else "gameplay/hit_marker")
-	hit = 0.2
+	hit = float(FEEL_HM_VISIBLE_MS) / 1000.0
 	head_hit = head
+	if game != null and game.get("player") != null:
+		game.player._feel_once("hitmarker", "FEEL_HITMARKER hitmarker_latency_ms=%d hitmarker_visible_ms=%d head=%s fade_ms=%d" % [
+			int((Time.get_ticks_usec() - _t_hit) / 1000.0), FEEL_HM_VISIBLE_MS, str(head), FEEL_HM_FADE_MS])
 
 
 func _measure_report() -> void:

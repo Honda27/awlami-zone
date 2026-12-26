@@ -51,8 +51,8 @@ func damage_at(kind: String, meters: float) -> float:
 	var t: float = clamp((meters - prime) / (end_m - prime), 0.0, 1.0)
 	var f: float = lerpf(1.0, FALLOFF_FLOOR, t)
 	return float(spec["dmg"]) * f
-const SPEEDS = [4.8, 3.2, 1.3]        # مشي · انحناء · انبطاح (م/ث)
-const SPRINT_SPEED = 6.4              # السبرنت (وقوف بس)
+const SPEEDS = [5.6, 4.0, 1.3]        # ٢٦-١٢: وقوف/جري ٥٫٦ · مشي ٤٫٠ (المرجع) · انبطاح ١٫٣
+const SPRINT_SPEED = 6.5              # ٢٦-١٢: السبرنت ٦٫٥ م/ث (المرجع)
 # معامل الارتداد حسب الوضعية: وقوف ١ · انحناء ٠٫٥ · انبطاح ٠٫٣٣ (زي ببجي)
 const RECOIL_STANCE = [1.0, 0.5, 0.33]  # تقديرنا — ببجي بتنشر نسب تغيير بس (باتش 43.1: RPD −١٠٪/−١٧٪/−٢٧٪)، مش أرقام مطلقة
 # نسبة الضرر الباقية بعد كل "مدى رئيسي" زيادة، وأقل نسبة ممكنة

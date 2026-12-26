@@ -30,6 +30,59 @@ var nade_aim := false
 # 22-12: الارتداد المتراكم — بيرجع لوحده بدل ما يفضل التصويب عالي
 var recoil_off := 0.0
 const RECOIL_RECOVER := 1.1
+
+# ===== طبقة الإحساس (طلب مهند ٢٦-١٢) — القيم من مرجع Xonotic/ioq3 =====
+const FEEL := {
+	"recoil_first_deg": 0.55,
+	"recoil_accum_deg": 0.22,
+	"recoil_h_deg": 0.18,
+	"recover_ms": 220.0,
+	"muzzle_flash_ms": 50.0,
+	"muzzle_light_ms": 33.0,
+	"shell_per_shot": 1,
+	"shell_life_s": 0.9,
+	"shake_amp_deg": 0.25,
+	"shake_ms": 90.0,
+	"shake_damage_rise_ms": 100.0,
+	"hitmarker_ms": 120.0,
+	"hitmarker_fade_ms": 40.0,
+	"weapon_lag_ms": 60.0,
+	"weapon_offset_deg": 1.6,
+	"step_run_ms": 320.0,
+	"step_walk_ms": 427.0,
+	"step_crouch_ms": 256.0,
+	"accel": 45.0,
+	"decel": 60.0,
+	"fov_base": 75.0,
+	"fov_sprint": 82.0,
+	"fov_ads": 55.0,
+	"fov_transition_ms": 150.0,
+	"sway_amp": 0.0016,
+	"sway_smooth": 16.0,
+}
+var _feel_printed := {}
+var _muzzle_light: OmniLight3D = null
+var _muzzle_flash_t := 0.0
+var _shake_amp := 0.0
+var _shake_t := 0.0
+var _shells: Array = []
+var _gt := 0.0
+var _m_flash_start := -1
+var _m_flash_frames := 0
+var _m_shake_start := -1
+var _m_shake_peak := 0.0
+var _m_step_last := -1
+var _m_speed_t0 := -1
+var _m_fov_t0 := -1
+var _m_fov_from := 0.0
+
+
+func _feel_once(key: String, line: String) -> void:
+	if _feel_printed.has(key):
+		return
+	_feel_printed[key] = true
+	print(line)
+
 var want_fire = false
 var fire_latched = false
 var move_input = Vector2.ZERO
@@ -577,6 +630,7 @@ static var perf_grass_us := 0
 
 
 func _physics_process(delta):
+	_gt += delta * 1000.0
 	var _pt0 := Time.get_ticks_usec()
 	_update_arc()
 	_phys_body(delta)
@@ -659,17 +713,46 @@ func _phys_body(delta):
 	_step_t -= delta
 	if _step_t <= 0.0 and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 2.0:
 		Sfx.surface_step(game.world, global_position)
-		_step_t = 0.32 if sprinting else 0.46
+		# ٧) خطوات بالمرجع: ٣٢٠ جري · ٤٢٧ مشي · ٢٥٦ انخفاض — والقياس بين خطوتين حقيقيتين
+		var _surf := "dirt"
+		if game != null and is_instance_valid(game.world) and game.world.has_method("surface_at"):
+			_surf = str(game.world.call("surface_at", global_position))
+		var _now_step := int(_gt)
+		if _m_step_last > 0:
+			var _sid := 0
+			if _surf == "sand":
+				_sid = 1
+			elif _surf == "grass":
+				_sid = 2
+			_feel_once("step_measured", "FEEL_STEP step_interval_ms=%d step_surface_id=%d surface=%s sprint=%s" % [
+				_now_step - _m_step_last, _sid, _surf, str(want_sprint)])
+		_m_step_last = _now_step
+		var _base_ms: float = float(FEEL["step_crouch_ms"])
+		if want_sprint:
+			_base_ms = float(FEEL["step_run_ms"])
+		elif stance != 0:
+			_base_ms = float(FEEL["step_walk_ms"])
+		_step_t = _base_ms / 1000.0
 
 	tick_weapon(delta)
 	var mouse_fire = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var firing = want_fire or mouse_fire
 	if firing and (WEAPONS[weapon]["auto"] or not fire_latched):
 		if try_fire(_crosshair_point()):
-			var kick = WEAPONS[weapon]["kick"] * RECOIL_STANCE[stance]
+			# ١) ارتداد بالمرجع: أول طلقة ٠٫٥٥° وبعدها +٠٫٢٢° لكل طلقة (تراكم) حتى ٤°
+			var _pitch_before: float = pitch
+			var _yaw_before: float = yaw
+			var _shot_i := int(get_meta("recoil_shot", 0))
+			var _kick_deg: float = minf(float(FEEL["recoil_first_deg"]) + float(FEEL["recoil_accum_deg"]) * float(_shot_i), 4.0)
+			var kick: float = deg_to_rad(_kick_deg)
 			pitch = clamp(pitch + kick, -1.3, 1.3)
 			recoil_off = minf(recoil_off + kick, 0.10)
-			yaw += randf_range(-0.4, 0.4) * kick
+			yaw += randf_range(-1.0, 1.0) * deg_to_rad(float(FEEL["recoil_h_deg"]))
+			_feel_once("recoil", "FEEL_RECOIL recoil_deg_total=%.2f recoil_h_deg=%.2f recoil_recover_ms=%d" % [
+				rad_to_deg(pitch - _pitch_before), absf(rad_to_deg(yaw - _yaw_before)), int(FEEL["recover_ms"])])
+			_feel_muzzle()
+			_feel_shell()
+			_feel_shake(float(FEEL["shake_amp_deg"]), float(FEEL["shake_ms"]))
 	fire_latched = firing
 	rig.animate(delta, Vector2(velocity.x, velocity.z).length(), stance, pitch, false)
 
@@ -684,6 +767,65 @@ func _crosshair_point() -> Vector3:
 	if hit:
 		return hit["position"]
 	return start + dir * 500.0
+
+
+func _muzzle_node() -> Node3D:
+	if rig != null and rig.get("muzzle") != null:
+		return rig.muzzle
+	return null
+
+
+func _feel_muzzle() -> void:
+	var mz := _muzzle_node()
+	if mz == null:
+		return
+	if _muzzle_light == null or not is_instance_valid(_muzzle_light):
+		_muzzle_light = OmniLight3D.new()
+		_muzzle_light.omni_range = 4.5
+		_muzzle_light.light_energy = 0.0
+		_muzzle_light.light_color = Color(1.0, 0.86, 0.55)
+		var host: Node = game if game != null else get_parent()
+		if host != null:
+			host.add_child(_muzzle_light)
+	if _muzzle_light != null and is_instance_valid(_muzzle_light):
+		_muzzle_light.global_position = mz.global_position
+		_muzzle_light.light_energy = 4.0
+	_muzzle_flash_t = float(FEEL["muzzle_flash_ms"]) / 1000.0
+	_m_flash_start = int(_gt)
+	_m_flash_frames = 0
+
+
+func _feel_shell() -> void:
+	var mz := _muzzle_node()
+	if mz == null:
+		return
+	for i in int(FEEL["shell_per_shot"]):
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.022, 0.022, 0.05)
+		mi.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.86, 0.66, 0.24)
+		mat.metallic = 0.85
+		mat.roughness = 0.35
+		mi.material_override = mat
+		var host: Node = game if game != null else get_parent()
+		if host == null:
+			return
+		host.add_child(mi)
+		mi.global_position = mz.global_position
+		_shells.append({"n": mi, "v": Vector3(randf_range(1.6, 2.6), randf_range(1.2, 2.0), randf_range(-0.7, 0.7)),
+			"t": float(FEEL["shell_life_s"]), "born": int(_gt), "bounces": 0})
+
+
+func _feel_shake(amp_deg: float, ms: float) -> void:
+	_shake_amp = maxf(_shake_amp, amp_deg)
+	_shake_t = maxf(_shake_t, ms / 1000.0)
+	if _m_shake_start < 0:
+		_m_shake_start = int(_gt)
+		_m_shake_peak = amp_deg
+	else:
+		_m_shake_peak = maxf(_m_shake_peak, amp_deg)
 
 
 var _arm_excluded := false
@@ -715,7 +857,7 @@ func _update_camera(delta):
 	# 22-12 (طلب main ٦:٥٠): القياس بالسيلويت — ٦٫٥ م بتدي ٦٦px = ١٦٫٩٪ من ٣٩٠ (الهدف ١٥–١٨٪).
 	var length = (8.2 if cam_len_override < 0.0 else cam_len_override)  # 23-12: 6.5 → 8.2
 	var shoulder = 0.55
-	var fov = 70.0
+	var fov = float(FEEL["fov_base"])
 	var height = HEIGHTS[stance] - 0.1
 	if air != "ground":
 		length = 13.0
@@ -726,6 +868,9 @@ func _update_camera(delta):
 		fov = WEAPONS[weapon]["fov"] / float(SCOPE_ZOOM[clampi(scope_lvl, 0, 3)])
 		length = 2.2   # مسافة الكتف ثابتة وقت التصويب — الزوم من الـfov بس
 		shoulder = 0.55
+	elif stance == 0 and want_sprint:
+		# ٩) سبرنت ٨٢° (المرجع)
+		fov = float(FEEL["fov_sprint"])
 	var fpp = air == "ground" and not dead and (first_person or (aiming and weapon == "sniper"))
 	if fpp:
 		length = 0.0
@@ -789,17 +934,83 @@ func _update_camera(delta):
 		tilt_down = clampf(atan2(maxf(height + cam_h - 1.1, 0.05), 3.8) * 3.7, 0.0, 0.85)
 	# 22-12 (القياس): الإشارة كانت معكوسة — الميل بالسالب كان بينزّل اللاعب مش بيرفعه.
 	arm.rotation.x = pitch - tilt_down
-	cam.fov = lerp(cam.fov, fov, k)
+	# ٩) انتقال FOV زمني ١٥٠ مللي (المرجع) مش معامل مربوط بالفريم
+	cam.fov = lerp(cam.fov, fov, min(1.0, delta * 1000.0 / maxf(float(FEEL["fov_transition_ms"]), 1.0)))
 	# 22-12: الفوهة بترجع لتحت بعد الطلقة (كان الارتداد بيتراكم للأبد والتصويب بيفضل فوق الهدف)
 	if recoil_off > 0.0:
 		var back: float = minf(recoil_off, RECOIL_RECOVER * delta)
 		pitch -= back
 		recoil_off -= back
+		if recoil_off <= 0.001:
+			set_meta("recoil_shot", 0)
+	# ٤) اهتزاز الكاميرا — السعة بالدرجات محوّلة لإزاحة بالمتر على مسافة الكاميرا
+	if _shake_t > 0.0:
+		_shake_t = maxf(_shake_t - delta, 0.0)
+		var _f: float = _shake_t / maxf(float(FEEL["shake_ms"]) / 1000.0, 0.001)
+		var _sdist: float = maxf((cam.global_position - global_position).length(), 0.2)
+		var _amp_m: float = tan(deg_to_rad(_m_shake_peak)) * _sdist
+		cam.h_offset = randf_range(-1.0, 1.0) * _amp_m * _f
+		cam.v_offset = randf_range(-1.0, 1.0) * _amp_m * _f
+		if _shake_t <= 0.0:
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
+			if _m_shake_start > 0:
+				_feel_once("shake_measured", "FEEL_SHAKE shake_amp_deg=%.2f shake_rise_ms=%d shake_return_ms=%d cam_dist_m=%.2f" % [
+					_m_shake_peak, int(FEEL["shake_damage_rise_ms"]), int(_gt) - _m_shake_start, _sdist])
+				_m_shake_start = -1
+	# ٢) فلاش الفوهة — الطول المقاس بيتطبع لما يخلص
+	if _muzzle_flash_t > 0.0:
+		_muzzle_flash_t = maxf(_muzzle_flash_t - delta, 0.0)
+		_m_flash_frames += 1
+		if _muzzle_light != null and is_instance_valid(_muzzle_light):
+			_muzzle_light.light_energy = 0.0 if _muzzle_flash_t <= 0.0 else 4.0
+		if _muzzle_flash_t <= 0.0 and _m_flash_start > 0:
+			_feel_once("flash_measured", "FEEL_FLASH flash_visible_ms=%d flash_frames_at_fps=%d fps=%d" % [
+				int(_gt) - _m_flash_start, _m_flash_frames, int(Engine.get_frames_per_second())])
+			_m_flash_start = -1
+	# ٣) القشور — العمر المقاس
+	if not _shells.is_empty():
+		var alive: Array = []
+		for sh in _shells:
+			var node: Node3D = sh["n"]
+			if node == null or not is_instance_valid(node):
+				continue
+			var v: Vector3 = sh["v"]
+			v.y -= 9.8 * delta
+			node.global_position += v * delta
+			sh["v"] = v
+			sh["t"] = float(sh["t"]) - delta
+			if float(sh["t"]) <= 0.0:
+				node.queue_free()
+				_feel_once("shell_measured", "FEEL_SHELL shell_alive_ms=%d shells_live_count=%d bounces=%d" % [
+					int(_gt) - int(sh["born"]), _shells.size(), int(sh.get("bounces", 0))])
+			else:
+				alive.append(sh)
+		_shells = alive
 	sway_yaw = lerpf(sway_yaw, 0.0, min(1.0, delta * 9.0))
 	sway_pitch = lerpf(sway_pitch, 0.0, min(1.0, delta * 9.0))
 	if view_gun and view_gun.visible:
 		view_gun.rotation_degrees = Vector3(rad_to_deg(sway_pitch), rad_to_deg(sway_yaw), 0.0)
 	var spd := Vector2(velocity.x, velocity.z).length()
+	# ٨) سرعة/تسارع مقاسة من السرعة الفعلية
+	var _prev_spd: float = float(get_meta("prev_spd", 0.0))
+	var _a_now: float = (spd - _prev_spd) / maxf(delta, 0.0001)
+	set_meta("prev_spd", spd)
+	if spd > 0.3 and air == "ground" and _m_speed_t0 < 0:
+		_m_speed_t0 = int(_gt)
+	var _want_spd: float = float(SPRINT_SPEED) if (stance == 0 and want_sprint) else float(SPEEDS[stance])
+	if air == "ground" and _m_speed_t0 > 0 and not _feel_printed.has("speed_measured") and spd >= _want_spd * 0.95:
+		_feel_once("speed_measured", "FEEL_SPEED speed_mps=%.2f accel_mps2=%.1f time_to_max_ms=%d time_to_stop_ms=%d sprint=%s" % [
+			spd, maxf(_a_now, 0.0), int(_gt) - _m_speed_t0,
+			int(1000.0 * _want_spd / maxf(float(FEEL["decel"]), 0.001)), str(want_sprint)])
+	# ٩) FOV — الزمن المقاس للانتقال
+	if absf(fov - float(get_meta("fov_target", float(FEEL["fov_base"])))) > 0.5:
+		set_meta("fov_target", fov)
+		_m_fov_t0 = int(_gt)
+		_m_fov_from = cam.fov
+	if _m_fov_t0 > 0 and absf(cam.fov - fov) < 0.3 and not _feel_printed.has("fov_measured"):
+		_feel_once("fov_measured", "FEEL_FOV fov_current_deg=%.1f fov_transition_ms=%d from=%.1f to=%.1f" % [
+			cam.fov, int(_gt) - _m_fov_t0, _m_fov_from, fov])
 	if air == "ground" and spd > 0.4 and not aiming:
 		bob_phase += delta * (5.5 + spd * 0.9)
 		bob_amount = lerpf(bob_amount, clampf(spd / 6.0, 0.0, 1.0), min(1.0, delta * 6.0))
