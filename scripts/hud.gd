@@ -56,6 +56,23 @@ func _bounds_report(dsize: Vector2) -> void:
 	if items.size() > 0:
 		pct = 100.0 * float(outside) / float(items.size())
 	print("HUDBOUNDS vp=", dsize, " items=", items.size(), " outside=", outside, " pct=", snappedf(pct, 0.1))
+	# 26-12 (main): out_of_bounds=0 مش كفاية — لازم صفر تراكب كمان.
+	var ov := 0
+	for i in items.size():
+		for j in range(i + 1, items.size()):
+			var na: String = items[i][0]
+			var nb: String = items[j][0]
+			var ra: Rect2 = items[i][1]
+			var rb: Rect2 = items[j][1]
+			if ra.size.x <= 0.0 or ra.size.y <= 0.0 or rb.size.x <= 0.0 or rb.size.y <= 0.0:
+				continue
+			# أزرار الميني-ماب جوه مستطيل الميني-ماب — ده احتواء مقصود مش تراكب
+			if (na == "mapbtn" and nb == "map") or (na == "map" and nb == "mapbtn"):
+				continue
+			if ra.intersects(rb):
+				ov += 1
+				print("HUDOVERLAP ", na, " x ", nb, " a=", ra, " b=", rb)
+	print("HUDOVERLAP_TOTAL pairs=", ov)
 
 
 func _mg() -> float:

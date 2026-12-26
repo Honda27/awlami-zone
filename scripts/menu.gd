@@ -509,7 +509,9 @@ func _make_hero():
 		# نبني المكتبة من ريج العسكري (٨٠ عظمة Bip01 بنفس الأسماء) ونشغّل Idle.
 		var sdoc := GLTFDocument.new()
 		var sst := GLTFState.new()
-		var spath := "res://models/char/soldier_anim.glb"
+		# 26-12 (أمر main): مرجع soldier_anim.glb اتشال — الملف مش مستورد والشخصية بقت KayKit.
+		# البديل ريج عسكري مستورد فعلًا وبيتحمّل في اللعبة كلها.
+		var spath := "res://models/char/military/Military_Rig.glb"
 		if sdoc.append_from_file(ProjectSettings.globalize_path(spath), sst) == OK:
 			var sscn := sdoc.generate_scene(sst)
 			if sscn != null:
