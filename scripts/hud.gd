@@ -560,7 +560,15 @@ func _ar_font_get() -> Font:
 func _ammo_rect() -> Rect2:
 	# 23-12: ٤٥٠ وحدة × ١٫٧٦ = ٧٩٢ بكسل على شاشة ٣٩٠. بقى نسبة من العرض.
 	# 23-12: كان size.y-112 ⇒ شريط الصحة تحته بيطلع بره الشاشة. بقى فوق بـ١٦٨ + منطقة آمنة ٤٨.
-	return Rect2(maxf(20.0, _mg()), size.y - 168, minf(450.0, size.x * 0.86), 96)
+	# ٢٦-١٢ (شكوى مهند: تلات سطور HUD فوق بعض): لوحة الذخيرة كانت بتتحسب من تحت
+	# بمسافة ثابتة ١٦٨ بغض النظر عن ارتفاع الشاشة، فبتقع فوق سجل القتل ولوحة الدائرة
+	# على الشاشات القصيرة. بقت متناسبة مع الارتفاع ومحسوبة تحت آخر عنصر مرسوم.
+	var _h: float = clampf(size.y * 0.20, 44.0, 96.0)
+	var _y: float = size.y - clampf(size.y * 0.34, 88.0, 168.0)
+	if _circle_rect.size.y > 0.0:
+		_y = maxf(_y, _circle_rect.end.y + 6.0)
+	_y = minf(_y, size.y - _h - 2.0)
+	return Rect2(maxf(20.0, _mg()), _y, minf(450.0, size.x * 0.86), _h)
 
 
 var _info_panel := Rect2(34, 16, 320, 52)
@@ -1199,6 +1207,19 @@ func _draw():
 	# 22-12: تشخيص — إحداثيات الـHUD الحقيقية (الكانفس مش ٨٤٤×٣٩٠، بيترندر بمقياس)
 	if OS.get_cmdline_user_args().has("--huddbg"):
 		print("VALDBG weapon=", p.weapon, " clips=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon], " hp=", p.hp, " ammo_str=", "%d / %d" % [p.clips[p.weapon], p.reserve[p.weapon]], " hp_str=", "%d / %d" % [int(p.hp), 100])
+		var _rects := {"info": _info_panel, "zone": _circle_rect, "ammo": _ammo_rect_cache}
+		if feed.size() > 0:
+			_rects["feed"] = Rect2(24.0, _info_panel.position.y + _info_panel.size.y + 10.0, _text_size(String(feed[0]["t"]), 26).x + 24.0, _text_size(String(feed[0]["t"]), 26).y + 12.0)
+		var _pairs := 0
+		var _keys := _rects.keys()
+		for _i in _keys.size():
+			for _j in range(_i + 1, _keys.size()):
+				var _r1: Rect2 = _rects[_keys[_i]]
+				var _r2: Rect2 = _rects[_keys[_j]]
+				if _r1.size.y > 0.0 and _r2.size.y > 0.0 and _r1.intersects(_r2):
+					_pairs += 1
+					print("HUD_OVERLAP_PAIR ", _keys[_i], " x ", _keys[_j], " ", _r1, " ", _r2)
+		print("HUD_OVERLAP pairs=", _pairs, " vp=", dsize)
 		print("HUDDBG canvas=", dsize, " scale=", get_viewport().get_visible_rect().size, " ammo_panel=", ax, " bar=", bar, " hp_text_baseline=", bar.position.y + 22, " info_panel=", _info_panel, " feed_n=", feed.size())
 
 	# (اللوحة بتترسم تحت بعد ما نقيس النص)
@@ -1360,7 +1381,10 @@ func _draw():
 	# الترتيب من فوق لتحت: المعلومات · سجل القتل · البانر · الدائرة — كل فاصل ٨ حقيقي
 	var _y: float = _info_bottom
 	if feed.size() > 0:
-		_y += 6.0 + 38.0
+		# ٢٦-١٢ (قياس HUD_OVERLAP pairs=1): المحجوز لسجل القتل كان ٣٨+٦ = ٤٤ بكسل،
+		# والصندوق المرسوم فعليًا ارتفاعه = ارتفاع النص + ١٢ (٥٣ على ٨٤٤×٤٥٧).
+		# بقى المحجوز = نفس الارتفاع المرسوم + ٦.
+		_y += 6.0 + _text_size(String(feed[0]["t"]), 26).y + 12.0
 	_y += _g
 	var _banner_y: float = _y
 	if _outside:
