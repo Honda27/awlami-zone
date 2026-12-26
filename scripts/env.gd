@@ -19,17 +19,7 @@ func _make_sky():
 	var env = Environment.new()
 	SkyShade.make(env)
 	# 23-12 (طلب main ١٠:٥١): السما الإجرائية (تدرّج + سحاب بعمق) هي الافتراضي، والبانوراما بقت اختيارية بـ--hdri
-	if false:
-	elif OS.get_cmdline_user_args().has("--hdri"):
-		var pano := PanoramaSkyMaterial.new()
-		pass
-		pano.energy_multiplier = 1.9
-		var sk := Sky.new()
-		sk.sky_material = pano
-		sk.radiance_size = Sky.RADIANCE_SIZE_256
-		env.sky = sk
-		env.background_mode = Environment.BG_SKY
-		print("HDRI_SKY on tex=", pano.panorama != null)
+	# 26-12: السما إجرائية بالكامل (SkyShade). البانوراما اتشالت.
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var sm = env.sky.sky_material as ShaderMaterial
 		# نهار أزرق حقيقي بدل الوردي
