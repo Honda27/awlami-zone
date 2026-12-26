@@ -155,7 +155,7 @@ func pick_map_variant() -> void:
 
 func map_report() -> void:
 	var pr := map_preset()
-	print("MAPS count=", MAP_COUNT, " variant=", map_variant, " seed=", Net.match_seed,
+	print("MAP_INFO count=", MAP_COUNT, " variant=", map_variant, " seed=", Net.match_seed,
 		" cap=", pr[0], " roads_with_buildings=", pr[1], " tree_scale=", pr[2])
 
 func build(g) -> void:

@@ -161,7 +161,7 @@ PY
   apksigner sign --ks /downloads/1giZKp-awlami-b6ae.keystore --ks-key-alias awlami --ks-pass file:/tmp/ks2.txt --key-pass file:/tmp/ks2.txt --out "${OUTAPK%.apk}-signed.apk" "${OUTAPK%.apk}-aligned.apk" || exit 1
   shred -u /tmp/ks2.txt "$KS"
   echo "APK ok export_wall=$((t1-t0))s size=$(stat -c%s "${OUTAPK%.apk}-signed.apk")"
-  bash /downloads/tools/apk_guard.sh "${OUTAPK%.apk}-signed.apk" | tail -2
+  bash "$PROJ/gate/apk_guard.sh" "${OUTAPK%.apk}-signed.apk" | tail -2
   # 26-12 (طلب main): البوابة تتأكد إن شغل الفريقين وصل فعلًا مش بس الكوميت موجود
   for need in textures/pbr docs/audio-hooks.md; do
     [ -e "$PROJ/$need" ] || { echo "REFUSE: missing $need in the tree"; exit 1; }
