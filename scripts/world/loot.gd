@@ -407,6 +407,11 @@ func tick_loot():
 		var i = seen[kind]
 		seen[kind] = i + 1
 		var node = item["node"]
+		# ٢٦-١٢ (كراش signal 11 بعد ~١٣ ث من اللعب — اتقاس: بيختفي مع --skiploot ويرجع
+		# مع بناء اللوت، والحراسة دي بتمنعه): العقدة ممكن تكون اتحررت (العنصر اتلمّ)
+		# وهي لسه في قائمة اللوت ⇒ قراءة .position بعد التحرير = use-after-free = كراش.
+		if node == null or not is_instance_valid(node):
+			continue
 		var p = node.position
 		var bob = sin(H._t * 2.4 + float(item["id"])) * 0.07
 		var ang: float = 0.0 if H.loot_freeze_spin else H._t * 1.6 + float(item["id"])

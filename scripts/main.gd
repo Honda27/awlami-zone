@@ -2528,7 +2528,11 @@ func loot_title(kind: String) -> String:
 
 func loot_in_reach(at: Vector3) -> Variant:
 	for item in loot:
-		if item["node"].position.distance_to(at) < 2.2:
+		# ٢٦-١٢ (كراش signal 11): العقدة ممكن تكون اتحررت ولسه في القائمة ⇒ حراسة
+		var _n0 = item.get("node", null)
+		if _n0 == null or not is_instance_valid(_n0):
+			continue
+		if _n0.position.distance_to(at) < 2.2:
 			return item
 	return null
 
@@ -2537,10 +2541,13 @@ func nearest_loot(at: Vector3, reach: float):
 	var best = null
 	var best_d = reach
 	for item in loot:
-		var d = item["node"].position.distance_to(at)
+		var _n1 = item.get("node", null)
+		if _n1 == null or not is_instance_valid(_n1):
+			continue
+		var d = _n1.position.distance_to(at)
 		if d < best_d:
 			best_d = d
-			best = item["node"].position
+			best = _n1.position
 	return best
 
 
@@ -2556,7 +2563,10 @@ func pickup_near(who):
 
 func server_pickup(id: int, who):
 	for item in loot:
-		if item["id"] == id and item["node"].position.distance_to(who.global_position) < 4.0:
+		var _n2 = item.get("node", null)
+		if _n2 == null or not is_instance_valid(_n2):
+			continue
+		if item["id"] == id and _n2.position.distance_to(who.global_position) < 4.0:
 			if Net.online():
 				Net.took.rpc(id, fighters.find(who))
 			apply_pickup(id, who)

@@ -308,7 +308,9 @@ func draw_map(c: Control) -> void:
 			if it0 is Dictionary:
 				if it0.has("pos"):
 					_p0 = it0["pos"]
-				elif it0.has("node") and it0["node"] != null:
+				elif it0.has("node") and it0["node"] != null and is_instance_valid(it0["node"]):
+					# ٢٦-١٢ (كراش signal 11 — آخر سطر قبل الكراش كان MM_LOOT):
+					# `!= null` مش بيكفي في Godot 4: العقدة المحررة مش null، ولمسها بيقع.
 					_p0 = it0["node"].position
 				else:
 					continue

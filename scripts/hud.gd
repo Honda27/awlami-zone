@@ -1301,14 +1301,20 @@ func _draw():
 		# 23-12 (main ١:٥١): السجل كان ملزوق في شريط الصحة. بقى تحت بلوك المعلومات + ٦.
 		# 23-12 (main ٢:١٠): السجل كان في نص الشاشة فوق اللاعب (٤٣٪ من الارتفاع).
 		# بقى فوق خالص في المساحة الحرة بين بلوك المعلومات والميني ماب.
-		var fpos := Vector2(24.0, _info_panel.position.y + _info_panel.size.y + 6.0)
+		# ٢٦-١٢ (شكوى مهند: «خط حُسم متراكب على سطر الأحياء/شنطة»): القياس على ٨٤٤×٣٩٠
+		# طلع بلوك المعلومات آخره ١٣٢ والسجل كان بيبدأ ١٣٨ (٦ بكسل بس) وحشوه الأفقي ٧٦
+		# كان بيخلي الصندوق أعرض من النص بكتير فبيبان راكب على اللي فوقه.
+		# بقى: ١٠ بكسل فراغ رأسي مقاس + حشو أفقي ٢٤ بدل ٧٦.
+		var fpos := Vector2(24.0, _info_panel.position.y + _info_panel.size.y + 10.0)
+		print("HUD_FEEDRECT panel_y=", snappedf(_info_panel.position.y, 0.1), " panel_h=", snappedf(_info_panel.size.y, 0.1),
+			" feed_y=", snappedf(fpos.y, 0.1), " feed_h=", snappedf(fsz.y + 12.0, 0.1))
 		# 22-12: الحشو زاد من ٤٤ لـ٧٦ — النص العربي بالحدود كان بيتقص من الشمال
-		var frect := Rect2(fpos.x, fpos.y, fsz.x + 76.0, fsz.y + 12.0)
+		var frect := Rect2(fpos.x, fpos.y, fsz.x + 24.0, fsz.y + 12.0)
 		var fsb := StyleBoxFlat.new()
 		fsb.bg_color = Color(0.03, 0.04, 0.06, 0.92 * fa)
 		fsb.set_corner_radius_all(10)
 		draw_style_box(fsb, frect)
-		_text(Vector2(frect.position.x + 20.0, frect.position.y + 6.0), ftxt, 26, Color(1.0, 0.90, 0.62, fa), false)
+		_text(Vector2(frect.position.x + 12.0, frect.position.y + 6.0), ftxt, 26, Color(1.0, 0.90, 0.62, fa), false)
 	# 22-12: الدائرة على مراحل — الكلمة والرقم رسمتين مستقلتين عشان الرقم ما يتقلبش
 	var zone_line = "بتضيق" if game.shrinking else "بعد"
 	var stage_num := "%d من %d" % [mini(game.zone_stage + 1, game.RADII.size()), game.RADII.size()]
@@ -1823,7 +1829,10 @@ func _draw_map(p):
 		draw_rect(Rect2(mid + Vector2(s.x, s.z) * k - Vector2(4, 4), Vector2(8, 8)), Color(0.62, 0.40, 0.24))
 		draw_rect(Rect2(mid + Vector2(s.x, s.z) * k - Vector2(4, 4), Vector2(8, 8)), Color(0.15, 0.10, 0.06, 0.8), false, 1.0)
 	for crate in game.crates:
-		var cp = crate["node"].position
+		var _cn = crate.get("node", null)
+		if _cn == null or not is_instance_valid(_cn):
+			continue
+		var cp = _cn.position
 		draw_circle(mid + Vector2(cp.x, cp.z) * k, 4, Color(1, 0.2, 0.2))
 	# 24-12 (main ٣:٠٥): دايرة المنطقة كانت بتطلع بره مربع الخريطة (draw_arc مابيقصّش).
 	if game.zone_radius < game.HALF:
