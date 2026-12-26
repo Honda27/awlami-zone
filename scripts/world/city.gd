@@ -302,6 +302,7 @@ func make_city() -> void:
 				continue
 			for _si2 in _m4.mesh.get_surface_count():
 				_m4.set_surface_override_material(_si2, _fm)
+		H.building_spots.append(n.global_position if n is Node3D else Vector3.ZERO)
 		placed += 1
 		hmin = minf(hmin, th)
 		hmax = maxf(hmax, th)
@@ -323,8 +324,10 @@ func make_city() -> void:
 			var _arr: Array = _batch[_p]
 			var _near: Array = []
 			var _far: Array = []
-			# 24-12: الـLODs على الميش نفسه بتغني عن التقسيم القريب/البعيد — مجموعة واحدة لكل موديل
-			var _lim: float = 0.0
+			# 26-12 (main ٩:٤٠): _lim كانت ٠.٠ ⇒ كل مبنى بيقع في «بعيد» ⇒ المدينة كلها
+			# صناديق ومفيش مبانٍ حقيقية. الحد بقى ١٥٠ م من مركز البلدة (اللاعب بينزل
+			# جوّه ٥٧ م) — القريب بيتخبز في ٣ ميشات ستاتيك فمفيش تكلفة نداءات.
+			var _lim: float = 150.0
 			for _k in _arr.size():
 				var _xf2: Transform3D = _arr[_k]
 				if Vector2(_xf2.origin.x, _xf2.origin.z).length() < _lim:

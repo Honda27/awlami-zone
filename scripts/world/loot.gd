@@ -103,6 +103,7 @@ func make_loot_renderers():
 		mm.mesh = mesh
 		mm.instance_count = 0
 		var mmi = MultiMeshInstance3D.new()
+		mmi.name = "loot_mm0"
 		mmi.multimesh = mm
 		if H.LOOT_MODEL.has(kind):
 			# 23-12: مادة الموديل metallic=1.0 وrough=1.0 → البندقية بتطلع سودا على الأرض
@@ -129,6 +130,7 @@ func make_loot_renderers():
 			dm.mesh = ammo_detail_mesh(H.LOOT_AMMO_SIZE[kind])
 			dm.instance_count = 0
 			var dmi := MultiMeshInstance3D.new()
+			dmi.name = "loot_mm100"
 			dmi.multimesh = dm
 			var dmat := StandardMaterial3D.new()
 			dmat.albedo_color = Color(0.049, 0.056, 0.032)
@@ -145,6 +147,7 @@ func make_loot_renderers():
 			cm.mesh = loot_crate_detail_mesh(H.LOOT_CRATE_SIZE)
 			cm.instance_count = 0
 			var cmi := MultiMeshInstance3D.new()
+			cmi.name = "loot_mm101"
 			cmi.multimesh = cm
 			var cmat := StandardMaterial3D.new()
 			cmat.albedo_color = Color(0.92, 0.86, 0.42)
@@ -170,6 +173,7 @@ func make_loot_renderers():
 		bmm.mesh = beam_mesh
 		bmm.instance_count = 0
 		var bmmi = MultiMeshInstance3D.new()
+		bmmi.name = "loot_mm1"
 		bmmi.multimesh = bmm
 		bmmi.material_override = bm
 		bmmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
