@@ -1,11 +1,11 @@
 [gd_scene load_steps=9 format=3]
 
-[ext_resource type="Texture2D" path="res://shooter_hud/bars/barBack_horizontalMid.png" id="1_back"]
-[ext_resource type="Texture2D" path="res://shooter_hud/bars/barRed_horizontalMid.png" id="2_red"]
-[ext_resource type="Texture2D" path="res://shooter_hud/bars/barBlue_horizontalMid.png" id="3_blue"]
-[ext_resource type="Texture2D" path="res://shooter_hud/crosshairs/crosshair_c.png" id="4_cross"]
-[ext_resource type="Texture2D" path="res://shooter_hud/crosshairs/crosshair_color_a.png" id="5_hit"]
-[ext_resource type="FontFile" path="res://shooter_hud/fonts/kenney_future.ttf" id="6_font"]
+[ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/bars/barBack_horizontalMid.png" id="1_back"]
+[ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/bars/barRed_horizontalMid.png" id="2_red"]
+[ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/bars/barBlue_horizontalMid.png" id="3_blue"]
+[ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/crosshairs/crosshair_c.png" id="4_cross"]
+[ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/crosshairs/crosshair_color_a.png" id="5_hit"]
+[ext_resource type="FontFile" path="res://shooter_hud/shooter_hud/fonts/kenney_future.ttf" id="6_font"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_1"]
 

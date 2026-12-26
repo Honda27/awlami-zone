@@ -13,3 +13,4 @@ base|8ef48afd9590234f88c7457d000affc5f400c65c
 9|zip|shared-audio|/downloads/awlamy-real-shared-audio-cb57cf5b.zip|وكيل الصوت|-|library>>sfx/library
 10|mv|kaykit-to-legacy|-|استوديو|-|models/char/kaykit>legacy/models/char/kaykit
 11|blob|texl-ctex-fix|bd3e126:scripts/tex_load.gd|بناء|-|scripts/tex_load.gd
+12|patch|game-sources-v2|/downloads/zone-game-sources-vc228-v2-ed3c98ff.patch|وكيل المصادر|50509da627dcddc85a6635edaf5244cd8bc4a779712a8ad678ea1e4e2e46f8c1|docs,models/ph,shooter_hud

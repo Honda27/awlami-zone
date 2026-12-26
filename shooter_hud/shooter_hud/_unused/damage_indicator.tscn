@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://shooter_hud/icons/minimap_arrow_a.png" id="1_arrow"]
+[ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/icons/minimap_arrow_a.png" id="1_arrow"]
 
 [node name="DamageIndicator" type="Control"]
 layout_mode = 3
