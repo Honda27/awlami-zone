@@ -39,6 +39,12 @@ func _bounds_report(dsize: Vector2) -> void:
 		["ammo", _ammo_rect_cache],
 		["hp", Rect2(_ammo_rect_cache.position.x + 22, _hp_bar_y(), minf(250.0, dsize.x * 0.52), 10)],
 	]
+	# 26-12 (main): بانر الرسالة كان بيتحسب ومش بيتقاس — التراكب اللي اتشاف في الكادر
+	# (النص الأصفر فوق بلوك «الدائرة بعد …») مكانش بيطلع رقم. بقى عنصر مقاس.
+	if _msg_rect.size.y > 1.0:
+		items.append(["msg", _msg_rect])
+	if _squad_rect.size.y > 1.0:
+		items.append(["squad", _squad_rect])
 	var mm := get_tree().current_scene.find_child("ZoneMinimap", true, false) if get_tree() != null and get_tree().current_scene != null else null
 	if mm != null:
 		var v = mm.get("view")
@@ -57,7 +63,10 @@ func _bounds_report(dsize: Vector2) -> void:
 		pct = 100.0 * float(outside) / float(items.size())
 	print("HUDBOUNDS vp=", dsize, " items=", items.size(), " outside=", outside, " pct=", snappedf(pct, 0.1))
 	# 26-12 (main): out_of_bounds=0 مش كفاية — لازم صفر تراكب كمان.
+	# قايمة استثناءات مسمّاة: الاحتواء الكامل (encloses) مسموح، التقاطع الجزئي لأ.
+	var allowed_pairs := [["ammo", "hp"], ["map", "mapbtn"]]
 	var ov := 0
+	var allowed := 0
 	for i in items.size():
 		for j in range(i + 1, items.size()):
 			var na: String = items[i][0]
@@ -66,13 +75,21 @@ func _bounds_report(dsize: Vector2) -> void:
 			var rb: Rect2 = items[j][1]
 			if ra.size.x <= 0.0 or ra.size.y <= 0.0 or rb.size.x <= 0.0 or rb.size.y <= 0.0:
 				continue
-			# أزرار الميني-ماب جوه مستطيل الميني-ماب — ده احتواء مقصود مش تراكب
-			if (na == "mapbtn" and nb == "map") or (na == "map" and nb == "mapbtn"):
+			if not ra.intersects(rb):
 				continue
-			if ra.intersects(rb):
+			var ok_pair := false
+			for ap in allowed_pairs:
+				if (ap[0] == na and ap[1] == nb) or (ap[0] == nb and ap[1] == na):
+					# مسموح بس لو واحد جوه التاني بالكامل — مش تقاطع جزئي
+					if ra.encloses(rb) or rb.encloses(ra):
+						ok_pair = true
+					break
+			if ok_pair:
+				allowed += 1
+			else:
 				ov += 1
 				print("HUDOVERLAP ", na, " x ", nb, " a=", ra, " b=", rb)
-	print("HUDOVERLAP_TOTAL pairs=", ov)
+	print("HUDOVERLAP_TOTAL pairs=", ov, " allowed=", allowed)
 
 
 func _mg() -> float:
@@ -279,6 +296,7 @@ func _process(delta):
 const PRIMARY_BTNS = ["fire", "aim", "jump", "more", "revive"]
 var more_open := false
 var _circle_rect := Rect2()
+var _msg_rect := Rect2()  # 26-12: مستطيل بانر الرسالة — بيتقاس في بوابة التراكب
 
 
 func _btn_live(id: String, p) -> bool:
@@ -1526,6 +1544,7 @@ func _draw():
 		if _squad_rect.size.y > 1.0 and msg_y - 10.0 + _mbox_h > _squad_rect.position.y and msg_y - 10.0 < _squad_rect.position.y + _squad_rect.size.y:
 			_bw = minf(_bw, _squad_rect.position.x - _mx - 8.0)
 		var mbox := Rect2(Vector2(_mbx, msg_y - 10.0), Vector2(maxf(_bw, 60.0), _mbox_h))
+		_msg_rect = mbox
 		if _draw_panel_bg:
 			_panel(mbox, 0.62, 10)
 		if OS.get_cmdline_user_args().has("--huddbg"):
