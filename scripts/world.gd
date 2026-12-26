@@ -141,7 +141,7 @@ func map_preset() -> Array:
 	if map_variant == 1:
 		return [160, 0.30, 1.5]
 	if map_variant == 2:
-		return [900, 0.92, 0.7]
+		return [900, 0.78, 0.7]
 	return [492, 0.68, 1.0]
 
 

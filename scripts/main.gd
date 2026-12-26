@@ -1392,7 +1392,75 @@ func _mlog(delta: float) -> void:
 		print("BAG t=", snappedf(float(match_time), 0.1), " used=", player.bag_used(), " cap=", player.bag_cap(), " item=-")
 
 
+var _land_checked := false
+
+
+# 26-12 (main ١١:٥٦): اللاعب بينزل من الطيارة في مكان مش ثابت — لازم نتأكد إن نقطة
+# الهبوط الفعلية فاضية من المباني، مش نقطة البداية بس.
+var _cam_inside := 0
+var _cam_frames := 0
+
+
+# 26-12 (main ١٢:٠٠): قياس إن الكاميرا مش جوه مجسم — راي من راس اللاعب للكاميرا.
+func _measure_cam() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var from: Vector3 = player.global_position + Vector3(0.0, 1.5, 0.0)
+	var to: Vector3 = cam.global_position
+	if from.distance_to(to) < 0.5:
+		return
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	# استثناء جسم اللاعب وكل أجسام الريج — زي ما ذراع الكاميرا بتستثنيهم،
+	# وإلا الراي بيلاقي كتف اللاعب نفسه ويحسبه «جوه مجسم».
+	var ex: Array[RID] = [player.get_rid()]
+	for co in player.find_children("*", "CollisionObject3D", true, false):
+		ex.append((co as CollisionObject3D).get_rid())
+	q.exclude = ex
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	_cam_frames += 1
+	if not hit.is_empty():
+		_cam_inside += 1
+	if _cam_frames % 600 == 0:
+		print("CAM_INSIDE count=", _cam_inside, " frames=", _cam_frames)
+
+
+func _fix_landing_clearance() -> void:
+	if _land_checked or player == null or not is_instance_valid(player):
+		return
+	if String(player.get("air")) != "ground" and not player.is_on_floor():
+		return
+	_land_checked = true
+	var p: Vector3 = player.global_position
+	var cl: float = _clearance(p)
+	if cl >= 12.0:
+		print("SPAWN_CLEAR land_m=", snappedf(cl, 0.1), " air=", player.get("air"), " ok=true pos=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1))
+		return
+	var best := p
+	var best_cl := cl
+	for e in (world.street_roads as Array):
+		for q in (e[0] as Array):
+			var cand := Vector3((q as Vector2).x, 0.0, (q as Vector2).y)
+			if cand.distance_to(p) > 60.0:
+				continue
+			var cc := _clearance(cand)
+			if cc > best_cl:
+				best_cl = cc
+				best = cand
+				if best_cl >= 12.0:
+					break
+		if best_cl >= 12.0:
+			break
+	best.y = height_at(best.x, best.z) + 0.2
+	player.global_position = best
+	print("SPAWN_CLEAR land_m=", snappedf(cl, 0.1), " moved_to_m=", snappedf(best_cl, 0.1), " ok=", best_cl >= 12.0)
+
+
 func _process(delta):
+	_fix_landing_clearance()
+	_measure_cam()
 	var _t0 := Time.get_ticks_usec()
 	_mlog(delta)
 	_anim_tick(delta)
@@ -1749,7 +1817,7 @@ func snap_to_road(p: Vector3) -> Vector3:
 	if house_spots.size() > 0:
 		var _best2 := best
 		var _clear := _clearance(best)
-		if _clear < 6.0:
+		if _clear < 12.0:
 			for e2 in (world.street_roads as Array):
 				for q2 in (e2[0] as Array):
 					var cand := Vector3((q2 as Vector2).x, 0.0, (q2 as Vector2).y)
@@ -1762,18 +1830,27 @@ func snap_to_road(p: Vector3) -> Vector3:
 			if _best2 != best:
 				print("SPAWN_CLEAR from=", snappedf(_clearance(best), 0.1), " to=", snappedf(_clear, 0.1))
 				best = _best2
+		print("SPAWN_CLEAR m=", snappedf(_clearance(best), 0.1), " target=12 houses=", house_spots.size(),
+			" city=", (world.building_spots as Array).size() if world != null else 0)
 	best.y = height_at(best.x, best.z) + 0.2
 	print("SNAP_ROAD dist=", snappedf(sqrt(bd), 0.1), " to=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
 	return best
 
 
 func _clearance(p: Vector3) -> float:
-	# أقرب مسافة أفقية من نقطة لأي مبنى (مركز بيت) — مقياس مساحة الأمان
+	# أقرب مسافة أفقية من نقطة لأي مبنى — بيوت house_spots **و** مبانٍ المدينة
+	# (world.building_spots). 26-12 (main ١١:٥٥): قبل كده كان بيحسب البيوت بس،
+	# فاللاعب كان بينزل جوه مبنى مدينة (الكاميرا جوه الحيطة في الكادر).
 	var best := 1e9
 	for hs in house_spots:
 		var d: float = Vector2(p.x - hs.x, p.z - hs.z).length()
 		if d < best:
 			best = d
+	if world != null and world.get("building_spots") != null:
+		for bs in (world.building_spots as Array):
+			var d2: float = Vector2(p.x - float(bs.x), p.z - float(bs.z)).length()
+			if d2 < best:
+				best = d2
 	return best
 
 
