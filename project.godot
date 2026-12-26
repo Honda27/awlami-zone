@@ -18,6 +18,7 @@ boot_splash/fullsize=false
 
 
 
+
 Settings="*res://scripts/settings.gd"
 NetConfig="*res://scripts/net_config.gd"
 Perf="*res://scripts/perf_probe.gd"
