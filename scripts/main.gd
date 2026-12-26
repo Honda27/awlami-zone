@@ -1458,7 +1458,27 @@ func _fix_landing_clearance() -> void:
 	print("SPAWN_CLEAR land_m=", snappedf(cl, 0.1), " moved_to_m=", snappedf(best_cl, 0.1), " ok=", best_cl >= 12.0)
 
 
+# ٢٧-١٢ (بوابة العيشة): نار حقيقية من نفس مدخل زر الإطلاق (player.want_fire) —
+# الكراش مابيظهرش بالحركة لوحدها. مفتاح اختبار فقط، ومش بيغيّر سلوك اللعب العادي.
+var _gatefire_t := 0
+var _gatefire_n := 0
+func _gatefire_tick() -> void:
+	if not OS.get_cmdline_user_args().has("--gatefire"):
+		return
+	if player == null or not player.is_on_floor():
+		return
+	var _now := Time.get_ticks_msec()
+	if _now - _gatefire_t >= 300:
+		_gatefire_t = _now
+		player.want_fire = true
+		player.want_sprint = true
+		_gatefire_n += 1
+		if _gatefire_n % 10 == 1:
+			print("GATEFIRE n=", _gatefire_n, " pos=", snappedf(player.global_position.x, 0.1), ",", snappedf(player.global_position.z, 0.1))
+
+
 func _process(delta):
+	_gatefire_tick()
 	_fix_landing_clearance()
 	_measure_cam()
 	var _t0 := Time.get_ticks_usec()

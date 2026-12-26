@@ -29,7 +29,7 @@ for i in $(seq 1 "$RUNS"); do
   if [ -n "${SURVIVE_GATE_RUN_CMD:-}" ]; then
     timeout "$BUDGET" bash -c "$SURVIVE_GATE_RUN_CMD" >"$LOG" 2>&1
   else
-    timeout "$BUDGET" xvfb-run -a "$G" --path "$PROJ" -- --map="$MAP" --mapshot >"$LOG" 2>&1
+    timeout "$BUDGET" xvfb-run -a "$G" --path "$PROJ" -- --map="$MAP" --mapshot --gatefire >"$LOG" 2>&1
   fi
   rc=$?
 
@@ -37,6 +37,10 @@ for i in $(seq 1 "$RUNS"); do
   [ -n "$sec" ] || sec=0
   crash=""
   grep -aqE 'Program crashed|signal 11|Segmentation fault|CRASH' "$LOG" && crash="yes"
+  # النار إلزامية: الكراش مابيظهرش بالحركة لوحدها — لازم سطر GATEFIRE في اللوج
+  if [ "${SURVIVE_GATE_REQUIRE_FIRE:-1}" = "1" ]; then
+    grep -aq 'GATEFIRE n=' "$LOG" || crash="${crash:+$crash,}no_fire"
+  fi
   # بوابة النشر: NOT_IN_TREE count=0 مطلوب (٤٩٢ خطأ !is_inside_tree = ٤٩٢ عيب)
   nit="skip"
   if [ "${SURVIVE_GATE_REQUIRE_NOT_IN_TREE:-1}" = "1" ]; then
