@@ -20,6 +20,7 @@ func _init(host) -> void:
 
 
 var max_step_ms := 0
+var _spread_batches := 0
 
 
 # 26-12 (main ٨:٠٢): العالم كان بيتبني كله في فريم واحد — ٥٤٦٠ م ث مقفولة.
@@ -34,6 +35,7 @@ func _step(step_name: String, fn: Callable) -> void:
 	# 26-12 (main ٨:١٢): فريم بين كل خطوة بيزوّد الإجمالي (كل فريم على الجهاز ~١٥٠ مللي).
 	# بنقف فريم بس لما الخطوة نفسها عدّت ٣٠ مللي — الباقي بيكمل في نفس الفريم.
 	if took > 30:
+		_spread_batches += 1
 		await H.game.get_tree().process_frame
 
 
@@ -89,6 +91,7 @@ func run(g):
 	H._draw_report_later()
 	await H.game.get_tree().process_frame
 	await H.game.get_tree().process_frame
+	print("BUILD_SPREAD batches=", _spread_batches, " max_frame_ms=", max_step_ms, " total_ms=", Time.get_ticks_msec() - _bt0)
 	print("BUILD max_step_ms=", max_step_ms,
 		" draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
