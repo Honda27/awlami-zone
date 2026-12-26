@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/star_outline_depth.png-2a8544eb3ee5bdad555942
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

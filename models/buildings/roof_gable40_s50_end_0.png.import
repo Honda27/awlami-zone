@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/roof_gable40_s50_end_0.png-cce71ececb627441f3
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

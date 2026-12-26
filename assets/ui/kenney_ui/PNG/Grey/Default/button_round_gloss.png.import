@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/button_round_gloss.png-00dba431438b1805b2249c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

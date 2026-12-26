@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/minimap_arrow_b.png-c423abb2b7453e82cbd364ad3
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

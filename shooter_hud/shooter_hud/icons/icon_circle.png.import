@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/icon_circle.png-b96df3363231d8b57f1648c525265
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

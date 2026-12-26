@@ -40,7 +40,7 @@ func _ready():
 				print("WINSIZE menu win=", get_window().size)
 	if OS.get_cmdline_user_args().has("--privtest"):
 		_open_panel("priv")
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:43")
 		return
 	print("MENU_READY start at ", Time.get_ticks_msec(), "ms")
 	# 24-12 (main 9:09): السبلاش كان بيظهر بعد ٥٫٤ ثانية من بناء المنيو ⇒ شاشة سودة.
@@ -1221,7 +1221,7 @@ func _panelshot(kind: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/panel_" + kind + ".png")
 	print("PANELSHOT saved kind=", kind, " ", img.get_size())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1224")
 
 
 # 23-12: اختبار شراء حقيقي — بيدوس زر «شراء» بنفس مسار الضغط، ويصوّر قبل/بعد
@@ -1243,7 +1243,7 @@ func _buytest() -> void:
 				break
 	if target == null:
 		print("BUYTEST no buy button found")
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1246")
 		return
 	target.emit_signal("pressed")
 	for i in 10:
@@ -1252,7 +1252,7 @@ func _buytest() -> void:
 	var after := get_viewport().get_texture().get_image()
 	after.save_png("/workspace/shots/buy_after.png")
 	print("BUYTEST after saved points=", int(_read_progress()["points"]), " owned=", _owned_chars())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1255")
 
 
 # 23-12: اختبار فتح الصندوق من نفس زر الضغط
@@ -1265,7 +1265,7 @@ func _chesttest() -> void:
 	var b := _find_buy(_panel_layer, "افتح")
 	if b == null:
 		print("CHESTTEST no open button")
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1268")
 		return
 	_force_char = true
 	print("CHESTTEST label=", _chest_label(), " points=", int(_read_progress()["points"]))
@@ -1276,7 +1276,7 @@ func _chesttest() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/chest_after.png")
 	print("CHESTTEST after label=", _chest_label(), " points=", int(_read_progress()["points"]), " owned=", _owned_chars())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1279")
 
 
 # 23-12 (بند ٩٥): استلام مكافأة المهمة من نفس مسار الضغط
@@ -1301,7 +1301,7 @@ func _missiontest() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/mission_after.png")
 	print("MISSIONTEST after points=", int(_read_progress()["points"]))
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1304")
 
 
 func _find_buy(n: Node, txt: String = "شراء") -> Button:
@@ -1325,7 +1325,7 @@ func _menushot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/menu.png")
 	print("MENUSHOT saved ", img.get_size())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1328")
 
 
 func _process(delta):

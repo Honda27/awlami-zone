@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/Ground037_normal.jpg-2e37df9369348f991ffd219f
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

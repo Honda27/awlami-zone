@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/check_square_color_cross.png-d1000c0f6730885c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

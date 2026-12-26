@@ -171,7 +171,7 @@ func _closeshot() -> void:
 		print("CLOSEDBG waited=", _w, " pos=", player.global_position, " on_floor=", player.is_on_floor(), " armfix=", not OS.get_cmdline_user_args().has("--noarmfix"))
 	if player == null:
 		print("CLOSE no player")
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:174")
 		return
 	# 24-12 (main ٧:٠٣): مقارنة الإضاءة كانت غلط — كل رن بيولد اللاعب في مكان مختلف
 	# (القديم z=-7.3 والجديد z=49.5). بقى فيه موضع ثابت للمقارنة.
@@ -301,7 +301,7 @@ func _closeshot() -> void:
 		var _img: Image = get_viewport().get_texture().get_image()
 		_img.save_png("/workspace/shots/car.png")
 		print("CARSHOT saved /workspace/shots/car.png size=", _img.get_size())
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:304")
 		return
 	var rg = player.get("rig")
 	var cam := get_viewport().get_camera_3d()
@@ -461,7 +461,7 @@ func _closeshot() -> void:
 				print("PROBE fixed gun_origin=", _g1.origin, " bone_origin=", _bx4.origin, " gun_scale=", _g1.basis.get_scale(), " origin_diff_cm=", snappedf(_g1.origin.distance_to(_g0.origin) * 100.0, 0.1), " bone_moved_cm=", snappedf(_bx4.origin.distance_to(_bx3.origin) * 100.0, 0.1))
 				var _dlp: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, 1, "PROBECHK")
 				print("PROBE abs390=", snappedf(_dlp, 0.1))
-				get_tree().quit()
+				preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:464")
 				return
 			var _dl0: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, _iters0, "PIXLOOP")
 			print("GRIPOFFSET_FINAL cm=", rg._grip_offset_cm.snapped(Vector3(0.001, 0.001, 0.001)), " abs390=", snappedf(_dl0, 0.1))
@@ -598,7 +598,7 @@ func _closeshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/close.png")
 	print("CLOSE saved ", img.get_size())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:601")
 
 
 # 24-12: محاذاة المقبض على القبضة بالبكسل. ترجع آخر |delta| بمساحة ٣٩٠.
@@ -714,7 +714,7 @@ func _posedbg() -> void:
 	var rg = player.get("rig") if player != null else null
 	if rg == null:
 		print("POSEDBG no rig")
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:717")
 		return
 	print("POSEDBG gun_baked=", rg._gun_baked, " ik_ready=", rg._ik_ready, " arm_clip_on=", rg._arm_clip_on())
 	var ap: AnimationPlayer = rg.anim if rg.anim != null else rg.human_anim
@@ -745,7 +745,7 @@ func _posedbg() -> void:
 			var _lw: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(_lf).origin
 			var _rw: Vector3 = rg.skel.global_transform * rg.skel.get_bone_global_pose(_rf).origin
 			print("STANCE width_cm=", snappedf(_lw.distance_to(_rw) * 100.0, 0.1), " dx_cm=", snappedf(absf(_lw.x - _rw.x) * 100.0, 0.1), " dz_cm=", snappedf(absf(_lw.z - _rw.z) * 100.0, 0.1))
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:748")
 
 
 func _dmgdbg() -> void:
@@ -756,7 +756,7 @@ func _dmgdbg() -> void:
 		for m in [10.0, 36.0, 50.0, 445.0, 500.0, 600.0]:
 			line += "  %dm=%.2f" % [int(m), ch.damage_at(wk, m)]
 		print(line, "  prime=", CS.WEAPONS[wk]["prime"], " end=", CS.WEAPONS[wk].get("end", -1.0))
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:759")
 
 
 func _hudshot() -> void:
@@ -885,7 +885,7 @@ func _hudshot() -> void:
 	var img2 := get_viewport().get_texture().get_image()
 	img2.save_png("/workspace/shots/hud390_walk.png")
 	print("HUDSHOT walk saved ", img2.get_size())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:888")
 
 
 # 23-12 (main ٢:٠٥): فحص شامل — كل ميش في المشهد: أقل نقطة فيه مقابل الأرض تحته.
@@ -921,7 +921,7 @@ func _audit() -> void:
 	print("AUDIT meshes=", total, " floating=", floating, " sunk=", sunk, " ok=", total - floating - sunk)
 	for r in rows.slice(0, 12):
 		print("AUDIT_BAD ", r[0], " gap_m=", r[1])
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:924")
 
 
 func _animdbg() -> void:
@@ -944,7 +944,7 @@ func _animdbg() -> void:
 			break
 	if sk == null or ap == null:
 		print("ANIMDBG no skeleton/player")
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:947")
 		return
 	print("ANIMDBG bones=", sk.get_bone_count(), " clips=", ap.get_animation_list().size(), " ", ap.get_animation_list())
 	var fi := -1
@@ -979,7 +979,7 @@ func _animdbg() -> void:
 		print("STRIDE ", cn, " stride_m=", snappedf(stride, 0.001), " period_s=", snappedf(per, 0.01), " implied_mps=", snappedf(stride / per, 0.01), " foot_lowest_m=", snappedf(ymin, 0.001))
 	print("ANIMFPS engine_fps=", Engine.get_frames_per_second(), " speed_scale=", ap.speed_scale)
 	print("ROT turn_rate=", player.get("TURN_SPEED") if player.get("TURN_SPEED") != null else -1.0)
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:982")
 
 
 func _exit_tree() -> void:
@@ -1131,7 +1131,7 @@ func _endshot() -> void:
 	if img != null:
 		img.save_png("/workspace/shots/end390.png")
 		print("ENDSHOT saved ", img.get_size(), " xp_gain=", last_xp_gain)
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:1134")
 
 
 func _capture_loading() -> void:
@@ -1141,7 +1141,7 @@ func _capture_loading() -> void:
 	if img != null:
 		img.save_png("/workspace/shots/loading50.png")
 		print("LOADSHOT50 saved ", img.get_size())
-	get_tree().quit()
+	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:1144")
 
 
 func _hide_loading() -> void:
@@ -1209,7 +1209,7 @@ func _ready():
 		if img != null:
 			img.save_png("/workspace/shots/loading390.png")
 			print("LOADINGSHOT saved ", img.get_size())
-		get_tree().quit()
+		preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:1212")
 		return
 	load_points()
 	_load_progress("الحفظ")

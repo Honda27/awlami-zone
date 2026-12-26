@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/ph_ground_nor.jpg-a8fc81e5bda381ead87d9017b75
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

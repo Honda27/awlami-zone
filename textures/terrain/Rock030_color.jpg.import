@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/Rock030_color.jpg-c5763b7a5309014b4c37b5cd7aa
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/door_plank_m_wood_planks.png-768960c6e7078399
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

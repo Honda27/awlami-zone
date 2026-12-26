@@ -462,7 +462,7 @@ func _input(event):
 					return
 				if _end_exit_rect.has_point(pos):
 					# خروج حقيقي من التطبيق بدل ما اللاعب يقفلها من برّه
-					get_tree().quit()
+					preload("res://scripts/bootlog.gd").q(get_tree(), "hud.gd:465")
 					return
 				if _button_at(pos) == "lobby":
 					game.back_to_lobby()

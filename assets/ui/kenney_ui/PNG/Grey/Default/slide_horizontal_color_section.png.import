@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/slide_horizontal_color_section.png-10bf5e12a4
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

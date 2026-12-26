@@ -51,3 +51,14 @@ func clean_exit() -> void:
 		return
 	f.seek_end()
 	f.store_string("CLEAN_EXIT %s\n" % _now())
+
+# 26-12: أي خروج من اللعبة لازم يطبع سببه الأول — "Force quitting Godot instance" من غير سطر
+# QUIT_REASON معناها إن حد نادى quit من غير ما نسجل ليه دليل.
+static func q(tree: SceneTree, reason: String) -> void:
+	var sc := ""
+	if tree != null and tree.current_scene != null:
+		sc = tree.current_scene.scene_file_path
+	print("QUIT_REASON code=", reason, " scene=", sc, " frame=", Engine.get_process_frames(),
+		" t_ms=", Time.get_ticks_msec())
+	if tree != null:
+		tree.quit()

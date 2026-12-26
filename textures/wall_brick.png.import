@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/wall_brick.png-fef5c26af2d74551fc412dc97ab73e
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
