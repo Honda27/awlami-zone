@@ -261,7 +261,18 @@ func _measure_report() -> void:
 	_mtxt.clear()
 
 
+var _fps_t := 0
 func _process(delta):
+	# 26-12 (جهاز حقيقي): سطر أداء كل ثانية — الجهاز السحابي مش بيدي لوج، فده الدليل الوحيد.
+	var _ft := Time.get_ticks_msec()
+	if _ft - _fps_t >= 1000:
+		_fps_t = _ft
+		print("FPS=", Engine.get_frames_per_second(),
+			" DRAW_CALLS=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			" MEM_MB=", int(OS.get_static_memory_usage() / 1048576.0),
+			" NODES=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			" OBJ=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+			" TEX_MB=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0))
 	if OS.get_cmdline_user_args().has("--hudbounds"):
 		var _bnow := Time.get_ticks_msec() / 1000.0
 		if _bnow - _bounds_t > 2.0:
@@ -1142,7 +1153,9 @@ func _draw():
 	# مستحيل يتقلب في أي اتجاه قراءة، ومفيش كلمة عربية في النص تتسبب في انعكاس.
 	# 26-12: كلمة «من» جوه عزل RTL (U+2067 … U+2069) — بتتقرا «المخزن من الاحتياطي»
 	# بالترتيب العربي الصح، ومفيش انعكاس لأن الاتجاه مثبّت حوالين النص كله.
-	var _ammo_pair: String = "\u2067%d من %d\u2069" % [p.clips[p.weapon], p.reserve[p.weapon]]
+	# 26-12 (جهاز حقيقي): U+2067/2069 مش شغالين في ريندرر أندرويد والرقمين بيطلعوا مقلوبين.
+	# بقى نص واحد متسلسل من غير أي حرف تحكم، بترتيب الرسم: المخزن ثم «من» ثم الاحتياطي.
+	var _ammo_pair: String = "المخزن " + str(p.clips[p.weapon]) + " من " + str(p.reserve[p.weapon])
 	_text_vc(ax.position.y + asz.y * 0.5 + 10.0, acx2 - tsz2.x - 18.0 - _text_size(_ammo_pair, 34).x, _ammo_pair, 34, Color(1, 1, 1), false, -1.0)
 	print("HUDAMMO weapon=", str(spec["title"]), " text=", _ammo_pair, " clips=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon])
 	if OS.get_cmdline_user_args().has("--huddbg"):

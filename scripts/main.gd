@@ -59,6 +59,8 @@ var airdrop_timer = 60.0
 var mats = {}
 var world
 var _boot_ms := 0
+var _load_last_ms := 0
+var _load_last_name := ""
 var env_node
 var menu
 
@@ -1059,6 +1061,13 @@ func _show_loading() -> void:
 
 # 23-12 (بند ٣): خطوة خلصت من خطوات البناء — الشريط بيتحرك بالرقم الحقيقي.
 func _load_progress(step_name: String) -> void:
+	# 26-12 (جهاز حقيقي): التحميل كان بيقف ٣٤ ث عند «المواد» — الطباعة كانت قبل الخطوة
+	# فمكانش باين مين اللي واخد الوقت. بقى كل سطر بيطبع مدة الخطوة اللي قبله.
+	var _now := Time.get_ticks_msec()
+	if _load_last_ms > 0:
+		print("LOAD_STEP name=", _load_last_name, " ms=", _now - _load_last_ms)
+	_load_last_ms = _now
+	_load_last_name = step_name
 	_load_done += 1
 	var pct := int(round(100.0 * float(_load_done) / float(LOAD_STEPS)))
 	if _load_fill != null:

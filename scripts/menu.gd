@@ -501,7 +501,9 @@ func _is_portrait() -> bool:
 
 func _make_hero():
 	# 24-12: الشخصية الحقيقية — Quaternius Animated Human (CC0، ١٬٥٧٨ مثلث، ٨ أنيميشنات).
-	var path := "res://models/char/quaternius/animated_human.glb"
+	# 26-12 (جهاز حقيقي): animated_human.glb مش مستورد فالموديل مكانش بيظهر على أندرويد.
+	# البديل KayKit Knight — مستورد ومستخدم في اللعبة نفسها.
+	var path := "res://models/char/kaykit/Knight.glb"
 	var ps: PackedScene = load(path)
 	if ps == null:
 		# الاستيراد مش دايماً شغال على الـmount ده — بنقرا الـglb وقت التشغيل.
