@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/panel_glass_notches_top.png-5e640bdce94657ff9
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

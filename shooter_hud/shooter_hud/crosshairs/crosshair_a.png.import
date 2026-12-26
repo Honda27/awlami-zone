@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/crosshair_a.png-44b23bab22a741d219a6aea231e5c
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

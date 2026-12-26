@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/icon_cross.png-ddc7f74a0e27dacf350f35e2a518f2
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/button_round_depth_flat.png-21e1f9c985ac6c5c1
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

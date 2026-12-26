@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/Bricks105_normal.jpg-777daca8cfdae82326052cec
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

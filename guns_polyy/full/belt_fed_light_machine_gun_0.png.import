@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/belt_fed_light_machine_gun_0.png-658ae1927477
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

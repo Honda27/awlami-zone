@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/button_rectangle_depth_line.png-101ea7bb0e104
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

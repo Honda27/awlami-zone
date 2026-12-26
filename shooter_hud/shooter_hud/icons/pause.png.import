@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/pause.png-324141e79b6fa5bd83b09633cbc65574.ct
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

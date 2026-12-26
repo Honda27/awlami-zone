@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/star.png-aef97b48e70bbc8249fed2564febbb1f.cte
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

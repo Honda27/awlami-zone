@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/gun_detail_nor.png-c7fa6c4210f3b0b48906340d01
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
