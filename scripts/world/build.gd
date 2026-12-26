@@ -20,7 +20,6 @@ func _init(host) -> void:
 
 
 var max_step_ms := 0
-var _batches := 0
 
 
 # 26-12 (main ٨:٠٢): العالم كان بيتبني كله في فريم واحد — ٥٤٦٠ م ث مقفولة.
@@ -28,7 +27,6 @@ var _batches := 0
 func _step(step_name: String, fn: Callable) -> void:
 	var t := Time.get_ticks_msec()
 	await fn.call()
-	_batches += 1
 	var took := Time.get_ticks_msec() - t
 	if took > max_step_ms:
 		max_step_ms = took
@@ -52,6 +50,7 @@ func run(g):
 	H._city = H.CityMod.new(H)
 	var _bt0 := Time.get_ticks_msec()
 	H.game = g
+	H.pick_map_variant()
 	if OS.get_cmdline_user_args().has("--miniworld"):
 		H.world_density = 0.3
 	print("WORLD_DENSITY=", H.world_density, " miniworld=", OS.get_cmdline_user_args().has("--miniworld"))
@@ -81,14 +80,15 @@ func run(g):
 	H._grass.make_grass_near()
 	H._loot.make_loot_renderers()
 	print("WORLD_BUILD ms=", Time.get_ticks_msec() - _bt0, " density=", H.world_density, " trees=", H.tree_spots.size(), " houses_spots=", H.game.house_spots.size(), " grass_far=", H.grass_count, " grass_near=", H.near_grass_count)
+	H.map_report()
 	H.loot_model_report()
 	H.name_unnamed_nodes()
 	H.merge_unnamed_statics()
+	H.map_shot()
 	H.build_surface_grid()
 	H._draw_report_later()
 	await H.game.get_tree().process_frame
 	await H.game.get_tree().process_frame
-	print("BUILD_SPREAD batches=", _batches, " max_frame_ms=", max_step_ms, " total_ms=", Time.get_ticks_msec() - _bt0)
 	print("BUILD max_step_ms=", max_step_ms,
 		" draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))

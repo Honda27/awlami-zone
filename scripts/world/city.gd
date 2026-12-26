@@ -162,7 +162,7 @@ func make_city() -> void:
 		if _ps == null:
 			_ps = glb_scene(p)
 		cache[p] = _ps
-	var cap := 492
+	var cap: int = int(H.map_preset()[0])
 	if OS.get_cmdline_user_args().has("--bigcity"):
 		cap = 1400
 	var t0 := Time.get_ticks_msec()

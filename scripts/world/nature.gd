@@ -168,7 +168,7 @@ func make_trees():
 		groves.append(Vector3(cos(ga2) * gr2, 0.0, sin(ga2) * gr2))
 	var spots = []
 	var tries = 0
-	var tree_target: int = int(round(360.0 * H.world_density))
+	var tree_target: int = int(round(360.0 * H.world_density * float(H.map_preset()[2])))
 	while spots.size() < tree_target and tries < 12000:
 		tries += 1
 		var g = groves[grng.randi() % groves.size()]
@@ -219,6 +219,7 @@ func make_trees():
 		# 23-12: ألفا عشوائي كانت بتظلم الشجر (vertex_color_use_as_albedo بيضرب في اللون) ⇒ ألفا ثابتة ١
 		mm.set_instance_color(k, Color(tint * 0.96, tint, tint * 0.9, 1.0))
 	var node = MultiMeshInstance3D.new()
+	node.name = "nature_mm0"
 	node.multimesh = mm
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -235,6 +236,7 @@ func make_trees():
 	trunk_mat.albedo_color = Color(0.24, 0.19, 0.14)
 	trunk_mat.roughness = 0.95
 	var trunk_node := MultiMeshInstance3D.new()
+	trunk_node.name = "nature_mm100"
 	trunk_node.multimesh = trunk_mm
 	trunk_node.material_override = trunk_mat
 	trunk_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -258,6 +260,7 @@ func make_trees():
 		for k2 in mm.instance_count:
 			card_mm.set_instance_transform(k2, mm.get_instance_transform(k2))
 		var card_node := MultiMeshInstance3D.new()
+		card_node.name = "nature_mm101"
 		card_node.multimesh = card_mm
 		card_node.material_override = card_mat
 		card_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -383,6 +386,7 @@ func make_bushes():
 		var tint = rng.randf_range(0.75, 1.05)
 		mm.set_instance_color(i, Color(tint * 0.6, tint * 0.9, tint * 0.45))
 	var node = MultiMeshInstance3D.new()
+	node.name = "nature_mm1"
 	node.multimesh = mm
 	node.material_override = H.mats["leaf"]
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -401,21 +405,9 @@ func is_clear(p: Vector3, radius: float) -> bool:
 
 
 func rock_mesh() -> Mesh:
-	var path = "res://models/rock/moon_rock_01.scn"
-	if not ResourceLoader.exists(path):
-		path = "res://models/rock/moon_rock_01_1k.gltf"
-	# ٢٦-١٢: استيراد الـgltf ده مش منتج .scn (valid=false) — بنقراه وقت التشغيل.
-	var scene = null
+	var path = "res://models/rock/moon_rock_01_1k.gltf"
 	if ResourceLoader.exists(path):
-		scene = load(path)
-	if scene == null and FileAccess.file_exists(path):
-		var _doc := GLTFDocument.new()
-		var _st := GLTFState.new()
-		if _doc.append_from_file(ProjectSettings.globalize_path(path), _st) == OK:
-			scene = _doc.generate_scene(_st)
-			if scene != null:
-				print("RUNTIME_SCENE path=", path)
-	if scene != null:
+		var scene = load(path)
 		if scene:
 			var inst = scene.instantiate()
 			var best = null
@@ -491,6 +483,7 @@ func make_rocks():
 		body.add_child(cs)
 	H.add_child(body)
 	var mmi = MultiMeshInstance3D.new()
+	mmi.name = "nature_mm2"
 	mmi.multimesh = mm
 	if rock == null:
 		mmi.material_override = H.mats["rock"]

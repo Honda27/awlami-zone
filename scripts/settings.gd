@@ -19,9 +19,7 @@ var character_id := "Male_Adult_01"
 # 23-12 (بند ٢٥): وضع اللعب — سولو/دوز/سكواد، بيتحفظ وبيتطبّق على عدد البوتات
 var mode := "solo"
 
-# ٢٦-١٢ (main ١٠:١٤): ٣ خرائط فعلية — الـmap_id بيخلط في بذرة التوليد،
-# فكل خريطة تطلع تضاريس وطرق ومباني مختلفة بنفس المحتوى والأصول.
-const MAPS := ["masaken_el_salam", "dune_basin", "harbor_flats"]
+const MAPS := ["masaken_el_salam"]
 const WEAPONS := ["m416", "akm", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant"]
 const WEAPON_SKINS := ["default"]
 const PLANE_SKINS := ["mint"]

@@ -130,6 +130,33 @@ var zone_landing_sites: Array = []
 # 24-12 (طلب main/الاستوديو): --miniworld بيقلل كثافة العالم لـ٣٠٪ عشان البناء يخلص
 # جوه سقف ١٢٠ ثانية على رندر سوفتوير. الافتراضي ١٠٠٪ — الفلاج لوحده بيقلل.
 var world_density := 1.0
+# 26-12 (main ١٠:٠٩): «كل الخرايط زي بعض» — ٣ خرائط من نفس الأصول بتوزيع مختلف.
+# variant 0 = المدينة الحالية · 1 = ريفي مفتوح · 2 = حضري كثيف.
+const MAP_COUNT := 3
+var map_variant := 0
+
+
+func map_preset() -> Array:
+	# [cap المباني, نسبة الشوارع اللي عليها مبانٍ, مقياس الشجر]
+	if map_variant == 1:
+		return [160, 0.30, 1.5]
+	if map_variant == 2:
+		return [900, 0.92, 0.7]
+	return [492, 0.68, 1.0]
+
+
+func pick_map_variant() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--map="):
+			map_variant = int(a.substr(6)) % MAP_COUNT
+			return
+	map_variant = int(absi(Net.match_seed)) % MAP_COUNT
+
+
+func map_report() -> void:
+	var pr := map_preset()
+	print("MAPS count=", MAP_COUNT, " variant=", map_variant, " seed=", Net.match_seed,
+		" cap=", pr[0], " roads_with_buildings=", pr[1], " tree_scale=", pr[2])
 
 func build(g) -> void:
 	await _build.run(g)
@@ -535,7 +562,45 @@ func _draw_report_later() -> void:
 	for i in 60:
 		await get_tree().process_frame
 	print("DRAWCALL frame=", Engine.get_frames_drawn(), " fps=", snappedf(Engine.get_frames_per_second(), 0.1))
-	print("DRAWCALL_ENGINE calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
-		" objects=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)),
-		" primitives=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 	draw_report()
+
+
+func map_shot() -> void:
+	# 26-12 (main ١٠:٠٩): لقطة جوية لكل خريطة — الفرق يبان بالعين مش بالكلام.
+	if not OS.get_cmdline_user_args().has("--mapshot"):
+		return
+	for i in 30:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.name = "MapShotCam"
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2400.0
+	cam.position = Vector3(0.0, 900.0, 0.0)
+	cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	cam.far = 4000.0
+	add_child(cam)
+	# كاميرا اللاعب بتعمل make_current كل فريم من _physics_process — بنوقف
+	# معالجة اللاعب مؤقتًا عشان الكاميرا الجوية تفضل هي الحالية.
+	var pl = game.player if game != null else null
+	var wait_n := 0
+	while pl == null and wait_n < 240:
+		wait_n += 1
+		await get_tree().process_frame
+		pl = game.player if game != null else null
+	print("MAPSHOT player_ready=", pl != null, " waited=", wait_n)
+	if pl != null:
+		pl.set_physics_process(false)
+		pl.set_process(false)
+	cam.current = true
+	for i in 10:
+		cam.current = true
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var path := "/workspace/shots/map_%d.png" % map_variant
+		img.save_png(path)
+		print("MAPSHOT saved=", path, " size=", img.get_size(), " variant=", map_variant)
+	if pl != null:
+		pl.set_physics_process(true)
+		pl.set_process(true)
