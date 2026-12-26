@@ -12,6 +12,52 @@ const HUD_SCALE_BASE := 1.5
 # أي فاصل أو هامش بيتحسب بالبكسل الحقيقي لازم يتقسم على الرقم ده.
 # 25-12 (main، مقيس): الهامش لازم يبقى ٢٤ بكسل شاشة على الأقل في كل الاتجاهات،
 # مش ٨ ولا ١٢ وحدة كانفس (اللي بتطلع ٦–١٢ بكسل على ٦٠٤×١٢٨٠).
+# 26-12 (بوابة مهند): أي عنصر بيتخطى حدود الشاشة = البناء مرفوض. الدالة دي بتعدّ
+# كل مستطيلات الـHUD وبتطلع نسبة اللي بره الشاشة — رقم من تشغيل، مش رأي.
+func _safe_rect() -> Rect2:
+	var vp := size
+	var sa := Rect2(Vector2.ZERO, vp)
+	# منطقة الأمان بتاعة الجهاز (نوتش/حواف) لو متاحة — على الديسك بترجع الشاشة كلها.
+	if DisplayServer.has_method("get_display_safe_area"):
+		var d := DisplayServer.get_display_safe_area()
+		var ws := DisplayServer.window_get_size()
+		if d.size.x > 0 and d.size.y > 0 and ws.x > 0 and ws.y > 0:
+			var sx := float(ws.x) / maxf(vp.x, 1.0)
+			var sy := float(ws.y) / maxf(vp.y, 1.0)
+			sa = Rect2(Vector2(d.position.x / sx, d.position.y / sy), Vector2(d.size.x / sx, d.size.y / sy))
+	return sa
+
+
+var _bounds_t := -100.0
+
+
+func _bounds_report(dsize: Vector2) -> void:
+	var lim := Rect2(Vector2.ZERO, dsize)
+	var items: Array = [
+		["info", _info_panel],
+		["zone", _circle_rect],
+		["ammo", _ammo_rect_cache],
+		["hp", Rect2(_ammo_rect_cache.position.x + 22, _hp_bar_y(), minf(250.0, dsize.x * 0.52), 10)],
+	]
+	var mm := get_tree().current_scene.find_child("ZoneMinimap", true, false) if get_tree() != null and get_tree().current_scene != null else null
+	if mm != null:
+		var v = mm.get("view")
+		if v != null:
+			items.append(["map", (v as Control).get_global_rect()])
+			for b in (mm as Node).find_children("*", "Button", true, false):
+				items.append(["mapbtn", (b as Control).get_global_rect()])
+	var outside := 0
+	for it in items:
+		var r: Rect2 = it[1]
+		if r.position.x < -0.5 or r.position.y < -0.5 or r.end.x > dsize.x + 0.5 or r.end.y > dsize.y + 0.5:
+			outside += 1
+			print("HUD_OUT ", it[0], " rect=(", snappedf(r.position.x, 0.1), ",", snappedf(r.position.y, 0.1), " ", snappedf(r.size.x, 0.1), "x", snappedf(r.size.y, 0.1), ") lim=", dsize)
+	var pct := 0.0
+	if items.size() > 0:
+		pct = 100.0 * float(outside) / float(items.size())
+	print("HUDBOUNDS vp=", dsize, " items=", items.size(), " outside=", outside, " pct=", snappedf(pct, 0.1))
+
+
 func _mg() -> float:
 	return 24.0 / maxf(_real_scale(), 0.01)
 
@@ -152,6 +198,11 @@ func _measure_report() -> void:
 
 
 func _process(delta):
+	if OS.get_cmdline_user_args().has("--hudbounds"):
+		var _bnow := Time.get_ticks_msec() / 1000.0
+		if _bnow - _bounds_t > 2.0:
+			_bounds_t = _bnow
+			_bounds_report(size)
 	if OS.get_cmdline_user_args().has("--hudmeasure") and _mtxt.size() > 30:
 		_measure_report()
 	# 23-12: وضع قياس — إشعار التقاط ثابت عشان الكادر يورّي حجمه ومكانه فعلًا
