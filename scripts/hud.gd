@@ -263,6 +263,8 @@ func _measure_report() -> void:
 
 
 var _fps_t := 0
+var _mt_t := 0
+var _mt_last := 0
 func _process(delta):
 	# 26-12 (جهاز حقيقي): سطر أداء كل ثانية — الجهاز السحابي مش بيدي لوج، فده الدليل الوحيد.
 	var _ft := Time.get_ticks_msec()
@@ -277,7 +279,17 @@ func _process(delta):
 			" MEMORY_STATIC_MB=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0),
 			" STATIC_MB=", int(OS.get_static_memory_usage() / 1048576.0),
 			" STATIC_PEAK_MB=", int(OS.get_static_memory_peak_usage() / 1048576.0),
-			" MEMINFO=", str(OS.get_memory_info()))
+			" MEMINFO=", str(OS.get_memory_info()),
+			" RSS_MB=", _rss_mb())
+	# ٢٦-١٢ (main ١٠:١٤): الجهاز بيموت بعد ~١٣ ث من بدء الماتش. السطر ده كل ثانية
+	# جوّه الماتش — آخر سطر قبل الموت هو المشتبه.
+	if get_tree() != null and get_tree().current_scene != null and _mt_t == 0:
+		_mt_t = Time.get_ticks_msec()
+	if _mt_t > 0 and _ft - _mt_last >= 1000:
+		_mt_last = _ft
+		print("MATCH_TICK t=", int((_ft - _mt_t) / 1000.0), " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			" calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+			" rss_mb=", _rss_mb(), " fps=", Engine.get_frames_per_second())
 	if OS.get_cmdline_user_args().has("--hudbounds"):
 		var _bnow := Time.get_ticks_msec() / 1000.0
 		if _bnow - _bounds_t > 2.0:
@@ -1920,3 +1932,15 @@ func _arc_clip(ctr: Vector2, rad: float, col: Color, wdt: float, rect: Rect2) ->
 			draw_line(prev, pt, col, wdt, true)
 		prev = pt
 		prev_in = inside
+
+# ٢٦-١٢ (main ١٠:١٠): عدادات جودو بتطلع صفر/-١ على أندرويد. /proc/self/statm
+# بيقرا الذاكرة الحقيقية من النظام — نفس اللي الأندرويد بيقتل عشانها.
+func _rss_mb() -> int:
+	var f := FileAccess.open("/proc/self/statm", FileAccess.READ)
+	if f == null:
+		return -1
+	var parts := f.get_as_text().split(" ")
+	f.close()
+	if parts.size() < 2:
+		return -1
+	return int(int(parts[1]) * 4096 / 1048576)
