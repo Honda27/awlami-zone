@@ -2,10 +2,10 @@ extends Node
 ## قياس بنود الجدول من تشغيل حقيقي (مش تقدير):
 ##   godot --headless --path . res://tools/req_check.tscn
 ## كل بند بيطبع سطر REQ واحد بالأرقام اللي اتقاست.
-## بيستخدم classes اللعب الحقيقية (scripts/character.gd) مش نسخة منها.
-## البند اللي محتاج فيزياء (الهبوط) بيتقاس في _physics_process.
+## بيستخدم classes اللعب الحقيقية (scripts/character.gd, scripts/bot.gd) مش نسخة منها.
 
 const CHAR := preload("res://scripts/character.gd")
+const BOT := preload("res://scripts/bot.gd")
 
 
 class FakeGame extends Node:
@@ -13,6 +13,12 @@ class FakeGame extends Node:
 	var player = null
 	var HALF := 500.0
 	var grenades := 0
+	var pickups := 0
+	var loot_at := Vector3(3, 0, 4)
+	var fighters: Array = []
+	var zone_center := Vector3.ZERO
+	var zone_radius := 200.0
+	var over := false
 
 	func height_at(_x: float, _z: float) -> float:
 		return 0.0
@@ -26,10 +32,27 @@ class FakeGame extends Node:
 	func spawn_shot(_a = null, _b = null, _c = null, _d = null) -> void:
 		pass
 
+	func random_ground_point(_c = null, _r = 0.0) -> Vector3:
+		return Vector3(10, 0, 10)
+
+	func nearest_loot(_pos: Vector3, _r: float):
+		return loot_at
+
+	func pickup_near(_who) -> void:
+		pickups += 1
+
+	func alive_count() -> int:
+		var n := 0
+		for f in fighters:
+			if not f.dead:
+				n += 1
+		return n
+
 
 var world: Node3D
 var game
 var c
+var bot
 var _phase := 0
 var _frames := 0
 var _chute_opened := false
@@ -45,7 +68,12 @@ func _ready() -> void:
 	c = CHAR.new()
 	world.add_child(c)
 	c.setup(game, Color(0.2, 0.3, 0.9), -1)
-	game.player = c
+	var p = CHAR.new()
+	world.add_child(p)
+	p.setup(game, Color(0.9, 0.9, 0.9), -1)
+	game.player = p
+	game.fighters.append(c)
+	game.fighters.append(p)
 	c.global_position = Vector3(0, 0.1, 0)
 
 	# 1) fire
@@ -115,6 +143,42 @@ func _ready() -> void:
 		c.bag_lvl = lvl
 		caps.append(c.bag_cap())
 	req("bag", caps[0] < caps[3], "cap_lvl0=%d cap_lvl3=%d fits_1=%s" % [caps[0], caps[3], str(c.bag_fits(1))])
+
+	# 11) LOD: الشخصية البعيدة بتقلّل تفاصيلها (rig.lod_skip)
+	c.global_position = Vector3(0, 0, 0)
+	c.net_pos = Vector3(0, 0, 0)
+	game.player.global_position = Vector3(5, 0, 0)
+	c.puppet_tick(0.016)
+	var near_lod: bool = c.rig.lod_skip
+	c.net_pos = Vector3(0, 0, 0)
+	game.player.global_position = Vector3(80, 0, 0)
+	c.puppet_tick(0.016)
+	var far_lod: bool = c.rig.lod_skip
+	req("lod", (not near_lod) and far_lod, "lod_skip_near=%s lod_skip_far=%s" % [str(near_lod), str(far_lod)])
+	game.player.global_position = Vector3(0, 0, 0)
+
+	# 12) بوت: يطلع، يعيد التذخير لو المخزن فضي، ويروح ناحية اللوت
+	bot = BOT.new()
+	world.add_child(bot)
+	bot.setup_bot(game, Color(0.9, 0.3, 0.2), -1)
+	game.fighters.append(bot)
+	var spawned_air: String = bot.air
+	bot.air = "ground"
+	bot.clips[bot.weapon] = 0
+	bot._think()
+	req("bot_spawn", spawned_air == "chute", "air_on_spawn=%s weapon=%s" % [spawned_air, bot.weapon])
+	req("bot_reload", bot.reload_left > 0.0, "reload_left=%.2f clip=%d" % [bot.reload_left, bot.clips[bot.weapon]])
+	bot.clips[bot.weapon] = 30
+	for i in 5:
+		game.fighters.append(p)  # alive_count > 4 عشان _next_goal تختار اللوت مش نقطة عشوائية
+	var loot_goals := 0
+	for i in 20:
+		var g: Vector3 = bot._next_goal()
+		if g.distance_to(game.loot_at) < 0.01:
+			loot_goals += 1
+	req("bot_loot", loot_goals > 0, "loot_goals=%d/20 loot=%s" % [loot_goals, str(game.loot_at)])
+	bot._think()
+	req("bot_pickup", game.pickups > 0, "pickup_calls=%d" % game.pickups)
 
 	# 9) parachute -> physics phase
 	c.hp = 100.0
