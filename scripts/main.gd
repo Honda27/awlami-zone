@@ -1464,7 +1464,11 @@ func on_death(victim, attacker):
 	if player and attacker == player and victim != player:
 		add_points(PTS_KILL, "kill")
 	var alive = alive_count()
+	if alive == 2 and player and not player.dead:
+		Sfx.announce("final-two")
 	if player and victim == player:
+		Sfx.chute_air(false)
+		Sfx.flat("gameplay/eliminated")
 		place = alive + 1
 		if Net.mode == "host" and alive > 1:
 			_say("إنت مت، سيب اللعبة مفتوحة للباقين")
@@ -1567,6 +1571,8 @@ func sync_zone(z: Array):
 	next_center = z[2]
 	zone_stage = z[3]
 	zone_timer = z[4]
+	if bool(z[5]) and not shrinking and not over:
+		Sfx.announce("shrink")
 	shrinking = z[5]
 	# 23-12: zone_wall بيتعمل بعد بدء الماتش ⇒ كان بيطلع «Invalid assignment ... on Nil» كل تشغيل.
 	if zone_wall != null:
@@ -1613,6 +1619,10 @@ func _update_spectate(delta: float):
 
 func _finish(victory: bool, rank: int):
 	over = true
+	Sfx.chute_air(false)
+	Sfx.ambience_stop()
+	Sfx.score("win" if victory else "loss")
+	Sfx.announce("win" if victory else "lose")
 	# 23-12 (بند ١٥): نهاية الماتش بتتسجل في التقدم المحفوظ — مرة واحدة.
 	if not _match_recorded:
 		_match_recorded = true
@@ -2286,8 +2296,10 @@ func _spawn_fighters():
 	# 22-12: قرار مهند — اللاعب العسكري اللابس درع (soldier.glb: ١١٬٤٥٦ مثلث · ٤٩ عظمة · السلاح على mixamorig_RightHand).
 	# Male_Casual وMakeHuman فاضلين في المشروع زي ما هما؛ الشغل عليهم متوقف لحد ما يبقى في هدوم.
 	preload("res://scripts/rig.gd").force_human = true
-	Sfx.ambience_start("res://sfx/ambience_wind.ogg", -20.0)
-	Sfx.music_stop()
+	if Net.mode != "server":
+		Sfx.field_start()
+		Sfx.score("gameplay")
+		Sfx.announce("countdown")
 	plane = Node3D.new()
 	plane.position = Vector3(-HALF - 20.0, 165.0, randf_range(-60.0, 60.0))
 	_make_plane_body()
@@ -2668,6 +2680,8 @@ func _update_zone(delta):
 			from_center = zone_center
 			from_radius = zone_radius
 			_say("الدائرة بتقفل")
+			if player != null and not player.dead:
+				Sfx.announce("shrink")
 	# 23-12: zone_wall بيتعمل بعد بدء الماتش ⇒ كان بيطلع Invalid assignment on Nil كل تشغيل.
 	if zone_wall != null:
 		zone_wall.position = Vector3(zone_center.x, 30, zone_center.y)
@@ -2903,7 +2917,6 @@ func _detonate(at: Vector3) -> void:
 
 
 func spawn_shot(from: Vector3, to: Vector3):
-	Sfx.play("shot", from, -2.0)
 	var now := int(_fx_clock)
 	var length = from.distance_to(to)
 	if length > 0.5 and _fx_tracers.size() > 0:
@@ -2934,6 +2947,8 @@ func spawn_shot(from: Vector3, to: Vector3):
 
 
 func spawn_impact(at: Vector3, color: Color):
+	if Net.mode != "server":
+		Sfx.play("gameplay/impact", at, -8.0)
 	if _fx_puffs.is_empty():
 		return
 	var now := int(_fx_clock)

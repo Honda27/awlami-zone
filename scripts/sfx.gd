@@ -1,139 +1,311 @@
 extends Node
-# مكتبة أصوات اللعبة — pool ثابت، صفر تخصيص وقت التشغيل.
-# الأصوات CC0 من OpenGameArt، مسجلة في ASSETS-LICENSES.md.
-
-const FILES := {
+## Shared Awlamy audio bank. Previous files remain on disk as legacy fallbacks.
+const BANK := "res://sfx/library/"
+const WEAPONS := ["pistol", "akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant", "ar", "smg", "sniper"]
+const FOOTSTEP_COUNTS := {"dirt": 3, "grass": 3, "concrete": 3, "metal": 3, "asphalt": 3, "water": 2}
+const SURFACE_ALIASES := {"leaf": "grass", "rock": "concrete", "road": "asphalt", "door": "metal", "bark": "dirt"}
+const LEGACY := {
 	"shot": ["res://sfx/shot_rifle.wav", "res://sfx/shot1.ogg", "res://sfx/shot2.ogg"],
 	"reload": ["res://sfx/reload1.ogg", "res://sfx/reload2.ogg"],
 	"step": ["res://sfx/step1.ogg", "res://sfx/step2.ogg", "res://sfx/step3.ogg", "res://sfx/step4.ogg"],
-	"land": ["res://sfx/land.ogg"],
-	"explosion": ["res://sfx/explosion.ogg"],
-	"hit": ["res://sfx/hit1.ogg"],
+	"land": ["res://sfx/land.ogg"], "explosion": ["res://sfx/explosion.ogg"], "hit": ["res://sfx/hit1.ogg"],
 }
-
-const POOL := 16
-static var _players: Array = []
-static var _next := 0
-static var _streams := {}
-static var _rng := RandomNumberGenerator.new()
+const ALIASES := {
+	"shot": "weapons/ar", "reload": "weapons/mag_out", "land": "gameplay/land",
+	"explosion": "gameplay/explosion", "hit": "gameplay/impact",
+}
+const LOOP_KEYS := ["music", "field", "chute"]
+static var _spatial: Array[AudioStreamPlayer3D] = []
+static var _flat: Array[AudioStreamPlayer] = []
+static var _cache: Dictionary = {}
+static var _missing: Dictionary = {}
+static var _noted: Dictionary = {}
+static var _last_step: Dictionary = {}
+static var _loops: Dictionary = {}
+static var _loop_ids: Dictionary = {}
+static var _next_spatial := 0
+static var _next_flat := 0
 static var _played := 0
+static var _trace_all := false
+static var _music_state := ""
+static var _combat_until := 0
+static var _next_hurt_ms := 0
+static var _next_dry_ms := 0
+static var _voice: AudioStreamPlayer
 
 
-static func _ensure() -> void:
-	if not _players.is_empty():
+func _ready() -> void:
+	_trace_all = OS.get_cmdline_user_args().has("--sfxtrace")
+	# Defer adding reusable voices until the autoload is in a ready SceneTree.
+	_setup_pool.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if _music_state == "chase" and Time.get_ticks_msec() >= _combat_until:
+		score("gameplay")
+
+
+static func _setup_pool() -> void:
+	if not _spatial.is_empty():
 		return
-	var root: Node = Engine.get_main_loop().root
-	for k in FILES.keys():
-		var arr: Array = []
-		for p in FILES[k]:
-			var s: Resource = load(p)
-			if s != null:
-				arr.append(s)
-		_streams[k] = arr
-	var summary := {}
-	for k2 in _streams.keys():
-		summary[k2] = _streams[k2].size()
-	print("SFX_LOAD ", summary)
-	for i in POOL:
+	var tree := Engine.get_main_loop() as SceneTree
+	var host := tree.root.get_node_or_null("Sfx")
+	if host == null:
+		return
+	for i in 18:
 		var p := AudioStreamPlayer3D.new()
-		p.max_distance = 90.0
-		p.unit_size = 14.0
-		p.bus = "Master"
-		root.add_child(p)
-		_players.append(p)
-	_rng.seed = 12345
+		p.name = "Spatial%d" % i
+		p.max_distance = 85.0
+		p.unit_size = 6.0
+		p.max_db = 0.0
+		host.add_child(p)
+		_spatial.append(p)
+	for i in 8:
+		var p := AudioStreamPlayer.new()
+		p.name = "Flat%d" % i
+		host.add_child(p)
+		_flat.append(p)
+	for key in LOOP_KEYS:
+		var p := AudioStreamPlayer.new()
+		p.name = "Loop_" + key
+		host.add_child(p)
+		_loops[key] = p
+	_voice = AudioStreamPlayer.new()
+	_voice.name = "Announcer"
+	host.add_child(_voice)
+	# Load short high-frequency world cues up front, not during a firefight.
+	for key in WEAPONS:
+		_asset("weapons/" + key)
+	for key in FOOTSTEP_COUNTS:
+		for i in int(FOOTSTEP_COUNTS[key]):
+			_asset("footsteps/%s_%d" % [key, i + 1])
+	print("SFX_BANK_LOAD clips=", _cache.size(), " missing=", _missing.size())
+
+
+static func _asset(id: String, legacy: String = "") -> AudioStream:
+	if _cache.has(id):
+		return _cache[id] as AudioStream
+	for p in [BANK + id + ".ogg", legacy]:
+		if p != "" and ResourceLoader.exists(p, "AudioStream"):
+			var clip := load(p) as AudioStream
+			if clip != null:
+				_cache[id] = clip
+				return clip
+	if not _missing.has(id):
+		_missing[id] = true
+		print("SFX_MISSING kind=", id)
+	return null
+
+
+static func _log(id: String, at: Variant, p: Node, gain: float) -> void:
+	if _trace_all or not _noted.has(id):
+		_noted[id] = true
+		print("SFX kind=", id, " at=", at, " playing=", p.playing, " len=", snappedf(p.stream.get_length(), 0.001), " gain_db=", gain)
 
 
 static func play(kind: String, at: Vector3, db: float = 0.0) -> void:
-	_ensure()
-	var arr: Array = _streams.get(kind, [])
-	if arr == null or arr.is_empty():
+	if kind == "step":
+		play_surface("dirt", at, db)
 		return
-	var pl: AudioStreamPlayer3D = _players[_next]
-	_next = (_next + 1) % POOL
-	if pl.playing:
-		pl.stop()
-	pl.stream = arr[_rng.randi() % arr.size()]
-	pl.global_position = at
-	pl.volume_db = db
-	if kind == "shot" or kind == "step":
-		pl.pitch_scale = 0.95 + _rng.randf() * 0.10
-	else:
-		pl.pitch_scale = 1.0
-	pl.play()
+	var id := str(ALIASES.get(kind, kind))
+	var legacy: Array = LEGACY.get(kind, [])
+	_play_world(id, at, db, str(legacy[0]) if not legacy.is_empty() else "")
+
+
+static func _play_world(id: String, at: Vector3, db: float, legacy: String = "") -> void:
+	if _spatial.is_empty():
+		return
+	var clip := _asset(id, legacy)
+	if clip == null:
+		return
+	var ix := _next_spatial
+	for i in _spatial.size():
+		if not _spatial[ix].playing:
+			break
+		ix = (ix + 1) % _spatial.size()
+	var p := _spatial[ix]
+	_next_spatial = (ix + 1) % _spatial.size()
+	p.stop()
+	p.stream = clip
+	p.global_position = at
+	p.volume_db = minf(db, 0.0)
+	p.pitch_scale = randf_range(0.96, 1.04) if id.begins_with("footsteps/") or (id.begins_with("weapons/") and id.get_slice("/", 1) in WEAPONS) else 1.0
+	p.play()
 	_played += 1
+	_log(id, at, p, p.volume_db)
 
 
-# ---------- الموسيقى والأجواء: مشغلين مخصصين بحلقة ----------
-static var _music: AudioStreamPlayer
-static var _amb: AudioStreamPlayer
-
-
-static func _mk_loop(path: String, db: float) -> AudioStreamPlayer:
-	var pl := AudioStreamPlayer.new()
-	var st: AudioStream = load(path)
-	if st == null:
-		return null
-	if st is AudioStreamOggVorbis:
-		(st as AudioStreamOggVorbis).loop = true
-	elif st is AudioStreamWAV:
-		(st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
-	pl.stream = st
-	pl.volume_db = db
-	pl.bus = "Master"
-	Engine.get_main_loop().root.add_child(pl)
-	return pl
-
-
-static func music_start(path: String, db: float = -14.0) -> void:
-	if _music == null:
-		_music = _mk_loop(path, db)
-	if _music == null:
+static func flat(id: String, db: float = 0.0) -> void:
+	if _flat.is_empty():
 		return
-	if not _music.playing:
-		_music.play()
-		print("SFX_MUSIC_START ", path, " playing=", _music.playing, " len=", _music.stream.get_length() if _music.stream != null else -1.0)
+	var clip := _asset(id)
+	if clip == null:
+		return
+	var ix := _next_flat
+	for i in _flat.size():
+		if not _flat[ix].playing:
+			break
+		ix = (ix + 1) % _flat.size()
+	var p := _flat[ix]
+	_next_flat = (ix + 1) % _flat.size()
+	p.stop()
+	p.stream = clip
+	p.volume_db = minf(db, 0.0)
+	p.play()
+	_played += 1
+	_log(id, "listener", p, p.volume_db)
+
+
+static func announce(cue: String) -> void:
+	if _voice == null:
+		return
+	var id := "announcer/" + cue
+	var clip := _asset(id)
+	if clip == null:
+		return
+	_voice.stop()
+	_voice.stream = clip
+	_voice.volume_db = -1.0
+	_voice.play()
+	_played += 1
+	_log(id, "announcer", _voice, _voice.volume_db)
+
+
+static func dry_fire() -> void:
+	var now := Time.get_ticks_msec()
+	if now < _next_dry_ms:
+		return
+	_next_dry_ms = now + 450
+	flat("weapons/dry_fire")
+
+
+static func hurt(heavy: bool) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _next_hurt_ms:
+		return
+	_next_hurt_ms = now + 360
+	flat("gameplay/hurt_heavy" if heavy else "gameplay/hurt")
+	cue_combat()
+
+
+static func weapon_fire(weapon: String, at: Vector3, local: bool) -> void:
+	var id := "weapons/" + (weapon if weapon in WEAPONS else "ar")
+	if local:
+		flat(id, -1.0)
+		cue_combat()
+	else:
+		_play_world(id, at, -7.0, str(LEGACY.shot[0]))
+
+
+static func play_surface(surface: String, at: Vector3, db: float = -2.0) -> void:
+	var key := str(SURFACE_ALIASES.get(surface, surface))
+	if not FOOTSTEP_COUNTS.has(key):
+		key = "dirt"
+	var max_n := int(FOOTSTEP_COUNTS[key])
+	var n := (int(_last_step.get(key, -1)) + 1 + randi_range(0, max_n - 2)) % max_n
+	_last_step[key] = n
+	_play_world("footsteps/%s_%d" % [key, n + 1], at, db, str(LEGACY.step[n]))
+
+
+static func surface_step(world: Object, at: Vector3) -> void:
+	# World owns classification. No raycast, duplicating map rules, or writes to world/.
+	var key := "dirt"
+	if is_instance_valid(world) and world.has_method("surface_at"):
+		key = str(world.call("surface_at", at))
+	play_surface(key, at)
+
+
+static func _loop(channel: String, id: String, db: float, legacy: String = "") -> void:
+	if not _loops.has(channel):
+		return
+	var p: AudioStreamPlayer = _loops[channel]
+	if _loop_ids.get(channel, "") == id and p.playing:
+		return
+	var source := _asset(id, legacy)
+	if source == null:
+		return
+	# Copy so bank playback / another channel never inherits this loop flag.
+	var clip := source.duplicate() as AudioStream
+	if clip is AudioStreamOggVorbis:
+		(clip as AudioStreamOggVorbis).loop = true
+	elif clip is AudioStreamWAV:
+		(clip as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+	p.stop()
+	p.stream = clip
+	p.volume_db = minf(db, 0.0)
+	_loop_ids[channel] = id
+	p.play()
+	_played += 1
+	_log(id, "loop:" + channel, p, p.volume_db)
+
+
+static func _stop_loop(channel: String) -> void:
+	if not _loops.has(channel):
+		return
+	var p: AudioStreamPlayer = _loops[channel]
+	p.stop()
+	p.stream = null
+	_loop_ids.erase(channel)
+
+
+static func score(state: String) -> void:
+	_music_state = state
+	_loop("music", "music/" + state, -4.5, "res://sfx/music_drums.ogg")
+
+
+static func cue_combat() -> void:
+	if _music_state in ["gameplay", "chase"]:
+		_combat_until = Time.get_ticks_msec() + 8500
+	if _music_state == "gameplay":
+		score("chase")
+
+
+static func field_start() -> void:
+	_loop("field", "ambience/field", -1.5, "res://sfx/ambience_wind.ogg")
+
+
+static func chute_air(active: bool) -> void:
+	if active:
+		_loop("chute", "ambience/chute_air", -2.0)
+	else:
+		_stop_loop("chute")
+
+
+static func music_start(_legacy: String, _db: float = -14.0) -> void:
+	score("menu")
 
 
 static func music_stop() -> void:
-	if _music != null and _music.playing:
-		_music.stop()
+	_stop_loop("music")
+	_music_state = ""
 
 
-# 23-12 (main ٤:٤١): «3 resources still in use at exit» = الموسيقى والجو وقت الإغلاق.
-# بنفصل الستريم ونحرّر المرجع قبل ما الشجرة تتقفل.
-static func shutdown() -> void:
-	for n in [_music, _amb]:
-		if n != null:
-			n.stop()
-			n.stream = null
-	_music = null
-	_amb = null
-
-
-static func ambience_start(path: String, db: float = -18.0) -> void:
-	if _amb == null:
-		_amb = _mk_loop(path, db)
-	if _amb == null:
-		return
-	if not _amb.playing:
-		_amb.play()
-		print("SFX_AMB_START ", path, " playing=", _amb.playing, " len=", _amb.stream.get_length() if _amb.stream != null else -1.0)
+static func ambience_start(_legacy: String, _db: float = -18.0) -> void:
+	field_start()
 
 
 static func ambience_stop() -> void:
-	if _amb != null and _amb.playing:
-		_amb.stop()
+	_stop_loop("field")
+
+
+static func shutdown() -> void:
+	music_stop()
+	ambience_stop()
+	chute_air(false)
+	for p in _flat:
+		p.stop()
+		p.stream = null
+	for p in _spatial:
+		p.stop()
+		p.stream = null
+	if _voice != null:
+		_voice.stop()
+		_voice.stream = null
+	_cache.clear()
 
 
 static func loops_state() -> String:
-	var m := "off"
-	var a := "off"
-	if _music != null:
-		m = "playing" if _music.playing else "idle"
-	if _amb != null:
-		a = "playing" if _amb.playing else "idle"
-	return "music=%s ambience=%s" % [m, a]
+	return "music=%s ambience=%s" % ["playing" if _loop_ids.has("music") else "off", "playing" if _loop_ids.has("field") else "off"]
 
 
 static func played_total() -> int:
@@ -141,6 +313,7 @@ static func played_total() -> int:
 
 
 static func count(kind: String) -> int:
-	_ensure()
-	var arr = _streams.get(kind, [])
-	return arr.size() if arr != null else 0
+	if kind == "step":
+		return int(FOOTSTEP_COUNTS.dirt)
+	var id := str(ALIASES.get(kind, kind))
+	return 1 if _asset(id) != null else 0

@@ -61,7 +61,9 @@ func _ready():
 			_chesttest.call_deferred()
 		if a == "--missiontest":
 			_missiontest.call_deferred()
-	Sfx.music_start.call_deferred("res://sfx/music_drums.ogg", -16.0)
+	Sfx.score.call_deferred("menu")
+	Sfx.flat.call_deferred("stingers/menu", -2.0)
+	Net.changed.connect(_audio_lobby_transition)
 	_make_font()
 	_make_splash()
 	# 22-12: فلاج تشخيصي — الواجهة لوحدها على خلفية لون، عشان نصور أول شاشة على الرندر السوفتوير
@@ -687,7 +689,9 @@ func _make_camera():
 	add_child(cam_pivot)
 	cam = Camera3D.new()
 	cam.fov = 60.0
-	cam.position = Vector3(-1.15, 0.67, 9.6)
+	# ٢٦-١٢ (قرار main: «غيّر الكاميرا بس، الأزرار زي ما هي»): الكاميرا اترفعت
+	# والميل لتحت زاد عشان خط الأرض يطلع فوق صف الأزرار السفلي.
+	cam.position = Vector3(-1.15, 1.35, 9.6)
 	cam.rotation_degrees = Vector3(8.0, 0.0, 0)
 	cam_pivot.add_child(cam)
 	cam.current = true
@@ -1238,9 +1242,17 @@ func _host_start():
 		Net.start_match()
 
 
+func _audio_lobby_transition() -> void:
+	if Net.mode in ["host", "client"] and not Net.started:
+		Sfx.score("lobby")
+	elif Net.mode == "offline":
+		Sfx.score("menu")
+
+
 func _on_press(action: Callable):
 	if busy:
 		return
+	Sfx.flat("ui/tap")
 	busy = true
 	# 24-12 (مراجع زون): التلاشي كان ٠.٣ث وبعده فراغ لحد ما شاشة التحميل تظهر
 	# (مقاس في vc97: ٢٬٢٤٤ms من اللمسة لظهور التحميل، واللاعب مش شايف حاجة).
@@ -2021,6 +2033,7 @@ const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
 
 
 func _open_panel(kind: String) -> void:
+	Sfx.flat("ui/open")
 	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)
 	if kind == "priv":
 		var _ok := OS.shell_open(PRIVACY_URL)
@@ -2244,6 +2257,7 @@ func _open_panel(kind: String) -> void:
 		back.add_theme_font_override("font", font)
 	back.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.95), Color(1.0, 0.86, 0.5, 0.9)))
 	back.pressed.connect(func():
+		Sfx.flat("ui/back")
 		if _panel_layer != null:
 			_panel_layer.queue_free()
 			_panel_layer = null)

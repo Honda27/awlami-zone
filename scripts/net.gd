@@ -186,6 +186,7 @@ func snapshot(d: PackedFloat32Array, z: Array):
 		var o = i * 9
 		if f == game.player:
 			if d[o + 6] < f.hp:
+				Sfx.hurt(f.hp - d[o + 6] >= 20.0)
 				f.on_hurt(null)
 		else:
 			f.net_pos = Vector3(d[o], d[o + 1], d[o + 2])
@@ -235,13 +236,16 @@ func ask_heal():
 func shot(from: Vector3, to: Vector3):
 	var f = _sender()
 	if f:
+		if mode != "server":
+			Sfx.weapon_fire(f.weapon, from, false)
 		game.spawn_shot(from, to)
 		fx.rpc(from, to, roster.find(multiplayer.get_remote_sender_id()))
 
 
 @rpc("authority", "unreliable")
 func fx(from: Vector3, to: Vector3, who: int):
-	if game and game.fighters[who] != game.player:
+	if game and who >= 0 and who < game.fighters.size() and game.fighters[who] != game.player:
+		Sfx.weapon_fire(game.fighters[who].weapon, from, false)
 		game.spawn_shot(from, to)
 
 

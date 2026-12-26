@@ -1,0 +1,47 @@
+diff a/scripts/menu.gd b/scripts/menu.gd	(rejected hunks)
+@@ -614,8 +614,10 @@ func _make_hero():
+ 		# ٢٦-١٢ (رفض مهند للكادر: «الراس والصدر بس فوق الأزرار»): الهيرو اتنقل
+ 		# لعمود الشمال الفاضي (اللي كان مهدر) بدل النص. الأرقام محسوبة من زاوية
+ 		# الكاميرا: مسافة ٥ م · إزاحة x = 0.74 × 1.515 × ٥ = ٥٫٦ م · الارتفاع لـ١٢٠ بكسل.
+-		inst.position = Vector3(-1.15, 1.20, -6.0)
+-		inst.scale = Vector3(2.20, 2.20, 2.20)
++		# العمود الشمال الفاضي (طلب main): الشخصية على الأرض هناك، مش في النص.
++		# على منصة ١٫٦ م: الرجلين بتبقى فوق صف الأزرار بدون ما نلمس الأزرار ولا الكاميرا.
++		inst.position = Vector3(-1.15, 1.60, -1.4)
++		inst.scale = Vector3(0.90, 0.90, 0.90)
+ 		inst.rotation.y = 0.0
+ 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
+ 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
+@@ -672,6 +674,9 @@ func _make_hero():
+ 	if _cam != null:
+ 		var _sp := _cam.unproject_position((inst as Node3D).global_position + Vector3(0, 1.0, 0))
+ 		print("HERO_VIS in_tree=", (inst as Node3D).is_visible_in_tree(), " meshes=", nmesh)
++		var _feet: Vector2 = _cam.unproject_position((inst as Node3D).global_position)
++		var _head: Vector2 = _cam.unproject_position((inst as Node3D).global_position + Vector3(0, 3.44 * (inst as Node3D).scale.y, 0))
++		print("HERO_FEET px=", _feet, " HERO_HEAD px=", _head, " height_px=", snappedf(absf(_feet.y - _head.y), 0.1))
+ 		print("HERO_SCREEN px=", _sp, " vp=", get_viewport().get_visible_rect().size, " cam_pos=", _cam.global_position, " cam_rot=", _cam.global_rotation_degrees)
+ 	# ظل ناعم تحت الشخصية على المنصة
+ 	var q = PlaneMesh.new()
+@@ -694,9 +699,9 @@ func _make_hero():
+ 	# الأزرار السفلي — الأرضية عند خط الأزرار بالظبط، فأي شخصية واقفة على الأرض
+ 	# بتفقد رجليها. المنصة نفسها بتشرح الوضع (مش تعليق في الهوا).
+ 	var ped := CylinderMesh.new()
+-	ped.top_radius = 0.95
+-	ped.bottom_radius = 1.05
+-	ped.height = 1.2
++	ped.top_radius = 0.80
++	ped.bottom_radius = 0.92
++	ped.height = 1.6
+ 	ped.radial_segments = 32
+ 	var pmi := MeshInstance3D.new()
+ 	pmi.mesh = ped
+@@ -710,7 +715,8 @@ func _make_hero():
+ 	pmi.material_override = pmat
+ 	add_child(pmi)
+ 	_hero_pedestal = pmi
+-	print("HERO_PEDESTAL h=1.20 top_y=1.20 r=0.95")
++	pmi.position = Vector3(-1.15, 0.80, -1.4)
++	print("HERO_PEDESTAL h=1.60 top_y=1.60 r=0.80")
+ 	# ٢٦-١٢: الظل كان بيتخفي في الوضع الأفقي (`_is_portrait()`) ⇒ «مفيش ظل تحت الشخصية».
+ 	# بقى ظاهر في الاتنين، ومكانه بيتبع الشخصية.
+ 	sm.visible = true

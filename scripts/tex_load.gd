@@ -25,6 +25,16 @@ static func tex(path: String) -> Texture2D:
 		via = "ctex"
 	_cache[path] = t
 	if t == null:
+		# آخر شبكة أمان: مادة بملمس null بتقتل خيط الريندر على أندرويد
+		# ("Parameter material is null"). بدل ما الـActivity يتقفل، بندّي ١×١
+		# رمادي والغياب بيفضل مكتوب في اللوج.
+		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0.5, 0.5, 0.5))
+		t = ImageTexture.create_from_image(img)
+		_cache[path] = t
+		print("TEX_FALLBACK path=", path, " (١×١ رمادي — الأصل مش في الحزمة)")
+		return t
+	if t == null:
 		print("TEX_MISSING path=", path)
 	else:
 		print("TEX_OK path=", path, " via=", via, " px=", t.get_width(), "x", t.get_height())
@@ -61,7 +71,11 @@ static func _from_ctex(path: String) -> Texture2D:
 			for f in DirAccess.get_files_at(dir):
 				if not f.ends_with(".ctex"):
 					continue
-				var base := f.split("-")[0]
+				# ٢٦-١٢ (main ٩:١٠): `split("-")[0]` كان بيقصّ أي اسم فيه شرطة
+				# ("road-crossroad_0.png-<hash>.ctex" ⇒ "road") فبلاطات المدينة كلها
+				# كانت بتطلع null. الهاش هو آخر ٣٢ حرف بعد آخر شرطة.
+				var stem := f.get_basename()
+				var base := stem.substr(0, stem.rfind("-"))
 				if not _ctex_index.has(base):
 					_ctex_index[base] = dir + "/" + f
 	var hit: String = _ctex_index.get(path.get_file(), "")

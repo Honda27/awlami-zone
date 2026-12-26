@@ -470,6 +470,7 @@ func action(what: String):
 				set_stance(0)
 			elif is_on_floor():
 				velocity.y = 7.0
+				Sfx.flat("gameplay/jump")
 		"crouch":
 			set_stance(0 if stance == 1 else 1)
 		"prone":
@@ -477,7 +478,6 @@ func action(what: String):
 		"aim":
 			aiming = not aiming
 		"reload":
-			Sfx.play("reload", global_position, -3.0)
 			start_reload()
 		"grenade_aim":
 			# 22-12: دوس = امسك القنبلة واعرض قوس الرمي
@@ -642,7 +642,11 @@ func _phys_body(delta):
 	velocity.y -= GRAVITY * delta
 	var _m0 := Time.get_ticks_usec()
 	var _p0 := global_position
+	var was_on_floor := is_on_floor()
+	var fall_speed: float = velocity.y
 	move_and_slide()
+	if not was_on_floor and is_on_floor() and fall_speed < -3.0:
+		Sfx.flat("gameplay/land", -4.0)
 	_move_n += 1
 	if _move_n % 30 == 0:
 		print("MOVETRACE pos=", snappedf(global_position.x, 0.1), ",", snappedf(global_position.z, 0.1), " moved=", snappedf(global_position.distance_to(_p0), 0.001), " speed=", snappedf(Vector2(velocity.x, velocity.z).length(), 0.01), " wish=", snappedf(wish.length(), 0.01))
@@ -651,8 +655,8 @@ func _phys_body(delta):
 
 	# خطوات: كل 0.42 ثانية وهو ماشي على الأرض (أسرع وهو بيجري)
 	_step_t -= delta
-	if _step_t <= 0.0 and Vector2(velocity.x, velocity.z).length() > 2.0:
-		Sfx.play("step", global_position, -8.0)
+	if _step_t <= 0.0 and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 2.0:
+		Sfx.surface_step(game.world, global_position)
 		_step_t = 0.32 if sprinting else 0.46
 
 	tick_weapon(delta)

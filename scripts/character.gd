@@ -359,6 +359,7 @@ func start_reload():
 	var spec = WEAPONS[weapon]
 	if reload_left <= 0.0 and clips[weapon] < spec["mag"] and reserve[weapon] > 0:
 		reload_left = spec["reload"]
+		Sfx.play("weapons/mag_out", global_position, -2.0)
 
 
 func heal_count() -> int:
@@ -424,6 +425,9 @@ func tick_weapon(delta: float):
 			var take = min(WEAPONS[weapon]["mag"] - clips[weapon], reserve[weapon])
 			clips[weapon] += take
 			reserve[weapon] -= take
+			if take > 0:
+				Sfx.play("weapons/mag_in", global_position, -2.0)
+				Sfx.play("weapons/reload_end", global_position, -5.0)
 
 
 # target_point: النقطة اللي بنصوّب عليها
@@ -435,6 +439,8 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 		print("FIRE_REJECT air=", air, " dead=", dead, " cd=", snappedf(cooldown, 0.01), " reload=", snappedf(reload_left, 0.01))
 		return false
 	if clips[weapon] <= 0:
+		if self == game.player:
+			Sfx.dry_fire()
 		start_reload()
 		return false
 	var spec = WEAPONS[weapon]
@@ -484,9 +490,7 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 			Net.shot.rpc_id(1, muzzle.global_position, end)
 		elif Net.online():
 			Net.fx.rpc(muzzle.global_position, end, game.fighters.find(self))
-	sound.stream = game.shot_sounds.get(weapon, game.shot_sounds.get("ar"))
-	sound.pitch_scale = randf_range(0.94, 1.06)
-	sound.play()
+	Sfx.weapon_fire(weapon, muzzle.global_position if muzzle != null else from, self == game.player)
 	return true
 
 
@@ -527,6 +531,8 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 	hp -= amount
 	if self == game.player:
 		_buzz(45 if amount < 20.0 else 80, "hurt")
+		if amount > 0.0:
+			Sfx.hurt(amount >= 20.0)
 	last_hit_head = head
 	# 22-12: أرقام الضرر وعلامة الإصابة — بتتنادى من مسار الطلق الحقيقي
 	if attacker != null and attacker != self and game != null and game.hud != null and attacker == game.player:
@@ -543,6 +549,7 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 			downed = true
 			down_timer = 30.0
 			print("DOWNED timer=", down_timer)
+			Sfx.flat("gameplay/downed")
 			game.hud.say("انهرت! عندك ٣٠ ثانية")
 			return
 		dead = true
@@ -582,6 +589,9 @@ func fall_with_chute(_delta: float, move: Vector3):
 		velocity = Vector3.ZERO
 		chute_mesh.visible = false
 		Sfx.play("land", global_position, -4.0)
+		if game != null and self == game.player:
+			Sfx.chute_air(false)
+			Sfx.announce("start")
 		# النزول من الطيارة بيسيب الكاميرا مايلة ٢٠° لتحت، فالجسم بيبان نايم في العشب.
 		# أول ما نوصل الأرض نرجّع النظر لمستوى الوقوف.
 		pitch = -0.06
@@ -590,6 +600,9 @@ func fall_with_chute(_delta: float, move: Vector3):
 func open_chute():
 	if air == "fall":
 		air = "chute"
+		Sfx.play("gameplay/chute_open", global_position, -2.0)
+		if game != null and self == game.player:
+			Sfx.chute_air(true)
 		print("CHUTE_OPEN at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1))
 		chute_mesh.visible = true
 

@@ -17,3 +17,7 @@
 | water | Godot water shader (MIT) | MIT |
 | sky | Poly Haven HDRIs (polyhaven.com) | CC0 1.0 |
 | fonts | IBM Plex Sans Arabic (OFL) + Noto Sans Arabic (OFL) | SIL OFL 1.1 |
+
+### Shared audio library
+
+See `sfx/library/index.json` for the original author, source URL, source file, license and measured loudness of each new sound. The 73 effects and music assets derive from CC0 sources. The 6 generated Arabic announcer cues are marked separately under [Gemini API terms](https://ai.google.dev/gemini-api/terms) and are not offered as CC0. Prior assets remain in `sfx/`.

@@ -1,0 +1,2789 @@
+{
+  "schema": 1,
+  "name": "Awlamy Shared Audio Library",
+  "format": "Ogg Vorbis; 44.1 kHz",
+  "headroom": "Decoded true peak <= -3 dBTP all files; per-category calibration rather than making all cues equally loud. Peak dBFS and RMS are measured after encoding.",
+  "license": "Read each file entry; generated_voice uses separate provenance and is not CC0.",
+  "files": [
+    {
+      "id": "weapons/pistol",
+      "arabic": "إطلاق مسدس",
+      "file": "weapons/pistol.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserSmall_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_light_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2017,
+      "peak_dbfs": -5.61,
+      "true_peak_dbtp": -5.58,
+      "rms_dbfs": -19.35,
+      "bytes": 4738,
+      "sha256": "c138864fdbb49573af46be40c15902a9d43a9ea273ed7b2bb4854c066542f451",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 0,
+      "preview_play_s": 0.202
+    },
+    {
+      "id": "weapons/akm",
+      "arabic": "إطلاق AKM",
+      "file": "weapons/akm.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserLarge_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_heavy_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2871,
+      "peak_dbfs": -6.63,
+      "true_peak_dbtp": -6.62,
+      "rms_dbfs": -20.83,
+      "bytes": 5563,
+      "sha256": "0a3e347bfffd03515c67a61e0456ec1f8a7ca75b7540530152bac31a80ff226c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 622,
+      "preview_play_s": 0.287
+    },
+    {
+      "id": "weapons/m416",
+      "arabic": "إطلاق M416",
+      "file": "weapons/m416.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserSmall_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1671,
+      "peak_dbfs": -5.88,
+      "true_peak_dbtp": -5.62,
+      "rms_dbfs": -20.71,
+      "bytes": 4962,
+      "sha256": "9a27b5788f55192333cd9ef3cff6a3a451a6b47b57f14499308c145ae1724b69",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 1329,
+      "preview_play_s": 0.167
+    },
+    {
+      "id": "weapons/scarl",
+      "arabic": "إطلاق SCAR-L",
+      "file": "weapons/scarl.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserLarge_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_004.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2307,
+      "peak_dbfs": -5.79,
+      "true_peak_dbtp": -5.73,
+      "rms_dbfs": -19.87,
+      "bytes": 5110,
+      "sha256": "e3392c5833b63c304f8364d817c512e987f7e96f7ff69e73d6bf19b030d1a722",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 1916,
+      "preview_play_s": 0.231
+    },
+    {
+      "id": "weapons/g36c",
+      "arabic": "إطلاق G36C",
+      "file": "weapons/g36c.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserSmall_004.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_light_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1571,
+      "peak_dbfs": -5.86,
+      "true_peak_dbtp": -5.83,
+      "rms_dbfs": -20.87,
+      "bytes": 4723,
+      "sha256": "5d960274f4a23c2d026668a69fa857eb249d0309d7b9a07181c4638d43a2cc39",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 2567,
+      "preview_play_s": 0.157
+    },
+    {
+      "id": "weapons/qbz95",
+      "arabic": "إطلاق QBZ95",
+      "file": "weapons/qbz95.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserSmall_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1871,
+      "peak_dbfs": -5.7,
+      "true_peak_dbtp": -5.67,
+      "rms_dbfs": -18.66,
+      "bytes": 4743,
+      "sha256": "a03a246911ace8f8af397828361c668e73d65e2a786f7c25dcc2f8dbf24ef87c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 3144,
+      "preview_play_s": 0.187
+    },
+    {
+      "id": "weapons/ace32",
+      "arabic": "إطلاق ACE32",
+      "file": "weapons/ace32.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserLarge_004.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_heavy_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2471,
+      "peak_dbfs": -6.12,
+      "true_peak_dbtp": -6.03,
+      "rms_dbfs": -19.3,
+      "bytes": 5321,
+      "sha256": "aa05f501686c41ab6d0d33abf54b9c14701a7b5e93d563a2c6d0811922ea26ae",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 3751,
+      "preview_play_s": 0.247
+    },
+    {
+      "id": "weapons/beryl",
+      "arabic": "إطلاق Beryl",
+      "file": "weapons/beryl.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserLarge_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2771,
+      "peak_dbfs": -5.76,
+      "true_peak_dbtp": -5.71,
+      "rms_dbfs": -19.08,
+      "bytes": 5395,
+      "sha256": "171f118d5e1faaedc7b77ce2c7988e9cded434a9c92daf69badb36e38b60ebd0",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 4418,
+      "preview_play_s": 0.277
+    },
+    {
+      "id": "weapons/mutant",
+      "arabic": "إطلاق Mk47",
+      "file": "weapons/mutant.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserLarge_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_heavy_004.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.341,
+      "peak_dbfs": -5.91,
+      "true_peak_dbtp": -5.86,
+      "rms_dbfs": -20.21,
+      "bytes": 5660,
+      "sha256": "01ad8b8f933c9ad474ac90f75e35f450b1b34607ef9e2ef2357582f027bf2d9e",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 5115,
+      "preview_play_s": 0.341
+    },
+    {
+      "id": "weapons/ar",
+      "arabic": "إطلاق بندقية هجومية",
+      "file": "weapons/ar.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserRetro_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2171,
+      "peak_dbfs": -5.66,
+      "true_peak_dbtp": -5.58,
+      "rms_dbfs": -19.78,
+      "bytes": 5182,
+      "sha256": "9aa76b30ac55e2b774a0da6d461b70663c9158a4b0414cd2c914c9a61a83c142",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 5876,
+      "preview_play_s": 0.217
+    },
+    {
+      "id": "weapons/smg",
+      "arabic": "إطلاق رشاش خفيف",
+      "file": "weapons/smg.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "laserSmall_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_light_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1271,
+      "peak_dbfs": -5.76,
+      "true_peak_dbtp": -5.6,
+      "rms_dbfs": -19.21,
+      "bytes": 4680,
+      "sha256": "ad139665205e72f66fb2dc845915f0fed7450bea5789c61a5b9f573aa1a8b32f",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 6513,
+      "preview_play_s": 0.127
+    },
+    {
+      "id": "weapons/sniper",
+      "arabic": "إطلاق قناصة",
+      "file": "weapons/sniper.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "explosionCrunch_004.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "lowFrequency_explosion_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_heavy_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.521,
+      "peak_dbfs": -3.59,
+      "true_peak_dbtp": -3.56,
+      "rms_dbfs": -18.81,
+      "bytes": 6604,
+      "sha256": "2b4717930e13e3b86beea2efb8d5c97d4074daeae7ece8aac7820cdfb1d2286c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Fictional game cue, layered synthesized impacts, no field recording.",
+      "preview_start_ms": 7060,
+      "preview_play_s": 0.521
+    },
+    {
+      "id": "weapons/mag_out",
+      "arabic": "إخراج المخزن",
+      "file": "weapons/mag_out.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_light_000.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2471,
+      "peak_dbfs": -10.25,
+      "true_peak_dbtp": -10.24,
+      "rms_dbfs": -27.8,
+      "bytes": 4998,
+      "sha256": "69a4690c42a0928c74ed86075219c57c0ff0cfb368fdbedc3d8b242b29de9334",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 8001,
+      "preview_play_s": 0.247
+    },
+    {
+      "id": "weapons/mag_in",
+      "arabic": "إدخال المخزن",
+      "file": "weapons/mag_in.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1321,
+      "peak_dbfs": -9.41,
+      "true_peak_dbtp": -9.38,
+      "rms_dbfs": -27.01,
+      "bytes": 4376,
+      "sha256": "58277deed5ad49d15a4195a1c80336d5562f57e41bae92d2aad2ca36810a1123",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 8668,
+      "preview_play_s": 0.132
+    },
+    {
+      "id": "weapons/dry_fire",
+      "arabic": "زناد فارغ",
+      "file": "weapons/dry_fire.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_tin_medium_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1246,
+      "peak_dbfs": -12.55,
+      "true_peak_dbtp": -12.53,
+      "rms_dbfs": -32.96,
+      "bytes": 4406,
+      "sha256": "5f84a05fb3348a382172ef301deb28f0a81ef870adf4cc14e5de85ba507b9f3a",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 9220,
+      "preview_play_s": 0.125
+    },
+    {
+      "id": "weapons/reload_end",
+      "arabic": "اكتمال التلقيم",
+      "file": "weapons/reload_end.ogg",
+      "category": "weapons",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_light_002.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_metal_medium_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2971,
+      "peak_dbfs": -9.37,
+      "true_peak_dbtp": -9.37,
+      "rms_dbfs": -25.49,
+      "bytes": 5126,
+      "sha256": "72843007f4c067f1aa7c24aec6f70a6b48305bd93811b8b82722fa03c1ae3ea5",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 9765,
+      "preview_play_s": 0.297
+    },
+    {
+      "id": "footsteps/grass_1",
+      "arabic": "خطوة عشب 1",
+      "file": "footsteps/grass_1.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_grass_000.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1729,
+      "peak_dbfs": -15.42,
+      "true_peak_dbtp": -15.42,
+      "rms_dbfs": -33.78,
+      "bytes": 5103,
+      "sha256": "948e5e26071ff618f0f4bc0811391e5fddfe66f1e3834c5a7cd4e7f19f291706",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 10482,
+      "preview_play_s": 0.173
+    },
+    {
+      "id": "footsteps/grass_2",
+      "arabic": "خطوة عشب 2",
+      "file": "footsteps/grass_2.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_grass_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1844,
+      "peak_dbfs": -15.22,
+      "true_peak_dbtp": -15.22,
+      "rms_dbfs": -31.82,
+      "bytes": 5186,
+      "sha256": "c218d59067f3f848ce295e9b4a95a7dd65c7a4e141a8c521feaae7bcb68e9f10",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 11075,
+      "preview_play_s": 0.184
+    },
+    {
+      "id": "footsteps/grass_3",
+      "arabic": "خطوة عشب 3",
+      "file": "footsteps/grass_3.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_grass_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1747,
+      "peak_dbfs": -15.35,
+      "true_peak_dbtp": -15.35,
+      "rms_dbfs": -32.85,
+      "bytes": 5146,
+      "sha256": "926e65cc4ce484669cc8771a1566bc8dc1002909dea534b9ce9c601acae22371",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 11679,
+      "preview_play_s": 0.175
+    },
+    {
+      "id": "footsteps/concrete_1",
+      "arabic": "خطوة خرسانة 1",
+      "file": "footsteps/concrete_1.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_concrete_000.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1001,
+      "peak_dbfs": -15.32,
+      "true_peak_dbtp": -15.31,
+      "rms_dbfs": -33.03,
+      "bytes": 4415,
+      "sha256": "98d4dca7d200b8cfa51215e19bcba017a6b9f0a9761f0f54c8f893d66d58652d",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 12274,
+      "preview_play_s": 0.1
+    },
+    {
+      "id": "footsteps/concrete_2",
+      "arabic": "خطوة خرسانة 2",
+      "file": "footsteps/concrete_2.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_concrete_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1018,
+      "peak_dbfs": -15.29,
+      "true_peak_dbtp": -15.28,
+      "rms_dbfs": -31.73,
+      "bytes": 4515,
+      "sha256": "e7fbbcf6690878d0caa354cd68b825b150284633158c6d6c5a42350d2538e99d",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 12794,
+      "preview_play_s": 0.102
+    },
+    {
+      "id": "footsteps/concrete_3",
+      "arabic": "خطوة خرسانة 3",
+      "file": "footsteps/concrete_3.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_concrete_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.107,
+      "peak_dbfs": -15.37,
+      "true_peak_dbtp": -15.37,
+      "rms_dbfs": -31.43,
+      "bytes": 4521,
+      "sha256": "ca869c5d47b7c96c11efe19ab8417b3360b24964a9630d3e57e376895ae7552e",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 13316,
+      "preview_play_s": 0.107
+    },
+    {
+      "id": "footsteps/asphalt_1",
+      "arabic": "خطوة أسفلت 1",
+      "file": "footsteps/asphalt_1.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_concrete_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.114,
+      "peak_dbfs": -15.1,
+      "true_peak_dbtp": -15.1,
+      "rms_dbfs": -31.05,
+      "bytes": 4427,
+      "sha256": "031cf38d78ce99b38f7540ba5675d1493349224162ec1a9dc2bda6e65ff1a2c0",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 13843,
+      "preview_play_s": 0.114
+    },
+    {
+      "id": "footsteps/asphalt_2",
+      "arabic": "خطوة أسفلت 2",
+      "file": "footsteps/asphalt_2.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_concrete_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1116,
+      "peak_dbfs": -15.06,
+      "true_peak_dbtp": -15.06,
+      "rms_dbfs": -31.59,
+      "bytes": 4332,
+      "sha256": "2becbfe805357403e7145a04c2b46eb3c5b64096df4e580255724e61dcfe0f0d",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 14377,
+      "preview_play_s": 0.112
+    },
+    {
+      "id": "footsteps/asphalt_3",
+      "arabic": "خطوة أسفلت 3",
+      "file": "footsteps/asphalt_3.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "footstep_concrete_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1157,
+      "peak_dbfs": -15.02,
+      "true_peak_dbtp": -15.02,
+      "rms_dbfs": -33.59,
+      "bytes": 4300,
+      "sha256": "6ffb3a9c284b452e42e1d0765fe19799fa86c64489763f3a50c94396f7a9475c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 14909,
+      "preview_play_s": 0.116
+    },
+    {
+      "id": "footsteps/metal_1",
+      "arabic": "خطوة معدن 1",
+      "file": "footsteps/metal_1.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plate_medium_000.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.341,
+      "peak_dbfs": -15.01,
+      "true_peak_dbtp": -14.98,
+      "rms_dbfs": -35.52,
+      "bytes": 5794,
+      "sha256": "70135fc03063166f5bca7859fd54f82cd54aa0fcb6239d33acd21361f1fc3f69",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 15444,
+      "preview_play_s": 0.341
+    },
+    {
+      "id": "footsteps/metal_2",
+      "arabic": "خطوة معدن 2",
+      "file": "footsteps/metal_2.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plate_medium_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.341,
+      "peak_dbfs": -15.01,
+      "true_peak_dbtp": -15.01,
+      "rms_dbfs": -36.4,
+      "bytes": 5832,
+      "sha256": "02cf423b9cb97ef96bbdf54576f16175ce69c072e71ff63f014f85fc7259d37a",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 16205,
+      "preview_play_s": 0.341
+    },
+    {
+      "id": "footsteps/metal_3",
+      "arabic": "خطوة معدن 3",
+      "file": "footsteps/metal_3.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plate_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.341,
+      "peak_dbfs": -15.43,
+      "true_peak_dbtp": -15.41,
+      "rms_dbfs": -35.76,
+      "bytes": 5798,
+      "sha256": "8053719cbd3656b9e0f18c33649f7e1b6ed4a2536e24634a7db854c7e0cd1791",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 16966,
+      "preview_play_s": 0.341
+    },
+    {
+      "id": "footsteps/dirt_1",
+      "arabic": "خطوة تراب 1",
+      "file": "footsteps/dirt_1.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "TinyWorlds",
+          "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+          "license": "CC0-1.0",
+          "file": "gravel.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3171,
+      "peak_dbfs": -15.84,
+      "true_peak_dbtp": -15.62,
+      "rms_dbfs": -41.17,
+      "bytes": 7047,
+      "sha256": "4d0023409f7d762266184d385406871ee2cbbac8373d41636debfa068fd25138",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 17727,
+      "preview_play_s": 0.317
+    },
+    {
+      "id": "footsteps/dirt_2",
+      "arabic": "خطوة تراب 2",
+      "file": "footsteps/dirt_2.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "TinyWorlds",
+          "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+          "license": "CC0-1.0",
+          "file": "mud02.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2378,
+      "peak_dbfs": -16.06,
+      "true_peak_dbtp": -16.05,
+      "rms_dbfs": -38.64,
+      "bytes": 5780,
+      "sha256": "1921408c5ef189d1fc30982ef27370abef03705f2a4e4ca46d8c48bf321a58cb",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 18465,
+      "preview_play_s": 0.238
+    },
+    {
+      "id": "footsteps/dirt_3",
+      "arabic": "خطوة تراب 3",
+      "file": "footsteps/dirt_3.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "TinyWorlds",
+          "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+          "license": "CC0-1.0",
+          "file": "gravel.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3171,
+      "peak_dbfs": -15.44,
+      "true_peak_dbtp": -15.41,
+      "rms_dbfs": -40.93,
+      "bytes": 6863,
+      "sha256": "a78e29e44cf1ba42308ef25b532a024caf6d0393776bfecaa07bcd827f1c2ba3",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 19122,
+      "preview_play_s": 0.317
+    },
+    {
+      "id": "footsteps/water_1",
+      "arabic": "خطوة مياه 1",
+      "file": "footsteps/water_1.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Peludo",
+          "url": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+          "license": "CC0-1.0",
+          "file": "splash1.wav"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.5171,
+      "peak_dbfs": -15.58,
+      "true_peak_dbtp": -15.49,
+      "rms_dbfs": -39.22,
+      "bytes": 8396,
+      "sha256": "334e211282aebbc0c3b6f3ff0ca401bc2910db94ace8328bed8387b3d18ae977",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 19859,
+      "preview_play_s": 0.517
+    },
+    {
+      "id": "footsteps/water_2",
+      "arabic": "خطوة مياه 2",
+      "file": "footsteps/water_2.ogg",
+      "category": "footsteps",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Peludo",
+          "url": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+          "license": "CC0-1.0",
+          "file": "splash2.wav"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.5171,
+      "peak_dbfs": -15.75,
+      "true_peak_dbtp": -15.63,
+      "rms_dbfs": -43.61,
+      "bytes": 8461,
+      "sha256": "71f02a8f3d9f61fdaa662c51e71b46015dec1f348d0a5afc92e93ecfaee8b9df",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 20797,
+      "preview_play_s": 0.517
+    },
+    {
+      "id": "gameplay/jump",
+      "arabic": "قفز",
+      "file": "gameplay/jump.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_soft_medium_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1402,
+      "peak_dbfs": -13.02,
+      "true_peak_dbtp": -13.01,
+      "rms_dbfs": -26.83,
+      "bytes": 4042,
+      "sha256": "6bfc4a50be867e1db53e3070fea5f8892b84a3385f8045b0259ec618c263e40d",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 21734,
+      "preview_play_s": 0.14
+    },
+    {
+      "id": "gameplay/land",
+      "arabic": "هبوط",
+      "file": "gameplay/land.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_soft_heavy_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3971,
+      "peak_dbfs": -9.18,
+      "true_peak_dbtp": -9.17,
+      "rms_dbfs": -22.5,
+      "bytes": 4394,
+      "sha256": "396dec78252df942e14116f18fd1d6a905bf201f62ab2db85ddc4724fc1c0e7c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 22294,
+      "preview_play_s": 0.397
+    },
+    {
+      "id": "gameplay/impact",
+      "arabic": "اصطدام",
+      "file": "gameplay/impact.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_wood_heavy_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2925,
+      "peak_dbfs": -11.03,
+      "true_peak_dbtp": -11.02,
+      "rms_dbfs": -30.85,
+      "bytes": 4270,
+      "sha256": "35e7b1b1f7ed83c243bad393cbe7363630ed3f999428efec6a025b86beaaafb7",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 23111,
+      "preview_play_s": 0.292
+    },
+    {
+      "id": "gameplay/hurt",
+      "arabic": "ضرر خفيف",
+      "file": "gameplay/hurt.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_punch_medium_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3965,
+      "peak_dbfs": -9.13,
+      "true_peak_dbtp": -9.13,
+      "rms_dbfs": -25.15,
+      "bytes": 6739,
+      "sha256": "b35e42bffad4d9c717ffa865be93bd5ff4ad6a683b0634cf2b634e7c6ce81998",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 23823,
+      "preview_play_s": 0.397
+    },
+    {
+      "id": "gameplay/hurt_heavy",
+      "arabic": "ضرر قوي",
+      "file": "gameplay/hurt_heavy.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_punch_heavy_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.4804,
+      "peak_dbfs": -7.02,
+      "true_peak_dbtp": -7.01,
+      "rms_dbfs": -25.04,
+      "bytes": 6705,
+      "sha256": "83310034b3aacc25747d01a785d0ff0de2d8445a86cf3fcc3dc0ba5c63b765b8",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 24640,
+      "preview_play_s": 0.48
+    },
+    {
+      "id": "gameplay/downed",
+      "arabic": "انهيار",
+      "file": "gameplay/downed.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_soft_heavy_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.4271,
+      "peak_dbfs": -9.12,
+      "true_peak_dbtp": -9.12,
+      "rms_dbfs": -22.84,
+      "bytes": 4428,
+      "sha256": "6cc5f1706f5674c6cfb64a196ee50fd8b6198f70d0f06410e1adee2f0980f027",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 25540,
+      "preview_play_s": 0.427
+    },
+    {
+      "id": "gameplay/hit_marker",
+      "arabic": "علامة إصابة",
+      "file": "gameplay/hit_marker.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "pluck_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1088,
+      "peak_dbfs": -12.62,
+      "true_peak_dbtp": -12.48,
+      "rms_dbfs": -31.06,
+      "bytes": 4463,
+      "sha256": "c1b0a762587bdd83921f57d58b2d27224a70740ef157c8d15c81e951f0848502",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 26387,
+      "preview_play_s": 0.109
+    },
+    {
+      "id": "gameplay/hit_head",
+      "arabic": "علامة إصابة الرأس",
+      "file": "gameplay/hit_head.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2482,
+      "peak_dbfs": -11.1,
+      "true_peak_dbtp": -11.03,
+      "rms_dbfs": -27.17,
+      "bytes": 4732,
+      "sha256": "5add3e40c70fbcaab5bab48070963c1f1ab7a798f6bfb70993056798e8e39951",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 26916,
+      "preview_play_s": 0.248
+    },
+    {
+      "id": "gameplay/explosion",
+      "arabic": "انفجار خيالي",
+      "file": "gameplay/explosion.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "explosionCrunch_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 1.08,
+      "peak_dbfs": -5.01,
+      "true_peak_dbtp": -4.98,
+      "rms_dbfs": -18.24,
+      "bytes": 12783,
+      "sha256": "2cbcf3819a7844af9d004b3864e415e3c5cd7a414948f6828d5b7ce540b6eb2c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 27584,
+      "preview_play_s": 1.08
+    },
+    {
+      "id": "gameplay/eliminated",
+      "arabic": "موت اللاعب",
+      "file": "gameplay/eliminated.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_soft_heavy_000.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "error_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.9128,
+      "peak_dbfs": -8.18,
+      "true_peak_dbtp": -8.17,
+      "rms_dbfs": -25.1,
+      "bytes": 5770,
+      "sha256": "fdc3caaee1bc937ddd621a8ab212000d22578d2ab46f6ed07cc1d6707a805c7b",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 29084,
+      "preview_play_s": 0.913
+    },
+    {
+      "id": "gameplay/chute_open",
+      "arabic": "فتح المظلة",
+      "file": "gameplay/chute_open.ogg",
+      "category": "gameplay",
+      "section": "game",
+      "sources": [
+        {
+          "author": "remaxim",
+          "url": "https://opengameart.org/content/short-wind-sound",
+          "license": "CC0-1.0",
+          "file": "shortwind.wav"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_soft_medium_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/impact-sounds",
+          "license": "CC0-1.0",
+          "file": "impact_plank_medium_000.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.6471,
+      "peak_dbfs": -9.08,
+      "true_peak_dbtp": -9.08,
+      "rms_dbfs": -25.03,
+      "bytes": 7427,
+      "sha256": "c378ea5fb6e983434a33be75da239cbd21954a3c243b597e87866be4fe3abe1d",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 30417,
+      "preview_play_s": 0.647
+    },
+    {
+      "id": "ambience/field",
+      "arabic": "هواء المنطقة",
+      "file": "ambience/field.ogg",
+      "category": "ambience",
+      "section": "game",
+      "sources": [
+        {
+          "author": "SketchMan3",
+          "url": "https://opengameart.org/content/wind-whoosh-loop",
+          "license": "CC0-1.0",
+          "file": "wind.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 5.4793,
+      "peak_dbfs": -21.01,
+      "true_peak_dbtp": -21.01,
+      "rms_dbfs": -34.06,
+      "bytes": 55133,
+      "sha256": "5ac45aa8fb4dff0309b388f11f5bc940e3f6a7ecaa9562bbe80af9fcd6c92270",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.48 s circular crossfade",
+      "loop_samples": 241637,
+      "loop_boundary_delta_dbfs": -68.23,
+      "notes": "",
+      "preview_start_ms": 31484,
+      "preview_play_s": 5.0
+    },
+    {
+      "id": "ambience/chute_air",
+      "arabic": "هواء المظلة",
+      "file": "ambience/chute_air.ogg",
+      "category": "ambience",
+      "section": "game",
+      "sources": [
+        {
+          "author": "SketchMan3",
+          "url": "https://opengameart.org/content/wind-whoosh-loop",
+          "license": "CC0-1.0",
+          "file": "wind.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 5.4793,
+      "peak_dbfs": -17.1,
+      "true_peak_dbtp": -17.1,
+      "rms_dbfs": -30.08,
+      "bytes": 65230,
+      "sha256": "9d2fd5cb007a67ea72a49b792ce16ae5a51c83c21f7d66d59e2c309d63525a03",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.48 s circular crossfade",
+      "loop_samples": 241637,
+      "loop_boundary_delta_dbfs": -45.33,
+      "notes": "",
+      "preview_start_ms": 36904,
+      "preview_play_s": 5.0
+    },
+    {
+      "id": "stingers/menu",
+      "arabic": "شعار المنيو الصوتي",
+      "file": "stingers/menu.ogg",
+      "category": "stingers",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "confirmation_003.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://kenney.nl/assets/sci-fi-sounds",
+          "license": "CC0-1.0",
+          "file": "explosionCrunch_001.ogg"
+        },
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "glass_005.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 1.21,
+      "peak_dbfs": -10.03,
+      "true_peak_dbtp": -9.99,
+      "rms_dbfs": -29.93,
+      "bytes": 8175,
+      "sha256": "ca49ff233df62c6942102cd3784ccad2b93d16d64e4272b6ea0425841294e4a5",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 42324,
+      "preview_play_s": 1.21
+    },
+    {
+      "id": "ui/tap",
+      "arabic": "ضغطة زر",
+      "file": "ui/tap.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "click_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.0397,
+      "peak_dbfs": -17.54,
+      "true_peak_dbtp": -17.48,
+      "rms_dbfs": -31.78,
+      "bytes": 4057,
+      "sha256": "bbe4af4f47df32f19ad508532e01393507b3c5a1857b08ca6dad38cc676dd199",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 43954,
+      "preview_play_s": 0.04
+    },
+    {
+      "id": "ui/back",
+      "arabic": "رجوع",
+      "file": "ui/back.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "back_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.0831,
+      "peak_dbfs": -17.3,
+      "true_peak_dbtp": -17.3,
+      "rms_dbfs": -32.47,
+      "bytes": 4688,
+      "sha256": "7f5f3062688329c201f020889289c87cffd0ca760a6e44b90074d0ead0d91617",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 44414,
+      "preview_play_s": 0.083
+    },
+    {
+      "id": "ui/toggle",
+      "arabic": "تبديل",
+      "file": "ui/toggle.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "toggle_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1148,
+      "peak_dbfs": -17.47,
+      "true_peak_dbtp": -17.46,
+      "rms_dbfs": -30.68,
+      "bytes": 4797,
+      "sha256": "080cd5268071238751042a12d4929a257435eea1ba12ad2ba01fe0e6f089f6b8",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 44917,
+      "preview_play_s": 0.115
+    },
+    {
+      "id": "ui/open",
+      "arabic": "فتح نافذة",
+      "file": "ui/open.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "open_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3265,
+      "peak_dbfs": -18.47,
+      "true_peak_dbtp": -17.24,
+      "rms_dbfs": -31.54,
+      "bytes": 6861,
+      "sha256": "57579123ed1e2adbd9b0c0b90dd0623a51b66234b28a0eff57dd6a2f1320e0cf",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 45452,
+      "preview_play_s": 0.327
+    },
+    {
+      "id": "ui/close",
+      "arabic": "قفل نافذة",
+      "file": "ui/close.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "close_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3109,
+      "peak_dbfs": -19.92,
+      "true_peak_dbtp": -18.47,
+      "rms_dbfs": -32.33,
+      "bytes": 6966,
+      "sha256": "74ed650d5f62ff64ac49dabf99b59fcbffd18eeb0d6c4f65735a1b62ac99a4b9",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 46199,
+      "preview_play_s": 0.311
+    },
+    {
+      "id": "ui/select",
+      "arabic": "اختيار",
+      "file": "ui/select.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "select_007.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.0566,
+      "peak_dbfs": -17.28,
+      "true_peak_dbtp": -17.28,
+      "rms_dbfs": -32.15,
+      "bytes": 4402,
+      "sha256": "c82ced620eb5562541c46acd514c17619bf4077ac985df206269107d21f8e90e",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 46929,
+      "preview_play_s": 0.057
+    },
+    {
+      "id": "ui/item_drop",
+      "arabic": "إفلات عنصر",
+      "file": "ui/item_drop.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "drop_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1853,
+      "peak_dbfs": -17.02,
+      "true_peak_dbtp": -17.02,
+      "rms_dbfs": -33.63,
+      "bytes": 4486,
+      "sha256": "f186b9a5e2188a7f7ebc277cb0f3d6ab9f7d22de5b9cd09483da205d80c102ef",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 47406,
+      "preview_play_s": 0.185
+    },
+    {
+      "id": "ui/tab_switch",
+      "arabic": "تبديل تبويب",
+      "file": "ui/tab_switch.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "switch_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1538,
+      "peak_dbfs": -17.37,
+      "true_peak_dbtp": -17.33,
+      "rms_dbfs": -34.93,
+      "bytes": 4456,
+      "sha256": "85ee48ee4259151da50cc0f09a706a06465500e9b490822ab9a4464acf88fafa",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 48011,
+      "preview_play_s": 0.154
+    },
+    {
+      "id": "ui/editor_cut",
+      "arabic": "قص في المونتاج",
+      "file": "ui/editor_cut.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "click_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.074,
+      "peak_dbfs": -20.36,
+      "true_peak_dbtp": -17.66,
+      "rms_dbfs": -41.05,
+      "bytes": 4158,
+      "sha256": "b4251f44ac1db576530b4ce0eb1306563e7374c2b0891b07a3ae8d05796c51b9",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 48585,
+      "preview_play_s": 0.074
+    },
+    {
+      "id": "ui/editor_snap",
+      "arabic": "التقاط على المسار",
+      "file": "ui/editor_snap.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "pluck_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1442,
+      "peak_dbfs": -17.41,
+      "true_peak_dbtp": -17.28,
+      "rms_dbfs": -35.51,
+      "bytes": 4717,
+      "sha256": "21fc2789b8f00caf34777762738fb9c722856588f8808c3254aca71199e91a43",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 49079,
+      "preview_play_s": 0.144
+    },
+    {
+      "id": "ui/editor_record",
+      "arabic": "بدء تسجيل",
+      "file": "ui/editor_record.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "confirmation_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2869,
+      "peak_dbfs": -17.15,
+      "true_peak_dbtp": -17.14,
+      "rms_dbfs": -27.63,
+      "bytes": 4673,
+      "sha256": "75df9935dce055c806563a196d095ffa33f26ff0bb422050b3e74d499b9b5a0b",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 49643,
+      "preview_play_s": 0.287
+    },
+    {
+      "id": "ui/editor_stop",
+      "arabic": "إيقاف تسجيل",
+      "file": "ui/editor_stop.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "minimize_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2555,
+      "peak_dbfs": -17.02,
+      "true_peak_dbtp": -17.01,
+      "rms_dbfs": -29.23,
+      "bytes": 6137,
+      "sha256": "9f214b44a0d87fbfb480800cd80b49dc22dbf640970bce131a0d61399f15ff4e",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 50350,
+      "preview_play_s": 0.255
+    },
+    {
+      "id": "ui/editor_undo",
+      "arabic": "تراجع",
+      "file": "ui/editor_undo.ogg",
+      "category": "ui",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "back_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.0712,
+      "peak_dbfs": -18.04,
+      "true_peak_dbtp": -17.4,
+      "rms_dbfs": -35.8,
+      "bytes": 4566,
+      "sha256": "267178be598be278c9bcc5f0269660c2d80a275046f92d84c4406176334937c7",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 51026,
+      "preview_play_s": 0.071
+    },
+    {
+      "id": "notifications/message",
+      "arabic": "إشعار رسالة",
+      "file": "notifications/message.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "glass_003.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.1437,
+      "peak_dbfs": -14.42,
+      "true_peak_dbtp": -14.39,
+      "rms_dbfs": -29.27,
+      "bytes": 4845,
+      "sha256": "616521439ec2ddfcb19707af70a84014c3841b233ae5e302f360344079bef9ee",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 51517,
+      "preview_play_s": 0.144
+    },
+    {
+      "id": "notifications/success",
+      "arabic": "تمت العملية",
+      "file": "notifications/success.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "confirmation_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.5361,
+      "peak_dbfs": -14.05,
+      "true_peak_dbtp": -14.02,
+      "rms_dbfs": -28.0,
+      "bytes": 6722,
+      "sha256": "758a5df9e03bcbe3195c5151aa1779e7ac8763fc60d3d98a1f613791b7da7d52",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 52080,
+      "preview_play_s": 0.536
+    },
+    {
+      "id": "notifications/warning",
+      "arabic": "تنبيه",
+      "file": "notifications/warning.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "question_002.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.3296,
+      "peak_dbfs": -13.04,
+      "true_peak_dbtp": -13.04,
+      "rms_dbfs": -22.05,
+      "bytes": 4785,
+      "sha256": "dc5ab8a003811c3fdc89f3aa8bdb3dbfac88022bec4dc8ed482a11fe7a320b8c",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 53037,
+      "preview_play_s": 0.33
+    },
+    {
+      "id": "notifications/error",
+      "arabic": "خطأ",
+      "file": "notifications/error.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "error_006.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.2607,
+      "peak_dbfs": -13.14,
+      "true_peak_dbtp": -13.13,
+      "rms_dbfs": -24.52,
+      "bytes": 6895,
+      "sha256": "a1a4b81c6051bf6bc45e788ca992f241a4fae1b882f67d87b6519fe99df7a168",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 53786,
+      "preview_play_s": 0.261
+    },
+    {
+      "id": "notifications/export_complete",
+      "arabic": "التصدير اكتمل",
+      "file": "notifications/export_complete.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "confirmation_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.4875,
+      "peak_dbfs": -14.1,
+      "true_peak_dbtp": -14.08,
+      "rms_dbfs": -24.93,
+      "bytes": 5816,
+      "sha256": "4d9c0aaa827f5ef3a54c9427e58b91e80944dfca4746055ceda7d57177f258de",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 54467,
+      "preview_play_s": 0.488
+    },
+    {
+      "id": "notifications/job_finished",
+      "arabic": "مهمة اكتملت",
+      "file": "notifications/job_finished.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "glass_004.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.6709,
+      "peak_dbfs": -15.22,
+      "true_peak_dbtp": -14.98,
+      "rms_dbfs": -32.05,
+      "bytes": 6587,
+      "sha256": "9a7adc5e5a741a28fc4b83427251f1ecb96567c7d5cdb13a36bc9168d82c83fe",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 55374,
+      "preview_play_s": 0.671
+    },
+    {
+      "id": "notifications/urgent",
+      "arabic": "تنبيه عاجل",
+      "file": "notifications/urgent.ogg",
+      "category": "notifications",
+      "section": "shared",
+      "sources": [
+        {
+          "author": "Kenney",
+          "url": "https://opengameart.org/content/interface-sounds",
+          "license": "CC0-1.0",
+          "file": "bong_001.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 0.117,
+      "peak_dbfs": -12.06,
+      "true_peak_dbtp": -12.06,
+      "rms_dbfs": -27.19,
+      "bytes": 4088,
+      "sha256": "5967efcb5014439b6227352494d964a753f52a8e38c18a80ab0ef1d99844c8d2",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "",
+      "preview_start_ms": 56465,
+      "preview_play_s": 0.117
+    },
+    {
+      "id": "music/menu",
+      "arabic": "موسيقى المنيو",
+      "file": "music/menu.ogg",
+      "category": "music",
+      "section": "game",
+      "sources": [
+        {
+          "author": "etrock",
+          "url": "https://opengameart.org/content/menu-chill-music",
+          "license": "CC0-1.0",
+          "file": "menu_chill.wav"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 16.9346,
+      "peak_dbfs": -15.1,
+      "true_peak_dbtp": -15.09,
+      "rms_dbfs": -30.96,
+      "bytes": 302340,
+      "sha256": "2cb6630fc15c92749d1f34fb7c0310445933c54f032ebe06b252cfb87ae5ff2c",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.52 s circular crossfade",
+      "loop_samples": 746814,
+      "loop_boundary_delta_dbfs": -55.35,
+      "notes": "",
+      "preview_start_ms": 57002,
+      "preview_play_s": 9.0
+    },
+    {
+      "id": "music/gameplay",
+      "arabic": "موسيقى اللعب العادي",
+      "file": "music/gameplay.ogg",
+      "category": "music",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Écrivain",
+          "url": "https://opengameart.org/content/icy-heights",
+          "license": "CC0-1.0",
+          "file": "theme-loop.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 41.9743,
+      "peak_dbfs": -18.04,
+      "true_peak_dbtp": -18.03,
+      "rms_dbfs": -35.56,
+      "bytes": 607747,
+      "sha256": "e0a2382b96c0da735168c2afa3ddc7097c6a6dba089747e85081ccd2e1d3ee2f",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.025 s circular crossfade",
+      "loop_samples": 1851066,
+      "loop_boundary_delta_dbfs": -54.72,
+      "notes": "",
+      "preview_start_ms": 66422,
+      "preview_play_s": 9.0
+    },
+    {
+      "id": "music/chase",
+      "arabic": "موسيقى المطاردة",
+      "file": "music/chase.ogg",
+      "category": "music",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Ville Nousiainen; loop edit by XCVG",
+          "url": "https://opengameart.org/content/fast-fight-battle-music-looped",
+          "license": "CC0-1.0",
+          "file": "fight_looped.wav"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 24.74,
+      "peak_dbfs": -14.64,
+      "true_peak_dbtp": -14.18,
+      "rms_dbfs": -25.81,
+      "bytes": 455307,
+      "sha256": "a29c0720b29cf6802d6b9e7fe4589220bf44f65b07fca05ac9504516cd4c4e48",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.025 s circular crossfade",
+      "loop_samples": 1091034,
+      "loop_boundary_delta_dbfs": -41.76,
+      "notes": "",
+      "preview_start_ms": 75842,
+      "preview_play_s": 9.0
+    },
+    {
+      "id": "music/win",
+      "arabic": "موسيقى الفوز",
+      "file": "music/win.ogg",
+      "category": "music",
+      "section": "game",
+      "sources": [
+        {
+          "author": "TAD",
+          "url": "https://opengameart.org/content/treasure-hunter",
+          "license": "CC0-1.0",
+          "file": "treasure_hunter_0.mp3"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 64.551,
+      "peak_dbfs": -15.0,
+      "true_peak_dbtp": -14.99,
+      "rms_dbfs": -29.61,
+      "bytes": 1121417,
+      "sha256": "a5cbf2baf3042d80dbb35e25de7aeb8b841e7108531c338b9ea5ba658e6fa103",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.52 s circular crossfade",
+      "loop_samples": 2846700,
+      "loop_boundary_delta_dbfs": -48.72,
+      "notes": "",
+      "preview_start_ms": 85262,
+      "preview_play_s": 9.0
+    },
+    {
+      "id": "music/loss",
+      "arabic": "موسيقى الخسارة",
+      "file": "music/loss.ogg",
+      "category": "music",
+      "section": "game",
+      "sources": [
+        {
+          "author": "gilzoide",
+          "url": "https://opengameart.org/content/party-and-gameover-loop",
+          "license": "CC0-1.0",
+          "file": "sad_theme_0.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 61.6893,
+      "peak_dbfs": -17.26,
+      "true_peak_dbtp": -17.22,
+      "rms_dbfs": -34.34,
+      "bytes": 769840,
+      "sha256": "80211aa819f99db511395e9eb46311213f96ccd923f0c33e72531581bb6537cb",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.025 s circular crossfade",
+      "loop_samples": 2720498,
+      "loop_boundary_delta_dbfs": -48.8,
+      "notes": "",
+      "preview_start_ms": 94682,
+      "preview_play_s": 9.0
+    },
+    {
+      "id": "music/lobby",
+      "arabic": "موسيقى اللوبي",
+      "file": "music/lobby.ogg",
+      "category": "music",
+      "section": "game",
+      "sources": [
+        {
+          "author": "Augmentality (Brandon Morris), submitted by HaelDB",
+          "url": "https://opengameart.org/content/chill-main-menu-music",
+          "license": "CC0-1.0",
+          "file": "zombie main music.ogg"
+        }
+      ],
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "duration_s": 85.48,
+      "peak_dbfs": -17.2,
+      "true_peak_dbtp": -17.2,
+      "rms_dbfs": -31.82,
+      "bytes": 1315973,
+      "sha256": "0fb71c95d583ecd4f715bca160c6a6a8f853b3a7cc33c79613c822a3e36a337b",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "loop": true,
+      "loop_edit": "0.52 s circular crossfade",
+      "loop_samples": 3769668,
+      "loop_boundary_delta_dbfs": -59.28,
+      "notes": "",
+      "preview_start_ms": 104102,
+      "preview_play_s": 9.0
+    },
+    {
+      "id": "announcer/start",
+      "arabic": "تبدأ المباراة الآن",
+      "file": "announcer/start.ogg",
+      "category": "announcer",
+      "section": "generated_voice",
+      "sources": [
+        {
+          "author": "Synthetic Arabic announcer",
+          "url": "https://ai.google.dev/gemini-api/terms",
+          "license": "Generated in-house; Gemini API terms (not CC0)",
+          "file": "ann-01-start.wav"
+        }
+      ],
+      "license": "Generated in-house; Gemini API terms (not CC0)",
+      "license_url": null,
+      "duration_s": 2.4272,
+      "peak_dbfs": -6.62,
+      "true_peak_dbtp": -6.61,
+      "rms_dbfs": -19.99,
+      "bytes": 24691,
+      "sha256": "3353c3a48a3e3772fe841daf90222ffe06eae0e17e322637747aa39f34c96af3",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
+      "preview_start_ms": 113522,
+      "preview_play_s": 2.427
+    },
+    {
+      "id": "announcer/countdown",
+      "arabic": "ثلاثة، اثنان، واحد",
+      "file": "announcer/countdown.ogg",
+      "category": "announcer",
+      "section": "generated_voice",
+      "sources": [
+        {
+          "author": "Synthetic Arabic announcer",
+          "url": "https://ai.google.dev/gemini-api/terms",
+          "license": "Generated in-house; Gemini API terms (not CC0)",
+          "file": "ann-02-countdown.wav"
+        }
+      ],
+      "license": "Generated in-house; Gemini API terms (not CC0)",
+      "license_url": null,
+      "duration_s": 3.8993,
+      "peak_dbfs": -6.6,
+      "true_peak_dbtp": -6.59,
+      "rms_dbfs": -24.42,
+      "bytes": 33434,
+      "sha256": "36a973141c140678f5a38d012ca78579c3236c43fe99aa3d55fd020f5b6e9d24",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
+      "preview_start_ms": 116370,
+      "preview_play_s": 3.899
+    },
+    {
+      "id": "announcer/final-two",
+      "arabic": "لم يبق سوى لاعبين",
+      "file": "announcer/final-two.ogg",
+      "category": "announcer",
+      "section": "generated_voice",
+      "sources": [
+        {
+          "author": "Synthetic Arabic announcer",
+          "url": "https://ai.google.dev/gemini-api/terms",
+          "license": "Generated in-house; Gemini API terms (not CC0)",
+          "file": "ann-03-final-two.wav"
+        }
+      ],
+      "license": "Generated in-house; Gemini API terms (not CC0)",
+      "license_url": null,
+      "duration_s": 2.5702,
+      "peak_dbfs": -6.5,
+      "true_peak_dbtp": -6.49,
+      "rms_dbfs": -20.79,
+      "bytes": 25016,
+      "sha256": "0da4d2296e2b9a0d300029e64f548fefb7f84f69452bb9c2277cd75910da7a45",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
+      "preview_start_ms": 120689,
+      "preview_play_s": 2.57
+    },
+    {
+      "id": "announcer/win",
+      "arabic": "انتصرت",
+      "file": "announcer/win.ogg",
+      "category": "announcer",
+      "section": "generated_voice",
+      "sources": [
+        {
+          "author": "Synthetic Arabic announcer",
+          "url": "https://ai.google.dev/gemini-api/terms",
+          "license": "Generated in-house; Gemini API terms (not CC0)",
+          "file": "ann-04-win.wav"
+        }
+      ],
+      "license": "Generated in-house; Gemini API terms (not CC0)",
+      "license_url": null,
+      "duration_s": 1.3937,
+      "peak_dbfs": -6.69,
+      "true_peak_dbtp": -6.65,
+      "rms_dbfs": -20.85,
+      "bytes": 14457,
+      "sha256": "c6c578acba3fb6fee6d57cd2333df052ee2971259f2a8e9a9a88d314eddaaa93",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
+      "preview_start_ms": 123679,
+      "preview_play_s": 1.394
+    },
+    {
+      "id": "announcer/lose",
+      "arabic": "انتهت المباراة",
+      "file": "announcer/lose.ogg",
+      "category": "announcer",
+      "section": "generated_voice",
+      "sources": [
+        {
+          "author": "Synthetic Arabic announcer",
+          "url": "https://ai.google.dev/gemini-api/terms",
+          "license": "Generated in-house; Gemini API terms (not CC0)",
+          "file": "ann-05-lose.wav"
+        }
+      ],
+      "license": "Generated in-house; Gemini API terms (not CC0)",
+      "license_url": null,
+      "duration_s": 2.1749,
+      "peak_dbfs": -7.06,
+      "true_peak_dbtp": -7.05,
+      "rms_dbfs": -21.56,
+      "bytes": 21271,
+      "sha256": "68850a876a8d99261c0b86f6aac3dd4dae513672b2e095de38f41d7782bd8aad",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
+      "preview_start_ms": 125493,
+      "preview_play_s": 2.175
+    },
+    {
+      "id": "announcer/shrink",
+      "arabic": "المنطقة تتقلص",
+      "file": "announcer/shrink.ogg",
+      "category": "announcer",
+      "section": "generated_voice",
+      "sources": [
+        {
+          "author": "Synthetic Arabic announcer",
+          "url": "https://ai.google.dev/gemini-api/terms",
+          "license": "Generated in-house; Gemini API terms (not CC0)",
+          "file": "ann-06-shrink.wav"
+        }
+      ],
+      "license": "Generated in-house; Gemini API terms (not CC0)",
+      "license_url": null,
+      "duration_s": 1.8555,
+      "peak_dbfs": -6.71,
+      "true_peak_dbtp": -6.64,
+      "rms_dbfs": -21.59,
+      "bytes": 18813,
+      "sha256": "8ea7ae08713953ecea1993452b7c26ecac8a4c19909bf2d421a9ef53d2af2b48",
+      "sample_rate_hz": 44100,
+      "channels": 1,
+      "loop": false,
+      "loop_edit": null,
+      "loop_samples": null,
+      "loop_boundary_delta_dbfs": null,
+      "notes": "Normalized copy. Google does not claim ownership of generated output; no Creative Commons license asserted.",
+      "preview_start_ms": 128088,
+      "preview_play_s": 1.855
+    }
+  ]
+}

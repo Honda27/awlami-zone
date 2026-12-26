@@ -203,6 +203,7 @@ func hit_number(dmg: float, head: bool, kill: bool):
 
 
 func mark_hit(head: bool):
+	Sfx.flat("gameplay/hit_head" if head else "gameplay/hit_marker")
 	hit = 0.2
 	head_hit = head
 
