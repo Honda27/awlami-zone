@@ -102,7 +102,7 @@ var bag_lvl := 0
 # 22-12: سكوبات — 1 نقطة حمرا · 2 سكوب 2x · 3 سكوب 4x (مضاعف الزوم)
 var scope_lvl := 0
 const SCOPE_ZOOM := [1.0, 1.15, 1.8, 3.2]
-const BAG_CAP := [60, 60, 120, 200]
+const BAG_CAP := [120, 120, 200, 300]
 const MEDKIT_COST := 20
 var dead = false
 var stance = 0
