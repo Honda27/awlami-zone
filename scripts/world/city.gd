@@ -302,7 +302,10 @@ func make_city() -> void:
 				continue
 			for _si2 in _m4.mesh.get_surface_count():
 				_m4.set_surface_override_material(_si2, _fm)
-		H.building_spots.append(n.global_position if n is Node3D else Vector3.ZERO)
+		# ٢٧-١٢: العقدة في المسار المجمّع (multimesh) عمرها ما بتدخل الشجرة، فـglobal_position
+		# كان بيرجع (0,0,0) مع خطأ !is_inside_tree — ٤٩٢ مرة = عدد مباني --map=0.
+		# _npos هو نفس التحويل اللي بيتحط في الـmultimesh، فالقيمة مطابقة ومش محتاجة شجرة.
+		H.building_spots.append(_npos)
 		placed += 1
 		hmin = minf(hmin, th)
 		hmax = maxf(hmax, th)
@@ -399,6 +402,13 @@ func make_city() -> void:
 			_g += 1
 		print("CITY_BATCH groups=", _g, " instances=", placed, " far_boxes=", _far_all.size())
 	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
+	# ٢٧-١٢: بوابة NOT_IN_TREE — عدّ المواضع اللي طلعت صفر (علامة قراءة transform بره الشجرة).
+	# قبل الإصلاح كانت ٤٩٢/٤٩٢. الشرط للنشر: count=0.
+	var _zspots := 0
+	for _sp in H.building_spots:
+		if _sp == Vector3.ZERO:
+			_zspots += 1
+	print("NOT_IN_TREE count=", _zspots, " site=city.building_spots total=", H.building_spots.size())
 	print("CITY_FIT buildings_moved=", _fix_n, " max_drop_m=", snappedf(_max_drop, 0.001), " residual_max_m=", snappedf(_max_resid, 0.0001))
 	print("CITY_OCCLUDERS n=", _occ_n)
 	print("CITY_TEX textured_surfaces=", _tex_ok, " plain_fixed=", _plain, " facade_variants=", _facade_mats.size())
