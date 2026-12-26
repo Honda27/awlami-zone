@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://shooter_hud/shooter_hud/icons/icon_cross.png" id="2_x"]
 [ext_resource type="FontFile" path="res://shooter_hud/shooter_hud/fonts/kenney_future_narrow.ttf" id="3_font"]
 
-[node name="KillFeed" type="VBoxContainer" parent="."]
+[node name="KillFeed" type="VBoxContainer"]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0

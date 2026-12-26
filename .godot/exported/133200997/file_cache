@@ -26,5 +26,5 @@ res://tools/probe_roads2.tscn::a81d295f48ffa5fe87004a9fdacd6074::1798299605::res
 res://tools/probe_roads.tscn::a745aa645e03074b438eec87b900dc38::1798299605::res://.godot/exported/133200997/export-b89fb5f67f2c24d7c59c3badf4df5d5c-probe_roads.scn
 res://tools/tris.tscn::ac23cf8f19a91a9818fb5025ca55bd4d::1798299605::res://.godot/exported/133200997/export-8bc8e3d01e1c768041ae0f52be977c50-tris.scn
 res://main.tscn::1b079f555a16f70a6753b1917bb2d50c::1798299605::res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn
-res://shooter_hud/shooter_hud/damage_indicator.tscn::fe0dfdaec804c4e3100a5efcaa06d43b::1798313894::res://.godot/exported/133200997/export-de73f976462c39ff1b09edf341a138e6-damage_indicator.scn
-res://shooter_hud/shooter_hud/hud.tscn::4c87475cdd95392ed75028ac91ad602c::1798313894::res://.godot/exported/133200997/export-cc90eafc5c8255a3c03d27c2b47d1e87-hud.scn
+res://shooter_hud/shooter_hud/damage_indicator.tscn::fe0dfdaec804c4e3100a5efcaa06d43b::1798314350::res://.godot/exported/133200997/export-de73f976462c39ff1b09edf341a138e6-damage_indicator.scn
+res://shooter_hud/shooter_hud/hud.tscn::4c87475cdd95392ed75028ac91ad602c::1798314350::res://.godot/exported/133200997/export-cc90eafc5c8255a3c03d27c2b47d1e87-hud.scn
