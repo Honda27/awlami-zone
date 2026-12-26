@@ -1,7 +1,7 @@
 fc8a56933c4b1c8d796fdb8f7a9f9475
-::res://::1798305667
+::res://::1798309258
 ASSET-LICENSES.md::TextFile/TextFile::-1::1798301345::0::1::::<><><>0<>0<><>::
-export_presets.cfg::TextFile/TextFile::-1::1798307361::0::1::::<><><>0<>0<><>::
+export_presets.cfg::TextFile/TextFile::-1::1798309264::0::1::::<><><>0<>0<><>::
 main.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://scripts/main.gd
 POLICY.md::TextFile/TextFile::-1::1798301339::0::1::::<><><>0<>0<><>::
 release-report.md::TextFile/TextFile::-1::1798301345::0::1::::<><><>0<>0<><>::
@@ -407,10 +407,10 @@ character.gd::GDScript/GDScript::5912522022557642059::1798304385::0::1::::<>Char
 demo_target.gd::GDScript/GDScript::9077143993177888276::1798299605::0::1::::<>StaticBody3D<><>0<>0<><>::
 env.gd::GDScript/GDScript::5112958103881521919::1798304977::0::1::::<>Node3D<><>0<>0<><>::
 fusion_config.gd::GDScript/GDScript::9130685521800688076::1798299605::0::1::::<>RefCounted<><>0<>0<><>::
-hud.gd::GDScript/GDScript::4906750421495113085::1798306339::0::1::::<>Control<><>0<>0<><>::
+hud.gd::GDScript/GDScript::4906750421495113085::1798307521::0::1::::<>Control<><>0<>0<><>::
 kit.gd::GDScript/GDScript::4905754938034977551::1798299605::0::1::::BuildKit<>RefCounted<><>0<>0<><>::
-main.gd::GDScript/GDScript::3238864566458653291::1798305902::0::1::::<>Node3D<><>0<>0<><>::
-menu.gd::GDScript/GDScript::6983933991721633670::1798305902::0::1::::<>Node3D<><>0<>0<><>::
+main.gd::GDScript/GDScript::3238864566458653291::1798309253::0::1::::<>Node3D<><>0<>0<><>::
+menu.gd::GDScript/GDScript::6983933991721633670::1798307516::0::1::::<>Node3D<><>0<>0<><>::
 nakama_client.gd::GDScript/GDScript::4358560060265282233::1798299605::0::1::::<>Node<><>0<>0<><>::
 net.gd::GDScript/GDScript::1203027063975458710::1798299605::0::1::::<>Node<><>0<>0<><>::
 net_config.gd::GDScript/GDScript::5189827600090115813::1798299605::0::1::::<>Node<><>0<>0<><>::

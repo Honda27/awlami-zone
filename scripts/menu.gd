@@ -509,7 +509,7 @@ func _make_hero():
 		# الاستيراد مش دايماً شغال على الـmount ده — بنقرا الـglb وقت التشغيل.
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
-		if doc.append_from_file(ProjectSettings.globalize_path(path), st) == OK:
+		if _gltf_res(doc, st, path) == OK:
 			var n3 := doc.generate_scene(st)
 			if n3 != null:
 				var packed := PackedScene.new()
@@ -546,7 +546,7 @@ func _make_hero():
 		# 26-12 (أمر main): مرجع soldier_anim.glb اتشال — الملف مش مستورد والشخصية بقت KayKit.
 		# البديل ريج عسكري مستورد فعلًا وبيتحمّل في اللعبة كلها.
 		var spath := "res://models/char/military/Military_Rig.glb"
-		if sdoc.append_from_file(ProjectSettings.globalize_path(spath), sst) == OK:
+		if _gltf_res(sdoc, sst, spath) == OK:
 			var sscn := sdoc.generate_scene(sst)
 			if sscn != null:
 				var lib := AnimationLibrary.new()
@@ -2313,3 +2313,11 @@ func _refresh_squad() -> void:
 	_ready_btn.add_theme_stylebox_override("normal", _rail_style(
 		Color(0.13, 0.42, 0.22, 0.95) if _ready_state else Color(0.16, 0.20, 0.26, 0.95),
 		Color(0.45, 0.95, 0.55, 1.0) if _ready_state else Color(0.85, 0.72, 0.42, 0.6)))
+# 26-12: نفس مشكلة rig.gd — globalize_path مش بيشتغل جوه APK على أندرويد.
+func _gltf_res(doc: GLTFDocument, st: GLTFState, res_path: String) -> int:
+	if not FileAccess.file_exists(res_path):
+		return ERR_FILE_NOT_FOUND
+	var bytes := FileAccess.get_file_as_bytes(res_path)
+	if bytes.size() == 0:
+		return ERR_FILE_CANT_READ
+	return doc.append_from_buffer(bytes, res_path.get_base_dir(), st)

@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""export_cover.py — تغطية التصدير: كل مسار res:// مذكور في الكود لازم يكون جوه الـAPK.
+الاستخدام: python3 gate/export_cover.py <project_root> <apk>
+يفشل (exit 1) لو مسار موجود في الشجرة ومش في الـAPK.
+المسارات اللي مش في الشجرة أصلًا بتتطبع كـDEAD (مراجع ميتة) ومش بتفشل البناء."""
+import os, re, subprocess, sys
+
+EXT = r'(?:glb|gltf|bin|tscn|tres|res|gd|png|jpg|jpeg|ttf|otf|ogg|wav|hdr|gdshader|json)'
+PAT = re.compile(r'res://([A-Za-z0-9_\-./]+\.' + EXT + r')')
+
+def referenced(root):
+    out = set()
+    for dp, dn, fs in os.walk(root):
+        if '.godot' in dp or 'addons-unused' in dp:
+            continue
+        for f in fs:
+            if not f.endswith(('.gd', '.tscn', '.tres', '.godot', '.cfg')):
+                continue
+            try:
+                txt = open(os.path.join(dp, f), encoding='utf-8', errors='ignore').read()
+            except OSError:
+                continue
+            for m in PAT.finditer(txt):
+                out.add(m.group(1))
+    return out
+
+def apk_entries(apk):
+    txt = subprocess.run(['unzip', '-l', apk], capture_output=True, text=True).stdout
+    return [l.split()[3] for l in txt.splitlines() if len(l.split()) >= 4 and l.split()[0].isdigit()]
+
+def in_apk(path, blob):
+    if path in blob or ('assets/' + path) in blob:
+        return True
+    stem, ext = os.path.splitext(os.path.basename(path))
+    if ext == '.gd':
+        return (stem + '.gdc') in blob
+    if ext in ('.tscn', '.glb', '.gltf'):
+        return (stem + '.scn') in blob
+    if ext in ('.png', '.jpg', '.jpeg', '.hdr'):
+        return (stem + '.ctex') in blob
+    return False
+
+def main():
+    root, apk = sys.argv[1], sys.argv[2]
+    paths = referenced(root)
+    blob = "\n".join(apk_entries(apk))
+    dead, uncovered = [], []
+    for p in sorted(paths):
+        if in_apk(p, blob):
+            continue
+        (uncovered if os.path.exists(os.path.join(root, p)) else dead).append(p)
+    print(f"EXPORT_COVER referenced={len(paths)} dead={len(dead)} uncovered={len(uncovered)}")
+    for p in dead:
+        print("DEAD      ", p)
+    for p in uncovered:
+        print("UNCOVERED ", p)
+    if uncovered:
+        print("EXPORT_COVER FAIL: مسارات في الشجرة ومش في الـAPK")
+        return 1
+    print("EXPORT_COVER PASS")
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())

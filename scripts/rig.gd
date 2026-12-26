@@ -2714,7 +2714,7 @@ func _load_gltf_direct(res_path: String) -> Node3D:
 		return null
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	var err := doc.append_from_file(ProjectSettings.globalize_path(res_path), st)
+	var err: int = gltf_from_res(doc, st, res_path)
 	if err != OK:
 		print("RB_GLTF_ERR ", err, " ", res_path)
 		return null
@@ -3579,3 +3579,15 @@ func _apply_military_textures(model: Node3D) -> void:
 			m.set_surface_override_material(si, nm2)
 			n += 1
 	print("MIL_TEX applied=", n)
+
+# 26-12 (جهاز Mali): globalize_path بيرجع مسار مش موجود جوه الـAPK، فالموديل ما بيتحمّلش
+# وبيطلع "Can't open file". البديل: قراءة البايتات من res:// وتمريرها لـGLTFDocument.
+static func gltf_from_res(doc: GLTFDocument, st: GLTFState, res_path: String) -> int:
+	if not FileAccess.file_exists(res_path):
+		return ERR_FILE_NOT_FOUND
+	var bytes := FileAccess.get_file_as_bytes(res_path)
+	if bytes.size() == 0:
+		return ERR_FILE_CANT_READ
+	var base := res_path.get_base_dir()
+	return doc.append_from_buffer(bytes, base, st)
+
