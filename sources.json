@@ -1,215 +1,3860 @@
 {
-  "generated": "2026-12-26",
-  "repo": "Honda27/awlami-zone",
-  "branch": "canonical",
-  "sources": [
-    {
-      "id": "kaykit",
-      "name": "KayKit Adventurers + Skeletons",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "8 ملف · 32.48 ميجا · models/char/kaykit · CC0",
-      "size_mb": 32.48
-    },
-    {
-      "id": "rocketbox",
-      "name": "Microsoft Rocketbox avatars",
-      "type": "asset",
-      "status": "in_repo",
-      "evidence": "12 ملف · 5.08 ميجا · MIT · بديل أبطأ من KayKit",
-      "size_mb": 5.08
-    },
-    {
-      "id": "quaternius-human",
-      "name": "Quaternius Animated Human",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "1 ملف · 1.48 ميجا · CC0",
-      "size_mb": 1.48
-    },
-    {
-      "id": "ual",
-      "name": "Universal Animation Library 1+2",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "3 ملف · 8.2 ميجا · 43+86 كليب · CC0",
-      "size_mb": 8.2
-    },
-    {
-      "id": "bip01",
-      "name": "Bip01 soldier set (own rig)",
-      "type": "asset",
-      "status": "in_repo",
-      "evidence": "3 ملف · 16.84 ميجا · 80 عظمة",
-      "size_mb": 16.84
-    },
-    {
-      "id": "buildings",
-      "name": "KayKit/Kenney buildings kit",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "15 ملف glb · 0.28 ميجا · CC0",
-      "size_mb": 0.28
-    },
-    {
-      "id": "buildings-extra",
-      "name": "KayKit buildings (النسخة الكاملة)",
-      "type": "asset",
-      "status": "in_repo",
-      "evidence": "477 ملف · 46.6 ميجا · خارج التصدير",
-      "size_mb": 46.6
-    },
-    {
-      "id": "city",
-      "name": "Kenney city kit",
-      "type": "asset",
-      "status": "in_repo",
-      "evidence": "4 ملف · 0.11 ميجا · CC0",
-      "size_mb": 0.11
-    },
-    {
-      "id": "nature",
-      "name": "Quaternius nature + Poly Haven trees",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "333 ملف · 6.66 ميجا · CC0",
-      "size_mb": 6.66
-    },
-    {
-      "id": "vehicles",
-      "name": "Kenney vehicles + tactical pack",
-      "type": "asset",
-      "status": "in_repo",
-      "evidence": "104 ملف · 10.04 ميجا · CC0 · مش في الشريحة",
-      "size_mb": 10.04
-    },
-    {
-      "id": "weapons",
-      "name": "Quaternius guns + polyy PBR + KayKit",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "14 ملف · 25.74 ميجا · CC0",
-      "size_mb": 25.74
-    },
-    {
-      "id": "sounds",
-      "name": "own sfx + CC0 pack",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "14 ملف · 0.87 ميجا",
-      "size_mb": 0.87
-    },
-    {
-      "id": "fonts",
-      "name": "IBM Plex Sans Arabic + Noto Sans Arabic",
-      "type": "asset",
-      "status": "shipped",
-      "evidence": "2 ملف · 0.49 ميجا · SIL OFL",
-      "size_mb": 0.49
-    },
-    {
-      "id": "godot",
-      "name": "Godot Engine 4.4",
-      "type": "tool",
-      "status": "used_in_work",
-      "evidence": "libgodot_android.so 69,054,504 ب داخل كل APK · MIT",
-      "size_mb": 69.05
-    },
-    {
-      "id": "wrangler",
-      "name": "Wrangler (Cloudflare Pages deploy)",
-      "type": "tool",
-      "status": "used_in_work",
-      "evidence": "/tmp/wr/node_modules/.bin/wrangler",
-      "size_mb": 0
-    },
-    {
-      "id": "apksigner",
-      "name": "Android build-tools 34 (zipalign + apksigner)",
-      "type": "tool",
-      "status": "used_in_work",
-      "evidence": "/tmp/androidsdk/build-tools/34.0.0 · b6ae",
-      "size_mb": 0
-    },
-    {
-      "id": "github",
-      "name": "GitHub Honda27/awlami-zone",
-      "type": "service",
-      "status": "used_in_work",
-      "evidence": "canonical · 7,630 ملف · releases vc218..vc221",
-      "size_mb": 0
-    },
-    {
-      "id": "cloudflare-pages",
-      "name": "Cloudflare Pages (awlami-zone)",
-      "type": "service",
-      "status": "used_in_work",
-      "evidence": "art-v2-preview 200",
-      "size_mb": 0
-    },
-    {
-      "id": "lambdatest",
-      "name": "LambdaTest cloud Android (Galaxy S22 · Android 14)",
-      "type": "service",
-      "status": "used_in_work",
-      "evidence": "vc221 اتثبت وفتح والمشهد بيرندر (بلاغ الأب)",
-      "size_mb": 0
-    },
-    {
-      "id": "playwright",
-      "name": "Playwright",
-      "type": "tool",
-      "status": "blocked",
-      "evidence": "مطلوب في البوابة · لسه مش مثبت",
-      "size_mb": 0
-    },
-    {
-      "id": "axe-core",
-      "name": "axe-core + pa11y",
-      "type": "tool",
-      "status": "blocked",
-      "evidence": "مطلوب فحص وصول · لسه مش مثبت",
-      "size_mb": 0
-    },
-    {
-      "id": "unlighthouse",
-      "name": "Unlighthouse",
-      "type": "tool",
-      "status": "blocked",
-      "evidence": "مطلوب فحص صفحات · لسه مش مثبت",
-      "size_mb": 0
-    },
-    {
-      "id": "pagespeed",
-      "name": "PageSpeed Insights API",
-      "type": "tool",
-      "status": "blocked",
-      "evidence": "محتاج API key",
-      "size_mb": 0
-    },
-    {
-      "id": "an2-plane",
-      "name": "An-2 plane model",
-      "type": "asset",
-      "status": "rejected",
-      "evidence": "1,846 مثلث · 512² — مرفوض لصالح military-transport-lod0 (72,466 مثلث · 4096²)",
-      "size_mb": 0
-    },
-    {
-      "id": "ui-lib",
-      "name": "gloot + compass_hud + MinimapSystem",
-      "type": "asset",
-      "status": "blocked",
-      "evidence": "103 مسار مكسور · اتنقل لـaddons-unused",
-      "size_mb": 0
-    },
-    {
-      "id": "sky-hdr",
-      "name": "Poly Haven HDRI (kloofendal 2k)",
-      "type": "asset",
-      "status": "rejected",
-      "evidence": "5.45 ميجا → 8.39 ctex · اتشال لصالح سماء إجرائية",
-      "size_mb": 5.45
-    }
-  ]
+ "generated": "2026-12-26",
+ "repo": "Honda27/awlami-zone",
+ "branch": "canonical",
+ "note": "مدمج من sources-register.html (336) + الـ67 بند الهندسي + عدّ الشجرة",
+ "sources": [
+  {
+   "id": "reg-3dassets-mega-weapon-pack",
+   "name": "3DAssets — Mega Weapon Pack",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/src49/3dassets_mega · 183 GLB · 188 ميجا · 100+ سلاح وملحق",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-3dassets-wipe-day-survival-island",
+   "name": "3DAssets — Wipe Day Survival Island",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/src49/3dassets_wipe · 101 GLB · 19 ميجا",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mazeventure",
+   "name": "MazeVenture",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: assets/sources/mazeventure في ريبو awlami-assets · BSD-3",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-meridian-sedds89-freeassets",
+   "name": "Meridian (sedds89/freeassets)",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: 611 GLB · 724 jpg · 447 png · 33 wav · 6.0 جيجا · 10 حزم بيئة · رخصة صريحة: «free for personal, educational, and commercial use… No royalties, attribution»",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-microsoft-rocketbox",
+   "name": "Microsoft Rocketbox",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: characters_rocketbox_full · 93 GLB + 113 أفاتار مسلّمين · MIT",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mint-realistic-weapons",
+   "name": "Mint — Realistic Weapons",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/mint · 45 GLB · 67,091,148 ب · 714,348 مثلث · CC0 · تحميل بدون حساب",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-poly-haven",
+   "name": "Poly Haven",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: env_polyhaven_2k · 7 أصول · 255,888,360 ب · CC0 · مكتبة فقط (فوتوريالستيك، مرفوض لشجرة اللعبة)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-quaternius",
+   "name": "Quaternius",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: models/environment + models/nature في ريبو awlami-assets · CC0",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ambientcg",
+   "name": "ambientCG",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: textures/ambientcg · 341 ملف في ريبو awlami-assets · CC0",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-iamnbutler-world-kit",
+   "name": "iamnbutler/world-kit",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/src49/iamnbutler_world-kit · 1,922 GLB · 237 ميجا · MIT (مبني من الصفر في Blender)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-polyy-low-poly-guns",
+   "name": "Polyy — Low-Poly Guns",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: itch · 25 GLB CC0 · مش متحصّل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-kkyqr-nature-countryside",
+   "name": "kkyqr — Nature & Countryside",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: 65 GLB · تكستشر 384²",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-kaying-ai-open-assets",
+   "name": "kaying-ai/open-assets",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/src49/kaying-ai_open-assets · 325 ملف · 54 ميجا · UI kits (catalog.json)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-nb3-pixel-characters",
+   "name": "nb3 pixel characters",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/src49/cayden970207_nb3-pixel-character-craft · 549 png · 26 ميجا · MIT",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-material-design-icons",
+   "name": "material-design-icons",
+   "type": "asset",
+   "status": "in_repo",
+   "evidence": "الدليل: مصدر أيقونات Apache-2.0 · بديل لأيقونات Kenney (7,508 أيقونة عندنا)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pixeladventureproject",
+   "name": "PixelAdventureProject",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: HTTP 404",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tiddybub-2d-assets",
+   "name": "Tiddybub/2d-assets",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: clone اتقطع مرتين (118 ث)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ikonate",
+   "name": "ikonate",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: HTTP 404",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-sfxbrew",
+   "name": "sfxbrew",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: /downloads/src49/2365836149-sketch_sfxbrew · 141 mp3 + 77 sf3 · 154 ميجا · MIT",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-freesound",
+   "name": "Freesound",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: استمارة تسجيل: Username+Email+Password+reCAPTCHA",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-robj1925-free-sfx-library",
+   "name": "Robj1925/free-sfx-library",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: clone اتقطع (118 ث)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-fonts",
+   "name": "Google Fonts",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: kenney_future.ttf + body_ar.ttf في اللعبة · OFL · العربي واللاتيني شغالين (صفر مربع في اللقطات)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-kenney-ui-pack",
+   "name": "Kenney UI Pack",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: ui/kenney-ui 4,686 ملف + ui/kenney-icons 7,508 في ريبو awlami-assets · CC0",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-gamref",
+   "name": "GamRef",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: مرجع تصميم واجهات ألعاب — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-game-ui-database",
+   "name": "Game UI Database",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: مرجع تصميم — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-godotshaders",
+   "name": "GodotShaders",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: شيدرات فردية بتراخيص متفرقة — مرجع",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mobbin",
+   "name": "Mobbin",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: مرجع تصميم — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ui-peeps",
+   "name": "UI Peeps",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: مرجع تصميم — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-rive",
+   "name": "Rive",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "الدليل: maidopi-usagi/RiveGD · 15 ميجا · `.gdextension` بدون باينري",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-openstreetmap",
+   "name": "OpenStreetMap",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: بيانات ODbL — مش أصل 3D",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-osm-buildings",
+   "name": "OSM Buildings",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: رخصة غير واضحة + محتاج خدمة tiles خارجية",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-jolt",
+   "name": "Jolt",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: مدمج في Godot 4.4: physics/3d/physics_engine hints = DEFAULT,Jolt Physics,GodotPhysics3D,Dummy",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-nakama",
+   "name": "Nakama",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: heroiclabs/nakama-godot (1.3 ميجا · addons/com.heroiclabs.nakama) + سيرفر شغال على 23.109.214.189:8080",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-dialogic",
+   "name": "Dialogic",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "الدليل: 2.0-alpha-20 · plugin.cfg: version=\"2.0-Alpha-20 (Godot 4.5+)\"",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-effekseer",
+   "name": "Effekseer",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "الدليل: effekseer.gdextension موجود · صفر باينري (.so) في الريبو",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-godot-profiler",
+   "name": "Godot profiler",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: مدمج في المحرر — مستخدم في كل قياس عملناه (Godot 4.4 headless + movie writer)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-haimacloud-hmperf",
+   "name": "HAIMACloud/HMperf",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة قياس — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-alibaba-mobileperf",
+   "name": "alibaba/mobileperf",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة قياس على الجهاز — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-jpt-mobile-perf-runner",
+   "name": "jpt-mobile-perf-runner",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة قياس — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-perfcat",
+   "name": "perfcat",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة قياس — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-sokatoa",
+   "name": "sokatoa",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة قياس — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-droidperf",
+   "name": "DroidPerf",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "الدليل: محتاج روت",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-fpswatcher",
+   "name": "FPSWatcher",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "الدليل: محتاج روت (مذكور في القايمة نفسها)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-fionna",
+   "name": "fionna",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "الدليل: محتاج روت",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-godot-demo-projects",
+   "name": "godot-demo-projects",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: مشاريع أمثلة MIT — مرجع تعلّم",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "توثيق جودت",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: توثيق",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "مكتبة أصول جودت",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: مرجع أدونات — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-blender",
+   "name": "Blender",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: أداة بناء وتحويل (استخدمناها في كل تحويل FBX→GLB) · GPL",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mixamo",
+   "name": "Mixamo",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "الدليل: محتاج حساب Adobe + الأنيميشن مغطّى بـUAL (43+86 كليب) وKayKit (760 كليب)",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-anything-to-notebooklm-pdf-notebooklm",
+   "name": "Anything to NotebookLM بيحوّل مقالات ومواقع ويوتيوب وPDF لمصادر جوه NotebookLM",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-instagram-agent-skill",
+   "name": "Instagram Agent Skill ١٣ مهارة تدير حساب إنستجرام: ريلز، كابشن، بحث فيرال",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-openai-whisper",
+   "name": "OpenAI Whisper تفريغ صوتي محلي",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-youtube-agent-skill",
+   "name": "YouTube Agent Skill ١١ مهارة تدير قناة يوتيوب: سكربتات، عناوين، هوك، ثامبنيل",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-youtube-transcript-mcp",
+   "name": "YouTube Transcript MCP تنزيل تفريغ نصي لأي فيديو يوتيوب للوكيل",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-yt-dlp",
+   "name": "yt-dlp تنزيل فيديوهات بأوامر",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-4k-video-downloader",
+   "name": "4K Video Downloader تنزيل فيديو",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-answerthepublic",
+   "name": "AnswerThePublic أسئلة الناس عن موضوع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-capcut",
+   "name": "CapCut مونتاج سوشيال سريع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-chatgpt",
+   "name": "ChatGPT مساعد كتابة وأفكار",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-claude",
+   "name": "Claude كتابة طويلة وتحرير",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-davinci-resolve",
+   "name": "DaVinci Resolve مونتاج وتصحيح ألوان احترافي",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-deepl",
+   "name": "DeepL ترجمة أدق من جوجل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-deepl",
+   "name": "DeepL ترجمة نصوص دقيقة بين اللغات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-descript",
+   "name": "Descript مونتاج بالنص",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-downsub",
+   "name": "DownSub تنزيل سبتايتل من يوتيوب",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-gemini",
+   "name": "Gemini بحث وكتابة بجوجل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-ai-mode",
+   "name": "Google AI Mode بحث جوجل بيرد على السؤال الطويل ويحط اللينكات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-keyword-planner",
+   "name": "Google Keyword Planner كلمات مفتاحية وحجم بحث",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-translate",
+   "name": "Google Translate ترجمة سريعة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-trends",
+   "name": "Google Trends المواضيع الرايجة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-grammarly",
+   "name": "Grammarly تصحيح إنجليزي",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-handbrake",
+   "name": "HandBrake ضغط وتحويل فيديو",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hemingway",
+   "name": "Hemingway تبسيط الكتابة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-kapwing",
+   "name": "Kapwing مونتاج وسبتايتل أونلاين",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-languagetool",
+   "name": "LanguageTool تصحيح لغوي",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-notebooklm",
+   "name": "NotebookLM تلخيص مستنداتك",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-otter-ai",
+   "name": "Otter.ai تفريغ اجتماعات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-perplexity",
+   "name": "Perplexity بحث بمصادر ولينكات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-quillbot",
+   "name": "QuillBot إعادة صياغة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-semrush",
+   "name": "Semrush سيو وإعلانات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-shotcut",
+   "name": "Shotcut مونتاج مجاني",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-subtitle-edit",
+   "name": "Subtitle Edit تحرير ملفات الترجمة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tubebuddy",
+   "name": "TubeBuddy عناوين ووسوم يوتيوب",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-veed",
+   "name": "VEED سبتايتل وترجمة فيديو",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vimeo",
+   "name": "Vimeo فيديوهات بجودة عالية للمحتوى الإبداعي",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wordtune",
+   "name": "Wordtune إعادة صياغة جمل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-youtube-studio",
+   "name": "YouTube Studio رفع وإدارة الفيديوهات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vidiq",
+   "name": "vidIQ تحليل قنوات ومنافسين",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ahrefs",
+   "name": "Ahrefs تحليل سيو ومنافسين",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-rev",
+   "name": "Rev تفريغ وترجمة مدفوعة",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-archify",
+   "name": "Archify بيحوّل فكرة أو كود لرسم معماري تفاعلي أو إجابة صفحة واحدة",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hallmark",
+   "name": "Hallmark مهارة ذوق تصميم بتطلّع واجهات مش شبه الذكاء الاصطناعي",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-impeccable",
+   "name": "Impeccable مفردات تصميم للوكيل: تنعيم، تقوية، نقد، فحص قبل النشر",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ui-ux-pro-max-react-next-tailwind",
+   "name": "UI/UX Pro Max مهارة تصميم واجهات احترافية لعدة أطر (React، Next، Tailwind…)",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-unslop",
+   "name": "Unslop بيحوّل واجهة «مولّدة بالذكاء الاصطناعي» لواجهة مصممة",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-bing-image-creator",
+   "name": "Bing Image Creator توليد صور مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-blobmaker-svg",
+   "name": "Blobmaker أشكال SVG",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-css-gradient-css",
+   "name": "CSS Gradient تدرجات لونية CSS",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-canva",
+   "name": "Canva تصميم جرافيك جاهز من المتصفح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-clipdrop",
+   "name": "Clipdrop قص وتنظيف صور",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-colorhunt",
+   "name": "ColorHunt باليتات جاهزة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-coolors",
+   "name": "Coolors توليد باليتات ألوان",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-craiyon",
+   "name": "Craiyon توليد صور سريع مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-figma",
+   "name": "Figma تصميم واجهات وتعاون",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-figma",
+   "name": "Figma تصميم واجهات ونماذج تفاعلية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-font-squirrel",
+   "name": "Font Squirrel خطوط مجانية للتجاري",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-fontjoy",
+   "name": "Fontjoy مزج خطوط",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-gimp",
+   "name": "GIMP تحرير صور مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-fonts",
+   "name": "Google Fonts خطوط مجانية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-stitch-ui",
+   "name": "Google Stitch توصف التطبيق فتطلعلك شاشات UI جاهزة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-haikei-patterns-css",
+   "name": "Haikei Patterns أنماط خلفيات CSS",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-haikei-svg",
+   "name": "Haikei خلفيات SVG مولدة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ideogram",
+   "name": "Ideogram توليد صور بنص مكتوب",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-inkscape",
+   "name": "Inkscape رسم فيكتور",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-krita",
+   "name": "Krita رسم رقمي",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-leonardo",
+   "name": "Leonardo الذكاء الاصطناعي توليد صور للفيديو",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pexels",
+   "name": "Pexels صور وفيديو مجاني بجودة عالية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-photopea-templates",
+   "name": "Photopea Templates تحرير صور آلي",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-photopea",
+   "name": "Photopea فوتوشوب في المتصفح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pixlr",
+   "name": "Pixlr تحرير صور أونلاين",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-playground",
+   "name": "Playground الذكاء الاصطناعي توليد وتعديل صور",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-svgomg-svg",
+   "name": "SVGOMG ضغط SVG",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-squoosh",
+   "name": "Squoosh ضغط صور بجودة عالية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-stable-diffusion",
+   "name": "Stable Diffusion توليد صور مفتوح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tinypng-png-jpg",
+   "name": "TinyPNG ضغط PNG وJPG",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-unsplash",
+   "name": "Unsplash صور مجانية للمشاريع",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-upscayl",
+   "name": "Upscayl تكبير صور بالذكاء",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-canva",
+   "name": "إزالة خلفية الصور — Canva شيل خلفية الصورة في المتصفح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-midjourney",
+   "name": "Midjourney توليد صور فني",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-claude-shorts",
+   "name": "Claude Shorts يقص فيديو طويل لشورتس بكابشن متحرك وترتيب مشاهد آلي",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ffmpeg-skill-ffmpeg",
+   "name": "FFmpeg Skill ٤١ أداة FFmpeg للوكيل: قص، كابشن، تحويل — على جهازك",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-herk-edit-kit",
+   "name": "Herk Edit Kit ١٥ مهارة مونتاج للريلز والشورتس بقصّات مبنية على التفريغ",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hyperframes-html-mp4",
+   "name": "Hyperframes محرر فيديو مفتوح المصدر بالكود/HTML مع رندر MP4",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-moneyprinterturbo",
+   "name": "MoneyPrinterTurbo من فكرة أو كلمة مفتاحية لفيديو قصير جاهز: سيناريو + تعليق + ترجمة + تجميع",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-openmontage",
+   "name": "OpenMontage نظام إنتاج فيديو مفتوح المصدر: برومت بلغة عادية لفيديو كامل",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-openmotion-claude-motion-capcut",
+   "name": "OpenMotion بديل مفتوح المصدر لـ Claude Motion وCapCut: موشن جرافيك من فيديو مرجعي",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-remotion-skills-remotion",
+   "name": "Remotion Skills مهارات بتعلّم الوكيل يصنع فيديو بالكود بـ Remotion",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-stickman-director",
+   "name": "Stickman Director بيحوّل أي سكربت لفيديو ستيكمان متحرك لقنوات الوشوش المخفية",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-video-shotcraft-remotion",
+   "name": "Video Shotcraft برومو منتج سينمائي قابل للتعديل بـ Remotion",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-claude-video",
+   "name": "claude-video يدي الوكيل قدرة يشوف أي فيديو: تنزيل + إطارات + تفريغ صوتي",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-aiva",
+   "name": "AIVA موسيقى تصويرية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-adobe-podcast",
+   "name": "Adobe Podcast تنقية الصوت من الضوضاء",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-audiomass",
+   "name": "AudioMass محرر صوت أونلاين مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-auphonic",
+   "name": "Auphonic معايرة صوت الحلقات",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-cloudconvert",
+   "name": "CloudConvert تحويل أي صيغة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-elevenlabs",
+   "name": "ElevenLabs تعليق صوتي واقعي عربي",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ffmpeg",
+   "name": "FFmpeg تحويل ومعالجة فيديو بأوامر",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-freeconvert",
+   "name": "FreeConvert تحويل وضغط ملفات",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-freesound",
+   "name": "Freesound مكتبة مؤثرات صوتية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-ai-studio",
+   "name": "Google AI Studio — تحويل النص لصوت توليد تعليق صوتي طبيعي (فيه صوت مصري) من نص، بستايل إنستركشن",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-flow",
+   "name": "Google Flow استوديو جوجل لتوليد فيديو وصور من وصف المشهد",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-vids",
+   "name": "Google Vids فيديو شرح من كذا مشهد (من الكمبيوتر)",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-heygen",
+   "name": "HeyGen أفاتار يتكلم بلغات",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-kapwing-subtitles",
+   "name": "Kapwing Subtitles سبتايتل تلقائي",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-kdenlive",
+   "name": "Kdenlive مونتاج مفتوح المصدر",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-localai-openai",
+   "name": "LocalAI تشغيل نماذج مفتوحة على جهازك: صور، فيديو، مزيكا وصوت بواجهة متوافقة مع OpenAI",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-luma-dream-machine",
+   "name": "Luma Dream Machine فيديو من نص أو صورة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mixkit",
+   "name": "Mixkit موسيقى وفيديو مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-moises",
+   "name": "Moises فصل المسارات",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-murf",
+   "name": "Murf تعليق صوتي تجاري",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-online-audio-converter",
+   "name": "Online Audio Converter تحويل صيغ صوت",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-openshot",
+   "name": "OpenShot مونتاج بسيط مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pika",
+   "name": "Pika فيديو قصير من صورة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pixabay-music",
+   "name": "Pixabay Music موسيقى مجانية للتجاري",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-runway",
+   "name": "Runway توليد وتحرير فيديو بالذكاء",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-suno",
+   "name": "Suno أغاني وموسيقى بالذكاء",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-udio",
+   "name": "Udio توليد موسيقى",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vocalremover",
+   "name": "VocalRemover فصل الغنا عن الموسيقى",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-zapsplat",
+   "name": "ZapSplat مؤثرات صوتية مجانية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-artlist",
+   "name": "Artlist موسيقى ومؤثرات بترخيص",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-epidemic-sound",
+   "name": "Epidemic Sound موسيقى بترخيص للمحتوى",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-lalal-ai",
+   "name": "LALAL.AI فصل صوت احترافي",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-synthesia",
+   "name": "Synthesia فيديو تدريبي بأفاتار",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-apify-mcp-mcp",
+   "name": "Apify MCP سيرفر MCP لسحب بيانات من السوشيال والخرايط والمتاجر",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-claude-mem",
+   "name": "Claude-Mem ذاكرة دائمة للوكيل: تسجل الشغل وتلخّصه وترجّعه في الجلسة الجديدة",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-cloudflare-security-audit-skill",
+   "name": "Cloudflare Security Audit Skill فحص أمني متعدد المراحل للكود بتقرير آلي",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-cloudflare",
+   "name": "Cloudflare استضافة وحماية",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — Durable Objects للماتش",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-find-skills",
+   "name": "Find Skills أداة بتدوّرلك على مهارات جاهزة لمحرك الوكيل وتنزّلها بأمر واحد",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-github",
+   "name": "GitHub كود ومستودعات",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-grill-me",
+   "name": "Grill Me مهارة بتسألك أسئلة لحد ما توصلوا لفهم مشترك قبل التنفيذ",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-matt-pocock-skills",
+   "name": "Matt Pocock Skills مجموعة مهارات هندسة برمجيات جاهزة للوكيل",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-ponytail",
+   "name": "Ponytail بتخلي الوكيل يفكر بأقل كود ممكن (أسلوب المطوّر الكبير الكسول)",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-superpowers",
+   "name": "Superpowers إطار مهارات ومنهجية تطوير كاملة للوكيل (تخطيط، مراجعة، تنفيذ)",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-llama-cpp-llm-cpu-gpu",
+   "name": "llama.cpp تشغيل نماذج LLM محليًا على CPU/GPU بأقل",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — مستودع awlami-zone",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-bing-webmaster",
+   "name": "Bing Webmaster أرشفة عند بينج",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-can-i-use",
+   "name": "Can I Use دعم المتصفحات",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-carbon",
+   "name": "Carbon صور كود أنيقة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-codepen-html-css",
+   "name": "CodePen تجارب HTML/CSS",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-codesandbox",
+   "name": "CodeSandbox بيئة تشغيل سريعة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-coolify-vercel-heroku-github-https",
+   "name": "Coolify بديل مجاني مفتوح المصدر لـ Vercel وHeroku على سيرفرك: نشر من GitHub + HTTPS أوتوماتيك",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-gtmetrix",
+   "name": "GTmetrix تحليل أداء الموقع",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-gitlab-ci",
+   "name": "GitLab مستودعات وCI",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-ai-studio-apps",
+   "name": "Google AI Studio Apps توصف فكرة بسيطة فيعملك أداة شغالة في المتصفح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-antigravity",
+   "name": "Google Antigravity توصف اللي عايزه فيكتب الكود ويبني التطبيق",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-search-console",
+   "name": "Google Search Console أرشفة وأخطاء جوجل",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-home-assistant",
+   "name": "Home Assistant بيت ذكي مفتوح المصدر — يربط كل أجهزة الب",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hoppscotch-postman",
+   "name": "Hoppscotch بديل Postman مجاني",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hugging-face",
+   "name": "Hugging Face نماذج ذكاء اصطناعي مفتوحة للتجربة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-immich-hosted",
+   "name": "Immich بديل سيلفي-hosted لصور الموبايل — نسخ اح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-jsonlint-json",
+   "name": "JSONLint تصحيح JSON",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-jellyfin",
+   "name": "Jellyfin سيرفر ميديا مفتوح المصدر — أفلام ومسلسلا",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-lighthouse",
+   "name": "Lighthouse تدقيق أداء وسيو",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mdn",
+   "name": "MDN  الويب",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-netlify",
+   "name": "Netlify نشر مواقع سريع",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-owasp-top-10",
+   "name": "OWASP Top 10 أشهر ١٠ ثغرات في تطبيقات الويب — ال",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pagespeed-insights",
+   "name": "PageSpeed Insights قياس سرعة الصفحة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-postman-apis",
+   "name": "Postman اختبار APIs",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-regex101",
+   "name": "Regex101 اختبار التعبيرات النمطية",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-replit",
+   "name": "Replit كتابة وتشغيل كود أونلاين",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-sql-fiddle-sql",
+   "name": "SQL Fiddle تجربة استعلامات SQL",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-schema-validator",
+   "name": "Schema Validator فحص بيانات منظمة",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-screaming-frog",
+   "name": "Screaming Frog زحف الموقع وتدقيقه",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-stackblitz",
+   "name": "StackBlitz تشغيل مشاريع ويب",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tailscale-vpn",
+   "name": "Tailscale شبكة خاصة (VPN) بين أجهزتك — وصول آمن من",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tinypng-api",
+   "name": "TinyPNG API ضغط صور آلي",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-transform-tools",
+   "name": "Transform Tools تحويل صيغ كود",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-uptimerobot",
+   "name": "UptimeRobot مراقبة توفر الموقع",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vs-code-port-forwarding",
+   "name": "VS Code Port Forwarding تحويل مشروعك المحلي لرابط مؤقت يفتحه العميل من موبايله",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vs-code-web",
+   "name": "VS Code Web محرر كود في المتصفح",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vercel",
+   "name": "Vercel نشر تطبيقات ويب",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-w3c-validator-html",
+   "name": "W3C Validator فحص صحة HTML",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-webpagetest",
+   "name": "WebPageTest اختبار سرعة من مواقع",
+   "type": "أداة",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-bitly",
+   "name": "Bitly اختصار وتتبع لينكات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-brevo-sms",
+   "name": "Brevo إيميل وSMS بأسعار أقل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-buffer",
+   "name": "Buffer جدولة سوشيال",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-convertkit",
+   "name": "ConvertKit إيميل للمبدعين",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-copy-ai",
+   "name": "Copy.ai كتابة إعلانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-ads",
+   "name": "Google Ads إعلانات بحث ويوتيوب",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-analytics",
+   "name": "Google Analytics تحليل زوار الموقع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-business-posts",
+   "name": "Google Business Posts بوستات على خرائط جوجل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-business-profile",
+   "name": "Google Business Profile ملف نشاط على الخريطة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-forms",
+   "name": "Google Forms استمارات مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-tag-manager",
+   "name": "Google Tag Manager إدارة أكواد التتبع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hotjar",
+   "name": "Hotjar خرائط حرارة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hubspot-crm-crm",
+   "name": "HubSpot CRM CRM ومبيعات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-later",
+   "name": "Later جدولة إنستجرام وتيك توك",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-looker-studio",
+   "name": "Looker Studio تقارير ولوحات بيانات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mailchimp",
+   "name": "Mailchimp حملات إيميل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-meta-ads-manager",
+   "name": "Meta Ads Manager إدارة إعلانات فيسبوك وإنستجرام",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-metricool",
+   "name": "Metricool تحليل وجدولة سوشيال",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-microsoft-clarity",
+   "name": "Microsoft Clarity تسجيلات جلسات مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-payhip",
+   "name": "Payhip بيع منتجات رقمية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-pomelli",
+   "name": "Pomelli تديها لينك موقعك فتعمل بوستات على البراند (إنجليزي)",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-rytr",
+   "name": "Rytr كتابة محتوى سريعة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-surveymonkey",
+   "name": "SurveyMonkey استبيانات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tiktok-ads",
+   "name": "TikTok Ads إعلانات تيك توك",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-typeform",
+   "name": "Typeform استمارات تفاعلية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-utm-builder",
+   "name": "UTM Builder بناء لينكات حملات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-writesonic",
+   "name": "Writesonic مقالات وإعلانات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-zoho-crm-crm",
+   "name": "Zoho CRM CRM بأسعار مناسبة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hootsuite",
+   "name": "Hootsuite إدارة حسابات سوشيال",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-jasper",
+   "name": "Jasper محتوى تسويقي بالعلامة",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-airtable",
+   "name": "Airtable قواعد بيانات بسيطة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-aliexpress",
+   "name": "AliExpress شراء من المصانع بأسعار الجملة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-asana",
+   "name": "Asana إدارة مشاريع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-clickup",
+   "name": "ClickUp مشاريع ومستندات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-clockify",
+   "name": "Clockify تتبع ساعات العمل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-excel-web",
+   "name": "Excel Web إكسل أونلاين",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-sheets",
+   "name": "Google Sheets جداول وحسابات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-invoice-ninja",
+   "name": "Invoice Ninja فواتير مفتوحة المصدر",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-jumia",
+   "name": "Jumia مصر متجر إلكتروني بمصر",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-noon",
+   "name": "Noon مصر متجر إلكتروني بمصر",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-notion",
+   "name": "Notion تنظيم ومعرفة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-oanda-rates",
+   "name": "OANDA Rates أسعار صرف ية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-todoist",
+   "name": "Todoist قوائم مهام",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-toggl",
+   "name": "Toggl تتبع وقت الفريق",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-trello",
+   "name": "Trello لوحات مهام",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wave",
+   "name": "Wave فواتير ومحاسبة مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wise",
+   "name": "Wise تحويل عملات بسعر حقيقي",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-xe-currency",
+   "name": "XE Currency أسعار عملات لحظية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-zoho-books",
+   "name": "Zoho Books محاسبة كاملة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-zoho-invoice",
+   "name": "Zoho Invoice فواتير مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "البنك المركزي المصري أسعار الصرف الرسمية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "مصلحة الضرائب المصرية الفاتورة الإلكترونية والإقرارات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-freshbooks",
+   "name": "FreshBooks فواتير ومصروفات",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-paypal",
+   "name": "PayPal تحصيل مدفوعات",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-stripe",
+   "name": "Stripe مدفوعات أونلاين",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-xero",
+   "name": "Xero محاسبة أونلاين",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-telegram-business",
+   "name": "Telegram Business ردود آلية على تليجرام",
+   "type": "أداة",
+   "status": "shipped",
+   "evidence": "الدليل: شغال — بوت الأعمال",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-chatgpt-custom",
+   "name": "ChatGPT Custom صياغة ردود سريعة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-chatwoot",
+   "name": "Chatwoot دعم مفتوح المصدر",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-claude-replies",
+   "name": "Claude Replies ردود طويلة ومهذبة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-crisp",
+   "name": "Crisp شات مجاني للموقع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-deepl-write",
+   "name": "DeepL Write تحسين صياغة الردود",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-faq-generator",
+   "name": "FAQ Generator قاعدة أسئلة شائعة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-freshdesk",
+   "name": "Freshdesk دعم عملاء",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-gmail-templates",
+   "name": "Gmail Templates قوالب ردود في جيميل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-hemingway-editor",
+   "name": "Hemingway Editor تبسيط لغة الرد",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-libretranslate",
+   "name": "LibreTranslate ترجمة آلية مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-quillbot-paraphraser",
+   "name": "QuillBot Paraphraser إعادة صياغة الردود",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tawk-to",
+   "name": "Tawk.to شات مجاني بالكامل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tidio",
+   "name": "Tidio شات بوت",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-whatsapp-business",
+   "name": "WhatsApp Business ردود سريعة وحساب أعمال",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-translate-api",
+   "name": "Google Translate API ترجمة آلية للردود",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-help-scout",
+   "name": "Help Scout بريد دعم منظم",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-intercom",
+   "name": "Intercom محادثة داخل الموقع",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-textexpander",
+   "name": "TextExpander ردود جاهزة باختصارات",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-zendesk",
+   "name": "Zendesk تذاكر دعم",
+   "type": "أداة",
+   "status": "rejected",
+   "evidence": "السبب: مدفوع — مفيش ميزانية أدوات",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-britannica",
+   "name": "Britannica موسوعة بريتانيكا",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-coursera",
+   "name": "Coursera كورسات جامعية بشهادات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-edraak",
+   "name": "Edraak كورسات عربية مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-books",
+   "name": "Google Books بحث داخل الكتب",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-maps",
+   "name": "Google Maps خرائط ومواقع واتجاهات",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-scholar",
+   "name": "Google Scholar بحث أكاديمي في الأوراق والمراجع",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-internet-archive",
+   "name": "Internet Archive أرشيف الويب والكتب والوسائط",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-open-library",
+   "name": "Open Library فهرس كتب مفتوح",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-project-gutenberg",
+   "name": "Project Gutenberg كتب كلاسيكية مجانية بصيغ متعددة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-project-gutenberg",
+   "name": "Project Gutenberg كتب مجانية بلا حقوق",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wikidata",
+   "name": "Wikidata بيانات منظمة لكل شيء",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wikinews",
+   "name": "Wikinews أخبار حرة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wikipedia-en",
+   "name": "Wikipedia EN أكبر موسوعة إنجليزية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wikiquote",
+   "name": "Wikiquote اقتباسات بمصادرها",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "مكتبة نور كتب ومراجع عربية للتحميل",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "ويكيبيديا العربية موسوعة عربية بمصادر",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "ويكيبيديا الموسوعة الحرة بالعربي",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-burst",
+   "name": "Burst صور مجانية للتجاري",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-coverr",
+   "name": "Coverr فيديو خلفيات مجاني",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-free-music-archive",
+   "name": "Free Music Archive موسيقى بتراخيص مختلفة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-google-fonts-icons",
+   "name": "Google Fonts Icons أيقونات مادية مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-iconify",
+   "name": "Iconify آلاف الأيقونات مفتوحة",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-mazwai",
+   "name": "Mazwai فيديو سينمائي مجاني",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-opengameart",
+   "name": "OpenGameArt أصول ألعاب مجانية",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-svgrepo-svg",
+   "name": "SVGRepo SVG مجاني",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-videvo",
+   "name": "Videvo فيديو ومؤثرات بنسبة إسناد",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-wikimedia-commons",
+   "name": "Wikimedia Commons وسائط حرة بمصادرها",
+   "type": "مرجع",
+   "status": "in_repo",
+   "evidence": "الدليل: أداة ويب — مش أصل للعبة",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-allin",
+   "name": "ALLIN",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "أدوات الذكاء الاصطناعي",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-id",
+   "name": "أولامي ID",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "الألعاب",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "المتجر",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-",
+   "name": "شوف كرتون",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-tv",
+   "name": "عوالم TV",
+   "type": "موقع",
+   "status": "in_repo",
+   "evidence": "الدليل: موقع شغّال بتاعنا — مش أصل",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-asset-registry-csv",
+   "name": "ASSET-REGISTRY.csv",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: 18,618 سطر · السجل الواحد",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-honda27-awlami-assets",
+   "name": "Honda27/awlami-assets (الريبو)",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: 18,243 ملف · 918,978,954 ب (مقاس من git trees) · 2,780 GLB · 703 wav · 13,156 png · 41 fbx",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-vc218-apk",
+   "name": "vc218 APK مفكوك",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: 1,630 ملف · 43 سكربت · شغّال على Godot 4.4 بـ0 أخطاء",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "reg-zone-assets",
+   "name": "zone-assets (المحمّل عندنا)",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "الدليل: 1,886 GLB · 875 ميجا · 205 بريج · 1,853 كليب · صفر تكستشر خارجي",
+   "size_mb": 0,
+   "origin": "sources-register.html"
+  },
+  {
+   "id": "eng-",
+   "name": "محرك اللعبة وإصداره",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "project.godot · config/features=\"4.4\" · main_scene=res://main.tscn",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "إدارة المشاهد والوحدات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "main.tscn = ١٥٩ بايت: Node3D + سكربت واحد. مفيش مشاهد فرعية للمراحل أو الواجهات",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "نظام الإضافات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "addons-unused/ موجود ومستثنى من التصدير (exclude_filter)، يعني مفيش إضافة شغالة جوه اللعبة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "إدارة الموارد والأصول",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "ASSET-LICENSES.md + gate/assets.sh + gate/paths.py + ASSETS-MANIFEST.txt",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "إدارة الإعدادات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/settings.gd ٣٬٦٧٤ ب · autoload في project.godot",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "إدارة الإصدارات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "git على فرع canonical + release-report.md + gate/release.sh",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "التضاريس والخرائط",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/terrain_field.gd ٤٬٨٨٧ ب · scripts/zone_maps.gd ٢٢٬٥١٤ ب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "المباني والبيئة",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/world.gd ١٤٬٢٣٤ ب + مجلد buildings/ + models/ (٣٠٧ ملف)",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الإضاءة والظلال",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "project.godot: directional_shadow/size=4096 · soft_shadow_filter_quality=3 · use_debanding=true",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-pbr",
+   "name": "الخامات وPBR",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مجلد textures/ موجود، بس مفيش إعداد خامات موحّد ولا سكربت PBR في scripts/",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "السماء والطقس",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "scripts/sky.gd ٢٬٣٤٥ ب — سماء بس، مفيش طقس (مطر/عاصفة/دورة يوم) في أي ملف",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "المؤثرات البصرية",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "شيدر واحد: scripts/zone_water.gdshader ١٬٤٢٥ ب. مفيش VFX تاني",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "تحميل أجزاء العالم",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش أي ملف أو دالة لتحميل أجزاء العالم (streaming/LOD) في الشجرة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "تحسين المشاهد",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "project.godot: occlusion_culling=true · scaling_3d/scale=0.6 — مفيش LOD صريح",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "نماذج الشخصيات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/rig.gd ١٦٣٬٥٥٤ ب + مجلد char/ + models/ · ١٬٣٨٠ ملف glb في الشجرة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الملابس والتخصيص",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش سكربت أو ملف لتخصيص ملابس/سكنات في scripts/",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الهيكل العظمي والأنيميشن",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "rig.gd + scripts/player_moves.gd ٨٬٧٣٢ ب + مجلد data/ (مكتبة الحركات)",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الحركة والانتقالات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/player.gd ٣٣٬٧٣٢ ب · player_moves.gd · الحالات في net.gd AIRS=[ground,plane,fall,chute]",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الكاميرا",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "سكربتات rig/player بتضبط الكاميرا — الكادر المقاس: gap=6.07 م ورا اللاعب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "التفاعلات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "scripts/zone_pick.gd ٢٬٣٤٠ ب — التقاط بس، مفيش تفاعل مع الأبواب/المركبات",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الفيزياء",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "فيزياء جودوت + scripts/vehicle.gd ٥٬٣٤٢ ب · scripts/bot.gd ٦٬٥١٧ ب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "السيارات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/vehicle.gd ٥٬٣٤٢ ب · تقرير قياس: speed=24.0 م/ث",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الطائرات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd فيه وضع \"plane\"، بس مفيش سكربت طيارة ولا موديل مربوط في scripts/",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "المظلات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd فيه \"chute\"، ومفيش سكربت مظلة ولا فيزياء هبوط",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "نظام القيادة",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "vehicle.gd — القيادة والسرعة مقاسين",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "نظام الحركة",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "player_moves.gd + حالات الحركة الأربعة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الأصوات والمؤثرات (مركبات)",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "sfx.gd فيه shot/reload/step/land/explosion/hit — مفيش صوت محرك أو مركبة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "التوافق الشبكي (مركبات)",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd بيزامن اللاعبين والدم واللوت، مفيش أي مزامنة لمركبة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "القائمة الرئيسية",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/menu.gd ٩٢٬٦٥١ ب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "اللوبي",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "net.gd: countdown=30 · MAX_PLAYERS=30 · تقرير ٦ مواقع كلهم fighters=30",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الحسابات (واجهة)",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "scripts/nakama_client.gd ٦٬٤٣٧ ب — عميل بس، مفيش شاشة تسجيل في menu.gd/scripts",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "المتجر والمخزون",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش ملف متجر أو مخزون في الشجرة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الإعدادات (واجهة)",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/settings_panel.gd ٥٬٠٢٩ ب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-hud",
+   "name": "HUD",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "scripts/hud.gd ٩٩٬٦١٥ ب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الأصدقاء والفرق",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "scripts/squad_marks.gd ٨٬١٠١ ب — علامات فريق بس، مفيش أصدقاء أو دعوات",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الإشعارات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd: status + changed signal — مفيش نظام إشعارات",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الترجمة وإمكانية الوصول",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش ملف ترجمة (.csv/.po) ولا إعداد وصول في الشجرة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الحسابات والتوثيق",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "nakama_client.gd — الاتصال موجود، التوثيق مش مربوط بسيرفر شغال",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الغرف والجلسات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "net.gd: open(\"host\"/\"client\"/\"server\") + PORT 24545",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-matchmaking",
+   "name": "Matchmaking",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش أي دالة matchmaking في net.gd",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "مزامنة الحالة",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "net.gd: tick · roster · last_hit — السيرفر هو الحكم",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "إدارة المباريات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "net.gd: match_seed · countdown · started",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-dedicated-servers",
+   "name": "Dedicated Servers",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd بيقبل --server، بس مفيش سيرفر منشور ولا إعداد نشر",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الحفظ السحابي",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش حفظ تقدم/حساب في أي ملف",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "قاعدة البيانات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش أي عميل قاعدة بيانات في الشجرة (لا Postgres ولا Redis)",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "مراقبة الاتصال",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd: connection_failed / server_disconnected — مفيش إعادة اتصال تلقائية",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الموسيقى",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "sfx.gd مفيهوش أي مقطع موسيقى",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "أصوات البيئة",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "sfx.gd: step ×٤ · land — مفيش بيئة (رياح/مطر/مدينة)",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "المؤثرات",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "sfx.gd: pool ١٦ · shot/reload/explosion/hit — ملفات CC0 من OpenGameArt",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "الصوت المكاني",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "sfx.gd: AudioStreamPlayer3D · max_distance=90 · unit_size=14",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "إدارة القنوات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "كل الأصوات على bus \"Master\" — مفيش قنوات منفصلة للموسيقى والمؤثرات",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "ضغط وتحميل الملفات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "wav/ogg مباشر من res:// — مفيش ضغط ولا تحميل عند الطلب",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-cpu-gpu",
+   "name": "CPU وGPU",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "scripts/perf_probe.gd ٥٬٠٩٥ ب — قياس بس، مفيش تحسين مبني على النتيجة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "استهلاك الذاكرة",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "perf_probe بيقيس، مفيش حد أقصى أو تحذير",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "زمن الإطار",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "perf_probe + worst_frame_ms في تقارير التشغيل",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "اختبارات الضغط",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "أقصى اختبار مسجل: ٣١ مقاتل · ٣٠ بوت — الهدف ١٠٠",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "اختبارات الأجهزة",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش أي جهاز أندرويد حقيقي متاح — الاختبار على متصفح سحابي",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "اختبارات الشبكة",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "net.gd محلي (host/client على نفس الجهاز) — مفيش اختبار شبكة حقيقية",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "تقارير الأعطال",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "Sentry: الحساب موجود ومش مربوط — مفيش تتبع أخطاء على اللعبة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-android-build",
+   "name": "Android Build",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "export_presets.cfg فيه برست Web (preset.0). الأندرويد اتصدّر قبل كده كـAPK، بس الـAPK مش في الريبو",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-ios-build",
+   "name": "iOS Build",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش برست iOS في export_presets.cfg",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-pc-build",
+   "name": "PC Build",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش برست Windows/Linux/Mac في export_presets.cfg",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "التحديثات",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "مفيش نظام تحديث أو إصدار موقّع في الشجرة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-ci-cd",
+   "name": "CI/CD",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "gate/gate.workflow.yml.txt موجود، بس التوكن مالوش صلاحية workflow فمفيش تشغيل آلي",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "النسخ الاحتياطي",
+   "type": "reference",
+   "status": "shipped",
+   "evidence": "restic شغال عندنا (خارج الريبو) + git كنسخة كاملة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "eng-",
+   "name": "المراقبة",
+   "type": "reference",
+   "status": "blocked",
+   "evidence": "Uptime Kuma شغال كل ٦٠ ثانية على ١٢ مسار — مفيش مراقبة جوه اللعبة",
+   "size_mb": 0,
+   "origin": "67-items.html"
+  },
+  {
+   "id": "kaykit",
+   "name": "KayKit Adventurers + Skeletons",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "8 ملف · 32.48 ميجا · models/char/kaykit · CC0",
+   "size_mb": 32.48,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "rocketbox",
+   "name": "Microsoft Rocketbox avatars",
+   "type": "asset",
+   "status": "in_repo",
+   "evidence": "12 ملف · 5.08 ميجا · MIT · بديل أبطأ من KayKit",
+   "size_mb": 5.08,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "quaternius-human",
+   "name": "Quaternius Animated Human",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "1 ملف · 1.48 ميجا · CC0",
+   "size_mb": 1.48,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "ual",
+   "name": "Universal Animation Library 1+2",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "3 ملف · 8.2 ميجا · 43+86 كليب · CC0",
+   "size_mb": 8.2,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "bip01",
+   "name": "Bip01 soldier set (own rig)",
+   "type": "asset",
+   "status": "in_repo",
+   "evidence": "3 ملف · 16.84 ميجا · 80 عظمة",
+   "size_mb": 16.84,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "buildings",
+   "name": "KayKit/Kenney buildings kit",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "15 ملف glb · 0.28 ميجا · CC0",
+   "size_mb": 0.28,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "buildings-extra",
+   "name": "KayKit buildings (النسخة الكاملة)",
+   "type": "asset",
+   "status": "in_repo",
+   "evidence": "477 ملف · 46.6 ميجا · خارج التصدير",
+   "size_mb": 46.6,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "city",
+   "name": "Kenney city kit",
+   "type": "asset",
+   "status": "in_repo",
+   "evidence": "4 ملف · 0.11 ميجا · CC0",
+   "size_mb": 0.11,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "nature",
+   "name": "Quaternius nature + Poly Haven trees",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "333 ملف · 6.66 ميجا · CC0",
+   "size_mb": 6.66,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "vehicles",
+   "name": "Kenney vehicles + tactical pack",
+   "type": "asset",
+   "status": "in_repo",
+   "evidence": "104 ملف · 10.04 ميجا · CC0 · مش في الشريحة",
+   "size_mb": 10.04,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "weapons",
+   "name": "Quaternius guns + polyy PBR + KayKit",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "14 ملف · 25.74 ميجا · CC0",
+   "size_mb": 25.74,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "sounds",
+   "name": "own sfx + CC0 pack",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "14 ملف · 0.87 ميجا",
+   "size_mb": 0.87,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "fonts",
+   "name": "IBM Plex Sans Arabic + Noto Sans Arabic",
+   "type": "asset",
+   "status": "shipped",
+   "evidence": "2 ملف · 0.49 ميجا · SIL OFL",
+   "size_mb": 0.49,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "godot",
+   "name": "Godot Engine 4.4",
+   "type": "tool",
+   "status": "used_in_work",
+   "evidence": "libgodot_android.so 69,054,504 ب داخل كل APK · MIT",
+   "size_mb": 69.05,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "wrangler",
+   "name": "Wrangler (Cloudflare Pages deploy)",
+   "type": "tool",
+   "status": "used_in_work",
+   "evidence": "/tmp/wr/node_modules/.bin/wrangler",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "apksigner",
+   "name": "Android build-tools 34 (zipalign + apksigner)",
+   "type": "tool",
+   "status": "used_in_work",
+   "evidence": "/tmp/androidsdk/build-tools/34.0.0 · b6ae",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "github",
+   "name": "GitHub Honda27/awlami-zone",
+   "type": "service",
+   "status": "used_in_work",
+   "evidence": "canonical · 7,630 ملف · releases vc218..vc221",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "cloudflare-pages",
+   "name": "Cloudflare Pages (awlami-zone)",
+   "type": "service",
+   "status": "used_in_work",
+   "evidence": "art-v2-preview 200",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "lambdatest",
+   "name": "LambdaTest cloud Android (Galaxy S22 · Android 14)",
+   "type": "service",
+   "status": "used_in_work",
+   "evidence": "vc221 اتثبت وفتح والمشهد بيرندر (بلاغ الأب)",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "playwright",
+   "name": "Playwright",
+   "type": "tool",
+   "status": "blocked",
+   "evidence": "مطلوب في البوابة · لسه مش مثبت",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "axe-core",
+   "name": "axe-core + pa11y",
+   "type": "tool",
+   "status": "blocked",
+   "evidence": "مطلوب فحص وصول · لسه مش مثبت",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "unlighthouse",
+   "name": "Unlighthouse",
+   "type": "tool",
+   "status": "blocked",
+   "evidence": "مطلوب فحص صفحات · لسه مش مثبت",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "pagespeed",
+   "name": "PageSpeed Insights API",
+   "type": "tool",
+   "status": "blocked",
+   "evidence": "محتاج API key",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "an2-plane",
+   "name": "An-2 plane model",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "1,846 مثلث · 512² — مرفوض لصالح military-transport-lod0 (72,466 مثلث · 4096²)",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "ui-lib",
+   "name": "gloot + compass_hud + MinimapSystem",
+   "type": "asset",
+   "status": "blocked",
+   "evidence": "103 مسار مكسور · اتنقل لـaddons-unused",
+   "size_mb": 0,
+   "origin": "tree-scan"
+  },
+  {
+   "id": "sky-hdr",
+   "name": "Poly Haven HDRI (kloofendal 2k)",
+   "type": "asset",
+   "status": "rejected",
+   "evidence": "5.45 ميجا → 8.39 ctex · اتشال لصالح سماء إجرائية",
+   "size_mb": 5.45,
+   "origin": "tree-scan"
+  }
+ ]
 }
