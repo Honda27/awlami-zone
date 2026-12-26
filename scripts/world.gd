@@ -66,17 +66,14 @@ var loot_beam = {}
 # 23-12 (طلب main): كل سلاح بموديله بدل الصندوق الموحّد.
 # الموديلات من models/guns_polyy/full/ (CC0) — نفس اللي في إيد اللاعب.
 const LOOT_MODEL = {
-	# 26-12 (main ٩:٣٦): المسارات القديمة كانت res://.godot/imported/*.fbx-*.scn —
-	# ملفات مش في الشجرة ولا في الـAPK، فكل الـ٨ موديلات كانت بتطلع صندوق.
-	# دي موديلات موجودة فعلًا في الشجرة (كلها .glb مع .import).
-	"akm": "res://models/guns/Rifle.glb",
-	"m416": "res://models/guns/AR_m4.glb",
-	"scarl": "res://models/guns/Shotgun.glb",
-	"g36c": "res://models/guns/P90.glb",
-	"qbz95": "res://models/guns/SniperRifle.glb",
-	"ace32": "res://models/guns/Revolver.glb",
-	"beryl": "res://models/guns/Pistol.glb",
-	"mutant": "res://models/guns_polyy/full/modern_tactical_carbine.glb",
+	"akm": "res://.godot/imported/AssaultRifle_1.fbx-db49fcf632018cc22582295cb78a08f1.scn",
+	"m416": "res://.godot/imported/AssaultRifle2_1.fbx-1fa022f17cedbe3fa2d4507c3526ec71.scn",
+	"scarl": "res://.godot/imported/AssaultRifle2_4.fbx-7502e3b96012ec39ef9a1a749a17b976.scn",
+	"g36c": "res://.godot/imported/AssaultRifle_3.fbx-3a561f945a0f691dbacdf8e8fde2999f.scn",
+	"qbz95": "res://.godot/imported/Bullpup_1.fbx-3f3102d894c4642c4e87cd53bce1bfa9.scn",
+	"ace32": "res://.godot/imported/AssaultRifle_5.fbx-9c758e16694608c1f2f8bbcaaed150c5.scn",
+	"beryl": "res://.godot/imported/AssaultRifle2_2.fbx-5da9b15fc04b1e26996983e76ecbc275.scn",
+	"mutant": "res://.godot/imported/AssaultRifle_4.fbx-560e8b254e158e5ce876717f21247641.scn",
 }
 # مقاس صندوق الذخيرة لكل عيار (متر) — العيارة الكبيرة أعرض وأتخن
 const LOOT_AMMO_SIZE = {
@@ -231,8 +228,6 @@ const NEAR_GRASS_COUNT := 10000
 var near_grass_count := NEAR_GRASS_COUNT
 const NEAR_GRASS_RADIUS := 84.0
 var near_grass_mm: MultiMesh
-var grass_mm: MultiMesh
-var grass_spots: Array = []
 var near_grass_mat: ShaderMaterial
 var near_grass_card: ArrayMesh
 var near_grass_last := Vector3(99999, 0, 99999)
@@ -279,176 +274,44 @@ var street_roads: Array = []
 # مفيش تعديل على ملفات الخريطة — الجدول بيتبني من street_roads والبحيرة بعد البناء.
 const SURFACE_CELL := 4.0
 var surface_grid: Dictionary = {}
-var building_spots: Array = []
-
-
-func loot_model_report() -> int:
-	var ok := 0
-	for k in LOOT_MODEL.keys():
-		if ResourceLoader.exists(String(LOOT_MODEL[k])):
-			ok += 1
-	print("LOOT_MODELS ok=", ok, "/", LOOT_MODEL.size())
-	return ok
-
-
-func merge_unnamed_statics() -> int:
-	# 26-12 (main ٩:٤٨): ~١٠٠ ميش فردي مضاف على World مباشرة = ~٢٠٠ نداء رسم.
-	# بنخبزهم في ميش واحد لكل مادة (نفس الـtransform) ونشيل الأصل — ستاتيك بالكامل.
-	var groups := {}
-	var victims: Array = []
-	for c in get_children():
-		var mi := c as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		if not String(mi.name).begins_with("World_"):
-			continue
-		var key: int = 0
-		if mi.material_override != null:
-			key = mi.material_override.get_instance_id()
-		if not groups.has(key):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[key] = [st, mi.material_override, 0]
-		var st2: SurfaceTool = groups[key][0]
-		var xf: Transform3D = mi.transform
-		for si in mi.mesh.get_surface_count():
-			st2.append_from(mi.mesh, si, xf)
-		groups[key][1] = mi.material_override
-		groups[key][2] = int(groups[key][2]) + 1
-		victims.append(mi)
-	var made := 0
-	for k in groups.keys():
-		var g: Array = groups[k]
-		if int(g[2]) < 2:
-			continue
-		var m: ArrayMesh = (g[0] as SurfaceTool).commit()
-		if m == null:
-			continue
-		var out := MeshInstance3D.new()
-		out.name = "WorldMerged" + str(made)
-		out.mesh = m
-		out.material_override = g[1]
-		add_child(out)
-		made += 1
-	if made > 0:
-		for v in victims:
-			var gk: int = 0
-			if (v as MeshInstance3D).material_override != null:
-				gk = (v as MeshInstance3D).material_override.get_instance_id()
-			if int(groups[gk][2]) >= 2:
-				v.queue_free()
-	print("WORLD_MERGE groups=", made, " merged_nodes=", victims.size())
-	return made
-
-
-func name_unnamed_nodes() -> int:
-	# 26-12 (main ٩:٤٥): جدول فيه «unnamed» مش جدول. كل عقدة من غير اسم بتاخد
-	# اسم من ميشها (اسم الملف) — مصدرها يبان في التقرير.
-	var n := 0
-	for mi in find_children("*", "MultiMeshInstance3D", true, false):
-		var m := mi as MultiMeshInstance3D
-		if m == null or not String(m.name).begins_with("@"):
-			continue
-		var base := String(m.get_parent().name).substr(0, 16) if m.get_parent() != null else "mm"
-		if m.multimesh != null and m.multimesh.mesh != null and m.multimesh.mesh.resource_path != "":
-			base = String(m.multimesh.mesh.resource_path).get_file().get_basename().substr(0, 18)
-		m.name = "%s_%d" % [base, n]
-		n += 1
-	for mi2 in find_children("*", "MeshInstance3D", true, false):
-		var m2 := mi2 as MeshInstance3D
-		if m2 == null or not String(m2.name).begins_with("@"):
-			continue
-		var base2 := String(m2.get_parent().name).substr(0, 16) if m2.get_parent() != null else "mesh"
-		if m2.mesh != null and m2.mesh.resource_path != "":
-			base2 = String(m2.mesh.resource_path).get_file().get_basename().substr(0, 18)
-		m2.name = "%s_%d" % [base2, n]
-		n += 1
-	print("NODE_NAMES renamed=", n)
-	return n
 
 
 func build_surface_grid() -> void:
 	surface_grid.clear()
 	var cell := SURFACE_CELL
-	var n_asp := 0
-	var n_water := 0
-	var n_grass := 0
-	var n_conc := 0
-	# ٠) عشب: من نفس MultiMesh اللي بيرسم العشب فعلًا (١٠٠٠٠ بعيد + ١٠٠٠٠ قريب)
-	for gp in grass_spots:
-		var cg := Vector2i(int(floor(float(gp.x) / cell)), int(floor(float(gp.z) / cell)))
-		if surface_grid.has(cg):
-			continue
-		surface_grid[cg] = "grass"
-		n_grass += 1
-	# ١) أسفلت: كل خلية جوّه عرض الطريق (تمريرة أولى، بتغلب العشب)
-	var road_cells: Array = []
+	var asphalt := 0
+	var water := 0
 	for r in street_roads:
 		var pts: Array = r[0]
 		var hw: float = float(r[1]) * 0.5
-		var rc_asp: int = int(ceil(hw / cell))
+		var rng_c: int = int(ceil(hw / cell))
 		for i in range(pts.size() - 1):
 			var a: Vector2 = pts[i]
 			var b: Vector2 = pts[i + 1]
 			var steps: int = maxi(1, int(ceil(a.distance_to(b) / (cell * 0.5))))
-			for s2 in steps + 1:
-				var pt: Vector2 = a.lerp(b, float(s2) / float(steps))
+			for s in steps + 1:
+				var pt: Vector2 = a.lerp(b, float(s) / float(steps))
 				var c0 := Vector2i(int(floor(pt.x / cell)), int(floor(pt.y / cell)))
-				for dz in range(-rc_asp, rc_asp + 1):
-					for dx in range(-rc_asp, rc_asp + 1):
+				for dz in range(-rng_c, rng_c + 1):
+					for dx in range(-rng_c, rng_c + 1):
 						var c: Vector2i = c0 + Vector2i(dx, dz)
-						if not surface_grid.has(c) or String(surface_grid[c]) != "asphalt":
+						if not surface_grid.has(c):
 							surface_grid[c] = "asphalt"
-							road_cells.append(c)
-	n_asp = road_cells.size()
-	# ٢) خرسانة: حزام الرصيف حوالين الأسفلت — بعد ما الأسفلت اتثبت
-	for rc2 in road_cells:
-		for dz2 in range(-1, 2):
-			for dx2 in range(-1, 2):
-				var c2b: Vector2i = (rc2 as Vector2i) + Vector2i(dx2, dz2)
-				if surface_grid.has(c2b):
-					continue
-				surface_grid[c2b] = "concrete"
-				n_conc += 1
-	# ٣) مياه: دائرة البحيرة
+							asphalt += 1
 	var rc: int = int(ceil(LAKE_R / cell))
 	var cc := Vector2i(int(floor(LAKE_CENTER.x / cell)), int(floor(LAKE_CENTER.z / cell)))
-	for dz2 in range(-rc, rc + 1):
-		for dx2 in range(-rc, rc + 1):
-			var c2: Vector2i = cc + Vector2i(dx2, dz2)
+	for dz in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			var c2: Vector2i = cc + Vector2i(dx, dz)
 			var w := Vector2((float(c2.x) + 0.5) * cell, (float(c2.y) + 0.5) * cell)
 			if w.distance_to(Vector2(LAKE_CENTER.x, LAKE_CENTER.z)) <= LAKE_R:
 				surface_grid[c2] = "water"
-				n_water += 1
-	# ٤) خرسانة المباني: بصمة كل مبنى اتحط فعلًا (city.gd بيسجلها في building_spots)
-	for bp in building_spots:
-		var c3 := Vector2i(int(floor(float(bp.x) / cell)), int(floor(float(bp.z) / cell)))
-		for dz3 in range(-1, 2):
-			for dx3 in range(-1, 2):
-				var c4: Vector2i = c3 + Vector2i(dx3, dz3)
-				if surface_grid.has(c4) and String(surface_grid[c4]) != "asphalt":
-					continue
-				surface_grid[c4] = "concrete"
-				n_conc += 1
-	# ٦) معدن: بنعدّ أي ميش في العالم بيستخدم World.mats["metal"] — لو صفر يبقى مفيش معدن
-	var n_metal := 0
-	var metal_mat: Material = mats.get("metal", null)
-	if metal_mat != null:
-		for mi in find_children("*", "MeshInstance3D", true, false):
-			var mm2 := mi as MeshInstance3D
-			if mm2.material_override == metal_mat:
-				var c6 := Vector2i(int(floor(mm2.global_position.x / cell)), int(floor(mm2.global_position.z / cell)))
-				surface_grid[c6] = "metal"
-				n_metal += 1
-	var total_cells: int = int(pow(2.0 * HALF / cell, 2.0))
-	var n_dirt: int = maxi(0, total_cells - n_asp - n_water - n_grass - n_conc)
-	print("SURFACE_GRID cell_m=", cell, " dirt=", n_dirt,
-		" asphalt=", n_asp, " water=", n_water, " grass=", n_grass, " concrete=", n_conc, " metal=", n_metal,
-		" cells=", surface_grid.size())
+				water += 1
+	print("SURFACE_GRID cell_m=", cell, " asphalt=", asphalt, " water=", water, " cells=", surface_grid.size())
 
 
-# ترجّع: "asphalt" · "concrete" · "grass" · "water" · "metal" · "dirt" (الافتراضي).
-# كل القيم من هندسة موجودة فعلًا في الشجرة (طرق · رصيف · عشب · بحيرة · مبانٍ · ميش معدن).
+# ترجّع: "asphalt" · "water" · "dirt" (الافتراضي). الخرسانة والمعدن مش في الجدول —
+# دول على مباني المدينة، وبتتقري بالراي كاست على المادة (شوف docs/audio-hooks.md).
 func surface_at(pos: Vector3) -> String:
 	if surface_grid.is_empty():
 		return "dirt"
@@ -510,18 +373,15 @@ func draw_report() -> void:
 
 
 func _draw_src(n: Node) -> String:
-	# 26-12 (main ٩:٤٥): لو العقدة نفسها من غير اسم، بنطلع لأقرب أب مسمّى —
-	# عشان الجدول ما يبقاش فيه «unnamed» من غير مصدر.
+	# نطلع لحد الابن المباشر للـWorld — ده المصدر الحقيقي (TownLOD · TreesBody · Streets …)
 	var cur: Node = n
 	var guard := 0
 	while cur != null and cur.get_parent() != null and cur.get_parent() != self and guard < 24:
-		if not String(cur.name).begins_with("@"):
-			break
 		cur = cur.get_parent()
 		guard += 1
 	var top: String = String(cur.name) if cur != null else "?"
 	if top.begins_with("@"):
-		top = "World"
+		top = "unnamed"
 	var kind := "Mesh"
 	if n is MultiMeshInstance3D:
 		kind = "MM"
@@ -532,9 +392,10 @@ func _draw_report_later() -> void:
 	if _draw_report_done or not OS.get_cmdline_user_args().has("--drawreport"):
 		return
 	_draw_report_done = true
-	for i in 60:
+	for i in 150:
 		await get_tree().process_frame
 	print("DRAWCALL frame=", Engine.get_frames_drawn(), " fps=", snappedf(Engine.get_frames_per_second(), 0.1))
+	# ٢٦-١٢ (main ٩:٢٩): الرقم فوق متوقع — رقم المحرك هو الحقيقة، والسطرين في نفس الفريم.
 	print("DRAWCALL_ENGINE calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
 		" objects=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)),
 		" primitives=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
