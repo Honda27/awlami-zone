@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/button_round_gradient.png-6d5f64cfc80f82be2e9
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

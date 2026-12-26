@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/icon_square.png-cf4a70e765d857511bdc3800137df
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

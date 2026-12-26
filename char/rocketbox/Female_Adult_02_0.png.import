@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/Female_Adult_02_0.png-17150622dc8d5c3aa373326
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/Gravel023_color.jpg-828a731a44ea671b6b6f16d0e
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

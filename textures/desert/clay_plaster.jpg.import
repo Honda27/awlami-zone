@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/clay_plaster.jpg-8d5caab3b159662a87a3fbb7a8ac
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

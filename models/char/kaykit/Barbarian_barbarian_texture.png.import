@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/Barbarian_barbarian_texture.png-342fa9d476c5f
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

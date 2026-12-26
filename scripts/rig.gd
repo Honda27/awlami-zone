@@ -3510,6 +3510,25 @@ func _dress_military(model: Node3D, sk: Skeleton3D, unit: float) -> void:
 					m3.set_surface_override_material(si3, nm3)
 					lifted += 1
 					print("DARKFIX surf=", si3, " name=", (cur as StandardMaterial3D).resource_name, " before_lum=", snappedf(lum3, 0.001), " before=", c3, " after=", nm3.albedo_color)
+	# 26-12 (جهاز Mali): مئات سطور `Parameter "material" is null` في نفس الفريم قبل الإغلاق.
+	# أي سلوت مفيش عليه مادة خالص بياخد مادة رمادية بدل ما الريندرر يرمي null كل فريم.
+	var _nofill := 0
+	for mi4 in model.find_children("*", "MeshInstance3D", true, false):
+		var m4 := mi4 as MeshInstance3D
+		if m4.mesh == null:
+			continue
+		for si4 in m4.mesh.get_surface_count():
+			if m4.get_surface_override_material(si4) != null:
+				continue
+			if m4.mesh.surface_get_material(si4) != null:
+				continue
+			var fb := StandardMaterial3D.new()
+			fb.albedo_color = Color(0.55, 0.55, 0.55)
+			fb.roughness = 0.9
+			m4.set_surface_override_material(si4, fb)
+			_nofill += 1
+	if _nofill > 0:
+		print("MATFILL surfaces=", _nofill, " model=", model.name)
 	print("DARKFIX lifted=", lifted)
 	gear_skel = sk
 	# العتاد: ميش بالمتر، وبيتحرك كل فريم مع عظمته (مش ثابت في الهوا)

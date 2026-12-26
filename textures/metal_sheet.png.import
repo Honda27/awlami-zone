@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/metal_sheet.png-f8a9002f24fbfd45c314024a666a2
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

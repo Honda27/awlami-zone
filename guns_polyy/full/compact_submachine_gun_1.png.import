@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/compact_submachine_gun_1.png-aa8946e1ef9438fa
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

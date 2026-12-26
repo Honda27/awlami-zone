@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/wall_board_door_m_0.png-f6248f567b2af9b1c2412
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

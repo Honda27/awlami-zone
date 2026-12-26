@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/cart.png-aaa4b10a1a7b8196de5278a2aaab0632.cte
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/button_square_border.png-2be90fe13f76a326704e
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
