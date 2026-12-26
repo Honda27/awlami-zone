@@ -2890,14 +2890,20 @@ func print_pose_probe() -> void:
 
 var _last_speed := 0.0
 var _ha_dbg := 0
+var _ha_state_t := 0
 func _human_animate(speed: float, stance: int, dead: bool):
 	_last_speed = speed
 	_update_gear()
+	_ha_state_t += 1
 	if human_anim == null:
+		if _ha_state_t % 60 == 1:
+			print("HUMAN_STATE cur=null playing=false speed=", snappedf(speed, 0.1))
 		if _ha_dbg < 3:
 			_ha_dbg += 1
 			print("HUMAN_ANIM null speed=", snappedf(speed, 0.1))
 		return
+	if _ha_state_t % 60 == 1:
+		print("HUMAN_STATE cur=", human_anim.current_animation, " playing=", human_anim.is_playing(), " speed=", snappedf(speed, 0.1))
 	if _ha_dbg < 3 and OS.get_cmdline_user_args().has("--animprobe"):
 		_ha_dbg += 1
 		print("HUMAN_ANIM ok speed=", snappedf(speed, 0.1), " cur=", human_anim.current_animation, " playing=", human_anim.is_playing())
