@@ -1,8 +1,8 @@
 fc8a56933c4b1c8d796fdb8f7a9f9475
-::res://::1798316658
+::res://::1798316909
 ASSET-LICENSES.md::TextFile/TextFile::-1::1798315173::0::1::::<><><>0<>0<><>::
 editor.png-aa1ec309088eb571e82d4aa255c1cea9.etc2.ctex::CompressedTexture2D/CompressedTexture2D::5137991864007237020::1798314123::0::1::::<><><>0<>0<><>::
-export_presets.cfg::TextFile::-1::1798316795::0::1::::<><><>0<>0<><>::
+export_presets.cfg::TextFile::-1::1798318073::0::1::::<><><>0<>0<><>::
 fabric.gdshader::Shader/Shader::7354525272193581444::1798314123::0::1::::<><><>0<>0<><>::
 godot-steam-audio.drawio.png-4466fa68baaadd479895f0bd543d4d4b.etc2.ctex::CompressedTexture2D/CompressedTexture2D::4309633471959570268::1798314123::0::1::::<><><>0<>0<><>::
 gun.gdshader::Shader/Shader::3520993590734017766::1798314123::0::1::::<><><>0<>0<><>::
@@ -605,7 +605,7 @@ mintplane_diffuse.jpg::CompressedTexture2D/CompressedTexture2D::8277383435093580
 mintplane_normal.jpg::CompressedTexture2D/CompressedTexture2D::5078098072221702156::1798305661::1798312511::1::::<><><>0<>0<>d5146c16139c7c518d0adb270f7ec0ea<>res://.godot/imported/mintplane_normal.jpg-f852569d5eea15d045231481008dd68d.ctex::
 mintplane_orm.jpg::CompressedTexture2D/CompressedTexture2D::5595219681000449860::1798305660::1798312510::1::::<><><>0<>0<>0fa98bb4036f87372bc4f4f7d9a1431a<>res://.godot/imported/mintplane_orm.jpg-29747aa15d976ed6897cb0098371fa34.ctex::
 ::res://models/rock/::1798316637
-moon_rock_01.scn::PackedScene::-1::1798316794::0::1::::<><><>0<>0<><>::res://models/rock/textures/moon_rock_01_diff_1k.jpg<>res://models/rock/textures/moon_rock_01_arm_1k.jpg<>res://models/rock/textures/moon_rock_01_nor_gl_1k.jpg
+moon_rock_01.scn::PackedScene::-1::1798318072::0::1::::<><><>0<>0<><>::res://models/rock/textures/moon_rock_01_diff_1k.jpg<>res://models/rock/textures/moon_rock_01_arm_1k.jpg<>res://models/rock/textures/moon_rock_01_nor_gl_1k.jpg
 moon_rock_01_1k.gltf::PackedScene/PackedScene::3702383470685904134::1798316612::1798312490::0::::<><><>0<>0<>1bf1937c60743ea36433271f63316bef<>::
 ::res://models/rock/textures/::1798314942
 moon_rock_01_arm_1k.jpg::CompressedTexture2D/CompressedTexture2D::7956905708621602351::1798314932::1798314942::1::::<><><>0<>0<>25cbd3b8ac53bbe199bc18d3eb513cf7<>res://.godot/imported/moon_rock_01_arm_1k.jpg-00a92c3fa32a2977a9dbf942c9bca7ab.ctex::
@@ -645,11 +645,11 @@ quiver_tree_01_leaf_nor_gl_2k.jpg::CompressedTexture2D/CompressedTexture2D::3295
 quiver_tree_01_trunk_arm_2k.jpg::CompressedTexture2D/CompressedTexture2D::8414732579845320262::1798300682::1798312519::1::::<><><>0<>0<>770a16f950a1fdf46333d19bf5fe09d0<>res://.godot/imported/quiver_tree_01_trunk_arm_2k.jpg-fb7241976b048dd0a064e5a975e43bb7.ctex::
 quiver_tree_01_trunk_diff_2k.jpg::CompressedTexture2D/CompressedTexture2D::5989522100796654438::1798300682::1798312490::1::::<><><>0<>0<>b6d3a85ea96b99475a2b2b4264313183<>res://.godot/imported/quiver_tree_01_trunk_diff_2k.jpg-8232c53041cd404ffc1c8fec2c027abc.ctex::
 quiver_tree_01_trunk_nor_gl_2k.jpg::CompressedTexture2D/CompressedTexture2D::8595499359262145582::1798300682::1798312519::1::::<><><>0<>0<>e742fa9f3f7be6c02d92820e980d6371<>res://.godot/imported/quiver_tree_01_trunk_nor_gl_2k.jpg-06c4a4f516b909eddee25b37ed08edeb.ctex::
-::res://scripts/::1798316215
+::res://scripts/::1798317031
 asset_catalog.gd::GDScript/GDScript::1575263131330852085::1798314932::0::1::::AssetCatalog<>RefCounted<><>0<>0<><>::
 bootlog.gd::GDScript/GDScript::4437974110965269311::1798309965::0::1::::<>Node<><>0<>0<><>::
 bot.gd::GDScript/GDScript::4198345701060154433::1798299605::0::1::::<>CharacterBody3D<><>0<>0<><>::
-character.gd::GDScript/GDScript::5912522022557642059::1798313750::0::1::::<>CharacterBody3D<><>0<>0<><>::
+character.gd::GDScript/GDScript::5912522022557642059::1798317031::0::1::::<>CharacterBody3D<><>0<>0<><>::
 demo_target.gd::GDScript/GDScript::9077143993177888276::1798299605::0::1::::<>StaticBody3D<><>0<>0<><>::
 env.gd::GDScript/GDScript::5112958103881521919::1798304977::0::1::::<>Node3D<><>0<>0<><>::
 fusion_config.gd::GDScript/GDScript::9130685521800688076::1798299605::0::1::::<>RefCounted<><>0<>0<><>::
@@ -925,7 +925,7 @@ ph_ground_diff.jpg::CompressedTexture2D/CompressedTexture2D::8249004269349004148
 ph_ground_nor.jpg::CompressedTexture2D/CompressedTexture2D::4482764840560808468::1798301016::1798312517::1::::<><><>0<>0<>a82e45bc79374432030237d9bed23401<>res://.godot/imported/ph_ground_nor.jpg-a8fc81e5bda381ead87d9017b7526e72.ctex::
 Rock030_color.jpg::CompressedTexture2D/CompressedTexture2D::7264259821028170797::1798301016::1798312517::1::::<><><>0<>0<>bddc401518afafb95577cd2124480e70<>res://.godot/imported/Rock030_color.jpg-c5763b7a5309014b4c37b5cd7aa929fd.ctex::
 Rock030_normal.jpg::CompressedTexture2D/CompressedTexture2D::5589951342407800626::1798301016::1798312517::1::::<><><>0<>0<>2a96b993f36922ffc16d6ba55b841226<>res://.godot/imported/Rock030_normal.jpg-47372513cc6dcafe6d370fcddf054357.ctex::
-::res://tools/::1798316780
+::res://tools/::1798317152
 asset_audit.gd::GDScript/GDScript::4583690511033327748::1798314932::0::1::::<>SceneTree<><>0<>0<><>::
 audit.gd::GDScript/GDScript::8257954995689344579::1798299605::0::1::::<>Node3D<><>0<>0<><>::
 audit.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://tools/audit.gd
@@ -988,7 +988,7 @@ probe_roads2.gd::GDScript/GDScript::991780897625137447::1798299605::0::1::::<>No
 probe_roads2.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://tools/probe_roads2.gd
 probe_roads.gd::GDScript/GDScript::6298018925597284115::1798299605::0::1::::<>Node<><>0<>0<><>::
 probe_roads.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://tools/probe_roads.gd
-req_check.gd::GDScript/GDScript::4816273214153429709::1798316780::0::1::::<>Node<><>0<>0<><>::
+req_check.gd::GDScript/GDScript::4816273214153429709::1798317152::0::1::::<>Node<><>0<>0<><>::
 req_check.tscn::PackedScene/PackedScene::-1::1798316250::0::1::::<><><>0<>0<><>::res://tools/req_check.gd
 retarget_fk.gd::GDScript/GDScript::7630348023848005488::1798299605::0::1::::<>SceneTree<><>0<>0<><>::
 spatial_audio_check.gd::GDScript/GDScript::5953912932227220482::1798315173::0::1::::<>SceneTree<><>0<>0<><>::
