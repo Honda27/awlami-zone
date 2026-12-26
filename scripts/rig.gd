@@ -82,6 +82,15 @@ const ROSTER := [
 	"res://models/char/kaykit/Skeleton_Mage.glb",
 	"res://models/char/kaykit/Skeleton_Minion.glb",
 	"res://models/char/kaykit/Skeleton_Rogue.glb",
+	# 26-12: الـ١٢ Rocketbox رجعوا بعد ما اتحل سبب الـT-pose (مفيش AnimationPlayer في ملفاتهم).
+	"res://models/char/rocketbox/Military_Male_01.glb",
+	"res://models/char/rocketbox/Military_Male_02.glb",
+	"res://models/char/rocketbox/Military_Male_03.glb",
+	"res://models/char/rocketbox/Military_Female_01.glb",
+	"res://models/char/rocketbox/Male_Adult_01.glb",
+	"res://models/char/rocketbox/Male_Adult_02.glb",
+	"res://models/char/rocketbox/Female_Adult_01.glb",
+	"res://models/char/rocketbox/Female_Adult_02.glb",
 ]
 static var _roster_next := 0
 # 23-12 (main ٤:٥٩): ١٢ أفاتار Rocketbox (MIT) دخلوا المشروع في models/char/rocketbox.
@@ -2544,6 +2553,14 @@ func _build_human():
 		human_model.position.y -= lo_y * sc
 		print("RIG_FEET lo_y=", snappedf(lo_y, 0.001), " offset_m=", snappedf(-lo_y * sc, 0.001))
 	var aps = human_model.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() == 0:
+		# 26-12 (قياس): ملفات Rocketbox مفيهاش AnimationPlayer خالص ⇒ human_anim فضل null
+		# و٤٢ سطر T-pose في التشغيل. بنضيف واحد ونربطه بالموديل، وبعدها نفس مسار الـrebind.
+		var apn := AnimationPlayer.new()
+		apn.name = "AnimPlayer"
+		human_model.add_child(apn)
+		aps = [apn]
+		print("ANIMPLAYER_ADDED path=", path)
 	if aps.size() > 0:
 		human_anim = aps[0] as AnimationPlayer
 		# 23-12 (main ٥:٠١): أفاتار Rocketbox بيستخدم نفس تسمية العظام (Bip01 Pelvis/Spine/…)
