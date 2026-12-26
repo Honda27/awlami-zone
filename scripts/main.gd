@@ -1222,7 +1222,7 @@ func _ready():
 	_pick_house_spots()
 	_build_house_grid()
 	_load_progress("مواقع المباني")
-	_make_materials()
+	await _make_materials()
 	_load_progress("المواد")
 	await get_tree().process_frame
 	world = World.new()
@@ -1841,12 +1841,23 @@ func _material(color: Color, rough: float, grain: float, freq: float):
 
 
 func _make_materials():
-	mats["ground"] = _material(Color(0.30, 0.38, 0.16), 1.0, 0.45, 0.03)
-	mats["wall"] = _material(Color(0.68, 0.61, 0.50), 0.9, 0.25, 0.05)
-	mats["roof"] = _material(Color(0.45, 0.18, 0.12), 0.8, 0.3, 0.08)
-	mats["bark"] = _material(Color(0.28, 0.19, 0.12), 1.0, 0.4, 0.1)
-	mats["leaf"] = _material(Color(0.13, 0.27, 0.11), 0.9, 0.4, 0.15)
-	mats["rock"] = _material(Color(0.42, 0.42, 0.40), 0.95, 0.4, 0.04)
+	# 26-12 (مقيس): إنشاء المواد نفسه ١ ملي، والفريم اللي بعدها بيقف ٥٫٧ ث (٣٤ على Mali)
+	# لأنه أول فريم بيترجم فيه الشيدر. بقى كل مادة في فريم لوحدها + سطر SHADER_WARM
+	# بالرقم، عشان مفيش فريم واحد يقف ٥+ ثانية والنظام يعمل ANR.
+	var specs := [
+		["ground", Color(0.30, 0.38, 0.16), 1.0, 0.45, 0.03],
+		["wall", Color(0.68, 0.61, 0.50), 0.9, 0.25, 0.05],
+		["roof", Color(0.45, 0.18, 0.12), 0.8, 0.3, 0.08],
+		["bark", Color(0.28, 0.19, 0.12), 1.0, 0.4, 0.1],
+		["leaf", Color(0.13, 0.27, 0.11), 0.9, 0.4, 0.15],
+		["rock", Color(0.42, 0.42, 0.40), 0.95, 0.4, 0.04],
+	]
+	for i in specs.size():
+		var sp: Array = specs[i]
+		var t0 := Time.get_ticks_msec()
+		mats[sp[0]] = _material(sp[1], sp[2], sp[3], sp[4])
+		await get_tree().process_frame
+		print("SHADER_WARM n=", i + 1, "/", specs.size(), " key=", sp[0], " ms=", Time.get_ticks_msec() - t0)
 
 
 # 26-12 (main ٥:٥٠): الشريط الرفيع سببه إن الشاشة كانت بتتقفل على الاتجاه من السكربت
