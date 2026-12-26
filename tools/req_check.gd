@@ -272,6 +272,12 @@ func _ready() -> void:
 	pl.dead = false
 	pl.hp = 100.0
 
+	# 19) تلال/ارتفاعات: دالة الارتفاع الحقيقية بترجّع قيم مختلفة
+	var TF = load("res://scripts/terrain_field.gd")
+	var th1: float = TF.height(0.0, 0.0)
+	var th2: float = TF.height(120.0, -80.0)
+	req("terrain_height", absf(th1 - th2) > 0.01, "h(0,0)=%.2f h(120,-80)=%.2f slope=%.2f" % [th1, th2, TF.slope_at(60.0, 40.0)])
+
 	# 14) الصوت: بنك الأصوات + خطوة على أرضية (بيتشغّل المسار الحقيقي ويطبع SFX)
 	Sfx.play_surface("grass", Vector3(1, 0, 1))
 	Sfx.play_surface("asphalt", Vector3(2, 0, 2))
