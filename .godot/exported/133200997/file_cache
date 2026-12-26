@@ -29,3 +29,13 @@ res://main.tscn::1b079f555a16f70a6753b1917bb2d50c::1798299605::res://.godot/expo
 res://shooter_hud/shooter_hud/damage_indicator.tscn::fe0dfdaec804c4e3100a5efcaa06d43b::1798314350::res://.godot/exported/133200997/export-de73f976462c39ff1b09edf341a138e6-damage_indicator.scn
 res://shooter_hud/shooter_hud/hud.tscn::4c87475cdd95392ed75028ac91ad602c::1798314350::res://.godot/exported/133200997/export-cc90eafc5c8255a3c03d27c2b47d1e87-hud.scn
 res://shooter_hud/shooter_hud/killfeed.tscn::d00138c7011e70b076b8d79446792a6d::1798314491::res://.godot/exported/133200997/export-7e950628c94dca8e73893d62f03d5cd5-killfeed.scn
+res://addons/gloot/editor/common/dict_editor.tscn::5a5d32df0fd9aea4482236a226bf2a3c::1798315173::res://.godot/exported/133200997/export-017f14b6e37a387e8c28dc3b7bfc23f4-dict_editor.scn
+res://addons/gloot/editor/common/dict_editor_test.tscn::837620e094aca320d16582453e9cd1fb::1798315173::res://.godot/exported/133200997/export-e7b66f19d7afada3aa19824f04ac227b-dict_editor_test.scn
+res://addons/gloot/editor/inventory_editor/inventory_editor.tscn::49b784ab96f219313e022c15ea8c4b1c::1798315173::res://.godot/exported/133200997/export-12a503cdc92e8a2f20a9f656badd5c65-inventory_editor.scn
+res://addons/gloot/editor/inventory_editor/inventory_inspector.tscn::f6607477ad0eff7d74f4351be5173d09::1798315173::res://.godot/exported/133200997/export-c5445a4fa0893358b9b249ef0257640b-inventory_inspector.scn
+res://addons/gloot/editor/item_editor/properties_editor.tscn::e1e3b20cf176953de97ef7897b750000::1798315173::res://.godot/exported/133200997/export-84f52fbfbb9cecd770da20919e22cb61-properties_editor.scn
+res://addons/gloot/editor/item_slot_editor/item_slot_editor.tscn::85d26037db59cc70d933704c4a0b7203::1798315173::res://.godot/exported/133200997/export-693b36ae71531f0c96250b4fdb8c8eea-item_slot_editor.scn
+res://addons/gloot/editor/item_slot_editor/item_slot_inspector.tscn::15310c901572e1cc8a900f2fd11ce70c::1798315173::res://.godot/exported/133200997/export-5f15cba93daf02bda6b661982e869bce-item_slot_inspector.scn
+res://addons/gloot/ui/ctrl_inventory_grid_field_style_normal.tres::269b325691d1116ed2e9efe7836abefa::1798315173::res://.godot/exported/133200997/export-897529bf6b4217901c8e4ff05a7bd9a9-ctrl_inventory_grid_field_style_normal.res
+res://addons/gloot/ui/ctrl_inventory_grid_style_background.tres::f325528e30b252c7ab358a620d6687fa::1798315173::res://.godot/exported/133200997/export-052b37d65f4b4be2ab9a6d3979f58d3b-ctrl_inventory_grid_style_background.res
+res://addons/gloot/ui/ctrl_inventory_grid_style_selection.tres::02b196ebce87f6c0f1d66ec4ea4bb2d1::1798315173::res://.godot/exported/133200997/export-dcb263e2e32ef0d0643ce19c190ac66e-ctrl_inventory_grid_style_selection.res
