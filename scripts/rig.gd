@@ -67,33 +67,27 @@ const HUMAN_MILITARY = "res://models/char/military/Military_Rig.glb"
 # 26-12 (قرار مهند، اختيار بالرقم): KayKit Knight — ٦٬٩٥٢ مثلث · ٧٦ كليب · ٤١ عظمة · ٣٫٦٦ ميجا
 # مقابل Rocketbox Military_Rig ١٥٬٣٨٧ مثلث · ١٥ كليب · ٨٠ عظمة · ١٣٫٦٢ ميجا.
 # الموبايل: ٢٫٢× أقل مثلثات · ٥× أكتر كليبات · ٣٫٧× أصغر ملف.
-const HUMAN_KAYKIT = "res://models/char/kaykit/Knight.glb"
+const HUMAN_KAYKIT = "res://legacy/models/char/kaykit/Knight.glb"  # اتنقل تحت legacy/ ٢٦-١٢ (مفيش مسح)
 
 # 26-12: روستر الشخصيات المتاح في الشجرة (مقاس: ٨ KayKit + ١٢ Rocketbox).
 const ROSTER := [
-	# ٢٦-١٢ (قياس): Rocketbox (١٢) مش داخل الروستر دلوقتي — ملفاته **مفيهاش أنيميشن**
-	# (٠ كليب · ٠ AnimationPlayer)، فالمقاتل كان بيطلع T-pose: ٤٢ سطر `HUMAN_ANIM null`
-	# في التشغيل. الـ٨ KayKit كلهم بأنيميشنهم الجاهز (٧٦ كليب لكل واحد) ومفيش ولا null.
-	"res://models/char/kaykit/Knight.glb",
-	"res://models/char/kaykit/Barbarian.glb",
-	"res://models/char/kaykit/Mage.glb",
-	"res://models/char/kaykit/Rogue.glb",
-	"res://models/char/kaykit/Rogue_Hooded.glb",
-	"res://models/char/kaykit/Skeleton_Mage.glb",
-	"res://models/char/kaykit/Skeleton_Minion.glb",
-	"res://models/char/kaykit/Skeleton_Rogue.glb",
-	# 26-12: الـRocketbox رجعوا بعد ما اتحل سبب الـT-pose (مفيش AnimationPlayer في ملفاتهم).
-	# 26-12 (تصحيح): باتش ٩/١١ كان بينادي Military_Male_01/02/03 و Military_Female_01
-	# ومفيش ولا واحد منهم في الشجرة (المجلد فيه ١٢ مدني بس). البوابة رفضت البناء عشانهم،
-	# فالمكان اتملا بمدنيين موجودين فعلًا. مفيش ملف اتشال.
+	# ٢٦-١٢ (قرار مهند: «حط شخصيات حقيقية بجد» + قرار main): الروستر بقى **Rocketbox
+	# الواقعي فقط** (١٢ أفاتار: ٦ رجال + ٦ نساء بالغين، تكستشر بشرة وملابس ١٢٨٠×٧٢٠).
+	# KayKit الكرتوني اتشال من التحميل واتنقل تحت legacy/ — الملفات موجودة، مش ممسوحة.
+	# ٤ مداخل قديمة كانت بتشاور على ملفات مش موجودة أصلًا (Military_Male_01..03 ·
+	# Military_Female_01) — اتشالت واستُبدلت بملفات موجودة مقاسة بالـls.
 	"res://models/char/rocketbox/Male_Adult_01.glb",
 	"res://models/char/rocketbox/Male_Adult_02.glb",
 	"res://models/char/rocketbox/Male_Adult_03.glb",
 	"res://models/char/rocketbox/Male_Adult_04.glb",
+	"res://models/char/rocketbox/Male_Adult_05.glb",
+	"res://models/char/rocketbox/Male_Adult_06.glb",
 	"res://models/char/rocketbox/Female_Adult_01.glb",
 	"res://models/char/rocketbox/Female_Adult_02.glb",
 	"res://models/char/rocketbox/Female_Adult_03.glb",
 	"res://models/char/rocketbox/Female_Adult_04.glb",
+	"res://models/char/rocketbox/Female_Adult_05.glb",
+	"res://models/char/rocketbox/Female_Adult_06.glb",
 ]
 static var _roster_next := 0
 # 23-12 (main ٤:٥٩): ١٢ أفاتار Rocketbox (MIT) دخلوا المشروع في models/char/rocketbox.
@@ -1863,10 +1857,6 @@ func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
 		_play_clip(speed, dead)
 		return
 	var k = min(1.0, delta * 10.0)
-	# 26-12: مفيش هيكل يدوي (hips) على الموديلات المباشرة ⇒ كان بيطلع ٤٨١٩ سطر
-	# «Invalid access to property 'position' on Nil» في الرن الواحد. الحركة بتيجي من الكليب.
-	if hips == null:
-		return
 	if dead:
 		rotation.x = lerp(rotation.x, -PI / 2.0, min(1.0, delta * 5.0))
 		position.y = lerp(position.y, 0.2, k)
@@ -1966,18 +1956,12 @@ func _idle_clip() -> String:
 
 
 func _play_clip(speed: float, dead: bool):
-	# 26-12 (main ٧:٠٠): الريج البشري مشغلته `human_anim` مش `anim` — كل النداءات
-	# هنا كانت على `anim` = null ⇒ "Nonexistent function" كل فريم والكليب عمره ما
-	# اتشغّل، فالشخصية واقفة T-Pose. بنحل المشغّل مرة واحدة.
-	var ap: AnimationPlayer = anim if anim != null else human_anim
-	if ap == null:
-		return
 	var wanted := "Idle"
 	var rate := 1.0
 	if dead:
-		if ap.has_animation(CLIP_DEATH):
-			ap.play(CLIP_DEATH, 0.15)
-		ap.speed_scale = 1.0
+		if anim.has_animation(CLIP_DEATH):
+			anim.play(CLIP_DEATH, 0.15)
+		anim.speed_scale = 1.0
 		return
 	elif stance_now == 2:
 		wanted = CLIP_WALK
@@ -2001,24 +1985,23 @@ func _play_clip(speed: float, dead: bool):
 	else:
 		wanted = _idle_clip()
 		rate = 1.0
-	if ap.has_animation(wanted):
-		if ap.assigned_animation != wanted:
+	if anim.has_animation(wanted):
+		if anim.assigned_animation != wanted:
 			var blend := 0.0 if _first_clip else 0.18
-			ap.play(wanted, blend)
-			print("RIG_ANIM play=", wanted, " player=", ap.name, " speed=", snappedf(speed, 0.1), " rate=", snappedf(rate, 0.2))
+			anim.play(wanted, blend)
 			_first_clip = false
-		ap.speed_scale = rate
+		anim.speed_scale = rate
 		return
 	var fallback := "Idle"
 	if speed > 2.6:
 		fallback = "Run"
 	elif speed > 0.25:
 		fallback = "Walk"
-	for clip in ap.get_animation_list():
+	for clip in anim.get_animation_list():
 		if clip.to_lower().contains(fallback.to_lower()):
-			if ap.assigned_animation != clip:
-				ap.play(clip, 0.18)
-			ap.speed_scale = rate
+			if anim.assigned_animation != clip:
+				anim.play(clip, 0.18)
+			anim.speed_scale = rate
 			return
 
 
@@ -2644,7 +2627,6 @@ func _build_human():
 		elif path == HUMAN_CASUAL:
 			_dress_military(human_model, sk, unit)
 	call_deferred("_report_human_gun")
-	_human_path = path
 	print("HUMAN_BUILD path=", path, " raw_h=", snappedf(raw_h, 0.01), " scale=", snappedf(sc, 0.0001),
 		" clips=", human_clips.size(), " gun=", real_gun)
 
@@ -2722,7 +2704,7 @@ func _load_gltf_direct(res_path: String) -> Node3D:
 		return null
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	var err: int = gltf_from_res(doc, st, res_path)
+	var err := doc.append_from_file(ProjectSettings.globalize_path(res_path), st)
 	if err != OK:
 		print("RB_GLTF_ERR ", err, " ", res_path)
 		return null
@@ -2905,38 +2887,14 @@ func print_pose_probe() -> void:
 
 var _last_speed := 0.0
 var _ha_dbg := 0
-var _ha_state_t := 0
-# 26-12 (main ٧:٠٣): الكليبات المربوطة على الريج البشري في مكتبة اسمها "mil"
-# (add_animation_library("mil", ...)) — و`has_animation()` بيدوّر في المكتبة
-# الافتراضية بس، فكان بيرجع false و`play()` بيتنادى باسم مش موجود ⇒
-# HUMAN_ANIM cur= playing=false والشخصية T-Pose. بنرجّع الاسم المؤهَّل "mil/x".
-func _resolve_clip(ap: AnimationPlayer, n: String) -> String:
-	if ap == null:
-		return ""
-	if ap.has_animation(n):
-		return n
-	for ln in ap.get_animation_library_list():
-		if String(ln) == "":
-			continue
-		var lib := ap.get_animation_library(ln)
-		if lib != null and lib.has_animation(n):
-			return String(ln) + "/" + n
-	return ""
-var _human_path := ""
-var _roster_logged := false
 func _human_animate(speed: float, stance: int, dead: bool):
 	_last_speed = speed
 	_update_gear()
-	_ha_state_t += 1
 	if human_anim == null:
-		if _ha_state_t % 60 == 1:
-			print("HUMAN_STATE cur=null playing=false speed=", snappedf(speed, 0.1))
 		if _ha_dbg < 3:
 			_ha_dbg += 1
 			print("HUMAN_ANIM null speed=", snappedf(speed, 0.1))
 		return
-	if _ha_state_t % 60 == 1:
-		print("HUMAN_STATE cur=", human_anim.current_animation, " playing=", human_anim.is_playing(), " speed=", snappedf(speed, 0.1))
 	if _ha_dbg < 3 and OS.get_cmdline_user_args().has("--animprobe"):
 		_ha_dbg += 1
 		print("HUMAN_ANIM ok speed=", snappedf(speed, 0.1), " cur=", human_anim.current_animation, " playing=", human_anim.is_playing())
@@ -2962,24 +2920,18 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	if not dead and stance == 0 and speed <= 0.25:
 		if not _gun_baked:
 			_load_rifle_clip()
-		if _gun_baked and _resolve_clip(human_anim, ARM_CLIP) != "":
+		if _gun_baked and human_anim.has_animation(ARM_CLIP):
 			cands = [ARM_CLIP]
 	var wanted := ""
 	for _c in cands:
-		var _q := _resolve_clip(human_anim, str(_c))
-		if _q != "":
-			wanted = _q
+		if human_anim.has_animation(str(_c)):
+			wanted = str(_c)
 			break
 	if wanted == "":
 		wanted = str(cands[0])
-		print("HUMAN_CLIP_NONE cands=", cands, " libs=", human_anim.get_animation_library_list())
 	if human_cur != wanted:
 		human_anim.play(wanted, 0.15)
 		human_cur = wanted
-		if not _roster_logged:
-			_roster_logged = true
-			print("RIG_PLAY path=", _human_path, " clip=", wanted, " playing=", human_anim.is_playing(),
-				" clips_total=", human_anim.get_animation_list().size(), " libs=", human_anim.get_animation_library_list())
 		print("HUMAN_CLIP ", wanted, " speed=", snappedf(speed, 0.1), " stance=", stance, " dead=", dead)
 	human_anim.speed_scale = rate
 	# 23-12 (عيب T-pose): كليب الوقفة في الموديل دراعاته مفرودة، والـIK بيرجّعها
@@ -3542,25 +3494,6 @@ func _dress_military(model: Node3D, sk: Skeleton3D, unit: float) -> void:
 					m3.set_surface_override_material(si3, nm3)
 					lifted += 1
 					print("DARKFIX surf=", si3, " name=", (cur as StandardMaterial3D).resource_name, " before_lum=", snappedf(lum3, 0.001), " before=", c3, " after=", nm3.albedo_color)
-	# 26-12 (جهاز Mali): مئات سطور `Parameter "material" is null` في نفس الفريم قبل الإغلاق.
-	# أي سلوت مفيش عليه مادة خالص بياخد مادة رمادية بدل ما الريندرر يرمي null كل فريم.
-	var _nofill := 0
-	for mi4 in model.find_children("*", "MeshInstance3D", true, false):
-		var m4 := mi4 as MeshInstance3D
-		if m4.mesh == null:
-			continue
-		for si4 in m4.mesh.get_surface_count():
-			if m4.get_surface_override_material(si4) != null:
-				continue
-			if m4.mesh.surface_get_material(si4) != null:
-				continue
-			var fb := StandardMaterial3D.new()
-			fb.albedo_color = Color(0.55, 0.55, 0.55)
-			fb.roughness = 0.9
-			m4.set_surface_override_material(si4, fb)
-			_nofill += 1
-	if _nofill > 0:
-		print("MATFILL surfaces=", _nofill, " model=", model.name)
 	print("DARKFIX lifted=", lifted)
 	gear_skel = sk
 	# العتاد: ميش بالمتر، وبيتحرك كل فريم مع عظمته (مش ثابت في الهوا)
@@ -3630,15 +3563,3 @@ func _apply_military_textures(model: Node3D) -> void:
 			m.set_surface_override_material(si, nm2)
 			n += 1
 	print("MIL_TEX applied=", n)
-
-# 26-12 (جهاز Mali): globalize_path بيرجع مسار مش موجود جوه الـAPK، فالموديل ما بيتحمّلش
-# وبيطلع "Can't open file". البديل: قراءة البايتات من res:// وتمريرها لـGLTFDocument.
-static func gltf_from_res(doc: GLTFDocument, st: GLTFState, res_path: String) -> int:
-	if not FileAccess.file_exists(res_path):
-		return ERR_FILE_NOT_FOUND
-	var bytes := FileAccess.get_file_as_bytes(res_path)
-	if bytes.size() == 0:
-		return ERR_FILE_CANT_READ
-	var base := res_path.get_base_dir()
-	return doc.append_from_buffer(bytes, base, st)
-

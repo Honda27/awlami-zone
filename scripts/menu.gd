@@ -8,10 +8,13 @@ const ZP = preload("res://scripts/zone_pick.gd")
 const Rig = preload("res://scripts/rig.gd")
 const SkyShade = preload("res://scripts/sky.gd")
 const PerfProbe = preload("res://scripts/perf_probe.gd")
-const FONT_PATH = "res://fonts/NotoSansArabic-Regular.ttf"
+# ٢٦-١٢: كان NotoSansArabic (عربي فقط: مفيش لاتيني ولا · ولا ↓ ⇒ □ في «صناعة HONDA» و«OpenStreetMap»).
+# IBMPlexSansArabic-Bold بيغطي العربي + اللاتيني + · (U+00B7) + ↓ (U+2193) — مقروء من cmap الملف.
+const FONT_PATH = "res://fonts/IBMPlexSansArabic-Bold.ttf"
 
 var hero
 var hero_shadow
+var _hero_pedestal
 var cam
 var cam_pivot
 var t = 0.0
@@ -40,7 +43,7 @@ func _ready():
 				print("WINSIZE menu win=", get_window().size)
 	if OS.get_cmdline_user_args().has("--privtest"):
 		_open_panel("priv")
-		preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:43")
+		get_tree().quit()
 		return
 	print("MENU_READY start at ", Time.get_ticks_msec(), "ms")
 	# 24-12 (main 9:09): السبلاش كان بيظهر بعد ٥٫٤ ثانية من بناء المنيو ⇒ شاشة سودة.
@@ -61,9 +64,7 @@ func _ready():
 			_chesttest.call_deferred()
 		if a == "--missiontest":
 			_missiontest.call_deferred()
-	Sfx.score.call_deferred("menu")
-	Sfx.flat.call_deferred("stingers/menu", -2.0)
-	Net.changed.connect(_audio_lobby_transition)
+	Sfx.music_start.call_deferred("res://sfx/music_drums.ogg", -16.0)
 	_make_font()
 	_make_splash()
 	# 22-12: فلاج تشخيصي — الواجهة لوحدها على خلفية لون، عشان نصور أول شاشة على الرندر السوفتوير
@@ -562,16 +563,21 @@ func _is_portrait() -> bool:
 
 
 func _make_hero():
-	# 24-12: الشخصية الحقيقية — Quaternius Animated Human (CC0، ١٬٥٧٨ مثلث، ٨ أنيميشنات).
-	# 26-12 (جهاز حقيقي): animated_human.glb مش مستورد فالموديل مكانش بيظهر على أندرويد.
-	# البديل KayKit Knight — مستورد ومستخدم في اللعبة نفسها.
-	var path := "res://models/char/kaykit/Knight.glb"
+	# 26-12 (عيب على الجهاز: «مفيش موديل في المنيو خالص»): الموديل القديم
+	# (quaternius/animated_human.glb) مش بيتحمّل على الجهاز. بقى نفس موديل اللاعب
+	# KayKit Knight — ٦٬٩٥٢ مثلث · ٧٦ كليب · بأنيميشن Idle جاهز.
+	# ٢٦-١٢ (قرار مهند: «شخصيات حقيقية بجد»): الهيرو بقى Rocketbox واقعي (بشرة وملابس
+	# بتكستشر ١٢٨٠×٧٢٠) بدل KayKit الكرتوني. الملف ٤٧٨ ك.ب بدل ٣٫٦ ميجا.
+	# ٢٦-١٢: جرّبت Rocketbox Male_Adult_01 (٤٧٨ ك.ب) — طلع سيلويت أسود وبوضعية T مع
+	# كليبات soldier_anim (الهيكل مش بياخدها). الجندي العسكري الواقعي عنده كليباته
+	# الخاصة (١٥ كليب) وبيشتغل بالاسم — فهو هيرو المنيو.
+	var path := "res://models/char/military/Military_Rig.glb"
 	var ps: PackedScene = load(path)
 	if ps == null:
 		# الاستيراد مش دايماً شغال على الـmount ده — بنقرا الـglb وقت التشغيل.
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
-		if _gltf_res(doc, st, path) == OK:
+		if doc.append_from_file(ProjectSettings.globalize_path(path), st) == OK:
 			var n3 := doc.generate_scene(st)
 			if n3 != null:
 				var packed := PackedScene.new()
@@ -584,18 +590,42 @@ func _make_hero():
 	inst.position = Vector3(-1.15, 0.51, 1.25)
 	inst.scale = Vector3(0.42, 0.42, 0.42)
 	inst.rotation.y = 0.0  # يواجه الكاميرا
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.788, 0.635, 0.153)  # #C9A227 سكن «صحراوي» للعرض
-	hm.roughness = 0.7
-	hm.metallic = 0.0
+	# ٢٦-١٢ (عيب مهند: «دهبي بلا تكستشر»): كان فيه material_override دهبي على كل الميش
+	# فطمس تكستشر الـglb. اتشال — الموديل بيرجع لمواده الأصلية. القياس تحت بيعدّ
+	# الميش اللي مادته فيها تكستشر فعلي، ومش بيقول «متكستشر» إلا برقم.
 	var nmesh := 0
+	var ntex := 0
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = hm
 		nmesh += 1
+		var mm: Mesh = (mi as MeshInstance3D).mesh
+		if mm != null:
+			for si in mm.get_surface_count():
+				var smat = mm.surface_get_material(si)
+				if smat is BaseMaterial3D and (smat as BaseMaterial3D).albedo_texture != null:
+					ntex += 1
+					break
 	add_child(inst)
 	hero = inst
-	# 24-12: الشخصية تظهر في الوضع الطولي بس — الأفقي شريطه ١١٠px ومش مكان لشخصية.
-	inst.visible = _is_portrait()
+	# 26-12 (عيب على الجهاز: «الشخصية مش موجودة في المنيو خالص»): كانت مخفية في الوضع
+	# الأفقي (٨٤٤×٣٩٠) بسطر _is_portrait(). بقت ظاهرة في الاتنين — في الأفقي أصغر
+	# ومزحلقة للجنب عشان متغطيش الأزرار.
+	var _portrait := _is_portrait()
+	inst.visible = true
+	if not _portrait:
+		# ٢٦-١٢: على ٦٫٩ م من الكاميرا كان نص الجسم بس باين فوق الشريط السفلي
+		# (الكادر أثبتها). المسافة بقت ٤٫٢ م ⇒ الجسم كامل جوه الكادر فوق الأزرار.
+		# ٢٦-١٢: على ٤٫٢ م كان الراس بس فوق صف الأزرار (الكادر أثبتها). أبعد (٧٫٦ م)
+		# وأكبر عشان الجسم كامل يقع فوق الأزرار — الحجم الظاهر = الارتفاع/المسافة.
+		# ٢٦-١٢ (رفض مهند للكادر: «الراس والصدر بس فوق الأزرار»): الهيرو اتنقل
+		# لعمود الشمال الفاضي (اللي كان مهدر) بدل النص. الأرقام محسوبة من زاوية
+		# الكاميرا: مسافة ٥ م · إزاحة x = 0.74 × 1.515 × ٥ = ٥٫٦ م · الارتفاع لـ١٢٠ بكسل.
+		# العمود الشمال الفاضي (طلب main): الشخصية على الأرض هناك، مش في النص.
+		# على منصة ١٫٦ م: الرجلين بتبقى فوق صف الأزرار بدون ما نلمس الأزرار ولا الكاميرا.
+		inst.position = Vector3(-1.15, 1.60, -1.4)
+		inst.scale = Vector3(0.90, 0.90, 0.90)
+		inst.rotation.y = 0.0
+	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
+	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
 	for a in inst.find_children("*", "AnimationPlayer", true, false):
 		ap = a
@@ -605,10 +635,8 @@ func _make_hero():
 		# نبني المكتبة من ريج العسكري (٨٠ عظمة Bip01 بنفس الأسماء) ونشغّل Idle.
 		var sdoc := GLTFDocument.new()
 		var sst := GLTFState.new()
-		# 26-12 (أمر main): مرجع soldier_anim.glb اتشال — الملف مش مستورد والشخصية بقت KayKit.
-		# البديل ريج عسكري مستورد فعلًا وبيتحمّل في اللعبة كلها.
-		var spath := "res://models/char/military/Military_Rig.glb"
-		if _gltf_res(sdoc, sst, spath) == OK:
+		var spath := "res://models/char/soldier_anim.glb"
+		if sdoc.append_from_file(ProjectSettings.globalize_path(spath), sst) == OK:
 			var sscn := sdoc.generate_scene(sst)
 			if sscn != null:
 				var lib := AnimationLibrary.new()
@@ -630,14 +658,33 @@ func _make_hero():
 				print("HERO lib_clips=", lib.get_animation_list().size())
 	var anim_name := ""
 	if ap != null:
-		for nm in (ap as AnimationPlayer).get_animation_list():
-			if String(nm).to_lower().contains("idle"):
-				anim_name = String(nm)
+		# 26-12: «أول كليب فيه idle» كان بيختار 2H_Melee_Idle (واقف بشوكة). الأولوية
+		# للكليب المسمى Idle بالحرف، وبعده Unarmed_Idle، وبعدها أي idle.
+		var _list: Array = (ap as AnimationPlayer).get_animation_list()
+		for _want in ["Idle", "Idle_Loop", "Unarmed_Idle", "Standing_Idle", "2H_Melee_Idle"]:
+			if _list.has(_want):
+				anim_name = _want
 				break
+		if anim_name == "":
+			# ٢٦-١٢: «أول كليب فيه idle» اختار Crouch_Idle_Loop (قرفصاء) — بنستثني القرفصاء والرقود.
+			for nm in _list:
+				var lnm := String(nm).to_lower()
+				if lnm.contains("idle") and not lnm.contains("crouch") and not lnm.contains("prone") and not lnm.contains("down"):
+					anim_name = String(nm)
+					break
 		if anim_name != "":
 			(ap as AnimationPlayer).play(anim_name)
 			(ap as AnimationPlayer).get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	print("HERO spawned meshes=", nmesh, " anim=", anim_name, " ap=", ap != null)
+	# 26-12: مكان الشخصية على الشاشة بالبكسل — عشان تتحط في كادر مقاس مش بالتخمين.
+	var _cam := get_viewport().get_camera_3d()
+	if _cam != null:
+		var _sp := _cam.unproject_position((inst as Node3D).global_position + Vector3(0, 1.0, 0))
+		print("HERO_VIS in_tree=", (inst as Node3D).is_visible_in_tree(), " meshes=", nmesh)
+		var _feet: Vector2 = _cam.unproject_position((inst as Node3D).global_position)
+		var _head: Vector2 = _cam.unproject_position((inst as Node3D).global_position + Vector3(0, 3.44 * (inst as Node3D).scale.y, 0))
+		print("HERO_FEET px=", _feet, " HERO_HEAD px=", _head, " height_px=", snappedf(absf(_feet.y - _head.y), 0.1))
+		print("HERO_SCREEN px=", _sp, " vp=", get_viewport().get_visible_rect().size, " cam_pos=", _cam.global_position, " cam_rot=", _cam.global_rotation_degrees)
 	# ظل ناعم تحت الشخصية على المنصة
 	var q = PlaneMesh.new()
 	q.size = Vector2(0.9, 0.9)
@@ -655,7 +702,39 @@ func _make_hero():
 	sm.position = Vector3(-1.15, 0.515, 1.25)
 	add_child(sm)
 	hero_shadow = sm
-	sm.visible = _is_portrait()
+	# ٢٦-١٢: الهيرو واقف على منصة قصيرة (١٫٢ م) عشان الجسم كامل يبان فوق صف
+	# الأزرار السفلي — الأرضية عند خط الأزرار بالظبط، فأي شخصية واقفة على الأرض
+	# بتفقد رجليها. المنصة نفسها بتشرح الوضع (مش تعليق في الهوا).
+	var ped := CylinderMesh.new()
+	ped.top_radius = 0.80
+	ped.bottom_radius = 0.92
+	ped.height = 1.6
+	ped.radial_segments = 32
+	var pmi := MeshInstance3D.new()
+	pmi.mesh = ped
+	var pmat := StandardMaterial3D.new()
+	var _pd := _tex("res://textures/pbr/dirt_diff_1k.jpg")
+	if _pd != null:
+		pmat.albedo_texture = _pd
+		pmat.uv1_scale = Vector3(3, 3, 1)
+	pmat.albedo_color = Color(0.62, 0.58, 0.52)
+	pmat.roughness = 0.95
+	pmi.material_override = pmat
+	add_child(pmi)
+	_hero_pedestal = pmi
+	pmi.position = Vector3(-1.15, 0.80, -1.4)
+	print("HERO_PEDESTAL h=1.60 top_y=1.60 r=0.80")
+	# ٢٦-١٢: الموديل الواقعي طلع سيلويت أسود في الكادر — ضوء بورتريه أمامي مخصص للهيرو.
+	var hlight := OmniLight3D.new()
+	hlight.light_energy = 3.2
+	hlight.omni_range = 6.0
+	hlight.light_color = Color(1.0, 0.96, 0.90)
+	hlight.position = Vector3(-1.15, 3.1, 1.4)
+	add_child(hlight)
+	print("HERO_LIGHT omni energy=3.2 range=6.0 pos=", hlight.position)
+	# ٢٦-١٢: الظل كان بيتخفي في الوضع الأفقي (`_is_portrait()`) ⇒ «مفيش ظل تحت الشخصية».
+	# بقى ظاهر في الاتنين، ومكانه بيتبع الشخصية.
+	sm.visible = true
 
 
 func _make_dust():
@@ -747,6 +826,11 @@ func _make_ui():
 
 	var sub = Label.new()
 	sub.text = "صناعة HONDA"
+	# ٢٦-١٢: الليبل ده بيتعمل من غير خط خالص (بيرث خط الثيم اللاتيني) ⇒ «صناعة» كانت □.
+	# خط صريح من FONT_PATH (IBMPlex: عربي + لاتيني).
+	var _subf: Font = load(FONT_PATH)
+	if _subf != null:
+		sub.add_theme_font_override("font", _subf)
 	sub.add_theme_font_size_override("font_size", 13)
 	sub.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
 	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.82))
@@ -775,8 +859,9 @@ func _make_ui():
 	osm.offset_top = -20
 	osm.offset_right = 250
 	osm.offset_bottom = -4
-	if font:
-		osm.add_theme_font_override("font", font)
+	var _osmf: Font = load(FONT_PATH)
+	if _osmf != null:
+		osm.add_theme_font_override("font", _osmf)
 	root.add_child(osm)
 
 	# 22-12: سطر واحد يقول اللعبة إيه لأول واحد يفتحها
@@ -1199,8 +1284,6 @@ func _measure_safe_bottom(box: Control) -> void:
 		# 24-12: الملاءمة كانت بتتحسب قبل ما آخر عنصر (إعدادات متقدمة) يتضاف،
 		# فما كانتش بتشتغل والكادر بيفضل -403 بكسل. بقت ٣ تمريرات والقياس في كل واحدة.
 		for _it in 3:
-			if not is_inside_tree():
-				return
 			await get_tree().process_frame
 			var _r: Rect2 = box.get_global_rect()
 			var _avail: float = vp.y - _r.position.y - 20.0
@@ -1242,17 +1325,9 @@ func _host_start():
 		Net.start_match()
 
 
-func _audio_lobby_transition() -> void:
-	if Net.mode in ["host", "client"] and not Net.started:
-		Sfx.score("lobby")
-	elif Net.mode == "offline":
-		Sfx.score("menu")
-
-
 func _on_press(action: Callable):
 	if busy:
 		return
-	Sfx.flat("ui/tap")
 	busy = true
 	# 24-12 (مراجع زون): التلاشي كان ٠.٣ث وبعده فراغ لحد ما شاشة التحميل تظهر
 	# (مقاس في vc97: ٢٬٢٤٤ms من اللمسة لظهور التحميل، واللاعب مش شايف حاجة).
@@ -1293,7 +1368,7 @@ func _panelshot(kind: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/panel_" + kind + ".png")
 	print("PANELSHOT saved kind=", kind, " ", img.get_size())
-	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1224")
+	get_tree().quit()
 
 
 # 23-12: اختبار شراء حقيقي — بيدوس زر «شراء» بنفس مسار الضغط، ويصوّر قبل/بعد
@@ -1315,7 +1390,7 @@ func _buytest() -> void:
 				break
 	if target == null:
 		print("BUYTEST no buy button found")
-		preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1246")
+		get_tree().quit()
 		return
 	target.emit_signal("pressed")
 	for i in 10:
@@ -1324,7 +1399,7 @@ func _buytest() -> void:
 	var after := get_viewport().get_texture().get_image()
 	after.save_png("/workspace/shots/buy_after.png")
 	print("BUYTEST after saved points=", int(_read_progress()["points"]), " owned=", _owned_chars())
-	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1255")
+	get_tree().quit()
 
 
 # 23-12: اختبار فتح الصندوق من نفس زر الضغط
@@ -1337,7 +1412,7 @@ func _chesttest() -> void:
 	var b := _find_buy(_panel_layer, "افتح")
 	if b == null:
 		print("CHESTTEST no open button")
-		preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1268")
+		get_tree().quit()
 		return
 	_force_char = true
 	print("CHESTTEST label=", _chest_label(), " points=", int(_read_progress()["points"]))
@@ -1348,7 +1423,7 @@ func _chesttest() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/chest_after.png")
 	print("CHESTTEST after label=", _chest_label(), " points=", int(_read_progress()["points"]), " owned=", _owned_chars())
-	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1279")
+	get_tree().quit()
 
 
 # 23-12 (بند ٩٥): استلام مكافأة المهمة من نفس مسار الضغط
@@ -1373,7 +1448,7 @@ func _missiontest() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/mission_after.png")
 	print("MISSIONTEST after points=", int(_read_progress()["points"]))
-	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1304")
+	get_tree().quit()
 
 
 func _find_buy(n: Node, txt: String = "شراء") -> Button:
@@ -1397,7 +1472,7 @@ func _menushot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/menu.png")
 	print("MENUSHOT saved ", img.get_size())
-	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1328")
+	get_tree().quit()
 
 
 func _process(delta):
@@ -1406,11 +1481,14 @@ func _process(delta):
 		cam_pivot.rotation.y = sin(t * 0.18) * 0.12 + 0.10
 		cam_pivot.position.y = 1.05 + sin(t * 0.5) * 0.02
 	if hero != null:
-		var _pr := _is_portrait()
-		if hero.visible != _pr:
-			hero.visible = _pr
-			if hero_shadow != null:
-				hero_shadow.visible = _pr
+		# ٢٦-١٢ (سبب «الشخصية مش موجودة في المنيو» المقاس): اللوب كان بيخلي
+		# `hero.visible = _is_portrait()` ⇒ في الأفقي (٨٤٤×٣٩٠) كانت بتتخفي بعد البناء
+		# رغم إن سطر البناء بيقول visible=true. بقت ظاهرة في الاتنين، والظل تحتها.
+		if not hero.visible:
+			hero.visible = true
+		if hero_shadow != null:
+			hero_shadow.visible = true
+			hero_shadow.position = Vector3(hero.position.x, 0.515, hero.position.z)
 	if hero and hero.has_method("animate"):
 		hero.animate(delta, 0.0, 0, 0.0, false)
 
@@ -1449,11 +1527,8 @@ func _splash_finish() -> void:
 	# 24-12 (main 9:09): «شاشة شبه فاضية» بعد السبلاش — السبب إن السبلاش كان بيتشال
 	# قبل ما أول فريم من المشهد يرسم. بنستنى فريمين مرسومين فعليًا قبل الشيل.
 	var _th := Time.get_ticks_msec()
-	# 26-12 (بوابة البناء): headless مفيش فيه frame_post_draw خالص، فالانتظار كان بيوقف
-	# كل الـ_ready للأبد (SPLASH hidden عمره ما طبع). البوابة بتحتاج تعدّي السبلاش.
-	if DisplayServer.get_name() != "headless":
-		await RenderingServer.frame_post_draw
-		await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	print("SPLASH waited_for_first_frames=", Time.get_ticks_msec() - _th, "ms")
 	_splash_done = true
 	# 26-12: قبل ما السبلاش يتشال، نصلّح خط أي ليبل فيه حرف مش موجود في خطه.
@@ -2033,7 +2108,6 @@ const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
 
 
 func _open_panel(kind: String) -> void:
-	Sfx.flat("ui/open")
 	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)
 	if kind == "priv":
 		var _ok := OS.shell_open(PRIVACY_URL)
@@ -2257,7 +2331,6 @@ func _open_panel(kind: String) -> void:
 		back.add_theme_font_override("font", font)
 	back.add_theme_stylebox_override("normal", _box_style(Color(0.16, 0.20, 0.26, 0.95), Color(1.0, 0.86, 0.5, 0.9)))
 	back.pressed.connect(func():
-		Sfx.flat("ui/back")
 		if _panel_layer != null:
 			_panel_layer.queue_free()
 			_panel_layer = null)
@@ -2387,11 +2460,3 @@ func _refresh_squad() -> void:
 	_ready_btn.add_theme_stylebox_override("normal", _rail_style(
 		Color(0.13, 0.42, 0.22, 0.95) if _ready_state else Color(0.16, 0.20, 0.26, 0.95),
 		Color(0.45, 0.95, 0.55, 1.0) if _ready_state else Color(0.85, 0.72, 0.42, 0.6)))
-# 26-12: نفس مشكلة rig.gd — globalize_path مش بيشتغل جوه APK على أندرويد.
-func _gltf_res(doc: GLTFDocument, st: GLTFState, res_path: String) -> int:
-	if not FileAccess.file_exists(res_path):
-		return ERR_FILE_NOT_FOUND
-	var bytes := FileAccess.get_file_as_bytes(res_path)
-	if bytes.size() == 0:
-		return ERR_FILE_CANT_READ
-	return doc.append_from_buffer(bytes, res_path.get_base_dir(), st)
