@@ -39,3 +39,4 @@ res://addons/gloot/editor/item_slot_editor/item_slot_inspector.tscn::15310c90157
 res://addons/gloot/ui/ctrl_inventory_grid_field_style_normal.tres::269b325691d1116ed2e9efe7836abefa::1798315173::res://.godot/exported/133200997/export-897529bf6b4217901c8e4ff05a7bd9a9-ctrl_inventory_grid_field_style_normal.res
 res://addons/gloot/ui/ctrl_inventory_grid_style_background.tres::f325528e30b252c7ab358a620d6687fa::1798315173::res://.godot/exported/133200997/export-052b37d65f4b4be2ab9a6d3979f58d3b-ctrl_inventory_grid_style_background.res
 res://addons/gloot/ui/ctrl_inventory_grid_style_selection.tres::02b196ebce87f6c0f1d66ec4ea4bb2d1::1798315173::res://.godot/exported/133200997/export-dcb263e2e32ef0d0643ce19c190ac66e-ctrl_inventory_grid_style_selection.res
+res://tools/req_check.tscn::ceead9aed391ba2742fc4c000d51ba3c::1798316250::res://.godot/exported/133200997/export-9a45a70758443c9c097a68c762c70980-req_check.scn

@@ -1158,6 +1158,8 @@ func size_hint_x() -> float:
 
 var _bootlog = null
 func _ready():
+	if OS.get_cmdline_user_args().has("--shots"):
+		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
 	# 26-12: سجل إقلاع + كراش في user://crash.log (الطلب: كراش من غير دليل مرفوض)
 	_bootlog = load("res://scripts/bootlog.gd").new()
@@ -3385,4 +3387,35 @@ func _tree_aabb(root: Node3D) -> AABB:
 		first = false
 	return bb
 
+# ٢٦-١٢ (main ١٠:٢١): بوابة الفريمات — `--shots` بيحفظ ٣ فريمات + لقطة قريبة للشخصية
+# من نفس الكوميت، قبل أي نشر. المسار /workspace/shots.
+var _shots_done := false
+func _shots_runner() -> void:
+	if _shots_done or not OS.get_cmdline_user_args().has("--shots"):
+		return
+	_shots_done = true
+	var _dir := "/workspace/shots"
+	DirAccess.make_dir_recursive_absolute(_dir)
+	await get_tree().create_timer(3.0).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(_dir + "/gate_1_menu.png")
+	print("SHOT menu saved ", img.get_size())
+	# ٥ ثواني بعد بدء الماتش = السقوط الحر
+	await get_tree().create_timer(5.0).timeout
+	await RenderingServer.frame_post_draw
+	var img2 := get_viewport().get_texture().get_image()
+	img2.save_png(_dir + "/gate_2_falling.png")
+	print("SHOT falling saved ", img2.get_size())
+	# على الأرض: نستنى لحد ما اللاعب يهدأ رأسيًا
+	var _p = null
+	for _w in 60:
+		await get_tree().create_timer(1.0).timeout
+		if player != null and absf(player.velocity.y) < 0.6:
+			break
+	await RenderingServer.frame_post_draw
+	var img3 := get_viewport().get_texture().get_image()
+	img3.save_png(_dir + "/gate_3_ground.png")
+	print("SHOT ground saved ", img3.get_size())
+	print("SHOTS_DONE dir=", _dir)
 
