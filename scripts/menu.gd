@@ -1099,6 +1099,8 @@ func _measure_safe_bottom(box: Control) -> void:
 		# 24-12: الملاءمة كانت بتتحسب قبل ما آخر عنصر (إعدادات متقدمة) يتضاف،
 		# فما كانتش بتشتغل والكادر بيفضل -403 بكسل. بقت ٣ تمريرات والقياس في كل واحدة.
 		for _it in 3:
+			if not is_inside_tree():
+				return
 			await get_tree().process_frame
 			var _r: Rect2 = box.get_global_rect()
 			var _avail: float = vp.y - _r.position.y - 20.0
@@ -1339,8 +1341,11 @@ func _splash_finish() -> void:
 	# 24-12 (main 9:09): «شاشة شبه فاضية» بعد السبلاش — السبب إن السبلاش كان بيتشال
 	# قبل ما أول فريم من المشهد يرسم. بنستنى فريمين مرسومين فعليًا قبل الشيل.
 	var _th := Time.get_ticks_msec()
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	# 26-12 (بوابة البناء): headless مفيش فيه frame_post_draw خالص، فالانتظار كان بيوقف
+	# كل الـ_ready للأبد (SPLASH hidden عمره ما طبع). البوابة بتحتاج تعدّي السبلاش.
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
 	print("SPLASH waited_for_first_frames=", Time.get_ticks_msec() - _th, "ms")
 	_splash_done = true
 	if _splash_layer != null and is_instance_valid(_splash_layer):

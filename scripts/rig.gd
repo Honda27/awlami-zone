@@ -1860,6 +1860,10 @@ func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
 		_play_clip(speed, dead)
 		return
 	var k = min(1.0, delta * 10.0)
+	# 26-12: مفيش هيكل يدوي (hips) على الموديلات المباشرة ⇒ كان بيطلع ٤٨١٩ سطر
+	# «Invalid access to property 'position' on Nil» في الرن الواحد. الحركة بتيجي من الكليب.
+	if hips == null:
+		return
 	if dead:
 		rotation.x = lerp(rotation.x, -PI / 2.0, min(1.0, delta * 5.0))
 		position.y = lerp(position.y, 0.2, k)

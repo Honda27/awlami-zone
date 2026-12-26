@@ -1143,8 +1143,13 @@ func size_hint_x() -> float:
 	return get_viewport().get_visible_rect().size.x
 
 
+var _bootlog = null
 func _ready():
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
+	# 26-12: سجل إقلاع + كراش في user://crash.log (الطلب: كراش من غير دليل مرفوض)
+	_bootlog = load("res://scripts/bootlog.gd").new()
+	add_child(_bootlog)
+	_bootlog.boot()
 	_boot_ms = Time.get_ticks_msec()
 	if OS.get_cmdline_user_args().has("--dmgdbg"):
 		_dmgdbg.call_deferred()
