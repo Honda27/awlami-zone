@@ -19,9 +19,7 @@ func _make_sky():
 	var env = Environment.new()
 	SkyShade.make(env)
 	# 23-12 (طلب main ١٠:٥١): السما الإجرائية (تدرّج + سحاب بعمق) هي الافتراضي، والبانوراما بقت اختيارية بـ--hdri
-	# 24-12: res://textures/sky_day.exr مش موجود في الشجرة. حراسة صريحة قبل أي load.
 	if false:
-		print("HDRI_SKY missing=res://textures/sky_day.hdr fallback=procedural")
 	elif OS.get_cmdline_user_args().has("--hdri"):
 		var pano := PanoramaSkyMaterial.new()
 		pass
