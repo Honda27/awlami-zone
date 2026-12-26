@@ -68,6 +68,22 @@ const HUMAN_MILITARY = "res://models/char/military/Military_Rig.glb"
 # مقابل Rocketbox Military_Rig ١٥٬٣٨٧ مثلث · ١٥ كليب · ٨٠ عظمة · ١٣٫٦٢ ميجا.
 # الموبايل: ٢٫٢× أقل مثلثات · ٥× أكتر كليبات · ٣٫٧× أصغر ملف.
 const HUMAN_KAYKIT = "res://models/char/kaykit/Knight.glb"
+
+# 26-12: روستر الشخصيات المتاح في الشجرة (مقاس: ٨ KayKit + ١٢ Rocketbox).
+const ROSTER := [
+	# ٢٦-١٢ (قياس): Rocketbox (١٢) مش داخل الروستر دلوقتي — ملفاته **مفيهاش أنيميشن**
+	# (٠ كليب · ٠ AnimationPlayer)، فالمقاتل كان بيطلع T-pose: ٤٢ سطر `HUMAN_ANIM null`
+	# في التشغيل. الـ٨ KayKit كلهم بأنيميشنهم الجاهز (٧٦ كليب لكل واحد) ومفيش ولا null.
+	"res://models/char/kaykit/Knight.glb",
+	"res://models/char/kaykit/Barbarian.glb",
+	"res://models/char/kaykit/Mage.glb",
+	"res://models/char/kaykit/Rogue.glb",
+	"res://models/char/kaykit/Rogue_Hooded.glb",
+	"res://models/char/kaykit/Skeleton_Mage.glb",
+	"res://models/char/kaykit/Skeleton_Minion.glb",
+	"res://models/char/kaykit/Skeleton_Rogue.glb",
+]
+static var _roster_next := 0
 # 23-12 (main ٤:٥٩): ١٢ أفاتار Rocketbox (MIT) دخلوا المشروع في models/char/rocketbox.
 # كلهم نفس الهيكل (١٦٠ عظمة) بس الكليبس عندنا على هيكل Military_Rig، فالتشغيل
 # الافتراضي بيفضل Military_Rig لحد ما الريتارجت على هيكل Rocketbox يتقاس.
@@ -2373,7 +2389,12 @@ func _blocky_animate(speed: float, stance: int, dead: bool):
 func _build_human():
 	# 23-12 09:42: الجندي اتظبط موديل+تكستشر، بس إعادة استهداف الأنيميشن لسه بتطلع أوضاع غلط (إيدين T ورجلين متفتحة)
 	# ⇒ المدني شغال، والجندي بيتفعّل بسطر واحد لما الـretarget يظبط
+	# 26-12 (قرار مهند: «حط كل حاجة قوية عندنا»): الروستر كله بيتوزع على المقاتلين —
+	# ٨ KayKit + ١٢ Rocketbox = ٢٠ شكل. كل ريـج بياخد التالي في القائمة (ثابت لكل مقاتل).
 	var path := HUMAN_KAYKIT if force_military else HUMAN_CASUAL
+	if force_military:
+		path = ROSTER[_roster_next % ROSTER.size()]
+		_roster_next += 1
 	# 23-12 (main ٥:٠١): أفاتار Rocketbox. الـFBX مش بيتستورد في وضع headless،
 	# فبنقراه بـGLTFDocument مباشرة من نسخة GLB (اتحوّل بـFBX2glTF) — من غير أي
 	# اعتماد على مرحلة الاستيراد.
