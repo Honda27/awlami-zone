@@ -47,6 +47,8 @@ func _ready():
 	# بقى أول حاجة في _ready، فأول فريم عليه حاجة متحركة بدل السواد.
 	_make_font()
 	_make_splash()
+	# 26-12: السبلاش بيتبني قبل أي حاجة — بنصلّح خط ليبلاته فورًا (قبل ما يترسم أول فريم).
+	print("FONT_FIX_SPLASH count=", fix_font_coverage(self))
 	_splash_step("البداية", 0.03)
 	if OS.get_cmdline_user_args().has("--menushot"):
 		_menushot.call_deferred()
@@ -101,6 +103,36 @@ func _ready():
 	_make_dust()
 	_splash_step("جاهز", 1.0)
 	_splash_finish()
+
+
+# 26-12 (عيب مقاس على جهاز أندرويد): كل ليبل لازم خط بيغطي كل حروفه.
+# NotoSansArabic مفيهاش لاتيني/%/· ، وkenney_future مفيهاش عربي ⇒ أي ليبل مختلط
+# بيطلع □. الدالة دي بتمشي على كل Label وتصلّح الخط لو فيه حرف مش موجود.
+func fix_font_coverage(root: Node) -> int:
+	var plex: Font = load("res://fonts/IBMPlexSansArabic-Bold.ttf")
+	if plex == null:
+		return 0
+	var fixed := 0
+	for n in root.find_children("*", "Label", true, false) + root.find_children("*", "Button", true, false):
+		var l := n as Control
+		var ltxt: String = (l as Label).text if l is Label else ((l as Button).text if l is Button else "")
+		if ltxt.strip_edges() == "":
+			continue
+		var f: Font = l.get_theme_font("font")
+		if f == null:
+			continue
+		for i in ltxt.length():
+			var cp := ltxt.unicode_at(i)
+			if cp < 33:
+				continue
+			if (cp >= 0x200B and cp <= 0x200F) or (cp >= 0x2066 and cp <= 0x2069):
+				continue
+			if not f.has_char(cp):
+				l.add_theme_font_override("font", plex)
+				fixed += 1
+				print("FONTFIX node=", l.name, " txt=", ltxt.substr(0, 30))
+				break
+	return fixed
 
 
 func _make_font():
@@ -933,7 +965,7 @@ func _make_ui():
 	adv.add_child(joinb)
 
 	var advbtn = Button.new()
-	advbtn.text = "إعدادات متقدمة ▾"
+	advbtn.text = "إعدادات متقدمة ↓"
 	advbtn.custom_minimum_size = Vector2(420, 32)
 	advbtn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	advbtn.add_theme_font_size_override("font_size", 20)
@@ -944,7 +976,7 @@ func _make_ui():
 	advbtn.add_theme_stylebox_override("hover", _box_style(Color(0.22, 0.28, 0.36, 0.95), Color(0.75, 0.88, 1.0, 1.0)))
 	advbtn.pressed.connect(func():
 		adv.visible = not adv.visible
-		advbtn.text = "إعدادات متقدمة ▴" if adv.visible else "إعدادات متقدمة ▾")
+		advbtn.text = "إعدادات متقدمة ▴" if adv.visible else "إعدادات متقدمة ↓")
 	# 24-12 (main ١:٠٦): الزر خرج من العمود (كان بيمنع الشريط السفلي يدخل) وبقى في العمود الشمال
 	add_child(advbtn)
 	advbtn.anchor_left = 0.02
@@ -1350,6 +1382,9 @@ func _splash_finish() -> void:
 		await RenderingServer.frame_post_draw
 	print("SPLASH waited_for_first_frames=", Time.get_ticks_msec() - _th, "ms")
 	_splash_done = true
+	# 26-12: قبل ما السبلاش يتشال، نصلّح خط أي ليبل فيه حرف مش موجود في خطه.
+	var _ff := fix_font_coverage(self)
+	print("FONT_FIX count=", _ff)
 	if _splash_layer != null and is_instance_valid(_splash_layer):
 		_splash_layer.queue_free()
 	_splash_layer = null
@@ -1450,7 +1485,12 @@ func _make_splash():
 	_splash_pct.add_theme_font_size_override("font_size", 28)
 	_splash_pct.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
 	_splash_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if font:
+	# 26-12 (عيب مقاس على جهاز): NotoSansArabic مفيهاش «%» ولا «·» ولا حروف لاتينية
+	# (١٬١٦١ جليف عربي بس) ⇒ «%d%% · جاهز» طلعت □ ١٠٠□. الخط اللي بيغطي الاتنين:
+	var _ui_font: Font = load("res://fonts/IBMPlexSansArabic-Bold.ttf")
+	if _ui_font != null:
+		_splash_pct.add_theme_font_override("font", _ui_font)
+	elif font:
 		_splash_pct.add_theme_font_override("font", font)
 	center.add_child(_splash_pct)
 

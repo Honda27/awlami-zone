@@ -1023,6 +1023,7 @@ func _show_loading() -> void:
 	var sub := Label.new()
 	sub.text = "بنجهّز الخريطة والمباني…"
 	sub.add_theme_font_size_override("font_size", 20)
+	sub.add_theme_font_override("font", load("res://fonts/IBMPlexSansArabic-Bold.ttf"))
 	sub.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
@@ -1048,6 +1049,8 @@ func _show_loading() -> void:
 	_load_pct = Label.new()
 	_load_pct.text = "0%"
 	_load_pct.add_theme_font_size_override("font_size", 20)
+	# 26-12: نفس سبب السبلاش — «%d%%  ·  %s» محتاجة خط فيه % و· ولاتيني
+	_load_pct.add_theme_font_override("font", load("res://fonts/IBMPlexSansArabic-Bold.ttf"))
 	_load_pct.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
 	_load_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_load_pct)
