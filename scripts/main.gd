@@ -1342,8 +1342,34 @@ func _refresh_info():
 static var perf_us := 0
 
 
+# 26-12: سطور قياس للّوج — MATCH/AIR/ALIVE/ZONE/BAG كل ١٠ ث.
+var _mlog_t := 0.0
+var _mlog_started := false
+
+
+func _mlog(delta: float) -> void:
+	if player == null:
+		return
+	if not _mlog_started:
+		_mlog_started = true
+		print("MATCH start fighters=", fighters.size(), " zone_r0=", snappedf(float(zone_radius), 0.1))
+	_mlog_t += delta
+	if _mlog_t < 10.0:
+		return
+	_mlog_t = 0.0
+	var air_s := "ground"
+	if player.get("air") != null:
+		air_s = String(player.get("air"))
+	print("AIR t=", snappedf(float(match_time), 0.1), " state=", air_s)
+	print("ALIVE t=", snappedf(float(match_time), 0.1), " alive=", alive_count())
+	print("ZONE t=", snappedf(float(match_time), 0.1), " r=", snappedf(float(zone_radius), 0.1), " center=", snappedf(zone_center.x, 0.1), ",", snappedf(zone_center.y, 0.1))
+	if player.has_method("bag_used"):
+		print("BAG t=", snappedf(float(match_time), 0.1), " used=", player.bag_used(), " cap=", player.bag_cap(), " item=-")
+
+
 func _process(delta):
 	var _t0 := Time.get_ticks_usec()
+	_mlog(delta)
 	_anim_tick(delta)
 	_process_body(delta)
 	perf_us += Time.get_ticks_usec() - _t0
