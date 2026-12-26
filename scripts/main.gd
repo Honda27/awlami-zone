@@ -1217,7 +1217,12 @@ func _ready():
 	# 23-12 (بند ١): دخول Nakama في الخلفية — لو فشل، اللعبة بتكمل offline.
 	if has_node("/root/Nakama"):
 		get_node("/root/Nakama").login()
-	seed(Net.match_seed)
+	# ٢٦-١٢: بذرة الخريطة = بذرة الماتش ⊕ بصمة map_id ⇒ ٣ خرائط مختلفة فعليًا.
+	var _map_mix := 0
+	if has_node("/root/Settings"):
+		_map_mix = hash(str(get_node("/root/Settings").map_id))
+	seed(Net.match_seed ^ _map_mix)
+	print("MAP_INFO id=", str(get_node("/root/Settings").map_id) if has_node("/root/Settings") else "?", " seed=", Net.match_seed ^ _map_mix, " maps=", (get_node("/root/Settings").MAPS.size() if has_node("/root/Settings") else 0))
 	noise.seed = randi()
 	noise.frequency = 0.008
 	noise.fractal_octaves = 4
