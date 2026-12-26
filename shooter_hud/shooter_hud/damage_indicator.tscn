@@ -1,0 +1,78 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://shooter_hud/icons/minimap_arrow_a.png" id="1_arrow"]
+
+[node name="DamageIndicator" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Front" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -22.0
+offset_top = 40.0
+offset_right = 22.0
+offset_bottom = 84.0
+grow_horizontal = 2
+modulate = Color(0.95, 0.2, 0.2, 0.85)
+texture = ExtResource("1_arrow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Right" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 200.0
+offset_top = -22.0
+offset_right = 244.0
+offset_bottom = 22.0
+grow_horizontal = 2
+modulate = Color(0.95, 0.2, 0.2, 0.85)
+rotation = 1.5708
+texture = ExtResource("1_arrow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Back" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -84.0
+offset_right = 22.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+modulate = Color(0.95, 0.2, 0.2, 0.85)
+rotation = 3.1416
+texture = ExtResource("1_arrow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Left" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -244.0
+offset_top = -22.0
+offset_right = -200.0
+offset_bottom = 22.0
+grow_horizontal = 2
+modulate = Color(0.95, 0.2, 0.2, 0.85)
+rotation = 4.7124
+texture = ExtResource("1_arrow")
+expand_mode = 1
+stretch_mode = 5

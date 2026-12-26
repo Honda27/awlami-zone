@@ -1,0 +1,122 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://shooter_hud/bars/barBack_horizontalMid.png" id="1_back"]
+[ext_resource type="Texture2D" path="res://shooter_hud/bars/barRed_horizontalMid.png" id="2_red"]
+[ext_resource type="Texture2D" path="res://shooter_hud/bars/barBlue_horizontalMid.png" id="3_blue"]
+[ext_resource type="Texture2D" path="res://shooter_hud/crosshairs/crosshair_c.png" id="4_cross"]
+[ext_resource type="Texture2D" path="res://shooter_hud/crosshairs/crosshair_color_a.png" id="5_hit"]
+[ext_resource type="FontFile" path="res://shooter_hud/fonts/kenney_future.ttf" id="6_font"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_1"]
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Crosshair" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("4_cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HitMarker" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+modulate = Color(1, 0.25, 0.25, 1)
+texture = ExtResource("5_hit")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Vitals" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -132.0
+offset_right = 368.0
+offset_bottom = -28.0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="Health" type="TextureProgressBar" parent="Vitals"]
+custom_minimum_size = Vector2(340, 34)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+nine_patch_stretch = true
+texture_under = ExtResource("1_back")
+texture_progress = ExtResource("2_red")
+
+[node name="Armor" type="TextureProgressBar" parent="Vitals"]
+custom_minimum_size = Vector2(280, 26)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+nine_patch_stretch = true
+texture_under = ExtResource("1_back")
+texture_progress = ExtResource("3_blue")
+
+[node name="Ammo" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -120.0
+offset_right = -28.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="Mag" type="Label" parent="Ammo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 64
+text = "30"
+
+[node name="Slash" type="Label" parent="Ammo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.75, 1)
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 36
+text = "/"
+
+[node name="Reserve" type="Label" parent="Ammo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.75, 1)
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 36
+text = "120"
