@@ -1,0 +1,215 @@
+{
+  "generated": "2026-12-26",
+  "repo": "Honda27/awlami-zone",
+  "branch": "canonical",
+  "sources": [
+    {
+      "id": "kaykit",
+      "name": "KayKit Adventurers + Skeletons",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "8 ملف · 32.48 ميجا · models/char/kaykit · CC0",
+      "size_mb": 32.48
+    },
+    {
+      "id": "rocketbox",
+      "name": "Microsoft Rocketbox avatars",
+      "type": "asset",
+      "status": "in_repo",
+      "evidence": "12 ملف · 5.08 ميجا · MIT · بديل أبطأ من KayKit",
+      "size_mb": 5.08
+    },
+    {
+      "id": "quaternius-human",
+      "name": "Quaternius Animated Human",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "1 ملف · 1.48 ميجا · CC0",
+      "size_mb": 1.48
+    },
+    {
+      "id": "ual",
+      "name": "Universal Animation Library 1+2",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "3 ملف · 8.2 ميجا · 43+86 كليب · CC0",
+      "size_mb": 8.2
+    },
+    {
+      "id": "bip01",
+      "name": "Bip01 soldier set (own rig)",
+      "type": "asset",
+      "status": "in_repo",
+      "evidence": "3 ملف · 16.84 ميجا · 80 عظمة",
+      "size_mb": 16.84
+    },
+    {
+      "id": "buildings",
+      "name": "KayKit/Kenney buildings kit",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "15 ملف glb · 0.28 ميجا · CC0",
+      "size_mb": 0.28
+    },
+    {
+      "id": "buildings-extra",
+      "name": "KayKit buildings (النسخة الكاملة)",
+      "type": "asset",
+      "status": "in_repo",
+      "evidence": "477 ملف · 46.6 ميجا · خارج التصدير",
+      "size_mb": 46.6
+    },
+    {
+      "id": "city",
+      "name": "Kenney city kit",
+      "type": "asset",
+      "status": "in_repo",
+      "evidence": "4 ملف · 0.11 ميجا · CC0",
+      "size_mb": 0.11
+    },
+    {
+      "id": "nature",
+      "name": "Quaternius nature + Poly Haven trees",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "333 ملف · 6.66 ميجا · CC0",
+      "size_mb": 6.66
+    },
+    {
+      "id": "vehicles",
+      "name": "Kenney vehicles + tactical pack",
+      "type": "asset",
+      "status": "in_repo",
+      "evidence": "104 ملف · 10.04 ميجا · CC0 · مش في الشريحة",
+      "size_mb": 10.04
+    },
+    {
+      "id": "weapons",
+      "name": "Quaternius guns + polyy PBR + KayKit",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "14 ملف · 25.74 ميجا · CC0",
+      "size_mb": 25.74
+    },
+    {
+      "id": "sounds",
+      "name": "own sfx + CC0 pack",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "14 ملف · 0.87 ميجا",
+      "size_mb": 0.87
+    },
+    {
+      "id": "fonts",
+      "name": "IBM Plex Sans Arabic + Noto Sans Arabic",
+      "type": "asset",
+      "status": "shipped",
+      "evidence": "2 ملف · 0.49 ميجا · SIL OFL",
+      "size_mb": 0.49
+    },
+    {
+      "id": "godot",
+      "name": "Godot Engine 4.4",
+      "type": "tool",
+      "status": "used_in_work",
+      "evidence": "libgodot_android.so 69,054,504 ب داخل كل APK · MIT",
+      "size_mb": 69.05
+    },
+    {
+      "id": "wrangler",
+      "name": "Wrangler (Cloudflare Pages deploy)",
+      "type": "tool",
+      "status": "used_in_work",
+      "evidence": "/tmp/wr/node_modules/.bin/wrangler",
+      "size_mb": 0
+    },
+    {
+      "id": "apksigner",
+      "name": "Android build-tools 34 (zipalign + apksigner)",
+      "type": "tool",
+      "status": "used_in_work",
+      "evidence": "/tmp/androidsdk/build-tools/34.0.0 · b6ae",
+      "size_mb": 0
+    },
+    {
+      "id": "github",
+      "name": "GitHub Honda27/awlami-zone",
+      "type": "service",
+      "status": "used_in_work",
+      "evidence": "canonical · 7,630 ملف · releases vc218..vc221",
+      "size_mb": 0
+    },
+    {
+      "id": "cloudflare-pages",
+      "name": "Cloudflare Pages (awlami-zone)",
+      "type": "service",
+      "status": "used_in_work",
+      "evidence": "art-v2-preview 200",
+      "size_mb": 0
+    },
+    {
+      "id": "lambdatest",
+      "name": "LambdaTest cloud Android (Galaxy S22 · Android 14)",
+      "type": "service",
+      "status": "used_in_work",
+      "evidence": "vc221 اتثبت وفتح والمشهد بيرندر (بلاغ الأب)",
+      "size_mb": 0
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "type": "tool",
+      "status": "blocked",
+      "evidence": "مطلوب في البوابة · لسه مش مثبت",
+      "size_mb": 0
+    },
+    {
+      "id": "axe-core",
+      "name": "axe-core + pa11y",
+      "type": "tool",
+      "status": "blocked",
+      "evidence": "مطلوب فحص وصول · لسه مش مثبت",
+      "size_mb": 0
+    },
+    {
+      "id": "unlighthouse",
+      "name": "Unlighthouse",
+      "type": "tool",
+      "status": "blocked",
+      "evidence": "مطلوب فحص صفحات · لسه مش مثبت",
+      "size_mb": 0
+    },
+    {
+      "id": "pagespeed",
+      "name": "PageSpeed Insights API",
+      "type": "tool",
+      "status": "blocked",
+      "evidence": "محتاج API key",
+      "size_mb": 0
+    },
+    {
+      "id": "an2-plane",
+      "name": "An-2 plane model",
+      "type": "asset",
+      "status": "rejected",
+      "evidence": "1,846 مثلث · 512² — مرفوض لصالح military-transport-lod0 (72,466 مثلث · 4096²)",
+      "size_mb": 0
+    },
+    {
+      "id": "ui-lib",
+      "name": "gloot + compass_hud + MinimapSystem",
+      "type": "asset",
+      "status": "blocked",
+      "evidence": "103 مسار مكسور · اتنقل لـaddons-unused",
+      "size_mb": 0
+    },
+    {
+      "id": "sky-hdr",
+      "name": "Poly Haven HDRI (kloofendal 2k)",
+      "type": "asset",
+      "status": "rejected",
+      "evidence": "5.45 ميجا → 8.39 ctex · اتشال لصالح سماء إجرائية",
+      "size_mb": 5.45
+    }
+  ]
+}
