@@ -18,6 +18,13 @@ func _init(host) -> void:
 	H = host
 
 
+
+func _step(step_name: String, fn: Callable) -> void:
+	var t := Time.get_ticks_msec()
+	fn.call()
+	print("BUILD step=", step_name, " ms=", Time.get_ticks_msec() - t, " at=", Time.get_ticks_msec())
+
+
 func run(g):
 	H._nature = H.NatureMod.new(H)
 	H._grass = H.GrassMod.new(H)
@@ -34,29 +41,29 @@ func run(g):
 	if OS.get_cmdline_user_args().has("--miniworld"):
 		H.world_density = 0.3
 	print("WORLD_DENSITY=", H.world_density, " miniworld=", OS.get_cmdline_user_args().has("--miniworld"))
-	H._materials.make_materials()
+	_step("make_materials", H._materials.make_materials)
 	H.game.mats = H.mats
-	H._terrain.make_terrain()
-	H._roads.make_streets()
-	H._roads.build_road_grid()
-	H._city.make_city()
-	H._zonemap.make_zone_map()
-	H._scenery.make_horizon()
+	_step("make_terrain", H._terrain.make_terrain)
+	_step("make_streets", H._roads.make_streets)
+	_step("build_road_grid", H._roads.build_road_grid)
+	_step("make_city", H._city.make_city)
+	_step("make_zone_map", H._zonemap.make_zone_map)
+	_step("make_horizon", H._scenery.make_horizon)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
 	if not H.zone_map_ok or OS.get_cmdline_user_args().has("--housemodels"):
-		H._city.make_houses()
+		_step("make_houses", H._city.make_houses)
 	if OS.get_cmdline_user_args().has("--housemodels"):
-		H._city.make_street_buildings()
-	H._water.make_water()
-	H._scenery.make_borders()
-	H._scenery.make_outfits()
-	H._nature.make_trees()
-	H._nature.make_tree_shadows()
-	H._nature.make_near_trees()
-	H._nature.make_rocks()
-	H._scenery.place_ph_models()
-	H._grass.make_grass()
-	H._nature.paint_nature()
+		_step("make_street_buildings", H._city.make_street_buildings)
+	_step("make_water", H._water.make_water)
+	_step("make_borders", H._scenery.make_borders)
+	_step("make_outfits", H._scenery.make_outfits)
+	_step("make_trees", H._nature.make_trees)
+	_step("make_tree_shadows", H._nature.make_tree_shadows)
+	_step("make_near_trees", H._nature.make_near_trees)
+	_step("make_rocks", H._nature.make_rocks)
+	_step("place_ph_models", H._scenery.place_ph_models)
+	_step("make_grass", H._grass.make_grass)
+	_step("paint_nature", H._nature.paint_nature)
 	H._grass.make_grass_near()
 	H._loot.make_loot_renderers()
 	print("WORLD_BUILD ms=", Time.get_ticks_msec() - _bt0, " density=", H.world_density, " trees=", H.tree_spots.size(), " houses_spots=", H.game.house_spots.size(), " grass_far=", H.grass_count, " grass_near=", H.near_grass_count)

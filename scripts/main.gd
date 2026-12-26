@@ -26,7 +26,7 @@ var hud
 # بدل ما تتكرر قبل كل نداء. مفيش حذف لأي رسالة — الرسالة بتتنفذ لما hud يبقى موجود.
 func _say(t: String) -> void:
 	if hud != null:
-		_say(t)
+		hud.say(t)
 
 
 func _feed_add(t: String) -> void:
@@ -997,7 +997,11 @@ const LOAD_STEPS := 10
 const LOAD_BAR_W := 520.0
 const LOAD_BAR_H := 34.0
 
+var _load_t0 := 0
+
+
 func _show_loading() -> void:
+	_load_t0 = Time.get_ticks_msec()
 	_load_layer = CanvasLayer.new()
 	_load_layer.layer = 128
 	add_child(_load_layer)
@@ -1058,7 +1062,7 @@ func _load_progress(step_name: String) -> void:
 		_load_fill.size = Vector2(maxf(0.0, (LOAD_BAR_W - 10.0) * float(pct) / 100.0), LOAD_BAR_H - 10.0)
 	if _load_pct != null:
 		_load_pct.text = "%d%%  ·  %s" % [pct, step_name]
-	print("LOADING pct=", pct, " step=", step_name)
+	print("LOADING pct=", pct, " step=", step_name, " at=", Time.get_ticks_msec() - _load_t0, "ms")
 	# دليل بصري: كادر في نص التحميل — `--loadshot2`
 	if pct >= 50 and OS.get_cmdline_user_args().has("--loadshot2"):
 		_capture_loading.call_deferred()
@@ -1132,7 +1136,7 @@ func _hide_loading() -> void:
 	if _load_layer != null:
 		_load_layer.queue_free()
 		_load_layer = null
-		print("LOADING hidden")
+		print("LOADING hidden total=", Time.get_ticks_msec() - _load_t0, "ms")
 
 
 func size_hint_x() -> float:
@@ -1828,13 +1832,17 @@ func _make_materials():
 	mats["rock"] = _material(Color(0.42, 0.42, 0.40), 0.95, 0.4, 0.04)
 
 
-# 23-12 (main ١:١٨): المحتوى أفقي ٢٫١:١ — كان بيترسم في شريط ٢٢٪ والباقي سواد.
-# القفل بقى SENSOR_LANDSCAPE (يقبل الاتجاهين) والـviewport رجع ٨٤٤×٣٩٠.
+# 26-12 (main ٥:٥٠): الشريط الرفيع سببه إن الشاشة كانت بتتقفل على الاتجاه من السكربت
+# والـstretch بيلوّن الباقي أسود. القرار بقى في project.godot نفسه
+# (handheld/orientation=6 · stretch/mode=canvas_items · aspect=expand) —
+# فمفيش أي نداء DisplayServer هنا، والدالة بتقيس وتسجّل بس.
 func _lock_landscape() -> void:
-	if OS.has_feature("mobile"):
-		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
-		print("ORIENT locked=sensor_landscape actual=", DisplayServer.screen_get_orientation(),
-			" win=", DisplayServer.window_get_size())
+	var win: Vector2i = DisplayServer.window_get_size()
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var cover := Vector2(win.x / maxf(vp.x, 1.0), win.y / maxf(vp.y, 1.0))
+	print("VIEWPORT win=", win, " viewport=", vp, " content_scale=", get_window().content_scale_size,
+		" mode=", get_window().content_scale_mode, " aspect=", get_window().content_scale_aspect,
+		" cover=", cover, " orientation=", DisplayServer.screen_get_orientation())
 
 
 func _make_environment():
