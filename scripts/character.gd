@@ -205,6 +205,15 @@ func setup(owner_game, uniform: Color, blocky_idx: int = -1):
 		if _m.mesh != null:
 			_m.layers = 1 | 8
 	_tag_layers_later.call_deferred()
+	# ٢٦-١٢ (طلب main: نداءات الرسم): ظل الشخصية البعيدة مش باين أصلًا فمش محتاج نداء رسم.
+	# المسافة مقاسة من الكاميرا: طول الشخصية ١٫٨٤ م ⇒ على ٣٩٠ بكسل ارتفاع شاشة
+	# px = ١٫٨٤ × ١٩٥ / (d × tan(fov/2)) — عند ٢٥ م ≈ ٢٠ بكسل، أقل من ظل باين.
+	var _slt := Timer.new()
+	_slt.wait_time = 0.3
+	_slt.one_shot = false
+	_slt.timeout.connect(_shadow_lod)
+	add_child(_slt)
+	_slt.start()
 	rig.set_long_gun(WEAPONS[weapon]["len"])
 	sound = AudioStreamPlayer3D.new()
 	sound.max_distance = 160.0
@@ -720,6 +729,27 @@ func apply_uniform_tint(col: Color = Color(0.18, 0.30, 0.95)) -> void:
 			var sm: ShaderMaterial = (first as ShaderMaterial).duplicate()
 			sm.set_shader_parameter("base_color", Color(col.r * 0.5, col.g * 0.5, col.b * 0.5))
 			mi.material_override = sm
+
+
+# ٢٦-١٢: ظل بعيد = نداء رسم على الفاضي. المسافة ٢٥ م مقاسة (٢٠ بكسل طول على ٣٩٠).
+const SHADOW_LOD_M := 25.0
+var _shadow_on := true
+
+func _shadow_lod() -> void:
+	if rig == null or not is_instance_valid(rig):
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var d := global_position.distance_to(cam.global_position)
+	var want := d <= SHADOW_LOD_M
+	if want == _shadow_on:
+		return
+	_shadow_on = want
+	var mode: int = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in rig.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).cast_shadow = mode
+	print("SHADOW_LOD d=", snappedf(d, 0.1), " cast_shadow_on=", want)
 
 
 # 23-12: بعض ميش الشخصية بيتولد بعد build — نوسم الطبقة بعد ما الشجرة تخلص

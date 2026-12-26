@@ -7,8 +7,9 @@ base|8ef48afd9590234f88c7457d000affc5f400c65c
 3|patch|world-canonical|/downloads/world-canonical-bfc4acd2.patch|وكيل الخريطة|606cecbd84d0580885517c2ff323cdfaa18669f4e425a42f48c30bd16e640f19|scripts,docs/audio-hooks.md
 4|patch|awlamy-audio|/downloads/awlamy-audio-8ef48af-b8122e49.patch|وكيل الصوت|c293142b6006e19dd67a12bfea566856e135a0d786fc18f80c1b35fa190f3128|scripts,sfx,tests,ASSET-LICENSES.md
 5|patch|characters|/downloads/characters-on-bd3e126-6f533a3a.patch|استوديو|7d9766371ca61ae4e029828a121308e34de7c7555ebbe0d732c9487da55442e8|scripts/menu.gd,scripts/rig.gd
-6|patch|hero-anim-and-size|/downloads/hero-anim-and-size-38962924.patch|استوديو|792a12d05acab2103cb0a4b53f191cec42d982c0bd72280b83be0fda0c11143b|scripts/menu.gd
-7|patch|awlamy-recordings|/downloads/awlamy-recordings-17256f0-2c486d5d.patch|وكيل الصوت|d85f7f49ee84b81fe20774b0a8093de1defe9b5206533d4056d8f1df3421a330|scripts,sfx,legacy/sfx,tests,export_presets.cfg
-8|zip|shared-audio|/downloads/awlamy-real-shared-audio-cb57cf5b.zip|وكيل الصوت|-|library>>sfx/library
-9|mv|kaykit-to-legacy|-|استوديو|-|models/char/kaykit>legacy/models/char/kaykit
-10|blob|texl-ctex-fix|bd3e126:scripts/tex_load.gd|بناء|-|scripts/tex_load.gd
+6|patch|character-shadow-lod|/downloads/character-shadow-lod-0620527c.patch|استوديو|41708152e55c6373e21a762a8eaa6fdd47f36af6e0a0e69bcdbf2a3948ba11d9|scripts/character.gd
+7|patch|hero-anim-and-size|/downloads/hero-anim-and-size-38962924.patch|استوديو|792a12d05acab2103cb0a4b53f191cec42d982c0bd72280b83be0fda0c11143b|scripts/menu.gd
+8|patch|awlamy-recordings|/downloads/awlamy-recordings-17256f0-2c486d5d.patch|وكيل الصوت|d85f7f49ee84b81fe20774b0a8093de1defe9b5206533d4056d8f1df3421a330|scripts,sfx,legacy/sfx,tests,export_presets.cfg
+9|zip|shared-audio|/downloads/awlamy-real-shared-audio-cb57cf5b.zip|وكيل الصوت|-|library>>sfx/library
+10|mv|kaykit-to-legacy|-|استوديو|-|models/char/kaykit>legacy/models/char/kaykit
+11|blob|texl-ctex-fix|bd3e126:scripts/tex_load.gd|بناء|-|scripts/tex_load.gd
