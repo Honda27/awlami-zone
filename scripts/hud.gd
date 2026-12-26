@@ -272,7 +272,9 @@ func _process(delta):
 			" MEM_MB=", int(OS.get_static_memory_usage() / 1048576.0),
 			" NODES=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" OBJ=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
-			" TEX_MB=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0))
+			" TEX_MB=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),
+			" MEMORY_STATIC_MB=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0),
+			" STATIC_MB=", int(OS.get_static_memory_usage() / 1048576.0))
 	if OS.get_cmdline_user_args().has("--hudbounds"):
 		var _bnow := Time.get_ticks_msec() / 1000.0
 		if _bnow - _bounds_t > 2.0:
