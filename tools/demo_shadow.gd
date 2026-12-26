@@ -70,7 +70,7 @@ func _ready():
 func _gun_sil():
 	var path := "res://models/guns/AR_m4.glb"
 	if OS.get_cmdline_user_args().has("--gun=AR_tac"):
-		path = "res://models/guns/AR_tac.glb"
+		path = "res://models/guns/AR_m4.glb"
 	var root := Node3D.new()
 	root.position = Vector3(5000, 0, 0)
 	add_child(root)

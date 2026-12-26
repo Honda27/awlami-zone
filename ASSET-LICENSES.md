@@ -9,6 +9,7 @@
 | military | Bip01 soldier set (own rig, Mixamo-compatible) | own work |
 | buildings | KayKit + Kenney city/world kits | CC0 1.0 |
 | city | Kenney city kit | CC0 1.0 |
+| city-commercial | Kenney City Kit Commercial 2.1 (kenney.nl · mirror opengameart.org/content/city-kit-commercial, uploader kenney) | CC0 1.0 |
 | nature | Quaternius nature + Poly Haven trees/rocks | CC0 1.0 |
 | vehicles | Kenney vehicle kit + tactical pack | CC0 1.0 |
 | weapons | Quaternius guns + polyy PBR guns + KayKit weapons | CC0 1.0 |
