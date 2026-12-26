@@ -325,6 +325,25 @@ func _ready() -> void:
 	pl.downed = false
 	pl.hp = 100.0
 
+	# 23) إعدادات الجودة: ٣ مستويات
+	var shadow_bits := []
+	for q in [0, 1, 2]:
+		Settings.quality = q
+		Settings.apply_all(get_tree())
+		shadow_bits.append("%d:%s" % [q, Settings.quality_name()])
+	Settings.quality = 2
+	req("quality_levels", Settings.quality_name() != "", "levels=%s" % ",".join(shadow_bits))
+
+	# 24) حفظ التقدم: كتابة وقراءة ملف التقدم الحقيقي
+	var mscript = load("res://scripts/menu.gd")
+	var minst = mscript.new()
+	minst._save_progress({"points": 42, "level": 3})
+	var back = minst._read_progress()
+	var got := -1
+	if back is Dictionary:
+		got = int(back.get("points", -1))
+	req("progress_save", got == 42, "points_saved=42 points_read=%d" % got)
+
 	# 19) تلال/ارتفاعات: دالة الارتفاع الحقيقية بترجّع قيم مختلفة
 	var TF = load("res://scripts/terrain_field.gd")
 	var th1: float = TF.height(0.0, 0.0)
