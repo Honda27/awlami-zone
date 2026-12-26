@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bn2wkefyv51km"
-path="res://.godot/imported/Skeleton_Rogue.glb-a025bfff59ca84f816bd4c2b23b3b306.scn"
+path="res://.godot/imported/Skeleton_Rogue.glb-be4bd9d35dcbabd65430a80e9ebadfd8.scn"
 
 [deps]
 
-source_file="res://models/char/kaykit/Skeleton_Rogue.glb"
-dest_files=["res://.godot/imported/Skeleton_Rogue.glb-a025bfff59ca84f816bd4c2b23b3b306.scn"]
+source_file="res://legacy/models/char/kaykit/Skeleton_Rogue.glb"
+dest_files=["res://.godot/imported/Skeleton_Rogue.glb-be4bd9d35dcbabd65430a80e9ebadfd8.scn"]
 
 [params]
 

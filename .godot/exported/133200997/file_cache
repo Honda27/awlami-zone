@@ -1,5 +1,3 @@
-res://shooter_hud/shooter_hud/damage_indicator.tscn::0f47731d0387538f51cf060b8cc5e9ca::1798291874::res://.godot/exported/133200997/export-de73f976462c39ff1b09edf341a138e6-damage_indicator.scn
-res://shooter_hud/shooter_hud/hud.tscn::dc7f15d4496dc837b139a628365fa6ec::1798291858::res://.godot/exported/133200997/export-cc90eafc5c8255a3c03d27c2b47d1e87-hud.scn
 res://tests/world_golden.tscn::b319af580df6fa5e9c20e5ee99db9bd1::1798299605::res://.godot/exported/133200997/export-c3010386b639fc0a0c30e26548f3f77a-world_golden.scn
 res://tools/audit.tscn::f3f6d03d573663e7ccaf2ba2c4cc6c90::1798299605::res://.godot/exported/133200997/export-bf0e27572b01b4f9401efb7defbe6299-audit.scn
 res://tools/chuteview.tscn::8e51b158b5cbef246daaca6f22989369::1798299605::res://.godot/exported/133200997/export-c232a804f927f7239731483d464c59f4-chuteview.scn

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cx8xe0b2mfwq0"
-path="res://.godot/imported/Rogue.glb-346104c16cedd64c8bc37efa4ec18774.scn"
+path="res://.godot/imported/Rogue.glb-98b4b756100e8d5394a364989d880969.scn"
 
 [deps]
 
-source_file="res://models/char/kaykit/Rogue.glb"
-dest_files=["res://.godot/imported/Rogue.glb-346104c16cedd64c8bc37efa4ec18774.scn"]
+source_file="res://legacy/models/char/kaykit/Rogue.glb"
+dest_files=["res://.godot/imported/Rogue.glb-98b4b756100e8d5394a364989d880969.scn"]
 
 [params]
 

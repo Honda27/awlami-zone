@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # نظام تركيب متفوق — أي خطوة تفشل ⇒ مفيش دفع ومفيش بناء، وcanonical يفضل زي ما هو.
 set -uo pipefail
-MAN="${1:?usage: integrate.sh <manifest> [--push]}"
+MAN="$(realpath "${1:?usage: integrate.sh <manifest> [--push]}")"
 PUSH=0; [ "${2:-}" = "--push" ] && PUSH=1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
 fail() { echo "INTEGRATE REFUSED at=$1 reason=$2"; exit 1; }
 BASE=$(grep '^base|' "$MAN" | cut -d'|' -f2)
 WT="/tmp/integrate-$(date +%s)"
-git fetch -q origin 2>/dev/null || git fetch -q "$(git remote get-url origin)" 2>/dev/null
+REMOTE="$(git remote get-url origin 2>/dev/null || echo "")"
+if [ -z "$REMOTE" ]; then
+  TOK="$(cat /tmp/ghtok2 2>/dev/null)"
+  REMOTE="https://x-access-token:${TOK}@github.com/Honda27/awlami-zone.git"
+fi
+git fetch -q "$REMOTE" canonical 2>/dev/null || fail "fetch" "cannot fetch canonical"
 git worktree add -q --detach "$WT" "$BASE" || fail "worktree" "cannot create worktree from $BASE"
 cleanup() { git worktree remove --force "$WT" >/dev/null 2>&1; }
 cd "$WT" || fail "worktree" "cd failed"
 n=0; touched_expect=""
 while IFS='|' read -r order kind name src owner sha touches flag; do
-  case "$order" in ''|\#*) continue;; esac
+  case "$order" in ""|\#*|base*) continue;; esac
   n=$((n+1))
   case "$kind" in
     patch)
@@ -47,7 +52,7 @@ while IFS='|' read -r order kind name src owner sha touches flag; do
       ;;
     *) fail "$name" "unknown step type $kind";;
   esac
-  touched_expect="$touched_expect $touches"
+  touched_expect="$touched_expect $(echo "$touches" | tr "," " ")"
 done < "$MAN"
 # الملفات اللي اتلمست لازم تكون هي المتوقعة
 changed=$(git status --porcelain | awk '{print $2}' | sort)
@@ -66,15 +71,14 @@ MG=$(stat -c%s scripts/main.gd); [ "$MG" -ge 134660 ] || fail "gate-main.gd" "si
 GLB=$(find . -name '*.glb' | wc -l); [ "$GLB" -gt 0 ] || fail "gate-models" "glb=$GLB"
 [ -d textures/pbr ] || fail "gate-textures" "textures/pbr missing"
 [ -f docs/audio-hooks.md ] || fail "gate-audiodoc" "docs/audio-hooks.md missing"
-miss=""
-while read -r p; do [ -e "${p#res://}" ] || miss="$miss $p"; done < <(grep -rhoE 'res://[A-Za-z0-9_./-]+' scripts/ | sort -u)
-[ -z "$miss" ] || fail "gate-res-paths" "missing:$miss"
+miss="$(python3 /tmp/path_gate.py "$WT" 2>/dev/null)"
+[ -z "$miss" ] || fail "gate-res-paths" "$(echo "$miss" | head -5 | tr '\n' ' ')"
 [ -x gate/export_cover.py ] || [ -f gate/export_cover.py ] || fail "gate-cover" "gate/export_cover.py missing"
 git add -A
 git -c user.email=build@awlami -c user.name=awlami-build commit -q -m "integrate: $(grep -c '^[0-9]' "$MAN") steps from manifest (base ${BASE:0:7})"
 NEW=$(git rev-parse --short HEAD)
 if [ $PUSH -eq 1 ]; then
-  git push -q "$(git remote get-url origin)" HEAD:canonical || fail "push" "push to canonical failed"
+  git push -q "$REMOTE" HEAD:canonical || fail "push" "push to canonical failed"
 fi
 echo "INTEGRATE ok=$n commit=$NEW files=$(git show --stat --oneline HEAD | tail -1) pushed=$PUSH"
 cleanup

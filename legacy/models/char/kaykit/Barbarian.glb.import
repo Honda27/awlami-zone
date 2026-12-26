@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://uwsr3o517uk4"
-path="res://.godot/imported/Barbarian.glb-42cc6bf7fea602159821df6f8b37be85.scn"
+path="res://.godot/imported/Barbarian.glb-43d951ad710c83d9bb5281ed8b2c70f9.scn"
 
 [deps]
 
-source_file="res://models/char/kaykit/Barbarian.glb"
-dest_files=["res://.godot/imported/Barbarian.glb-42cc6bf7fea602159821df6f8b37be85.scn"]
+source_file="res://legacy/models/char/kaykit/Barbarian.glb"
+dest_files=["res://.godot/imported/Barbarian.glb-43d951ad710c83d9bb5281ed8b2c70f9.scn"]
 
 [params]
 

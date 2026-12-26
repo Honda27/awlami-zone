@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dju1vlxfudre"
-path="res://.godot/imported/Rogue_rogue_texture.png-c73c5db1dddfd98c6ef080227d435761.ctex"
+path="res://.godot/imported/Rogue_rogue_texture.png-11031b09a3c6146fe70d7168dbcb4176.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://models/char/kaykit/Rogue_rogue_texture.png"
-dest_files=["res://.godot/imported/Rogue_rogue_texture.png-c73c5db1dddfd98c6ef080227d435761.ctex"]
+source_file="res://legacy/models/char/kaykit/Rogue_rogue_texture.png"
+dest_files=["res://.godot/imported/Rogue_rogue_texture.png-11031b09a3c6146fe70d7168dbcb4176.ctex"]
 
 [params]
 

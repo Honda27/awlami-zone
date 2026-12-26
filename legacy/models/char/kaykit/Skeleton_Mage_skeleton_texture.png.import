@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbc0vqn5553tv"
-path="res://.godot/imported/Skeleton_Mage_skeleton_texture.png-0e3ab153550293820f3e2bbfce5431a6.ctex"
+path="res://.godot/imported/Skeleton_Mage_skeleton_texture.png-5efc05cc541517935010a6b9220b0c8a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://models/char/kaykit/Skeleton_Mage_skeleton_texture.png"
-dest_files=["res://.godot/imported/Skeleton_Mage_skeleton_texture.png-0e3ab153550293820f3e2bbfce5431a6.ctex"]
+source_file="res://legacy/models/char/kaykit/Skeleton_Mage_skeleton_texture.png"
+dest_files=["res://.godot/imported/Skeleton_Mage_skeleton_texture.png-5efc05cc541517935010a6b9220b0c8a.ctex"]
 
 [params]
 
