@@ -401,7 +401,9 @@ func is_clear(p: Vector3, radius: float) -> bool:
 
 
 func rock_mesh() -> Mesh:
-	var path = "res://models/rock/moon_rock_01_1k.gltf"
+	var path = "res://models/rock/moon_rock_01.scn"
+	if not ResourceLoader.exists(path):
+		path = "res://models/rock/moon_rock_01_1k.gltf"
 	# ٢٦-١٢: استيراد الـgltf ده مش منتج .scn (valid=false) — بنقراه وقت التشغيل.
 	var scene = null
 	if ResourceLoader.exists(path):

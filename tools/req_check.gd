@@ -58,6 +58,9 @@ var _frames := 0
 var _chute_opened := false
 var _sim_s := 0.0
 var _alive_s := 0.0
+var _veh
+var _veh_frames := 0
+var pl
 
 
 func _ready() -> void:
@@ -72,6 +75,7 @@ func _ready() -> void:
 	world.add_child(p)
 	p.setup(game, Color(0.9, 0.9, 0.9), -1)
 	game.player = p
+	pl = p
 	game.fighters.append(c)
 	game.fighters.append(p)
 	c.global_position = Vector3(0, 0.1, 0)
@@ -180,6 +184,40 @@ func _ready() -> void:
 	bot._think()
 	req("bot_pickup", game.pickups > 0, "pickup_calls=%d" % game.pickups)
 
+	# 13) السكواد: بناء + عدد + صحة الزميل + مسافته
+	var SQ = load("res://scripts/squad_marks.gd")
+	var sq = SQ.new()
+	var squad_nodes: Array = []
+	for i in 4:
+		var m = CHAR.new()
+		world.add_child(m)
+		m.setup(game, Color(0.2, 0.8, 0.4), -1)
+		m.global_position = Vector3(2.0 + i, 0, 0)
+		m.hp = [90.0, 45.0, 0.0, 70.0][i]
+		if i == 2:
+			m.dead = true
+		squad_nodes.append(m)
+	sq.build(squad_nodes, pl, ["أحمد", "سامي", "كريم", "عمر"])
+	var alive_txt := ""
+	var hurt_txt := ""
+	var dead_txt := ""
+	var dist := -1.0
+	for mm in sq.members:
+		var stxt: String = sq.state_text(mm)
+		if stxt.begins_with("حي") and alive_txt == "":
+			alive_txt = stxt
+		elif stxt.begins_with("مصاب") and hurt_txt == "":
+			hurt_txt = stxt
+		elif stxt == "ميت" and dead_txt == "":
+			dead_txt = stxt
+		var dn: float = sq.distance_to(mm)
+		if dn > 0.5 and dist < 0.0:
+			dist = dn
+	req("squad", sq.count() >= 4, "members=%d" % sq.count())
+	req("squad_health", alive_txt != "" and hurt_txt != "" and dead_txt == "ميت",
+		"alive=%s hurt=%s dead=%s" % [alive_txt, hurt_txt, dead_txt])
+	req("squad_distance", dist > 0.5, "dist_m=%.1f" % dist)
+
 	# 9) parachute -> physics phase
 	c.hp = 100.0
 	c.air = "fall"
@@ -198,6 +236,19 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _phase == 2:
+		_veh_frames += 1
+		if _veh_frames < 90:
+			return
+		var drv_ok: bool = _veh.driver == pl
+		var spd: float = _veh.speed
+		var seat: Vector3 = _veh.seat_position()
+		var out = _veh.leave()
+		req("vehicle_drive", drv_ok and spd > 1.0, "driver=%s speed_mps=%.2f" % [str(drv_ok), spd])
+		req("vehicle_enter_exit", out == pl and _veh.driver == null, "returned_driver=%s seat_y=%.2f" % [str(out == pl), seat.y])
+		_phase = 3
+		get_tree().quit(0)
+		return
 	if _phase != 1:
 		return
 	_frames += 1
@@ -207,7 +258,13 @@ func _physics_process(delta: float) -> void:
 		req("parachute", _chute_opened and c.air == "ground",
 			"opened=%s landed=%s sim_s=%.1f frames=%d" % [str(_chute_opened), str(c.air == "ground"), _sim_s, _frames])
 		_phase = 2
-		get_tree().quit(0)
+		_veh = load("res://scripts/vehicle.gd").new()
+		world.add_child(_veh)
+		_veh.global_position = Vector3(30, 0.2, 30)
+		_veh.enter(pl)
+		_veh.debug_throttle = 1.0
+		_veh_frames = 0
+		return
 
 
 func req(name: String, ok: bool, nums: String) -> void:

@@ -303,7 +303,7 @@ func _make_ground():
 
 
 func _make_rocks():
-	var ps = _scene_or_runtime("res://models/rock/moon_rock_01_1k.gltf")
+	var ps = _scene_or_runtime("res://models/rock/moon_rock_01.scn")
 	if ps == null:
 		print("ROCK_MISSING res://models/rock/moon_rock_01_1k.gltf")
 		return

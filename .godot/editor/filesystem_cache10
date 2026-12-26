@@ -2,7 +2,7 @@ fc8a56933c4b1c8d796fdb8f7a9f9475
 ::res://::1798316316
 ASSET-LICENSES.md::TextFile/TextFile::-1::1798315173::0::1::::<><><>0<>0<><>::
 editor.png-aa1ec309088eb571e82d4aa255c1cea9.etc2.ctex::CompressedTexture2D/CompressedTexture2D::5137991864007237020::1798314123::0::1::::<><><>0<>0<><>::
-export_presets.cfg::TextFile::-1::1798316321::0::1::::<><><>0<>0<><>::
+export_presets.cfg::TextFile/TextFile::-1::1798316321::0::1::::<><><>0<>0<><>::
 fabric.gdshader::Shader/Shader::7354525272193581444::1798314123::0::1::::<><><>0<>0<><>::
 godot-steam-audio.drawio.png-4466fa68baaadd479895f0bd543d4d4b.etc2.ctex::CompressedTexture2D/CompressedTexture2D::4309633471959570268::1798314123::0::1::::<><><>0<>0<><>::
 gun.gdshader::Shader/Shader::3520993590734017766::1798314123::0::1::::<><><>0<>0<><>::
@@ -605,7 +605,7 @@ mintplane_diffuse.jpg::CompressedTexture2D/CompressedTexture2D::8277383435093580
 mintplane_normal.jpg::CompressedTexture2D/CompressedTexture2D::5078098072221702156::1798305661::1798312511::1::::<><><>0<>0<>d5146c16139c7c518d0adb270f7ec0ea<>res://.godot/imported/mintplane_normal.jpg-f852569d5eea15d045231481008dd68d.ctex::
 mintplane_orm.jpg::CompressedTexture2D/CompressedTexture2D::5595219681000449860::1798305660::1798312510::1::::<><><>0<>0<>0fa98bb4036f87372bc4f4f7d9a1431a<>res://.godot/imported/mintplane_orm.jpg-29747aa15d976ed6897cb0098371fa34.ctex::
 ::res://models/rock/::1798314932
-moon_rock_01_1k.gltf::PackedScene/PackedScene::3702383470685904134::1798299605::1798312490::0::::<><><>0<>0<>1bf1937c60743ea36433271f63316bef<>::
+moon_rock_01_1k.gltf::PackedScene/PackedScene::3702383470685904134::1798316612::1798312490::0::::<><><>0<>0<>1bf1937c60743ea36433271f63316bef<>::
 ::res://models/rock/textures/::1798314942
 moon_rock_01_arm_1k.jpg::CompressedTexture2D/CompressedTexture2D::7956905708621602351::1798314932::1798314942::1::::<><><>0<>0<>25cbd3b8ac53bbe199bc18d3eb513cf7<>res://.godot/imported/moon_rock_01_arm_1k.jpg-00a92c3fa32a2977a9dbf942c9bca7ab.ctex::
 moon_rock_01_diff_1k.jpg::CompressedTexture2D/CompressedTexture2D::6815975588180378749::1798314932::1798314942::1::::<><><>0<>0<>b0c99ed881507a99bf9890daf84be33a<>res://.godot/imported/moon_rock_01_diff_1k.jpg-cdaf3413e69ce38951b38a59c246ce06.ctex::
@@ -654,16 +654,16 @@ env.gd::GDScript/GDScript::5112958103881521919::1798304977::0::1::::<>Node3D<><>
 fusion_config.gd::GDScript/GDScript::9130685521800688076::1798299605::0::1::::<>RefCounted<><>0<>0<><>::
 hud.gd::GDScript/GDScript::4906750421495113085::1798316058::0::1::::<>Control<><>0<>0<><>::
 kit.gd::GDScript/GDScript::4905754938034977551::1798299605::0::1::::BuildKit<>RefCounted<><>0<>0<><>::
-main.gd::GDScript::3238864566458653291::1798316261::0::1::::<>Node3D<><>0<>0<><>::
-menu.gd::GDScript::6983933991721633670::1798316215::0::1::::<>Node3D<><>0<>0<><>::
+main.gd::GDScript/GDScript::3238864566458653291::1798316488::0::1::::<>Node3D<><>0<>0<><>::
+menu.gd::GDScript/GDScript::6983933991721633670::1798316215::0::1::::<>Node3D<><>0<>0<><>::
 nakama_client.gd::GDScript/GDScript::4358560060265282233::1798299605::0::1::::<>Node<><>0<>0<><>::
 net.gd::GDScript/GDScript::1203027063975458710::1798313568::0::1::::<>Node<><>0<>0<><>::
 net_config.gd::GDScript/GDScript::5189827600090115813::1798299605::0::1::::<>Node<><>0<>0<><>::
 perf_probe.gd::GDScript/GDScript::339226491555144504::1798299605::0::1::::<>Node<><>0<>0<><>::
 player.gd::GDScript/GDScript::3170917663003173835::1798313568::0::1::::<>CharacterBody3D<><>0<>0<><>::
 player_moves.gd::GDScript/GDScript::2333206419038065529::1798299605::0::1::::PlayerMoves<>Node<><>0<>0<><>::
-rig.gd::GDScript::2116535966756557329::1798316315::0::1::::<>Node3D<><>0<>0<><>::
-settings.gd::GDScript::5664841598513783209::1798316261::0::1::::<>Node<><>0<>0<><>::
+rig.gd::GDScript/GDScript::2116535966756557329::1798316315::0::1::::<>Node3D<><>0<>0<><>::
+settings.gd::GDScript/GDScript::5664841598513783209::1798316261::0::1::::<>Node<><>0<>0<><>::
 settings_panel.gd::GDScript/GDScript::6391195165066137453::1798299605::0::1::::<>Control<><>0<>0<><>::
 sfx.gd::GDScript/GDScript::7862094483306562456::1798313568::0::1::::<>Node<><>0<>0<><>::
 sky.gd::GDScript/GDScript::18655909068746949::1798299605::0::1::::<>RefCounted<><>0<>0<><>::
@@ -684,7 +684,7 @@ city.gd::GDScript/GDScript::8011735193398539870::1798315786::0::1::::<>RefCounte
 grass.gd::GDScript/GDScript::440026964169915105::1798314350::0::1::::<>RefCounted<><>0<>0<><>::
 loot.gd::GDScript/GDScript::8972652617077304943::1798315786::0::1::::<>RefCounted<><>0<>0<><>::
 materials.gd::GDScript/GDScript::3205675363199867115::1798304385::0::1::::<>RefCounted<><>0<>0<><>::
-nature.gd::GDScript::2515723139981643468::1798316223::0::1::::<>RefCounted<><>0<>0<><>::
+nature.gd::GDScript/GDScript::2515723139981643468::1798316223::0::1::::<>RefCounted<><>0<>0<><>::
 roads.gd::GDScript/GDScript::6863154015992661279::1798315654::0::1::::<>RefCounted<><>0<>0<><>::
 scenery.gd::GDScript/GDScript::706555557797256165::1798299605::0::1::::<>RefCounted<><>0<>0<><>::
 terrain.gd::GDScript/GDScript::41735270646214082::1798299605::0::1::::<>RefCounted<><>0<>0<><>::
@@ -924,7 +924,7 @@ ph_ground_diff.jpg::CompressedTexture2D/CompressedTexture2D::8249004269349004148
 ph_ground_nor.jpg::CompressedTexture2D/CompressedTexture2D::4482764840560808468::1798301016::1798312517::1::::<><><>0<>0<>a82e45bc79374432030237d9bed23401<>res://.godot/imported/ph_ground_nor.jpg-a8fc81e5bda381ead87d9017b7526e72.ctex::
 Rock030_color.jpg::CompressedTexture2D/CompressedTexture2D::7264259821028170797::1798301016::1798312517::1::::<><><>0<>0<>bddc401518afafb95577cd2124480e70<>res://.godot/imported/Rock030_color.jpg-c5763b7a5309014b4c37b5cd7aa929fd.ctex::
 Rock030_normal.jpg::CompressedTexture2D/CompressedTexture2D::5589951342407800626::1798301016::1798312517::1::::<><><>0<>0<>2a96b993f36922ffc16d6ba55b841226<>res://.godot/imported/Rock030_normal.jpg-47372513cc6dcafe6d370fcddf054357.ctex::
-::res://tools/::1798316308
+::res://tools/::1798316325
 asset_audit.gd::GDScript/GDScript::4583690511033327748::1798314932::0::1::::<>SceneTree<><>0<>0<><>::
 audit.gd::GDScript/GDScript::8257954995689344579::1798299605::0::1::::<>Node3D<><>0<>0<><>::
 audit.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://tools/audit.gd
@@ -986,8 +986,8 @@ probe_roads2.gd::GDScript/GDScript::991780897625137447::1798299605::0::1::::<>No
 probe_roads2.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://tools/probe_roads2.gd
 probe_roads.gd::GDScript/GDScript::6298018925597284115::1798299605::0::1::::<>Node<><>0<>0<><>::
 probe_roads.tscn::PackedScene/PackedScene::-1::1798299605::0::1::::<><><>0<>0<><>::res://tools/probe_roads.gd
-req_check.gd::GDScript::4816273214153429709::1798316308::0::1::::<>Node<><>0<>0<><>::
-req_check.tscn::PackedScene::-1::1798316250::0::1::::<><><>0<>0<><>::res://tools/req_check.gd
+req_check.gd::GDScript/GDScript::4816273214153429709::1798316308::0::1::::<>Node<><>0<>0<><>::
+req_check.tscn::PackedScene/PackedScene::-1::1798316250::0::1::::<><><>0<>0<><>::res://tools/req_check.gd
 retarget_fk.gd::GDScript/GDScript::7630348023848005488::1798299605::0::1::::<>SceneTree<><>0<>0<><>::
 spatial_audio_check.gd::GDScript/GDScript::5953912932227220482::1798315173::0::1::::<>SceneTree<><>0<>0<><>::
 statrun.gd::GDScript/GDScript::1368212652724923621::1798299605::0::1::::<>SceneTree<><>0<>0<><>::
