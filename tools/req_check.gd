@@ -272,6 +272,59 @@ func _ready() -> void:
 	pl.dead = false
 	pl.hp = 100.0
 
+	# 21) ارتداد السلاح: ١٠ طلقات متتالية، وقياس الفرق بين الوقوف والزحف
+	c.set_stance(0)
+	c.equip("akm")
+	c.clips["akm"] = 60
+	c.recoil_deg = 0.0
+	c.recoil_peak = 0.0
+	var rise_stand := 0.0
+	for i in 10:
+		c.cooldown = 0.0
+		c.try_fire(c.global_position + Vector3(0, 0, -20))
+		c.tick_weapon(0.1)
+		rise_stand = c.recoil_deg
+	var settle := 0.0
+	while c.recoil_deg > 0.05 and settle < 5.0:
+		c.tick_weapon(0.05)
+		settle += 0.05
+	c.set_stance(2)
+	c.recoil_deg = 0.0
+	c.recoil_peak = 0.0
+	var rise_prone := 0.0
+	for i in 10:
+		c.cooldown = 0.0
+		c.try_fire(c.global_position + Vector3(0, 0, -20))
+		c.tick_weapon(0.1)
+		rise_prone = c.recoil_deg
+	c.set_stance(0)
+	req("recoil", rise_stand > 0.5 and rise_prone < rise_stand,
+		"shots=10 rise_deg=%.1f settle_ms=%d stance_mult_stand=%.2f stance_mult_prone=%.2f" % [rise_stand, int(settle * 1000.0), rise_stand / maxf(rise_stand, 0.001), rise_prone / maxf(rise_stand, 0.001)])
+
+	# 22) إنعاش الزميل: زميل منهار على ١٫٥ م
+	pl.hp = 20.0
+	pl.downed = true
+	pl.down_timer = 30.0
+	var rev = CHAR.new()
+	world.add_child(rev)
+	rev.setup(game, Color(0.4, 0.8, 0.4), -1)
+	rev.global_position = pl.global_position + Vector3(1.5, 0, 0)
+	var started_rev: bool = rev.start_revive(pl)
+	var rdur := 0.0
+	while rdur < 8.0 and pl.downed:
+		rev.tick_weapon(0.1)
+		rdur += 0.1
+	req("revive_teammate", started_rev and not pl.downed,
+		"dist_m=1.5 duration_s=%.1f revived=%s hp=%.0f" % [rdur, str(not pl.downed), pl.hp])
+	var far = CHAR.new()
+	world.add_child(far)
+	far.setup(game, Color(0.4, 0.4, 0.8), -1)
+	pl.downed = true
+	far.global_position = pl.global_position + Vector3(9.0, 0, 0)
+	req("revive_range", not far.start_revive(pl), "far_m=9.0 accepted=false")
+	pl.downed = false
+	pl.hp = 100.0
+
 	# 19) تلال/ارتفاعات: دالة الارتفاع الحقيقية بترجّع قيم مختلفة
 	var TF = load("res://scripts/terrain_field.gd")
 	var th1: float = TF.height(0.0, 0.0)

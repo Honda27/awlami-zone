@@ -102,6 +102,21 @@ var heal_kind := ""
 var bag_lvl := 0
 # 22-12: سكوبات — 1 نقطة حمرا · 2 سكوب 2x · 3 سكوب 4x (مضاعف الزوم)
 var scope_lvl := 0
+
+# ===== ارتداد السلاح (بند ٨٠): كل طلقة بترفع التصويب بمقدار من جدول السلاح،
+# وبيرجع بالتدريج، والوضعية بتقلّله زي ببجي (وقوف ١ · قرفصاء ٠٫٥ · زحف ٠٫٣٣).
+const RECOIL_DEG_PER_KICK := 40.0
+const RECOIL_RISE_DPS := 900.0
+const RECOIL_RECOVER_DPS := 22.0
+var recoil_deg := 0.0
+var recoil_peak := 0.0
+var _recoil_idle := 0.0
+
+# ===== إنعاش الزميل (بند ٢٣): الزميل المنهار يتنعش لو زميله قريب منه.
+const REVIVE_RANGE_M := 2.5
+const REVIVE_SECONDS := 5.0
+var revive_left := 0.0
+var revive_target = null
 const SCOPE_ZOOM := [1.0, 1.15, 1.8, 3.2]
 const BAG_CAP := [120, 120, 200, 300]
 const MEDKIT_COST := 20
@@ -285,7 +300,53 @@ func eye_position() -> Vector3:
 
 
 func aim_direction() -> Vector3:
-	return Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
+	return Basis.from_euler(Vector3(pitch + deg_to_rad(recoil_deg), yaw, 0)) * Vector3.FORWARD
+
+
+func add_recoil(kind: String) -> void:
+	var kick := float(WEAPONS[kind].get("kick", 0.0))
+	var mult: float = RECOIL_STANCE[clampi(stance, 0, 2)]
+	recoil_peak = minf(12.0, recoil_peak + kick * RECOIL_DEG_PER_KICK * mult)
+	_recoil_idle = 0.0
+
+
+func tick_recoil(delta: float) -> void:
+	recoil_deg = move_toward(recoil_deg, recoil_peak, RECOIL_RISE_DPS * delta)
+	# الرجوع بيبدأ بعد ١٢٠ مللي من آخر طلقة — أثناء الرشقة الارتداد بيتراكم زي ببجي.
+	_recoil_idle += delta
+	if _recoil_idle > 0.12:
+		recoil_peak = move_toward(recoil_peak, 0.0, RECOIL_RECOVER_DPS * delta)
+
+
+func start_revive(who) -> bool:
+	if who == null or not is_instance_valid(who):
+		return false
+	if not bool(who.get("downed")):
+		return false
+	if global_position.distance_to(who.global_position) > REVIVE_RANGE_M:
+		return false
+	revive_target = who
+	revive_left = REVIVE_SECONDS
+	print("REVIVE_START who=", who.name, " secs=", REVIVE_SECONDS, " dist=", snappedf(global_position.distance_to(who.global_position), 0.1))
+	return true
+
+
+func tick_revive(delta: float) -> bool:
+	if revive_target == null:
+		return false
+	if not is_instance_valid(revive_target) or not bool(revive_target.get("downed")):
+		revive_target = null
+		revive_left = 0.0
+		return false
+	revive_left = maxf(0.0, revive_left - delta)
+	if revive_left > 0.0:
+		return false
+	revive_target.downed = false
+	revive_target.down_timer = 0.0
+	revive_target.hp = 40.0
+	print("TEAMMATE_REVIVED by=", name, " who=", revive_target.name, " hp=", revive_target.hp)
+	revive_target = null
+	return true
 
 
 func give_weapon(kind: String):
@@ -427,6 +488,8 @@ func tick_weapon(delta: float):
 				game.on_death(self, null)
 			return
 	_tick_heal(delta)
+	tick_recoil(delta)
+	tick_revive(delta)
 	cooldown = max(0.0, cooldown - delta)
 	if reload_left > 0.0:
 		reload_left -= delta
@@ -455,6 +518,7 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 	var spec = WEAPONS[weapon]
 	clips[weapon] -= 1
 	print("SHOT ", weapon, " clip=", clips[weapon], "/", spec["mag"])
+	add_recoil(weapon)
 	cooldown = spec["rate"]
 	var spread = spec["spread"] + extra_spread
 	if aiming:
@@ -465,6 +529,10 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 		spread *= 0.5
 	var from = eye_position()
 	var dir = (target_point - from).normalized()
+	if recoil_deg > 0.0:
+		var right_axis := dir.cross(Vector3.UP)
+		if right_axis.length() > 0.001:
+			dir = dir.rotated(right_axis.normalized(), deg_to_rad(recoil_deg))
 	var side = dir.cross(Vector3.UP).normalized()
 	var up = side.cross(dir).normalized()
 	var r = deg_to_rad(spread)
