@@ -565,10 +565,12 @@ func update_near_trees():
 	# 24-12: الشجر القريب كان بيقف في خط النظر ناحية البلدة فيسدّ أول كادر.
 	# بنستبعد أي زاوية جوه ±٢٨° من اتجاه البلدة.
 	var town_dir := Vector3.ZERO
-	if H.zone_map_node != null:
+	if is_instance_valid(H.zone_map_node):
 		var dv2: Vector3 = H.zone_map_node.global_position - c
 		town_dir = Vector3(dv2.x, 0.0, dv2.z).normalized()
 	for i in H.near_trees.size():
+		if not is_instance_valid(H.near_trees[i]):
+			continue
 		var ang = rng.randf() * TAU
 		# 24-12: مفيش شجر جوه ٢٤ م من نقطة الهبوط — أول كادر عراء والبلدة مكشوفة
 		var r = rng.randf_range(24.0, 38.0)
