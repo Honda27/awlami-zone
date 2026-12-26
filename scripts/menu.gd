@@ -303,8 +303,9 @@ func _make_ground():
 
 
 func _make_rocks():
-	var ps = load("res://models/rock/moon_rock_01_1k.gltf")
+	var ps = _scene_or_runtime("res://models/rock/moon_rock_01_1k.gltf")
 	if ps == null:
+		print("ROCK_MISSING res://models/rock/moon_rock_01_1k.gltf")
 		return
 	var inst = ps.instantiate()
 	var src = null
@@ -588,8 +589,17 @@ func _make_hero():
 		print("HERO missing ", path)
 		return
 	var inst = ps.instantiate()
+	# ٢٦-١٢ (main ١٠:١٤): الطول الحقيقي ١٫٨٤ م — مش نسبة من الشاشة.
+	var _nh := 0.0
+	for _mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var _ab: AABB = (_mi as MeshInstance3D).get_aabb()
+		var _top: float = (_mi as Node3D).position.y + _ab.end.y
+		_nh = maxf(_nh, _top)
+	var _want_h := 1.84
+	var _sc := 0.42 if _nh <= 0.001 else (_want_h / _nh)
+	inst.scale = Vector3(_sc, _sc, _sc)
+	print("HERO_HEIGHT_M native=", snappedf(_nh, 0.001), " scale=", snappedf(_sc, 0.001), " height_m=", snappedf(_nh * _sc, 0.01))
 	inst.position = Vector3(-1.15, 0.51, 1.25)
-	inst.scale = Vector3(0.42, 0.42, 0.42)
 	inst.rotation.y = 0.0  # يواجه الكاميرا
 	# ٢٦-١٢ (عيب مهند: «دهبي بلا تكستشر»): كان فيه material_override دهبي على كل الميش
 	# فطمس تكستشر الـglb. اتشال — الموديل بيرجع لمواده الأصلية. القياس تحت بيعدّ
@@ -2556,3 +2566,29 @@ func _refresh_squad() -> void:
 	_ready_btn.add_theme_stylebox_override("normal", _rail_style(
 		Color(0.13, 0.42, 0.22, 0.95) if _ready_state else Color(0.16, 0.20, 0.26, 0.95),
 		Color(0.45, 0.95, 0.55, 1.0) if _ready_state else Color(0.85, 0.72, 0.42, 0.6)))
+
+# ٢٦-١٢ (main ١٠:١٤): الاستيراد مش شغال لكل الملفات على الشجرة (moon_rock .import valid=false
+# ومفيش .scn) — فبنقرا الـglTF/glb وقت التشغيل بنفس مسار GLTFDocument.
+func _scene_or_runtime(path: String) -> PackedScene:
+	var ps: PackedScene = load(path)
+	if ps != null:
+		return ps
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	var gp := path
+	if not gp.begins_with("res://"):
+		gp = "res://" + gp
+	var abs_path := ProjectSettings.globalize_path(gp)
+	if abs_path == "" or not FileAccess.file_exists(abs_path):
+		return null
+	if doc.append_from_file(abs_path, st) != OK:
+		return null
+	var n3 := doc.generate_scene(st)
+	if n3 == null:
+		return null
+	var packed := PackedScene.new()
+	if packed.pack(n3) != OK:
+		return null
+	print("RUNTIME_SCENE path=", path)
+	return packed
+

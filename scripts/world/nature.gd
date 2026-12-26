@@ -402,8 +402,18 @@ func is_clear(p: Vector3, radius: float) -> bool:
 
 func rock_mesh() -> Mesh:
 	var path = "res://models/rock/moon_rock_01_1k.gltf"
+	# ٢٦-١٢: استيراد الـgltf ده مش منتج .scn (valid=false) — بنقراه وقت التشغيل.
+	var scene = null
 	if ResourceLoader.exists(path):
-		var scene = load(path)
+		scene = load(path)
+	if scene == null and FileAccess.file_exists(path):
+		var _doc := GLTFDocument.new()
+		var _st := GLTFState.new()
+		if _doc.append_from_file(ProjectSettings.globalize_path(path), _st) == OK:
+			scene = _doc.generate_scene(_st)
+			if scene != null:
+				print("RUNTIME_SCENE path=", path)
+	if scene != null:
 		if scene:
 			var inst = scene.instantiate()
 			var best = null
