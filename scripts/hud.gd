@@ -1546,6 +1546,11 @@ func _draw():
 		if _squad_rect.size.y > 1.0 and msg_y - 10.0 + _mbox_h > _squad_rect.position.y and msg_y - 10.0 < _squad_rect.position.y + _squad_rect.size.y:
 			_bw = minf(_bw, _squad_rect.position.x - _mx - 8.0)
 		var mbox := Rect2(Vector2(_mbx, msg_y - 10.0), Vector2(maxf(_bw, 60.0), _mbox_h))
+		# 26-12 (بوابة التراكب): ضمان هندسي — البانر مينزلش على لوحة الذخيرة ولا شريط الصحة،
+		# مهما كانت الأرقام اللي فوق. بيتزح لفوق، ولو مفيش مساحة بيفضل عند الحد العلوي.
+		var _max_bottom: float = minf(_hp_bar_y(), _ammo_rect_cache.position.y) - 4.0
+		if mbox.end.y > _max_bottom:
+			mbox.position.y = maxf(_top_limit + 2.0, _max_bottom - mbox.size.y)
 		_msg_rect = mbox
 		if _draw_panel_bg:
 			_panel(mbox, 0.62, 10)
