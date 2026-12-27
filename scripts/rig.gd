@@ -2265,7 +2265,17 @@ func _pose_add(bone_name: String, rot: Vector3, pos: Vector3):
 		skel.set_bone_pose_position(i, skel.get_bone_pose_position(i) + pos)
 
 
+static var _rig_mat_cache := {}
+static var _rig_mat_created := 0
+static var _rig_mat_cached := 0
+
 func _mat(color: Color, rough: float, metallic: float = 0.0, rim: float = 0.0):
+	# 27-12: كاش — كل ريج كان بيعمل نسخته من نفس المادة.
+	var mkey := "r|%s|%.4f|%.4f|%.4f" % [color.to_html(), rough, metallic, rim]
+	var mhit = _rig_mat_cache.get(mkey)
+	if mhit != null:
+		_rig_mat_cached += 1
+		return mhit
 	var m = StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = rough
@@ -2274,6 +2284,8 @@ func _mat(color: Color, rough: float, metallic: float = 0.0, rim: float = 0.0):
 		m.rim_enabled = true
 		m.rim = rim
 		m.rim_tint = 0.7
+	_rig_mat_created += 1
+	_rig_mat_cache[mkey] = m
 	return m
 
 

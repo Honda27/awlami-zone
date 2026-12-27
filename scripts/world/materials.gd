@@ -6,12 +6,24 @@ const TexL = preload("res://scripts/tex_load.gd")
 # ============================================================================
 var H = null
 
+# 27-12: كاش مواد — نفس المادة تُعاد بدل نسخة جديدة كل نداء.
+# المفتاح كامل (نوع|مسار|مقياس|لون|خشونة) فأي اختلاف حقيقي بياخد مادة مختلفة.
+# ماتكاشّش أي مادة بتتعدّل بعد الإنشاء (زي H.mats["wall"] تحت) — دي بتتعمل مباشرة.
+static var _mat_cache := {}
+static var mat_created := 0
+static var mat_cached := 0
+
 
 func _init(host) -> void:
 	H = host
 
 
 func tex_mat(path: String, scale_m: float, tint: Color, rough: float) -> StandardMaterial3D:
+	var key := "t|%s|%.4f|%s|%.4f" % [path, scale_m, tint.to_html(), rough]
+	var hit = _mat_cache.get(key)
+	if hit != null:
+		mat_cached += 1
+		return hit
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load(path)
 	m.albedo_color = tint
@@ -19,10 +31,17 @@ func tex_mat(path: String, scale_m: float, tint: Color, rough: float) -> Standar
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3(scale_m, scale_m, scale_m)
+	mat_created += 1
+	_mat_cache[key] = m
 	return m
 
 
 func material(color: Color, rough: float, grain: float, freq: float, rim := 0.0):
+	var key := "m|%s|%.4f|%.4f|%.4f|%.4f" % [color.to_html(), rough, grain, freq, rim]
+	var hit = _mat_cache.get(key)
+	if hit != null:
+		mat_cached += 1
+		return hit
 	var m = StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = rough
@@ -55,6 +74,8 @@ func material(color: Color, rough: float, grain: float, freq: float, rim := 0.0)
 		m.rim_enabled = true
 		m.rim = rim
 		m.rim_tint = 0.6
+	mat_created += 1
+	_mat_cache[key] = m
 	return m
 
 
@@ -159,6 +180,7 @@ func make_materials():
 	H.mats["rock"].uv1_triplanar = true
 	H.mats["rock"].uv1_scale = Vector3(0.35, 0.35, 0.35)
 	H.mats["rock"].vertex_color_use_as_albedo = true
+	print("MAT_COUNT created=", mat_created, " cached=", mat_cached, " unique=", _mat_cache.size(), " mats=", H.mats.size())
 
 
 # ---------- الأرض ----------
