@@ -631,6 +631,10 @@ func _make_hero():
 	# ومزحلقة للجنب عشان متغطيش الأزرار.
 	var _portrait := _is_portrait()
 	inst.visible = true
+	# 28-12 (main): الهيرو في البورتريه كان صغير (~25% من ارتفاع الشاشة). الهدف ~80%.
+	if _portrait:
+		inst.scale = inst.scale * 3.1
+		print("HERO_PORTRAIT_BOOST scale=", inst.scale.x)
 	if not _portrait:
 		# ٢٦-١٢: على ٦٫٩ م من الكاميرا كان نص الجسم بس باين فوق الشريط السفلي
 		# (الكادر أثبتها). المسافة بقت ٤٫٢ م ⇒ الجسم كامل جوه الكادر فوق الأزرار.
@@ -647,6 +651,22 @@ func _make_hero():
 		inst.rotation.y = 0.0
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
+	# 28-12 (main): تشخيص لون المنيو — بنطبع مادة كل سطح ومسار التكسترة،
+	# عشان لو التكسترة مش متحمّلة (موف) يبان بالرقم مش بالتخمين.
+	for _dm in inst.find_children("*", "MeshInstance3D", true, false):
+		var _mm: MeshInstance3D = _dm
+		if _mm.mesh == null:
+			continue
+		for _si in _mm.mesh.get_surface_count():
+			var _mt = _mm.mesh.surface_get_material(_si)
+			var _tp := "<none>"
+			var _ac := Color(-1, -1, -1)
+			if _mt is BaseMaterial3D:
+				var _b := _mt as BaseMaterial3D
+				_ac = _b.albedo_color
+				if _b.albedo_texture != null:
+					_tp = _b.albedo_texture.resource_path
+			print("HERO_MAT surf=", _si, " albedo_tex=", _tp, " albedo_color=", _ac)
 	var ap = null
 	for a in inst.find_children("*", "AnimationPlayer", true, false):
 		ap = a
