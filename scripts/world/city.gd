@@ -779,11 +779,52 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 	var out: Array = []
 	var xs: Array = H.grid_x
 	var zs: Array = H.grid_z
-	if xs.size() < 2 or zs.size() < 2:
-		return out
 	var vi: int = int(H.map_variant)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9100 + vi * 53
+	# 27-12 (main ٣:٢٢): v1 قرية — مفيش شبكة، فالمباني بتتحط في حلقات حوالين
+	# تجمعات القرية اللي roads.gd اختارها (H.hamlets)، متلاصقة وملتوية.
+	if vi == 1 and (H.hamlets as Array).size() > 0:
+		var out_v: Array = []
+		for hc in (H.hamlets as Array):
+			var cv: Vector2 = hc
+			var rr := 13.0
+			while rr < 62.0:
+				var cnt: int = maxi(5, int(TAU * rr / 13.0))
+				for k in cnt:
+					if rng.randf() < 0.22:
+						continue
+					var a: float = TAU * float(k) / float(cnt) + rng.randf_range(-0.08, 0.08)
+					var rj: float = rr + rng.randf_range(-2.5, 2.5)
+					var px: float = cv.x + cos(a) * rj
+					var pz: float = cv.y + sin(a) * rj
+					var gap: float = rng.randf_range(0.8, 2.2)
+					var bw: float = maxf(5.0, 11.0 - gap)
+					var bd: float = maxf(5.0, 10.0 - gap)
+					out_v.append({
+						"center": [px / sc + cx, pz / sc + cy],
+						"size": [bw / sc, bd / sc],
+						"height_m": rng.randf_range(4.0, 7.0),
+					})
+				rr += 12.0
+		# 27-12 (main ٣:٢٦): قرار main — القرية ~١١٠ مبنى مش ١٦٠.
+		if out_v.size() > 110:
+			var _pick: Array = []
+			for _i3 in out_v.size():
+				_pick.append(_i3)
+			for _i4 in range(_pick.size() - 1, 0, -1):
+				var _j4: int = rng.randi_range(0, _i4)
+				var _t4 = _pick[_i4]
+				_pick[_i4] = _pick[_j4]
+				_pick[_j4] = _t4
+			var _kept: Array = []
+			for _k5 in 110:
+				_kept.append(out_v[int(_pick[_k5])])
+			out_v = _kept
+		print("CITY_SLOTS village=1 hamlets=", (H.hamlets as Array).size(), " slots=", out_v.size())
+		return out_v
+	if xs.size() < 2 or zs.size() < 2:
+		return out
 	var wm: float = float(H.grid_w_main)
 	var wn: float = float(H.grid_w_minor)
 	var margin := 2.0

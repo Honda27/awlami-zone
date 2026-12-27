@@ -713,9 +713,10 @@ func _make_grid_roads(variant: int) -> Dictionary:
 	elif variant == 2:
 		# 27-12 (main ٢:٢٤): الأرض الملعوبة ٥٠٠×٥٠٠ (main.HALF=250) — أي شبكة أكبر بتتقص،
 		# فكان ٧٤٪ من خانات v2 بره الأرض واتشالوا. الشبكة بقت جوّه الحدود.
+		# 27-12 (main ٣:٢٦): ممر خطي — شوارع أفقية متوازية طويلة وقاطعين بس.
 		half = 232.0
-		step_x = 150.0
-		step_z = 62.0
+		step_x = 232.0
+		step_z = 58.0
 		w_main = 12.0
 		w_minor = 8.0
 		jitter = 2.0
@@ -728,6 +729,8 @@ func _make_grid_roads(variant: int) -> Dictionary:
 		w_minor = 6.0
 		jitter = 2.0
 		skip = 0.04
+	if variant == 1:
+		return _make_village_roads()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7000 + variant * 131
 	var roads: Array = []
@@ -737,34 +740,125 @@ func _make_grid_roads(variant: int) -> Dictionary:
 	H.grid_z = []
 	H.grid_w_main = w_main
 	H.grid_w_minor = w_minor
-	var nz := int(floor((half * 2.0) / step_z))
-	for iz in nz + 1:
+	# 27-12 (main ٣:٢٦): شبكة مكسورة — مسافات مختلفة بين الشوارع، شارع رئيسي أعرض،
+	# وشوارع مبتوصلش (بتخلص في نص الطريق) عشان الخريطة متبقاش «مصنوعة بالمسطرة».
+	var zlines: Array = []
+	var zc: float = -half
+	while zc <= half:
+		zlines.append(zc + rng.randf_range(-jitter, jitter))
+		zc += step_z * rng.randf_range(0.72, 1.35)
+	var xlines: Array = []
+	var xc: float = -half
+	while xc <= half:
+		xlines.append(xc + rng.randf_range(-jitter, jitter))
+		xc += step_x * rng.randf_range(0.72, 1.35)
+	for iz in zlines.size():
 		if skip > 0.0 and rng.randf() < skip:
 			continue
-		var z0: float = -half + float(iz) * step_z + rng.randf_range(-jitter, jitter)
+		var z0: float = float(zlines[iz])
 		var w: float = w_main if (iz % 3) == 0 else w_minor
+		if absf(z0) < 14.0:
+			w = w_main * 1.8
 		(H.grid_z as Array).append(z0)
+		var cut := 0.0
+		if rng.randf() < 0.14:
+			cut = half * rng.randf_range(0.25, 0.6)
+		var from_left: bool = rng.randf() < 0.5
+		var xa: float = -half + (cut if from_left else 0.0)
+		var xb: float = half - (cut if not from_left else 0.0)
 		var pts: Array = []
-		var x: float = -half
-		while x <= half + 0.01:
-			pts.append([x, z0 + rng.randf_range(-jitter * 0.3, jitter * 0.3)])
-			x += 12.0
+		var x2: float = xa
+		while x2 <= xb + 0.01:
+			pts.append([x2, z0 + rng.randf_range(-jitter * 0.3, jitter * 0.3)])
+			x2 += 12.0
 		roads.append({"pts": pts, "width_m": w, "width": w})
-	var nx := int(floor((half * 2.0) / step_x))
-	for ix in nx + 1:
+	for ix in xlines.size():
 		if skip > 0.0 and rng.randf() < skip:
 			continue
-		var x0: float = -half + float(ix) * step_x + rng.randf_range(-jitter, jitter)
+		var x0: float = float(xlines[ix])
 		var w2: float = w_main if (ix % 3) == 0 else w_minor
+		if absf(x0) < 14.0:
+			w2 = w_main * 1.8
 		(H.grid_x as Array).append(x0)
+		var cut2 := 0.0
+		if rng.randf() < 0.14:
+			cut2 = half * rng.randf_range(0.25, 0.6)
+		var from_top: bool = rng.randf() < 0.5
+		var za: float = -half + (cut2 if from_top else 0.0)
+		var zb: float = half - (cut2 if not from_top else 0.0)
 		var pts2: Array = []
-		var z: float = -half
-		while z <= half + 0.01:
-			pts2.append([x0 + rng.randf_range(-jitter * 0.3, jitter * 0.3), z])
-			z += 12.0
+		var z2: float = za
+		while z2 <= zb + 0.01:
+			pts2.append([x0 + rng.randf_range(-jitter * 0.3, jitter * 0.3), z2])
+			z2 += 12.0
 		roads2_add(roads, pts2, w2)
 	return {"roads": roads}
 
 
 func roads2_add(roads: Array, pts: Array, w: float) -> void:
 	roads.append({"pts": pts, "width_m": w, "width": w})
+
+
+# 27-12 (main ٣:٢٢): قرية v1 — مفيش شبكة. ٣ تجمعات، لكل واحدة حلقة ملتوية ومسالك
+# بتطلع منها، وطريق بيوصل التجمعات. الطرق بترقّ وتخلص عند آخر بيت.
+func _make_village_roads() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7331
+	var roads: Array = []
+	H.hamlets = []
+	var centres: Array = []
+	var tries := 0
+	while centres.size() < 3 and tries < 400:
+		tries += 1
+		var p := Vector2(rng.randf_range(-150.0, 150.0), rng.randf_range(-150.0, 150.0))
+		var ok := true
+		for c in centres:
+			if p.distance_to(c) < 130.0:
+				ok = false
+				break
+		if ok:
+			centres.append(p)
+	if centres.size() < 3:
+		centres = [Vector2(-90.0, -70.0), Vector2(80.0, 40.0), Vector2(-10.0, 120.0)]
+	H.hamlets = centres
+	H.grid_x = []
+	H.grid_z = []
+	H.grid_w_main = 6.5
+	H.grid_w_minor = 5.0
+	for ci in centres.size():
+		var c: Vector2 = centres[ci]
+		# حلقة ملتوية حول التجمع
+		var ring: Array = []
+		var n_pts := 14
+		var rad: float = 46.0 + rng.randf_range(-8.0, 8.0)
+		for k in n_pts + 1:
+			var a: float = TAU * float(k) / float(n_pts)
+			var rr: float = rad + sin(a * 3.0 + float(ci)) * 7.0 + rng.randf_range(-2.5, 2.5)
+			ring.append([c.x + cos(a) * rr, c.y + sin(a) * rr])
+		roads.append({"pts": ring, "width_m": 5.5, "width": 5.5})
+		# ٤ مسالك من الحلقة للخارج، بتنتهي عند آخر بيت (مش في الفراغ)
+		for k2 in 4:
+			var a2: float = TAU * float(k2) / 4.0 + rng.randf_range(-0.3, 0.3)
+			var pts: Array = []
+			var r0: float = rad
+			while r0 < rad + 34.0:
+				var w: float = sin((r0 - rad) / 34.0 * PI) * 3.0
+				pts.append([c.x + cos(a2) * r0 + rng.randf_range(-w, w), c.y + sin(a2) * r0 + rng.randf_range(-w, w)])
+				r0 += 9.0
+			roads.append({"pts": pts, "width_m": 4.5, "width": 4.5})
+	# طرق بتوصل التجمعات ببعض
+	for ci2 in centres.size():
+		var a3: Vector2 = centres[ci2]
+		var b3: Vector2 = centres[(ci2 + 1) % centres.size()]
+		var seg: Array = []
+		var steps := 10
+		for k3 in steps + 1:
+			var t3: float = float(k3) / float(steps)
+			var p3: Vector2 = a3.lerp(b3, t3)
+			# انحناء عضوي في النص
+			var bend: float = sin(t3 * PI) * 16.0
+			p3 += Vector2(-(b3 - a3).y, (b3 - a3).x).normalized() * bend * (1.0 if ci2 % 2 == 0 else -1.0)
+			seg.append([p3.x, p3.y])
+		roads.append({"pts": seg, "width_m": 6.0, "width": 6.0})
+	print("STREETS village=1 hamlets=", centres.size(), " roads=", roads.size())
+	return {"roads": roads}

@@ -161,7 +161,8 @@ func terrain_report() -> void:
 	var hi := -9999.0
 	var sl_sum := 0.0
 	var n := 0
-	var step := 500.0 / 32.0
+	# 27-12 (main ٣:٢٢): ٣٢×٣٢ نقطة كل ~١٥ م كانت بتخفي منحدرات حقيقية — ٧١×٧١ (~٧ م).
+	var step := 500.0 / 70.0
 	var z := -250.0
 	while z <= 250.0:
 		var x := -250.0
@@ -328,6 +329,8 @@ var grid_w_main := 8.0
 var grid_w_minor := 6.0
 # 27-12 (main ٢:٣٣): خانات/بلوكات فاضية جوه المدينة — nature.gd بيحط فيها نبات وصخور.
 var block_empty: Array = []
+# 27-12 (main ٣:٢٢): مراكز كتل القرية (v1) — roads.gd بيختارها وcity.gd بيحط المباني حواليها.
+var hamlets: Array = []
 
 # ٢٤-١٢: المدينة من بيانات OSM (١٠٣٥٤ مبنى) بموديلات Kenney city-commercial،
 # على نفس مقياس ومركز الشوارع. عدد محدود عشان الأداء في القياس.
