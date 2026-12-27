@@ -223,6 +223,18 @@ func _measure_report() -> void:
 	_mdone = true
 	var cw: float = size.x / _hs()
 	var ch: float = size.y / _hs()
+	# 27-12 (main): قياس على مقاس شاشة حقيقية — --hudsize=1080x2340.
+	# الهيدلس بيفتح كانفس مربع، فبنعيد التمرير على مقاس الجهاز.
+	var _tw := 0.0
+	var _thh := 0.0
+	for _a in OS.get_cmdline_user_args():
+		if _a.begins_with("--hudsize="):
+			var _p := _a.substr(10).split("x")
+			if _p.size() == 2:
+				_tw = float(_p[0])
+				_thh = float(_p[1])
+	var _sx: float = (_tw / cw) if (_tw > 0.0 and cw > 0.0) else 1.0
+	var _sy: float = (_thh / ch) if (_thh > 0.0 and ch > 0.0) else _sx
 	var bad: Array = []
 	var worst_l := 1e9
 	var worst_r := 0.0
@@ -255,14 +267,14 @@ func _measure_report() -> void:
 		_min_edge = 0.0
 	if _min_fs > 1e8:
 		_min_fs = 0.0
-	print("HUD_SAFE edge_px=%.1f target=24 canvas_w=%.1f" % [_min_edge, cw])
-	print("HUD_FONT min_px=%.1f canvas_w=%.1f target_px_at_1080=28" % [_min_fs, cw])
+	print("HUD_SAFE edge_px=%.1f target=24 canvas_w=%.1f scale=%.3f" % [_min_edge * _sx, cw * _sx, _sx])
+	print("HUD_FONT min_px=%.1f canvas_w=%.1f target_px_at_1080=28" % [_min_fs * _sx, cw * _sx])
 	print("HUD_HIT overlaps_control_zone=%d texts=%d" % [_ctrl, _mtxt.size()])
 	for e in _mtxt:
 		var _t := String(e[0])
 		if _t.length() > 18:
 			_t = _t.substr(0, 18)
-		print("HUD_RECT name=", _t, " x0=%.1f y0=%.1f x1=%.1f y1=%.1f fs=%.1f" % [float(e[2]), float(e[4]), float(e[3]), float(e[5]), float(e[1])])
+		print("HUD_RECT name=", _t, " x0=%.1f y0=%.1f x1=%.1f y1=%.1f fs=%.1f" % [float(e[2]) * _sx, float(e[4]) * _sy, float(e[3]) * _sx, float(e[5]) * _sy, float(e[1]) * _sx])
 	# 26-12 (بوابة مهند: صفر □): نعدّ كل حرف في كل نص، ولو مش موجود في الخط العربي
 	# ولا في خط اللاتيني الاحتياطي يبقى □ محتمل — بنطبعه برقمه.
 	var f_ar := _ar_font_get()
@@ -787,6 +799,24 @@ func _text(pos: Vector2, text: String, font_size: int, color: Color = Color.WHIT
 	var at := Vector2(pos.x, pos.y - font_size * 0.82)
 	if centered:
 		at.x -= sz.x * 0.5
+	# 27-12 (main): كل نص جوه المنطقة الآمنة — هامش ٢٤px. لو أعرض من المتاح
+	# بنصغّر الخط لحد ٧٠٪ كحد أدنى، وبعدها بنزحزح للنطاق المسموح. ده عام لكل نص.
+	var _cw2: float = size.x / _hs()
+	if _cw2 > 48.0 and sz.x > _cw2 - 48.0:
+		var _fit: float = (_cw2 - 48.0) / maxf(sz.x, 0.001)
+		var _nf: int = maxi(10, int(float(font_size) * maxf(_fit, 0.7)))
+		if _nf != font_size:
+			font_size = _nf
+			var _tp2 := TextParagraph.new()
+			_tp2.width = -1.0
+			_tp2.direction = TextServer.DIRECTION_LTR if ltr_only else TextServer.DIRECTION_AUTO
+			_tp2.add_string(text, _ar_font_get(), font_size)
+			sz = _tp2.get_size()
+			at = Vector2(pos.x, pos.y - font_size * 0.82)
+			if centered:
+				at.x -= sz.x * 0.5
+	if _cw2 > 48.0:
+		at.x = clampf(at.x, 24.0, maxf(24.0, _cw2 - 24.0 - sz.x))
 	if OS.get_cmdline_user_args().has("--hudmeasure"):
 		_mtxt.append([text, font_size, at.x, at.x + sz.x, at.y, at.y + sz.y])
 	var ci := get_canvas_item()
