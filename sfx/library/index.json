@@ -648,8 +648,7 @@
       "preview_play_s": 0.173,
       "recording_type": "recorded_foley",
       "changed_from_v1": false,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/grass_1.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/grass_2",
@@ -686,8 +685,7 @@
       "preview_play_s": 0.184,
       "recording_type": "recorded_foley",
       "changed_from_v1": false,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/grass_2.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/grass_3",
@@ -724,8 +722,7 @@
       "preview_play_s": 0.175,
       "recording_type": "recorded_foley",
       "changed_from_v1": false,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/grass_3.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/concrete_1",
@@ -762,8 +759,7 @@
       "preview_play_s": 0.1,
       "recording_type": "recorded_foley",
       "changed_from_v1": false,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/concrete_1.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/concrete_2",
@@ -800,8 +796,7 @@
       "preview_play_s": 0.102,
       "recording_type": "recorded_foley",
       "changed_from_v1": false,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/concrete_2.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/concrete_3",
@@ -838,8 +833,7 @@
       "preview_play_s": 0.107,
       "recording_type": "recorded_foley",
       "changed_from_v1": false,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/concrete_3.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/asphalt_1",
@@ -991,8 +985,7 @@
       "changed_from_v1": true,
       "preview_start_ms": 22436,
       "preview_play_s": 0.096,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/metal_1.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/metal_2",
@@ -1030,8 +1023,7 @@
       "changed_from_v1": true,
       "preview_start_ms": 22952,
       "preview_play_s": 0.165,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/metal_2.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/metal_3",
@@ -1069,8 +1061,7 @@
       "changed_from_v1": true,
       "preview_start_ms": 23537,
       "preview_play_s": 0.125,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/footsteps/metal_3.ogg"
+      "game_active": true
     },
     {
       "id": "footsteps/dirt_1",
@@ -3137,8 +3128,8 @@
     }
   ],
   "game_export": {
-    "active_count": 60,
-    "shared_only_count": 19,
+    "active_count": 69,
+    "shared_only_count": 10,
     "notes": "Only game_active cues are shipped in the game. Shared-only recordings are preserved in the project archives."
   }
 }

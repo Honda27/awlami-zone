@@ -2,7 +2,10 @@ extends Node
 ## Shared Awlamy audio bank. Previous files remain on disk as legacy fallbacks.
 const BANK := "res://sfx/library/"
 const WEAPONS := ["pistol", "akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant", "ar", "smg", "sniper"]
-const FOOTSTEP_COUNTS := {"dirt": 3, "asphalt": 3, "water": 2}
+# 27-12: World.surface_at (world.gd:518) returns dirt/asphalt/water/grass/concrete/metal.
+# Before this line only the first three existed here, so every other class fell back to dirt:
+# grass, sidewalk and metal all played a dirt step. All six classes have recorded footsteps.
+const FOOTSTEP_COUNTS := {"dirt": 3, "asphalt": 3, "water": 2, "grass": 3, "concrete": 3, "metal": 3}
 const SURFACE_ALIASES := {"leaf": "grass", "rock": "concrete", "road": "asphalt", "door": "metal", "bark": "dirt"}
 const LEGACY := {
 	"shot": ["res://sfx/shot_rifle.wav", "res://sfx/shot1.ogg", "res://sfx/shot2.ogg"],
@@ -15,6 +18,13 @@ const ALIASES := {
 	"explosion": "gameplay/explosion", "hit": "gameplay/impact",
 }
 const LOOP_KEYS := ["music", "field", "chute"]
+# 27-12: measured mix trims. The recordings are mastered at different levels (music peaks
+# -14..-18 dBTP, wind -21.5, guns -4.8), so a flat -4.5 dB left the bed ~15 dB under gunfire.
+# These trims put music at ~-26 dBFS RMS and wind at ~-29; every file still peaks below -12 dBFS.
+const LOOP_TRIM := {"music": 5.0, "field": 7.0, "chute": 4.0}
+const STEP_TRIM := 3.0
+const GAIN_MIN := -40.0
+const GAIN_MAX := 6.0
 static var _spatial: Array[AudioStreamPlayer3D] = []
 static var _flat: Array[AudioStreamPlayer] = []
 static var _cache: Dictionary = {}
@@ -131,7 +141,7 @@ static func _play_world(id: String, at: Vector3, db: float, legacy: String = "")
 	p.stop()
 	p.stream = clip
 	p.global_position = at
-	p.volume_db = minf(db, 0.0)
+	p.volume_db = clampf(db, GAIN_MIN, GAIN_MAX)
 	p.pitch_scale = randf_range(0.96, 1.04) if id.begins_with("footsteps/") or (id.begins_with("weapons/") and id.get_slice("/", 1) in WEAPONS) else 1.0
 	p.play()
 	_played += 1
@@ -153,7 +163,7 @@ static func flat(id: String, db: float = 0.0) -> void:
 	_next_flat = (ix + 1) % _flat.size()
 	p.stop()
 	p.stream = clip
-	p.volume_db = minf(db, 0.0)
+	p.volume_db = clampf(db, GAIN_MIN, GAIN_MAX)
 	p.play()
 	_played += 1
 	_log(id, "listener", p, p.volume_db)
@@ -207,7 +217,7 @@ static func play_surface(surface: String, at: Vector3, db: float = -2.0) -> void
 	var max_n := int(FOOTSTEP_COUNTS[key])
 	var n := (int(_last_step.get(key, -1)) + 1 + randi_range(0, max_n - 2)) % max_n
 	_last_step[key] = n
-	_play_world("footsteps/%s_%d" % [key, n + 1], at, db, str(LEGACY.step[n]))
+	_play_world("footsteps/%s_%d" % [key, n + 1], at, db + STEP_TRIM, str(LEGACY.step[n]))
 
 
 static func surface_step(world: Object, at: Vector3) -> void:
@@ -235,7 +245,7 @@ static func _loop(channel: String, id: String, db: float, legacy: String = "") -
 		(clip as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
 	p.stop()
 	p.stream = clip
-	p.volume_db = minf(db, 0.0)
+	p.volume_db = clampf(db + float(LOOP_TRIM.get(channel, 0.0)), GAIN_MIN, GAIN_MAX)
 	_loop_ids[channel] = id
 	p.play()
 	_played += 1

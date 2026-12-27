@@ -28,7 +28,7 @@ func _run() -> void:
 		if bool(row.get("game_active", false)):
 			rows.append(row)
 	var shared_count := all_rows.size() - rows.size()
-	_assert(all_rows.size() == 79 and rows.size() == 60 and shared_count == 19, "catalog partition")
+	_assert(all_rows.size() == 79 and rows.size() == 69 and shared_count == 10, "catalog partition")
 	print("SFX_PROBE_CATALOG all=", all_rows.size(), " active=", rows.size(), " shared_only=", shared_count)
 	SoundBank.enter_scene("audio_probe")
 	# Allow the system audio sink to wake before independently testing each file.
@@ -70,12 +70,23 @@ func _run() -> void:
 	_assert(frames.size() > 1200, "mixer produced PCM")
 	_assert(mixed_peak > 0.01, "spatial shot produced non-zero PCM")
 	print("SFX_PROBE_SPATIAL pcm_frames=", frames.size(), " peak_dbfs=", snappedf(linear_to_db(mixed_peak), 0.01))
-	SoundBank.surface_step(null, Vector3(1, 0, -1))
+	# Every class World.surface_at returns must reach its own recorded footsteps.
 	var test_world := SurfaceFixture.new()
-	SoundBank.surface_step(test_world, Vector3(1, 0, -1))
-	test_world.surface = "water"
-	SoundBank.surface_step(test_world, Vector3(1, 0, -1))
+	for surface in ["dirt", "asphalt", "water", "grass", "concrete", "metal"]:
+		test_world.surface = surface
+		_stop_spatial()
+		capture.clear_buffer()
+		SoundBank.surface_step(test_world, Vector3(1, 0, -1))
+		await create_timer(0.09).timeout
+		var path := _last_spatial_path()
+		_assert(path.contains("footsteps/%s_" % surface), "surface cue mismatch: %s -> %s" % [surface, path])
+		print("SFX_PROBE_SURFACE kind=", surface, " asset=", path, " captured_dbfs=", snappedf(linear_to_db(maxf(_capture_peak(capture), 0.00000001)), 0.01))
 	test_world.free()
+	_stop_spatial()
+	SoundBank.surface_step(null, Vector3(1, 0, -1))
+	await create_timer(0.06).timeout
+	_assert(_last_spatial_path().contains("footsteps/dirt_"), "no world falls back to dirt")
+	print("SFX_PROBE_SURFACE kind=none asset=", _last_spatial_path())
 	for state in ["menu", "gameplay", "chase", "win", "loss", "lobby"]:
 		# Chase timeout is normally armed by cue_combat(), not score().
 		if state == "chase":
@@ -83,6 +94,9 @@ func _run() -> void:
 		else:
 			SoundBank.score(state)
 		await _verify_wrap("music", state)
+		var music_player := root.get_node("Sfx/Loop_music") as AudioStreamPlayer
+		_assert(absf(music_player.volume_db - 0.5) < 0.01, "music trim: " + state)
+		print("SFX_PROBE_TRIM channel=music state=", state, " volume_db=", snappedf(music_player.volume_db, 0.01))
 	SoundBank.field_start()
 	await _verify_wrap("field", "ambience/field")
 	SoundBank.chute_air(true)
@@ -104,6 +118,19 @@ func _verify_wrap(player_id: String, label: String) -> void:
 	var p := player.get_playback_position()
 	_assert(player.playing and p >= 0.10 and p < 0.48, "loop did not wrap: " + label)
 	print("SFX_PROBE_LOOP kind=", label, " wrapped_pos=", snappedf(p, 0.001), " loop_len=", length)
+
+
+func _stop_spatial() -> void:
+	for child in root.get_node("Sfx").get_children():
+		if child is AudioStreamPlayer3D:
+			child.stop()
+
+
+func _last_spatial_path() -> String:
+	for child in root.get_node("Sfx").get_children():
+		if child is AudioStreamPlayer3D and child.playing and child.stream != null:
+			return child.stream.resource_path
+	return ""
 
 
 class SurfaceFixture extends Node:
