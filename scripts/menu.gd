@@ -1638,8 +1638,14 @@ func _splash_finish() -> void:
 	_splash_layer = null
 	print("SPLASH hidden at ", Time.get_ticks_msec() - _splash_t0, "ms")
 	# 24-12 (دمج دفعة ١): بدء تلقائي مقفول على --asm بس — المسار العادي بيفضل يستنى «ابدأ المباراة»
-	if OS.get_cmdline_user_args().has("--asm"):
-		print("ASM autostart")
+	var _auto := OS.get_cmdline_user_args().has("--asm")
+	# 27-12 (main): تشخيص — ?autostart=1 في رابط الويب يعدّي المنيو. للتشخيص بس.
+	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
+		var _q := str(JavaScriptBridge.eval("location.search", true))
+		if _q.contains("autostart=1"):
+			_auto = true
+	if _auto:
+		print("AUTOSTART on asm=", OS.get_cmdline_user_args().has("--asm"), " url=", OS.has_feature("web"))
 		Net.start_match()
 
 
