@@ -42,6 +42,8 @@ var model_node: Node3D
 var bone := {}
 var stance_now := 0
 var _first_clip := true
+var _ab_to := ""
+var _ab_t0 := 0
 var crouch_w := 0.0
 # 26-12: ارتداد الإصابة (hit) — مدة ومقدار، و_t سالب = مفيش ارتداد شغال.
 const HIT_DUR := 0.30
@@ -1838,10 +1840,6 @@ var _tag_frames := 0
 var _an_dbg := 0
 func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
 
-	# 27-12 (main): 23 ألف خطأ "Invalid access to property or key 'position' on Nil"
-	# كل تشغيل — animate بتتنادى على نودات محرَّرة. is_instance_valid مش != null.
-	if not (is_instance_valid(hips) and is_instance_valid(torso) and is_instance_valid(arms)):
-		return
 	if _an_dbg < 3 and OS.get_cmdline_user_args().has("--animprobe"):
 		_an_dbg += 1
 		print("ANIMATE_CALL speed=", snappedf(speed, 0.1), " blocky=", blocky, " human=", human, " anim_null=", (anim == null), " human_anim_null=", (human_anim == null))
@@ -1858,6 +1856,11 @@ func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
 		return
 	if human:
 		_human_animate(speed, stance, dead)
+		return
+	# 27-12 (main): 23 ألف خطأ "Invalid access to property or key 'position' on Nil"
+	# كل تشغيل. الحارس مكانه هنا — بعد مساري blocky/human، على المسار العظمي بس.
+	# (النسخة الأولى كانت فوق فقفلت أنيميشن البشري — اتصلحت.)
+	if not (is_instance_valid(hips) and is_instance_valid(torso) and is_instance_valid(arms)):
 		return
 	if anim:
 		_play_clip(speed, dead)
@@ -2000,6 +2003,13 @@ func _play_clip(speed: float, dead: bool):
 	if ap.has_animation(wanted):
 		if ap.assigned_animation != wanted:
 			var blend := 0.0 if _first_clip else 0.18
+			# 27-12 (main): قياس انتقال الأنيميشن — مدة الـblend + الفرق الزمني
+			# بين آخر تبديل والتبديل ده (لو صغير جدًا يبقى الحالة بتترجّع وتروح).
+			var _now_ms := Time.get_ticks_msec()
+			if _ab_to != "":
+				print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now_ms - _ab_t0, " blend_cfg_ms=", int(blend * 1000.0), " speed=", snappedf(speed, 0.1))
+			_ab_to = wanted
+			_ab_t0 = _now_ms
 			ap.play(wanted, blend)
 			print("RIG_ANIM play=", wanted, " player=", ap.name, " speed=", snappedf(speed, 0.1), " rate=", snappedf(rate, 0.2))
 			_first_clip = false
@@ -2434,6 +2444,12 @@ func _blocky_animate(speed: float, stance: int, dead: bool):
 	if not blocky_anim.has_animation(wanted):
 		wanted = "idle"
 	if blocky_cur != wanted:
+		# 27-12 (main): قياس انتقال الأنيميشن على مسار blocky.
+		var _now3 := Time.get_ticks_msec()
+		if _ab_to != "":
+			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now3 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1))
+		_ab_to = wanted
+		_ab_t0 = _now3
 		blocky_anim.play(wanted, 0.15)
 		blocky_cur = wanted
 	blocky_anim.speed_scale = rate
@@ -3003,6 +3019,12 @@ func _human_animate(speed: float, stance: int, dead: bool):
 		wanted = str(cands[0])
 		print("HUMAN_CLIP_NONE cands=", cands, " libs=", human_anim.get_animation_library_list())
 	if human_cur != wanted:
+		# 27-12 (main): قياس انتقال الأنيميشن على المسار البشري كمان.
+		var _now2 := Time.get_ticks_msec()
+		if _ab_to != "":
+			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now2 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1))
+		_ab_to = wanted
+		_ab_t0 = _now2
 		human_anim.play(wanted, 0.15)
 		human_cur = wanted
 		if not _roster_logged:
