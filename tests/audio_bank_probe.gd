@@ -28,7 +28,7 @@ func _run() -> void:
 		if bool(row.get("game_active", false)):
 			rows.append(row)
 	var shared_count := all_rows.size() - rows.size()
-	_assert(all_rows.size() == 79 and rows.size() == 69 and shared_count == 10, "catalog partition")
+	_assert(all_rows.size() == 87 and rows.size() == 79 and shared_count == 8, "catalog partition")
 	print("SFX_PROBE_CATALOG all=", all_rows.size(), " active=", rows.size(), " shared_only=", shared_count)
 	SoundBank.enter_scene("audio_probe")
 	# Allow the system audio sink to wake before independently testing each file.

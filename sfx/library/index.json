@@ -2080,8 +2080,7 @@
       "changed_from_v1": true,
       "preview_start_ms": 54884,
       "preview_play_s": 0.38,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/ui/item_drop.ogg"
+      "game_active": true
     },
     {
       "id": "ui/tab_switch",
@@ -2408,8 +2407,7 @@
       "changed_from_v1": true,
       "preview_start_ms": 60415,
       "preview_play_s": 0.527,
-      "game_active": false,
-      "archived_recording_path": "legacy/sfx/library_recordings_unmapped/notifications/success.ogg"
+      "game_active": true
     },
     {
       "id": "notifications/warning",
@@ -3448,8 +3446,8 @@
     }
   ],
   "game_export": {
-    "active_count": 77,
-    "shared_only_count": 10,
+    "active_count": 79,
+    "shared_only_count": 8,
     "notes": "Only game_active cues are shipped in the game. Shared-only recordings are preserved in the project archives."
   }
 }
