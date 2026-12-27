@@ -1,4 +1,5 @@
 extends RefCounted
+const RunLog = preload("res://scripts/run_log.gd")
 # ============================================================================
 # وحدة roads — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H` — مفيش نسخة تانية من الحالة.
@@ -413,6 +414,10 @@ func make_streets() -> void:
 			asph_tex = ImageTexture.create_from_image(ai)
 	if asph_tex != null:
 		m.albedo_texture = asph_tex
+	# 27-12 (main): تشخيص — هل التكسترة اتحمّلت فعلًا في البناء، وإيه مقياس الـUV
+	RunLog.w("ASPHALT path=%s tex=ok uv1_scale=%s unshaded=%s" % [_asph_path, str(m.uv1_scale), str(m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)])
+	else:
+		RunLog.w("ASPHALT path=%s tex=null" % _asph_path)
 		m.uv1_triplanar = true
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
 		m.uv1_scale = Vector3(0.30, 0.30, 0.30)
