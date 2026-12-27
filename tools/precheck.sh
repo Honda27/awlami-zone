@@ -41,6 +41,16 @@ else
   else echo "G5 PASS net layer loaded via load() only ($(echo "$refs" | wc -l) refs)"; fi
 fi
 
+# G6  PUBLISH GATE (pages and builds) - not optional, run after every upload:
+#     a) fetch every path the page reads; a .json path must return application/json,
+#        never HTML. A missing .json must be a real 404 with a JSON body.
+#     b) open every tab and screenshot it; any tab with no rows is a FAIL.
+#     c) the counters on the page must equal the rows underneath them.
+#     d) nothing is published while a required file is missing.
+#     This gate is run by hand in the browser (see the release checklist); the
+#     script only records it so no build is declared done without it.
+echo "G6 MANUAL publish gate: json content-types + every tab screenshotted with rows + counters == rows"
+
 echo "G4 MANUAL read AIRSTAT at >= ${AIRSTAT_MIN_WAIT_S}s of match time; fail if ground == 0"
 [ "$fail" -eq 0 ] && echo "PRECHECK PASS" || echo "PRECHECK FAIL"
 exit "$fail"
