@@ -799,6 +799,13 @@ func make_houses():
 func house_model(path: String) -> Node3D:
 	if H._house_model_cache.has(path):
 		return H._house_model_cache[path]
+	# 27-12 (main): في الباكد المُصدَّر مفيش `.glb` خام — المورد المستورد بس.
+	# load() بيمشي على جدول الـremap ويرجّع المشهد؛ GLTFDocument بيقرأ الخام ⇒ بيفشل.
+	var _imp = load(path)
+	if _imp is PackedScene:
+		var _n: Node3D = (_imp as PackedScene).instantiate()
+		H._house_model_cache[path] = _n
+		return _n
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
 	# 24-12 (عيب main): المبانٍ كانت بيضة — الخامات الخارجية (jpg) مش بتتحمّل من غير base_path.
