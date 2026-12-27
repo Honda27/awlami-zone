@@ -2043,22 +2043,10 @@ static var _mem_owner_id := 0
 var _mem_next_ms := 0
 
 func _rss_mb() -> int:
-	# ٢٧-١٢: نفس حراسة hud — /proc/self/statm على أندرويد بيعمل حلقة eof_reached لا نهائية.
-	if OS.get_name() == "Android":
-		return -1
-	var f := FileAccess.open("/proc/self/statm", FileAccess.READ)
-	if f == null:
-		print("FILE_OPEN_FAIL path=/proc/self/statm where=rig._rss_mb")
-		return -1
-	if f.get_length() <= 0:
-		print("FILE_OPEN_FAIL path=/proc/self/statm where=rig._rss_mb len=0")
-		f.close()
-		return -1
-	var parts := f.get_as_text().strip_edges().split(" ", false)
-	f.close()
-	if parts.size() < 2:
-		return -1
-	return (int(parts[1]) * 4096) / 1048576
+	# ٢٧-١٢: اتشالت قراءة /proc نهائيًا. على أندرويد كانت بتعمل حلقة eof_reached
+	# لا نهائية (تجميد ٤٣ ث)، وعلى الديسكتوب الرقم مش مطلوب. الرقم المتاح
+	# للمقارنة هو MEM_STATIC_MB من Performance.MEMORY_STATIC.
+	return -1
 
 func _mem_tick() -> void:
 	if _mem_owner_id == 0:
