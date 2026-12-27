@@ -73,6 +73,10 @@ func ground_h(x: float, z: float) -> float:
 
 func chunk_mesh(x0: float, z0: float, size: float, step: float) -> ArrayMesh:
 	var cells = int(round(size / step))
+	# ٢٧-١٢ (main ٧:٢٩): chunk_m = 129.375 م و52 خلية × 2.5 = 130 م ⇒ كل شانك بيطلع
+	# 0.625 م بره حدّه وبيتداخل مع جاره على نفس الارتفاع ⇒ z-fighting على شريط طوله
+	# 0.625 م = الخط الرأسي. بنوزّع المقاس على الخلايا بالظبط (mesh_w == chunk_m).
+	step = size / float(cells)
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var grid = []
