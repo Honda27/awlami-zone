@@ -337,6 +337,22 @@ static func played_total() -> int:
 	return _played
 
 
+# AB vc252a: عدد الأصوات الشغالة دلوقتي (٣D + مسطّح + loops).
+static func active_count() -> int:
+	var n := 0
+	for p in _spatial:
+		if p != null and is_instance_valid(p) and p.playing:
+			n += 1
+	for p in _flat:
+		if p != null and is_instance_valid(p) and p.playing:
+			n += 1
+	for k in _loops:
+		var lp = _loops[k]
+		if lp != null and is_instance_valid(lp) and lp.playing:
+			n += 1
+	return n
+
+
 static func count(kind: String) -> int:
 	if kind == "step":
 		return int(FOOTSTEP_COUNTS.dirt)
