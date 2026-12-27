@@ -51,7 +51,7 @@ func aabb_of(n: Node) -> AABB:
 	return box
 
 
-func make_facade_mat(variant: int = 0) -> StandardMaterial3D:
+func make_facade_mat(variant: int = 0) -> Material:
 	# واجهة مبنى: خرسانة رمادي + شبابيك زجاج غامق، بتتكرر بالـtriplanar.
 	# ٣ تدرجات (رمادي فاتح · رمادي · رمادي دافي) عشان المباني ما تبانش مختومة بنفس الختم.
 	var walls := [Color(0.60, 0.59, 0.57), Color(0.46, 0.45, 0.44), Color(0.56, 0.50, 0.44)]
@@ -71,12 +71,20 @@ func make_facade_mat(variant: int = 0) -> StandardMaterial3D:
 				c = wall_c.darkened(0.18)  # خط ظل بين الأدوار
 			img.set_pixel(x, y, c)
 	var tex := ImageTexture.create_from_image(img)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.4, 0.4, 0.4)
-	m.roughness = 0.92
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# 27-12 (main ٦:٠٨): السقف كان بياخد ستامب الشبابيك من فوق (triplanar على StandardMaterial3D).
+	# بقى شيدر: NORMAL.y>0.8 ⇒ حصى/زفت بلون المبنى، والباقي شبابيك. مفيش مواد زيادة.
+	var m := ShaderMaterial.new()
+	var sh = load("res://scripts/zone_facade.gdshader")
+	if sh == null:
+		print("FACADE shader_missing")
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = tex
+		sm.uv1_triplanar = true
+		sm.uv1_scale = Vector3(0.4, 0.4, 0.4)
+		return sm
+	m.shader = sh
+	m.set_shader_parameter("alb", tex)
+	m.set_shader_parameter("tile_scale", 0.4)
 	return m
 
 
@@ -431,10 +439,17 @@ func make_city() -> void:
 				continue
 			var _fmm := MultiMesh.new()
 			_fmm.transform_format = MultiMesh.TRANSFORM_3D
+			_fmm.use_colors = true
 			_fmm.mesh = _ubox
 			_fmm.instance_count = _lst.size()
+			var _crng := RandomNumberGenerator.new()
+			_crng.seed = 4700 + _vi2 * 31
 			for _fi in _lst.size():
 				_fmm.set_instance_transform(_fi, _lst[_fi])
+				# 27-12 (main ٦:٠٨): كل مبنى بعيد بلونه — كان ٤٤٠ صندوق بنفس اللون حرفيًا.
+				var _br: float = _crng.randf_range(0.86, 1.14)
+				var _hu: float = _crng.randf_range(-0.035, 0.035)
+				_fmm.set_instance_color(_fi, Color(_br + _hu, _br, _br - _hu))
 			var _fmi := MultiMeshInstance3D.new()
 			_fmi.name = "CityFar" + str(_vi2)
 			_fmi.multimesh = _fmm
