@@ -1398,6 +1398,7 @@ var _land_checked := false
 # 26-12 (main ١١:٥٦): اللاعب بينزل من الطيارة في مكان مش ثابت — لازم نتأكد إن نقطة
 # الهبوط الفعلية فاضية من المباني، مش نقطة البداية بس.
 var _cam_excl: Array[RID] = []
+var _ground_since := -1.0
 var _cam_inside := 0
 var _cam_frames := 0
 
@@ -1409,6 +1410,22 @@ func _measure_cam() -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	# 27-12 (main): نقيس اللعب المستقر بس. CAM_HIT ورّى cam_y=0.00 مع terrain=8.08
+	# = كاميرا مش مركّبة عند أصل العالم، مش كاميرا جوه الأرض.
+	var _air_now := "ground"
+	if player.get("air") != null:
+		_air_now = String(player.get("air"))
+	if _air_now != "ground":
+		_ground_since = -1.0
+		return
+	if _ground_since < 0.0:
+		_ground_since = float(match_time)
+	if float(match_time) - _ground_since < 1.0:
+		return
+	if has_method("height_at"):
+		var _ct: float = float(call("height_at", cam.global_position.x, cam.global_position.z))
+		if cam.global_position.y < _ct - 0.05:
+			return
 	var from: Vector3 = player.global_position + Vector3(0.0, 1.5, 0.0)
 	var to: Vector3 = cam.global_position
 	if from.distance_to(to) < 0.5:
@@ -1427,6 +1444,12 @@ func _measure_cam() -> void:
 	_cam_frames += 1
 	if not hit.is_empty():
 		_cam_inside += 1
+		if _cam_inside <= 4:
+			var _cy: float = cam.global_position.y
+			var _ty: float = _cy
+			if has_method("height_at"):
+				_ty = float(call("height_at", cam.global_position.x, cam.global_position.z))
+			print("CAM_HIT n=", _cam_inside, " cam_y=", snappedf(_cy, 0.01), " terrain_at_cam=", snappedf(_ty, 0.01), " cam_above_terrain=", snappedf(_cy - _ty, 0.01), " hit_y=", snappedf(float(hit["position"].y), 0.01), " collider=", (hit["collider"].name if hit["collider"] != null else "-"))
 	if _cam_frames % 600 == 0:
 		print("CAM_INSIDE count=", _cam_inside, " frames=", _cam_frames)
 

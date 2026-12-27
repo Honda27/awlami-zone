@@ -1837,6 +1837,11 @@ var _tag_frames := 0
 
 var _an_dbg := 0
 func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
+
+	# 27-12 (main): 23 ألف خطأ "Invalid access to property or key 'position' on Nil"
+	# كل تشغيل — animate بتتنادى على نودات محرَّرة. is_instance_valid مش != null.
+	if not (is_instance_valid(hips) and is_instance_valid(torso) and is_instance_valid(arms)):
+		return
 	if _an_dbg < 3 and OS.get_cmdline_user_args().has("--animprobe"):
 		_an_dbg += 1
 		print("ANIMATE_CALL speed=", snappedf(speed, 0.1), " blocky=", blocky, " human=", human, " anim_null=", (anim == null), " human_anim_null=", (human_anim == null))
