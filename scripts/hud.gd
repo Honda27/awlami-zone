@@ -341,7 +341,8 @@ func _process(delta):
 		_mt_last = _ft
 		print("MATCH_TICK t=", int((_ft - _mt_t) / 1000.0), " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
-			" rss_mb=", _rss_mb(), " fps=", Engine.get_frames_per_second())
+			" rss_mb=", _rss_mb(), " fps=", Engine.get_frames_per_second(),
+			" ph=", Engine.get_physics_frames(), " ts=", Engine.time_scale, " ms=", Engine.max_physics_steps_per_frame)
 	if get_tree() != null and get_tree().current_scene != null:
 		var _tl_now := Time.get_ticks_msec()
 		if _tl_now >= _ticklog_next:
