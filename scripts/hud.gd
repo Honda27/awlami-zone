@@ -1979,8 +1979,18 @@ func _arc_clip(ctr: Vector2, rad: float, col: Color, wdt: float, rect: Rect2) ->
 # ٢٦-١٢ (main ١٠:١٠): عدادات جودو بتطلع صفر/-١ على أندرويد. /proc/self/statm
 # بيقرا الذاكرة الحقيقية من النظام — نفس اللي الأندرويد بيقتل عشانها.
 func _rss_mb() -> int:
+	# ٢٧-١٢ (تجميد ٤٣ ث على الجهاز — 745,237 خطأ eof_reached): على أندرويد
+	# /proc/self/statm بيفتح كـFileAccess لكن مش مقروء، وget_as_text() بتلف على
+	# eof_reached للأبد. ممنوع نلمسه على أندرويد؛ MEM_STATIC_MB هو الرقم المتاح.
+	if OS.get_name() == "Android":
+		return -1
 	var f := FileAccess.open("/proc/self/statm", FileAccess.READ)
 	if f == null:
+		print("FILE_OPEN_FAIL path=/proc/self/statm where=hud._rss_mb")
+		return -1
+	if f.get_length() <= 0:
+		print("FILE_OPEN_FAIL path=/proc/self/statm where=hud._rss_mb len=0")
+		f.close()
 		return -1
 	var parts := f.get_as_text().split(" ")
 	f.close()

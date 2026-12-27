@@ -31,6 +31,10 @@ func load_cache() -> bool:
 	var f := FileAccess.open(CACHE, FileAccess.READ)
 	if f == null:
 		return false
+	if f.get_length() <= 0:
+		print("FILE_OPEN_FAIL path=", CACHE, " where=net_config.load_cache")
+		f.close()
+		return false
 	var txt := f.get_as_text()
 	f.close()
 	var d = JSON.parse_string(txt)

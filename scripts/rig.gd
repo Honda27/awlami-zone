@@ -2021,6 +2021,41 @@ static var perf_us := 0
 static var perf_frames := 0
 
 
+
+# 27-12: MEMT — ذاكرة العملية كل ٥ ث. بيطبع افتراضي (بدون فلاج) عشان يتشاف
+# من launcher الموبايل اللي مابيبعتش arguments. ريج واحد بس بيطبع (static guard).
+static var _mem_owner_id := 0
+var _mem_next_ms := 0
+
+func _rss_mb() -> int:
+	# ٢٧-١٢: نفس حراسة hud — /proc/self/statm على أندرويد بيعمل حلقة eof_reached لا نهائية.
+	if OS.get_name() == "Android":
+		return -1
+	var f := FileAccess.open("/proc/self/statm", FileAccess.READ)
+	if f == null:
+		print("FILE_OPEN_FAIL path=/proc/self/statm where=rig._rss_mb")
+		return -1
+	if f.get_length() <= 0:
+		print("FILE_OPEN_FAIL path=/proc/self/statm where=rig._rss_mb len=0")
+		f.close()
+		return -1
+	var parts := f.get_as_text().strip_edges().split(" ", false)
+	f.close()
+	if parts.size() < 2:
+		return -1
+	return (int(parts[1]) * 4096) / 1048576
+
+func _mem_tick() -> void:
+	if _mem_owner_id == 0:
+		_mem_owner_id = get_instance_id()
+	if _mem_owner_id != get_instance_id():
+		return
+	var now := Time.get_ticks_msec()
+	if now < _mem_next_ms:
+		return
+	_mem_next_ms = now + 5000
+	print("MEMT t_ms=", now, " rss_mb=", _rss_mb(), " static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576))
+
 func _process(delta: float):
 	var _t0 := Time.get_ticks_usec()
 	_rig_frame(delta)
