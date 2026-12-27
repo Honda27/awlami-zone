@@ -49,6 +49,15 @@ fi
 #     d) nothing is published while a required file is missing.
 #     This gate is run by hand in the browser (see the release checklist); the
 #     script only records it so no build is declared done without it.
+# G7  BUILD_TAG must be regenerated for this build (version + commit + build minute)
+#     so two consecutive builds can never print the same tag.
+if [ -x "$ROOT/tools/make_build_tag.sh" ]; then
+  "$ROOT/tools/make_build_tag.sh" | sed 's/^/G7 /'
+  echo "G7 PASS build tag regenerated"
+else
+  echo "G7 FAIL tools/make_build_tag.sh missing"; fail=1
+fi
+
 echo "G6 MANUAL publish gate: json content-types + every tab screenshotted with rows + counters == rows"
 
 echo "G4 MANUAL read AIRSTAT at >= ${AIRSTAT_MIN_WAIT_S}s of match time; fail if ground == 0"
