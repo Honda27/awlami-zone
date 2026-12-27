@@ -620,6 +620,147 @@ func _survive_tick() -> void:
 			" nodes=", get_tree().get_node_count(), " bodies=", building_spots.size())
 
 
+# 27-12 (main ١٠:٤٣): تقرير وزن المدينة — رؤوس/مثلثات لكل مصدر، نودز، مواد فريدة،
+# وتكسترات المواد بأبعادها. بيطبع بس مع --memreport (مش بيدخل البناء العادي).
+# 27-12 (main ١٠:٥٦): توحيد المواد المتكررة — نفس التكسترة ونفس الإعدادات = مادة واحدة.
+# مش بيغيّر الشكل: اللي بيتوحّد هو نسخ متطابقة بالحرف.
+func dedupe_materials() -> void:
+	var canon := {}
+	var seen := 0
+	var merged := 0
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		if n == null or not is_instance_valid(n):
+			continue
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var m = mi.get_surface_override_material(si)
+			if m == null:
+				m = mi.mesh.surface_get_material(si)
+			if m == null:
+				continue
+			seen += 1
+			var key := ""
+			if m is StandardMaterial3D:
+				var bm := m as StandardMaterial3D
+				var tid: int = 0
+				if bm.albedo_texture != null:
+					tid = bm.albedo_texture.get_instance_id()
+				key = "S|" + str(tid) + "|" + str(bm.albedo_color) + "|" + str(snappedf(bm.roughness, 0.01)) + "|" + str(snappedf(bm.metallic, 0.01)) + "|" + str(bm.shading_mode) + "|" + str(bm.transparency)
+			elif m is ShaderMaterial:
+				var sm := m as ShaderMaterial
+				key = "H|" + String(sm.shader.resource_path if sm.shader != null else "")
+			else:
+				continue
+			if canon.has(key):
+				if mi.get_surface_override_material(si) != canon[key]:
+					mi.set_surface_override_material(si, canon[key])
+					merged += 1
+			else:
+				canon[key] = m
+	print("MAT_DEDUPE surfaces=", seen, " unique=", canon.size(), " merged=", merged)
+
+
+func mem_report() -> void:
+	if not OS.get_cmdline_user_args().has("--memreport"):
+		return
+	var rows := {}
+	var tot_v := 0
+	var tot_t := 0
+	var mi_n := 0
+	var mm_n := 0
+	var mm_inst := 0
+	var mats := {}
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		if n == null or not is_instance_valid(n):
+			continue
+		for c in n.get_children():
+			stack.append(c)
+		var mname: String = _draw_src(n)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			mi_n += 1
+			var v := 0
+			var t := 0
+			for si in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(si)
+				if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
+					continue
+				v += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				var ia = arr[Mesh.ARRAY_INDEX]
+				t += (ia.size() / 3) if ia != null else ((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+				var mm2 = mi.mesh.surface_get_material(si)
+				if mm2 == null:
+					mm2 = mi.material_override
+				if mm2 != null:
+					mats[mm2.get_instance_id()] = mm2
+			var r: Array = rows.get(mname, [0, 0, 0])
+			r[0] = int(r[0]) + v
+			r[1] = int(r[1]) + t
+			r[2] = int(r[2]) + 1
+			rows[mname] = r
+			tot_v += v
+			tot_t += t
+		elif n is MultiMeshInstance3D:
+			var mmi := n as MultiMeshInstance3D
+			if mmi.multimesh == null or mmi.multimesh.mesh == null or not mmi.is_visible_in_tree():
+				continue
+			mm_n += 1
+			var cnt: int = mmi.multimesh.instance_count
+			mm_inst += cnt
+			var v2 := 0
+			var t2 := 0
+			for si2 in mmi.multimesh.mesh.get_surface_count():
+				var a2 := mmi.multimesh.mesh.surface_get_arrays(si2)
+				if a2.is_empty() or a2[Mesh.ARRAY_VERTEX] == null:
+					continue
+				v2 += (a2[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				var i2 = a2[Mesh.ARRAY_INDEX]
+				t2 += (i2.size() / 3) if i2 != null else ((a2[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+			if mmi.material_override != null:
+				mats[mmi.material_override.get_instance_id()] = mmi.material_override
+			var r2: Array = rows.get(mname, [0, 0, 0])
+			r2[0] = int(r2[0]) + v2 * cnt
+			r2[1] = int(r2[1]) + t2 * cnt
+			r2[2] = int(r2[2]) + 1
+			rows[mname] = r2
+			tot_v += v2 * cnt
+			tot_t += t2 * cnt
+	var keys := rows.keys()
+	keys.sort_custom(func(a, b): return int(rows[a][1]) > int(rows[b][1]))
+	for k in keys:
+		var r3: Array = rows[k]
+		print("MEM_SRC src=", k, " verts=", r3[0], " tris=", r3[1], " nodes=", r3[2])
+	print("MEM_TOTAL verts=", tot_v, " tris=", tot_t, " mesh_nodes=", mi_n, " multimesh_nodes=", mm_n, " mm_instances=", mm_inst, " materials=", mats.size())
+	var tex_rows: Array = []
+	for id in mats.keys():
+		var m = mats[id]
+		if m is ShaderMaterial:
+			var sm := m as ShaderMaterial
+			for pn in ["alb", "grass_alb", "dirt_alb", "rock_alb", "sand_alb", "detail_alb"]:
+				var tx = sm.get_shader_parameter(pn)
+				if tx is Texture2D:
+					tex_rows.append([(tx as Texture2D).get_width(), (tx as Texture2D).get_height(), pn, sm.resource_path])
+		elif m is BaseMaterial3D:
+			var bm := m as BaseMaterial3D
+			if bm.albedo_texture != null:
+				tex_rows.append([bm.albedo_texture.get_width(), bm.albedo_texture.get_height(), "albedo", bm.resource_path])
+	for tr in tex_rows:
+		print("MEM_TEX ", tr[0], "x", tr[1], " slot=", tr[2], " mat=", tr[3])
+	print("MEM_TEX_COUNT n=", tex_rows.size())
+
+
 func map_shot() -> void:
 	# 26-12 (main ١٠:٢٤): التصوير من SubViewport مستقل بعالم مشترك — كاميرا اللاعب
 	# بترجع current كل فريم فيزياء فبتغلب أي كاميرا في نفس الـviewport.

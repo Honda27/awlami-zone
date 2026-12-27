@@ -51,7 +51,14 @@ func aabb_of(n: Node) -> AABB:
 	return box
 
 
+static var _facade_cache: Dictionary = {}
+
+
 func make_facade_mat(variant: int = 0) -> Material:
+	# 27-12 (main ١٠:٥١): كانت بتولّد تكسترة ٦٤×٦٤ + مادة جديدة كل نداء ⇒ بعد التقطيع
+	# بقى عندنا ٢١٧ مادة. الكاش بيرجّع نفس المادة للـvariant نفسه.
+	if _facade_cache.has(variant):
+		return _facade_cache[variant]
 	# واجهة مبنى: خرسانة رمادي + شبابيك زجاج غامق، بتتكرر بالـtriplanar.
 	# ٣ تدرجات (رمادي فاتح · رمادي · رمادي دافي) عشان المباني ما تبانش مختومة بنفس الختم.
 	var walls := [Color(0.60, 0.59, 0.57), Color(0.46, 0.45, 0.44), Color(0.56, 0.50, 0.44)]
@@ -85,6 +92,7 @@ func make_facade_mat(variant: int = 0) -> Material:
 	m.shader = sh
 	m.set_shader_parameter("alb", tex)
 	m.set_shader_parameter("tile_scale", 0.4)
+	_facade_cache[variant] = m
 	return m
 
 
@@ -153,6 +161,23 @@ func merge_scene_mesh(root: Node) -> ArrayMesh:
 	return out
 
 
+func _chunk_dist(ck: Vector2i, ch: float) -> float:
+	return Vector2(float(ck.x) * ch + ch * 0.5, float(ck.y) * ch + ch * 0.5).length()
+
+
+func _mesh_with_lods(st: SurfaceTool) -> Array:
+	# 27-12 (main ١٠:٤٩): كل chunk بياخد LODs مولّدة — نفس الشكل من قريب، ميش أخف من بعيد.
+	var arr := st.commit_to_arrays()
+	if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
+		return [null, 0]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
+	im.generate_lods(55.0, 25.0, [])
+	var lv: int = im.get_surface_lod_count(0)
+	var m: ArrayMesh = im.get_mesh()
+	return [m, lv]
+
+
 func make_city() -> void:
 	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
 	if f == null:
@@ -187,6 +212,13 @@ func make_city() -> void:
 	var _facade_mats: Array = []
 	var _far_all: Array = []
 	var _near_bake: Array = [null, null, null]
+	# 27-12 (main ١٠:٤٩): تقطيع مكاني — خانة ٦٤ م = نود لوحدها ⇒ frustum culling يشتغل.
+	# نفس المباني ونفس المواد بالحرف؛ اللي بيتغير إن الميش مبقاش بيغطي المدينة كلها.
+	var _CH := 64.0
+	var _near_chunks := {}
+	var _trim_chunks := {}
+	var _far_chunks := {}
+	var _city_nodes := 0
 	# 27-12 (main ٢:٥٦): أجزاء المبنى (بارابيت/مدخل/مظلة/سلالم) في ميش واحد بمادة
 	# الخرسانة — عشان تبان شكلًا ومش تتلخبط مع شبابيك الواجهة.
 	var _trim_st: SurfaceTool = null
@@ -382,92 +414,118 @@ func make_city() -> void:
 						_far_all.resize(3)
 					if _far_all[_vi] == null:
 						_far_all[_vi] = []
-					_far_all[_vi].append(_far[_k] * Transform3D(Basis().scaled(_aabb.size), Vector3.ZERO))
+					var _xf3: Transform3D = _far[_k] * Transform3D(Basis().scaled(_aabb.size), Vector3.ZERO)
+					_far_all[_vi].append(_xf3)
+					var _fck := Vector3i(int(floor(_far[_k].origin.x / _CH)), int(floor(_far[_k].origin.z / _CH)), _vi)
+					if not _far_chunks.has(_fck):
+						_far_chunks[_fck] = []
+					(_far_chunks[_fck] as Array).append(_xf3)
 			# 26-12 (main ٩:٢٥): المبانٍ القريبة كانت MultiMesh لكل موديل (٧٦ نداء رسم).
 			# بنخبزها في ميش واحد لكل مادة واجهة (٣ meshes) — نفس الهندسة بالحرف،
 			# نفس الـtransform، بس نداء رسم واحد بدل ٧٦.
 			if not _near.is_empty():
-				if _near_bake[_vi_near] == null:
-					_near_bake[_vi_near] = SurfaceTool.new()
-					_near_bake[_vi_near].begin(Mesh.PRIMITIVE_TRIANGLES)
-				var _st5: SurfaceTool = _near_bake[_vi_near]
 				for _k2 in _near.size():
 					var _xf5: Transform3D = _near[_k2]
+					var _ck2 := Vector2i(int(floor(_xf5.origin.x / _CH)), int(floor(_xf5.origin.z / _CH)))
+					var _carr: Array = _near_chunks.get(_ck2, [null, null, null])
+					if _carr[_vi_near] == null:
+						_carr[_vi_near] = SurfaceTool.new()
+						(_carr[_vi_near] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+					_near_chunks[_ck2] = _carr
+					var _st5: SurfaceTool = _carr[_vi_near]
 					for _s5 in _merged.get_surface_count():
 						_st5.append_from(_merged, _s5, _xf5)
 					# 27-12 (main ٢:٥٠): شكل المبنى — بارابيت على السطح + مدخل + مظلة +
-					# سلالم خارجية + خزان/تكييف على السطح. كله بيتخبز في نفس الميش،
-					# فمفيش عقدة زيادة ولا نداء رسم زيادة.
-					if _trim_st == null:
-						_trim_st = SurfaceTool.new()
-						_trim_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-					_append_trim(_trim_st, _xf5, _merged.get_aabb(), _k2, _vi_near)
+					# سلالم خارجية + خزان/تكييف على السطح. كله بيتخبز في نفس ميش الخانة.
+					var _tst: SurfaceTool = _trim_chunks.get(_ck2)
+					if _tst == null:
+						_tst = SurfaceTool.new()
+						_tst.begin(Mesh.PRIMITIVE_TRIANGLES)
+						_trim_chunks[_ck2] = _tst
+					_append_trim(_tst, _xf5, _merged.get_aabb(), _k2, _vi_near)
 				_near_n[_vi_near] = int(_near_n[_vi_near]) + _near.size()
 				_g += 1
 			print("CITY_LOD model=", _p.get_file(), " near=", _near.size(), " far=", _far.size())
-		for _bi in 3:
-			var _bst: SurfaceTool = _near_bake[_bi]
-			if _bst == null:
-				continue
-			var _bmesh: ArrayMesh = _bst.commit()
-			if _bmesh == null:
-				continue
-			var _bmi := MeshInstance3D.new()
-			_bmi.name = "CityNearBaked" + str(_bi)
-			_bmi.mesh = _bmesh
-			_bmi.material_override = make_facade_mat(_bi)
-			H.add_child(_bmi)
-			_g += 1
+		var _lod_min := 99
+		var _lod_max := 0
+		var _chunk_meshes := 0
 		var _trim_verts: int = 0
-		if _trim_st != null:
-			var _tmesh: ArrayMesh = _trim_st.commit()
-			if _tmesh != null:
-				var _tmi := MeshInstance3D.new()
-				_tmi.name = "CityTrim"
-				_tmi.mesh = _tmesh
-				_tmi.material_override = H.mats["concrete"] if H.mats.has("concrete") else H.mats["roof"]
-				H.add_child(_tmi)
-				_g += 1
-				for _ts in _tmesh.get_surface_count():
-					_trim_verts += (_tmesh.surface_get_arrays(_ts)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var _trim_meshes := 0
+		var _ckey: Array = _near_chunks.keys()
+		_ckey.sort_custom(func(a, b): return ((a as Vector2i).x * 1000 + (a as Vector2i).y) < ((b as Vector2i).x * 1000 + (b as Vector2i).y))
+		for _ck in _ckey:
+			var _carr2: Array = _near_chunks[_ck]
+			for _vi3 in 3:
+				var _bst: SurfaceTool = _carr2[_vi3]
+				if _bst == null:
+					continue
+				var _res: Array = _mesh_with_lods(_bst)
+				var _bmesh: ArrayMesh = _res[0]
+				if _bmesh == null:
+					continue
+				_lod_min = mini(_lod_min, int(_res[1]))
+				_lod_max = maxi(_lod_max, int(_res[1]))
+				var _bmi := MeshInstance3D.new()
+				_bmi.name = "CityChunk_%d_%d_v%d" % [(_ck as Vector2i).x, (_ck as Vector2i).y, _vi3]
+				_bmi.mesh = _bmesh
+				_bmi.material_override = make_facade_mat(_vi3)
+				if _chunk_dist(_ck, _CH) > 120.0:
+					_bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				H.add_child(_bmi)
+				_chunk_meshes += 1
+				_city_nodes += 1
+		for _ck3 in _trim_chunks.keys():
+			var _tst3: SurfaceTool = _trim_chunks[_ck3]
+			var _tres: Array = _mesh_with_lods(_tst3)
+			var _tmesh: ArrayMesh = _tres[0]
+			if _tmesh == null:
+				continue
+			var _tmi := MeshInstance3D.new()
+			_tmi.name = "CityTrim_%d_%d" % [(_ck3 as Vector2i).x, (_ck3 as Vector2i).y]
+			_tmi.mesh = _tmesh
+			_tmi.material_override = H.mats["concrete"] if H.mats.has("concrete") else H.mats["roof"]
+			if _chunk_dist(_ck3, _CH) > 120.0:
+				_tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			H.add_child(_tmi)
+			_trim_meshes += 1
+			_city_nodes += 1
+			for _ts in _tmesh.get_surface_count():
+				_trim_verts += (_tmesh.surface_get_arrays(_ts)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		print("CITY_CHUNKS chunk_m=", int(_CH), " near_meshes=", _chunk_meshes, " trim_meshes=", _trim_meshes,
+			" chunks=", _ckey.size(), " lod_min=", _lod_min, " lod_max=", _lod_max)
 		print("CITY_BAKE near_instances=", _near_n[0] + _near_n[1] + _near_n[2], " trim_verts=", _trim_verts)
 		var _ubox := BoxMesh.new()
 		_ubox.size = Vector3.ONE
-		for _vi2 in _far_all.size():
-			var _lst: Array = _far_all[_vi2]
-			if _lst == null or _lst.is_empty():
+		var _far_meshes := 0
+		for _fck2 in _far_chunks.keys():
+			var _lst: Array = _far_chunks[_fck2]
+			if _lst.is_empty():
 				continue
+			var _vi2: int = (_fck2 as Vector3i).z
 			var _fmm := MultiMesh.new()
 			_fmm.transform_format = MultiMesh.TRANSFORM_3D
 			_fmm.use_colors = true
 			_fmm.mesh = _ubox
 			_fmm.instance_count = _lst.size()
 			var _crng := RandomNumberGenerator.new()
-			_crng.seed = 4700 + _vi2 * 31
+			_crng.seed = 4700 + _vi2 * 31 + (_fck2 as Vector3i).x * 7 + (_fck2 as Vector3i).y * 13
 			for _fi in _lst.size():
 				_fmm.set_instance_transform(_fi, _lst[_fi])
-				# 27-12 (main ٦:٠٨): كل مبنى بعيد بلونه — كان ٤٤٠ صندوق بنفس اللون حرفيًا.
 				var _br: float = _crng.randf_range(0.86, 1.14)
 				var _hu: float = _crng.randf_range(-0.035, 0.035)
 				_fmm.set_instance_color(_fi, Color(_br + _hu, _br, _br - _hu))
 			var _fmi := MultiMeshInstance3D.new()
-			_fmi.name = "CityFar" + str(_vi2)
+			_fmi.name = "CityFar_%d_%d_v%d" % [(_fck2 as Vector3i).x, (_fck2 as Vector3i).y, _vi2]
 			_fmi.multimesh = _fmm
 			_fmi.material_override = make_facade_mat(_vi2)
-			# ظل المستوى البعيد مش باين من المسافة دي — بيوفر نصف نداءاته
 			_fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			H.add_child(_fmi)
-			_g += 1
+			_far_meshes += 1
+			_city_nodes += 1
 		print("CITY_BATCH groups=", _g, " instances=", placed, " far_boxes=", _far_all.size())
 		# 27-12 (main ٢:٥٤): دليل الشكل — كل مبنى هندسته مدمجة في ميش واحد،
 		# وعدد العقد اللي اتضافت للمشهد (ميشات مش مبانٍ).
-		var _part_meshes: int = 0
-		for _bi2 in 3:
-			if _near_bake[_bi2] != null:
-				_part_meshes += 1
-		_part_meshes += _far_all.size()
-		if _trim_verts > 0:
-			_part_meshes += 1
+		var _part_meshes: int = _city_nodes
 		print("BUILDING_PARTS meshes=", _part_meshes, " per_building=1 near_baked=", _near_n[0] + _near_n[1] + _near_n[2],
 			" far_boxes=", placed - (_near_n[0] + _near_n[1] + _near_n[2]), " total_nodes=", _part_meshes,
 			" trim_verts=", _trim_verts, " trim=parapet+ac+door+awning+stairs")

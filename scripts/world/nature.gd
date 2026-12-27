@@ -674,6 +674,86 @@ func make_tree_shadows():
 
 # 27-12 (main ٢:٣٣): الفراغ جوّه البلوكات — نبات وصخور في الخانات والبلوكات الفاضية
 # اللي city.gd سجّلها في H.block_empty. multi-mesh واحد لكل نوع، مش عقدة لكل شجرة.
+# 27-12 (main ١٠:٥٦): تقطيع الـMultiMesh مكانيًا + visibility_range.
+# المشكلة: MultiMesh واحد بيغطي الخريطة كلها ⇒ AABB واحد كبير ⇒ الـfrustum culling
+# مش بيشيل أي جزء. الحل: نفس النسخ بالحرف مقسومة على خانات ١٢٨ م، كل خانة نود لوحدها.
+# مفيش نسخة بتتشال: الأصل بيتخبّى (visible=false) والنسخ بتاخد مكانه.
+func chunk_multimeshes() -> void:
+	var cell := 128.0
+	var src: Array = []
+	for c in H.get_children():
+		if c is MultiMeshInstance3D:
+			src.append(c)
+	var made := 0
+	var hidden := 0
+	var groups := 0
+	var _chunk_names: Array = []
+	for nd in src:
+		var mmi := nd as MultiMeshInstance3D
+		if mmi.multimesh == null or mmi.multimesh.mesh == null:
+			continue
+		var cnt: int = mmi.multimesh.instance_count
+		if cnt < 150:
+			continue
+		var nm := String(mmi.name)
+		var low := nm.to_lower()
+		# 27-12 (main ١١:٠٢): شجر «القريب» بيتحرك ويظهر/يختفي كل فريم من update_near_trees —
+		# ممنوع يتخبّى. وأي نود عندها أبناء ممنوع تتخبّى كمان (بتخبّي أبناءها معاها).
+		if low.contains("near") or mmi.get_child_count() > 0:
+			continue
+		var vis := 330.0
+		if low.contains("grass"):
+			vis = 80.0
+		elif low.contains("bush") or low.contains("shrub"):
+			vis = 150.0
+		var buckets := {}
+		for i in cnt:
+			var xf := mmi.multimesh.get_instance_transform(i)
+			var key := Vector2i(int(floor(xf.origin.x / cell)), int(floor(xf.origin.z / cell)))
+			if not buckets.has(key):
+				buckets[key] = []
+			(buckets[key] as Array).append(i)
+		var use_col: bool = mmi.multimesh.use_colors
+		# 27-12 (main ١٠:٥٦): الخانات الصغيرة (< ٤٠ نسخة) بتتجمّع في نود واحدة للنوع —
+		# عشان عدد النودز ما ينفجرش والـdraw calls تفضل معقولة.
+		var rest: Array = []
+		var nb := {}
+		for key0 in buckets.keys():
+			if (buckets[key0] as Array).size() < 40:
+				rest.append_array(buckets[key0])
+			else:
+				nb[key0] = buckets[key0]
+		if not rest.is_empty():
+			nb[Vector2i(9999, 9999)] = rest
+		buckets = nb
+		for key2 in buckets.keys():
+			var idxs: Array = buckets[key2]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = use_col
+			mm.mesh = mmi.multimesh.mesh
+			mm.instance_count = idxs.size()
+			for j in idxs.size():
+				var si: int = int(idxs[j])
+				mm.set_instance_transform(j, mmi.multimesh.get_instance_transform(si))
+				if use_col:
+					mm.set_instance_color(j, mmi.multimesh.get_instance_color(si))
+			var n2 := MultiMeshInstance3D.new()
+			n2.name = nm + "_c" + str((key2 as Vector2i).x) + "_" + str((key2 as Vector2i).y)
+			n2.multimesh = mm
+			n2.material_override = mmi.material_override
+			n2.cast_shadow = mmi.cast_shadow
+			n2.visibility_range_end = vis
+			n2.visibility_range_end_margin = 12.0
+			H.add_child(n2)
+			made += 1
+		mmi.visible = false
+		_chunk_names.append(nm)
+		hidden += 1
+		groups += 1
+	print("NATURE_CHUNKS cell_m=", int(cell), " sources=", groups, " nodes=", made, " hidden=", hidden, " names=", _chunk_names)
+
+
 func make_block_green():
 	var spots: Array = H.block_empty
 	if spots.is_empty():
