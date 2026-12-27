@@ -971,6 +971,17 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 			var ih: float = bz - az
 			if iw < 9.0 or ih < 9.0:
 				continue
+			# ٢٧-١٢ (main ٦:١٧): تنويع البلوكات — مقاس خلية مختلف لكل بلوك + معامل
+			# ارتفاع لكل بلوك + ٦٪ من البلوكات الكبيرة مبنى واحد كبير.
+			var _blk_cell := rng.randf_range(7.0, 9.0)
+			var _blk_hmul := rng.randf_range(0.78, 1.42)
+			if rng.randf() < 0.06 and iw > 30.0 and ih > 30.0:
+				out.append({
+					"center": [(ax + iw * 0.5) / sc + cx, (az + ih * 0.5) / sc + cy],
+					"size": [(iw * 0.72) / sc, (ih * 0.72) / sc],
+					"height_m": rng.randf_range(14.0, 23.0),
+				})
+				continue
 			# بلوك فاضي متعمّد (ساحة/حديقة) — ١٠٪ (٤٪ في v0 عشان العدد).
 			var _skip_block := 0.10
 			if vi == 0:
@@ -990,9 +1001,8 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 			# 27-12 (main ٣:٣٤): الشبكة المكسورة قلّلت الخانات لـ٤٩٠ والمباني لـ٤٨٠ —
 			# قرار main: مفيش نزول تحت ٤٩٢ مبنى. خلية أصغر = خانات أكتر.
 			if vi == 0:
-				# 27-12 (main ٠٤:١٦): الشبكة المكسورة الجديدة بقت بلوكات أصغر (٤٥ م)،
-				# فالخلية ١٠٫٨ كانت بتدّي ٩ خانات لكل بلوك = ٣٦٩ خانة بس.
-				cell = 8.0
+				# ٢٧-١٢ (main ٦:١٧): الخلية بقت لكل بلوك على حدة (٧–٩ م).
+				cell = _blk_cell
 			var nx: int = maxi(1, int(floor(iw / cell)))
 			var nz: int = maxi(1, int(floor(ih / cell)))
 			var cw: float = iw / float(nx)
@@ -1021,7 +1031,7 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 						continue
 					var hh := 10.0
 					if vi == 0:
-						hh = rng.randf_range(6.0, 16.0)
+						hh = clampf(rng.randf_range(6.0, 16.0) * _blk_hmul, 5.0, 23.0)
 					elif vi == 1:
 						hh = rng.randf_range(4.0, 7.0)
 					else:
@@ -1091,6 +1101,11 @@ func _append_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
 
 # أجزاء المبنى: بارابيت · خزان/تكييف · مدخل · مظلة · سلالم. كله في نفس السطح.
 func _append_trim(st: SurfaceTool, xf: Transform3D, bb: AABB, seed_i: int, style: int) -> void:
+	# ٢٧-١٢ (main ٦:١٧ + ٦:٣١): الـtrim كله مقفول. قِسنا حدود الميش الحقيقية ضد
+	# الـAABB على ١٠ مبانٍ: الفرق ٠٫٠٠ م في كلهم (MESHBB diff=0.0) ⇒ الـAABB مش
+	# المشكلة، والحلقة على حدوده بالظبط برضه بتقرا كلوح من تحت. فالقرار: مفيش trim.
+	if true:
+		return
 	var sc3 := xf.basis.get_scale()
 	var w: float = maxf(3.0, bb.size.x * absf(sc3.x))
 	var d: float = maxf(3.0, bb.size.z * absf(sc3.z))

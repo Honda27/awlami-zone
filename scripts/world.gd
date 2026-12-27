@@ -806,6 +806,27 @@ func map_shot() -> void:
 	if we != null and we.environment != null:
 		fog_was = we.environment.fog_enabled
 		we.environment.fog_enabled = false
+	# 27-12 (main ٦:١٢): قيم أوزان الأرض على ١١ نقطة، ٢ م بين كل نقطة، على خط عمودي
+	# على الحد اللي في كادر الأرض (z=−520) — عشان نعرف الحد ده أوزان ولا ميش.
+	if OS.get_cmdline_user_args().has("--probe3"):
+		var grid3: Array = []
+		var st3: float = 7.5
+		for _i3 in 2:
+			grid3.append([])
+		for _k3 in 11:
+			var _x3: float = -10.0 + float(_k3) * 2.0
+			var _z3: float = -520.0
+			var _h3: float = float(game.height_at(_x3, _z3))
+			var _hx: float = float(game.height_at(_x3 + st3, _z3)) - float(game.height_at(_x3 - st3, _z3))
+			var _hz: float = float(game.height_at(_x3, _z3 + st3)) - float(game.height_at(_x3, _z3 - st3))
+			var _sl: float = Vector2(_hx, _hz).length() / (2.0 * st3)
+			var _ws: float = smoothstep(2.4, -3.6, _h3)
+			var _wr: float = clampf(smoothstep(0.22, 0.50, _sl), 0.0, 1.0)
+			var _m3: float = TerrainField.macro(_x3, _z3)
+			var _wd: float = smoothstep(0.74, 0.94, _m3) * 0.28
+			var _wg: float = maxf(0.0, 1.0 - _ws - _wr - _wd)
+			print("WEIGHTS x=", snappedf(_x3, 0.1), " z=", snappedf(_z3, 0.1), " h=", snappedf(_h3, 0.01),
+				" sand=", snappedf(_ws, 0.001), " grass=", snappedf(_wg, 0.001), " dirt=", snappedf(_wd, 0.001), " rock=", snappedf(_wr, 0.001))
 	var sv := SubViewport.new()
 	sv.size = Vector2i(640, 640)
 	sv.world_3d = get_world_3d()
@@ -820,6 +841,87 @@ func map_shot() -> void:
 	cam.current = true
 	sv.add_child(cam)
 	for i in 15:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	# 27-12 (main ٥:٣٦): كادر من جوّه المدينة على ارتفاع عين اللاعب — شارع ومباني قريب.
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 72.0
+	cam.far = 4000.0
+	# ٢٧-١٢ (main ٥:٤٢): الكاميرا الأولى كانت جوّه مبنى. خطوط الشوارع من
+	# STREETBASE bbox=(-190,-194.27)→(182,187.90) على شبكة ٨×٧ ⇒ تقاطع الشارع عند x=−4.0.
+	var ey: float = float(game.height_at(-4.0, 24.0)) + 1.70
+	cam.position = Vector3(-4.0, ey, 24.0)
+	cam.look_at(Vector3(-4.0, ey - 0.7, -80.0), Vector3.UP)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var imgs := sv.get_texture().get_image()
+	if imgs != null:
+		var ps := "/workspace/shots/map_%d_street.png" % map_variant
+		imgs.save_png(ps)
+		print("STREETSHOT saved=", ps, " eye_y=", snappedf(ey, 0.01))
+	# 27-12 (main ٥:٤٧): أي ميش فوق ٢٠ م في كادر الشارع، ونوع مادته — عشان المستطيلات البيضا.
+	if OS.get_cmdline_user_args().has("--probe2"):
+		var groups := {}
+		var stack2: Array = [self]
+		var tot := 0
+		while not stack2.is_empty():
+			var nd2 = stack2.pop_back()
+			if nd2 == null or not is_instance_valid(nd2):
+				continue
+			for c2 in nd2.get_children():
+				stack2.append(c2)
+			if not (nd2 is GeometryInstance3D):
+				continue
+			var gi2 := nd2 as GeometryInstance3D
+			if not gi2.visible:
+				continue
+			var ab2 := AABB()
+			if gi2 is MeshInstance3D and (gi2 as MeshInstance3D).mesh != null:
+				ab2 = (gi2 as MeshInstance3D).mesh.get_aabb()
+			elif gi2 is MultiMeshInstance3D and (gi2 as MultiMeshInstance3D).multimesh != null:
+				ab2 = (gi2 as MultiMeshInstance3D).multimesh.get_aabb()
+			else:
+				continue
+			var wab: AABB = gi2.global_transform * ab2
+			if wab.end.y < 20.0:
+				continue
+			var d2 := wab.get_center().distance_to(cam.global_position)
+			if d2 > 400.0:
+				continue
+			var kind := "none"
+			var ov := gi2.material_override
+			if ov is ShaderMaterial and (ov as ShaderMaterial).shader != null:
+				kind = "shader:" + (ov as ShaderMaterial).shader.resource_path.get_file()
+			elif ov is StandardMaterial3D:
+				kind = "std:" + str((ov as StandardMaterial3D).albedo_color)
+			var key := "%s | %s" % [String(nd2.name).split("_")[0], kind]
+			groups[key] = int(groups.get(key, 0)) + 1
+			tot += 1
+		print("PROBE2 above20m=", tot)
+		var ks: Array = groups.keys()
+		ks.sort()
+		for k in ks:
+			print("PROBE2 group=", k, " count=", groups[k])
+	# 27-12 (main ٥:٤٢): كادر منخفض على حد العشب/الرمل ناحية الساحل (بند ٣).
+	# 27-12 (main ٦:٠٩): الحد الفعلي على z≈−520 — الكادر القديم على −٣٠٠ كان كله عشب.
+	var gy: float = float(game.height_at(0.0, -520.0)) + 1.70
+	cam.position = Vector3(0.0, gy, -520.0)
+	cam.look_at(Vector3(-40.0, gy - 0.4, -760.0), Vector3.UP)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var imgg := sv.get_texture().get_image()
+	if imgg != null:
+		var pg := "/workspace/shots/map_%d_ground.png" % map_variant
+		imgg.save_png(pg)
+		print("GROUNDSHOT saved=", pg, " eye_y=", snappedf(gy, 0.01))
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 560.0
+	cam.position = Vector3(0.0, 400.0, 0.0)
+	cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	cam.far = 4000.0
+	for i in 8:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := sv.get_texture().get_image()
@@ -913,78 +1015,6 @@ func map_shot() -> void:
 		for r in rows.slice(0, 16):
 			print("PROBE dist=%.0f y=%.0f x=%.0f node=%s pos=%s" % [r[0], r[1], r[2], r[3], str(r[4])])
 		print("PROBE total=", rows.size())
-	# 27-12 (main ٥:٣٦): كادر من جوّه المدينة على ارتفاع عين اللاعب — شارع ومباني قريب.
-	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-	cam.fov = 72.0
-	cam.far = 4000.0
-	# ٢٧-١٢ (main ٥:٤٢): الكاميرا الأولى كانت جوّه مبنى. خطوط الشوارع من
-	# STREETBASE bbox=(-190,-194.27)→(182,187.90) على شبكة ٨×٧ ⇒ تقاطع الشارع عند x=−4.0.
-	var ey: float = float(game.height_at(-4.0, 24.0)) + 1.70
-	cam.position = Vector3(-4.0, ey, 24.0)
-	cam.look_at(Vector3(-4.0, ey - 0.7, -80.0), Vector3.UP)
-	for i in 12:
-		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var imgs := sv.get_texture().get_image()
-	if imgs != null:
-		var ps := "/workspace/shots/map_%d_street.png" % map_variant
-		imgs.save_png(ps)
-		print("STREETSHOT saved=", ps, " eye_y=", snappedf(ey, 0.01))
-	# 27-12 (main ٥:٤٧): أي ميش فوق ٢٠ م في كادر الشارع، ونوع مادته — عشان المستطيلات البيضا.
-	if OS.get_cmdline_user_args().has("--probe2"):
-		var groups := {}
-		var stack2: Array = [self]
-		var tot := 0
-		while not stack2.is_empty():
-			var nd2 = stack2.pop_back()
-			if nd2 == null or not is_instance_valid(nd2):
-				continue
-			for c2 in nd2.get_children():
-				stack2.append(c2)
-			if not (nd2 is GeometryInstance3D):
-				continue
-			var gi2 := nd2 as GeometryInstance3D
-			if not gi2.visible:
-				continue
-			var ab2 := AABB()
-			if gi2 is MeshInstance3D and (gi2 as MeshInstance3D).mesh != null:
-				ab2 = (gi2 as MeshInstance3D).mesh.get_aabb()
-			elif gi2 is MultiMeshInstance3D and (gi2 as MultiMeshInstance3D).multimesh != null:
-				ab2 = (gi2 as MultiMeshInstance3D).multimesh.get_aabb()
-			else:
-				continue
-			var wab: AABB = gi2.global_transform * ab2
-			if wab.end.y < 20.0:
-				continue
-			var d2 := wab.get_center().distance_to(cam.global_position)
-			if d2 > 400.0:
-				continue
-			var kind := "none"
-			var ov := gi2.material_override
-			if ov is ShaderMaterial and (ov as ShaderMaterial).shader != null:
-				kind = "shader:" + (ov as ShaderMaterial).shader.resource_path.get_file()
-			elif ov is StandardMaterial3D:
-				kind = "std:" + str((ov as StandardMaterial3D).albedo_color)
-			var key := "%s | %s" % [String(nd2.name).split("_")[0], kind]
-			groups[key] = int(groups.get(key, 0)) + 1
-			tot += 1
-		print("PROBE2 above20m=", tot)
-		var ks: Array = groups.keys()
-		ks.sort()
-		for k in ks:
-			print("PROBE2 group=", k, " count=", groups[k])
-	# 27-12 (main ٥:٤٢): كادر منخفض على حد العشب/الرمل ناحية الساحل (بند ٣).
-	var gy: float = float(game.height_at(0.0, -300.0)) + 1.70
-	cam.position = Vector3(0.0, gy, -300.0)
-	cam.look_at(Vector3(-60.0, gy + 2.0, -700.0), Vector3.UP)
-	for i in 12:
-		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var imgg := sv.get_texture().get_image()
-	if imgg != null:
-		var pg := "/workspace/shots/map_%d_ground.png" % map_variant
-		imgg.save_png(pg)
-		print("GROUNDSHOT saved=", pg, " eye_y=", snappedf(gy, 0.01))
 	# 27-12 (main ٠٤:٢٠): لقطتين للبحيرة — من فوق ١٢٠ م (شكل الحافة) ومنخفضة
 	# بزاوية من الشاطئ (الانعكاس والشاطئ). الأرقام: LAKE_MESH.
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
