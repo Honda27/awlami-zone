@@ -81,6 +81,11 @@ func _read_temp_c() -> float:
 		var f = FileAccess.open("/sys/class/thermal/%s/temp" % d, FileAccess.READ)
 		if f == null:
 			continue
+		# ٢٧-١٢: نفس صنف التجميد — لو الفتح نجح والقراءة مش متاحة، get_as_text بتلف للأبد.
+		if f.get_length() <= 0:
+			print("FILE_OPEN_FAIL path=/sys/class/thermal/%s/temp where=perf_probe" % d)
+			f.close()
+			continue
 		var raw = f.get_as_text().strip_edges()
 		f.close()
 		var v = raw.to_float()
