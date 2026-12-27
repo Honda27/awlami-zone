@@ -103,6 +103,10 @@ func _run() -> void:
 	await _verify_wrap("chute", "ambience/chute_air")
 	SoundBank.shutdown()
 	AudioServer.remove_bus_effect(bus_id, AudioServer.get_bus_effect_count(bus_id) - 1)
+	for i in AudioServer.get_bus_effect_count(bus_id):
+		if AudioServer.get_bus_effect(bus_id, i) is AudioEffectHardLimiter:
+			AudioServer.remove_bus_effect(bus_id, i)
+			break
 	print("SFX_PROBE_RESULT failures=", failures)
 	quit(failures)
 
