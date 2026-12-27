@@ -663,6 +663,8 @@ var map_tex: ImageTexture = null
 var _cap_tries := 0
 const MAP_SPAN := 2070.0  # نفس نافذة الرسم: HALF*2
 # 24-12: الرندر على البلدة نفسها (٦٢٠ م) مش على العالم كله — البلدة عرضها ~٥٠٠ م.
+const AB_MM_OFF := true  # 27-12 (main): vcd5 — تصوير المينيماب مقفول
+var _mm_off_printed := false
 const USE_ORTHO := false  # 25-12: مقفول بقرار main
 var map_center := Vector2.ZERO
 var _ortho_measured := false
@@ -672,6 +674,13 @@ var map_cover := 620.0
 # 24-12 (طلب main): خريطة أورثوجرافية من المشهد نفسه — كاميرا من فوق تصوّر البلدة مرة
 # واحدة، والصورة تبقى خلفية الميني-ماب والخريطة الكاملة (مطابقة للعالم بالبناء).
 func capture_map() -> void:
+	# 27-12 (main): vcd5 — تعطيل كامل لتصوير المينيماب (كاميرا + قراءة شاشة + queue_free).
+	# تعطيل مش حذف: AB_MM_OFF=false يرجّع السلوك القديم بالحرف.
+	if AB_MM_OFF:
+		if not _mm_off_printed:
+			_mm_off_printed = true
+			print("MM_OFF capture_map skipped tries_so_far=", _cap_tries)
+		return
 	_cap_tries += 1
 	await get_tree().process_frame
 	var cs = get_tree().current_scene

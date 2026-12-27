@@ -73,5 +73,15 @@ static func q(tree: SceneTree, reason: String) -> void:
 		" t_ms=", Time.get_ticks_msec())
 	print("QUIT_REASON code=", reason, " scene=", sc, " frame=", Engine.get_process_frames(),
 		" t_ms=", Time.get_ticks_msec())
+	# 27-12 (main): vcd5b — أثر ما بعد الـdelay: لو الملف وقف على QUIT_FILE وبصمته مفيش QUIT_MARK
+	# يبقى العملية ماتت جوّه الـ150 مللي نفسها.
+	var _qm := FileAccess.open("user://quit.log", FileAccess.READ_WRITE)
+	if _qm == null:
+		_qm = FileAccess.open("user://quit.log", FileAccess.WRITE)
+	if _qm != null:
+		_qm.seek_end()
+		_qm.store_string("QUIT_MARK reason=%s frame=%d t_ms=%d\n" % [reason, Engine.get_process_frames(), Time.get_ticks_msec()])
+		_qm.flush()
+		_qm = null
 	if tree != null:
 		tree.quit()
