@@ -580,6 +580,9 @@ var _haptic_last_ms := 0
 func _buzz(ms: int, what: String) -> void:
 	if not haptics_on:
 		return
+	# 27-12 (main): الاهتزاز للاعب المحلي بس — البوتات كانت بتهزّ الموتور مع كل طلقة (بطارية + تهنيج).
+	if game == null or self != game.player:
+		return
 	if not OS.has_feature("mobile"):
 		return
 	var now := Time.get_ticks_msec()
