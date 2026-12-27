@@ -103,7 +103,71 @@ static func tier_height_at(x: float, z: float) -> float:
 	return TIER_H[tier_cell(c.x, c.y)]
 
 
+# 27-12 (main ٤:٤٧): تضاريس من بيانات ارتفاع حقيقية (Mapzen/AWS Terrarium z15, ٤٫٨ م/بكسل).
+# الملف: data/dem_zone_512.bin — اللاذقية (سوريا) — ٥١٢×٥١٢ int16 (متر فوق سطح البحر)، بيغطي ٢٠٧٠×٢٠٧٠ م.
+# العيّنة bilinear جوّه height() بس — الميش وعدد الرؤوس وأنظمة الشوارع/المدينة زي ما هي.
+const DEM_N := 512
+const DEM_SPAN := 2070.0
+const DEM_SEA_OFFSET := -1.5   # بحر الـDEM (٠ م) ينزل تحت سطح مية اللعبة (−1.2)
+static var _dem: PackedFloat32Array = PackedFloat32Array()
+static var _dem_ok := false
+
+
+static func _load_dem() -> void:
+	if _dem_ok:
+		return
+	var f := FileAccess.open("res://data/dem_zone_512.bin", FileAccess.READ)
+	if f == null:
+		print("DEM missing res://data/dem_zone_512.bin — رجعنا للتضاريس المولّدة")
+		return
+	var buf := f.get_buffer(DEM_N * DEM_N * 2)
+	if buf.size() < DEM_N * DEM_N * 2:
+		print("DEM short buf=", buf.size())
+		return
+	_dem.resize(DEM_N * DEM_N)
+	var mn := 99999.0
+	var mx := -99999.0
+	for i in DEM_N * DEM_N:
+		var v := float(buf.decode_s16(i * 2)) + DEM_SEA_OFFSET
+		_dem[i] = v
+		mn = minf(mn, v)
+		mx = maxf(mx, v)
+	_dem_ok = true
+	print("DEM loaded n=", DEM_N, " span_m=", int(DEM_SPAN), " min=", snappedf(mn, 0.1), " max=", snappedf(mx, 0.1))
+
+
+static func dem_sample(x: float, z: float) -> float:
+	_load_dem()
+	if not _dem_ok:
+		return NAN
+	var u: float = (x + DEM_SPAN * 0.5) / DEM_SPAN * float(DEM_N - 1)
+	var v: float = (z + DEM_SPAN * 0.5) / DEM_SPAN * float(DEM_N - 1)
+	u = clampf(u, 0.0, float(DEM_N - 1) - 0.001)
+	v = clampf(v, 0.0, float(DEM_N - 1) - 0.001)
+	var i0 := int(floor(u))
+	var j0 := int(floor(v))
+	var fu := u - float(i0)
+	var fv := v - float(j0)
+	var h00: float = _dem[j0 * DEM_N + i0]
+	var h10: float = _dem[j0 * DEM_N + i0 + 1]
+	var h01: float = _dem[(j0 + 1) * DEM_N + i0]
+	var h11: float = _dem[(j0 + 1) * DEM_N + i0 + 1]
+	return lerpf(lerpf(h00, h10, fu), lerpf(h01, h11, fu), fv)
+
+
 static func height(x: float, z: float) -> float:
+	var dh := dem_sample(x, z)
+	if not is_nan(dh):
+		# حافة الخريطة: نزول للمية زي قبل — عشان منطق الساحل يفضل شغال
+		var edge := maxf(absf(x), absf(z))
+		var lim := DEM_SPAN * 0.5
+		if edge > lim - 6.0:
+			dh = lerpf(dh, -4.0, smoothstep(lim - 6.0, lim + 26.0, edge))
+		return dh
+	return _height_noise(x, z)
+
+
+static func _height_noise(x: float, z: float) -> float:
 	_init_noise()
 	# كسر حدود الخلايا: إزاحة الضجيج بتحوّل حدود الـ100 م لخطوط عضوية
 	var wx := x + _warp.get_noise_2d(x, z) * 30.0

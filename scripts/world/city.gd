@@ -477,6 +477,7 @@ func make_city() -> void:
 				H.add_child(_bmi)
 				_chunk_meshes += 1
 				_city_nodes += 1
+		var _trim_mat: StandardMaterial3D = null
 		for _ck3 in _trim_chunks.keys():
 			var _tst3: SurfaceTool = _trim_chunks[_ck3]
 			var _tres: Array = _mesh_with_lods(_tst3)
@@ -486,7 +487,16 @@ func make_city() -> void:
 			var _tmi := MeshInstance3D.new()
 			_tmi.name = "CityTrim_%d_%d" % [(_ck3 as Vector2i).x, (_ck3 as Vector2i).y]
 			_tmi.mesh = _tmesh
-			_tmi.material_override = H.mats["concrete"] if H.mats.has("concrete") else H.mats["roof"]
+			# ٢٧-١٢ (main ٥:٤٧): `H.mats["concrete"]` أبيض صريح (1,1,1) — والـtrim
+			# (بارابيت/مدخل/مظلة/سلالم/خزان) كان بيطلع ٩ مستطيلات بيضا في كادر الشارع.
+			# PROBE2: CityTrim std:(1.0,1.0,1.0,1.0) count=9. مادة خرسانة محلية بدلها.
+			if _trim_mat == null:
+				_trim_mat = StandardMaterial3D.new()
+				_trim_mat.albedo_color = Color(0.22, 0.215, 0.20)
+				_trim_mat.roughness = 1.0
+				_trim_mat.metallic = 0.0
+				_trim_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			_tmi.material_override = _trim_mat
 			if _chunk_dist(_ck3, _CH) > 120.0:
 				_tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			H.add_child(_tmi)
@@ -500,6 +510,7 @@ func make_city() -> void:
 		var _ubox := BoxMesh.new()
 		_ubox.size = Vector3.ONE
 		var _far_meshes := 0
+		var _far_mat: StandardMaterial3D = null
 		for _fck2 in _far_chunks.keys():
 			var _lst: Array = _far_chunks[_fck2]
 			if _lst.is_empty():
@@ -520,7 +531,15 @@ func make_city() -> void:
 			var _fmi := MultiMeshInstance3D.new()
 			_fmi.name = "CityFar_%d_%d_v%d" % [(_fck2 as Vector3i).x, (_fck2 as Vector3i).y, _vi2]
 			_fmi.multimesh = _fmm
-			_fmi.material_override = make_facade_mat(_vi2)
+			# ٢٧-١٢ (main ٥:٤٧): الصناديق البعيدة كانت بتاخد شيدر الواجهة — والشيدر
+			# على UV صندوق مكعّب بيطلع أبيض ⇒ «مستطيلات بيضا مطفية» على المباني البعيدة.
+			if _far_mat == null:
+				_far_mat = StandardMaterial3D.new()
+				_far_mat.albedo_color = Color(0.55, 0.54, 0.51)
+				_far_mat.vertex_color_use_as_albedo = true
+				_far_mat.roughness = 1.0
+				_far_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			_fmi.material_override = _far_mat
 			_fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			H.add_child(_fmi)
 			_far_meshes += 1
@@ -1026,6 +1045,14 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 
 
 # 27-12 (main ٢:٥٠): صندوق واحد (١٢ مثلث) على نفس السطح — لبناء أجزاء المبنى.
+# ٢٧-١٢ (main ٥:٤٧): كل صندوق كان محوريّ المحاذاة وبيتضاف بإحداثيات عالم —
+# فالمباني الملفوفة كانت أجزاؤها (كورنيش/بارابيت/مظلة) بتطلع ألواح مايلة بره
+# المبنى. بنلفّ الرؤوس بدوران المبنى حوالين مركزه.
+var _trim_dbg := 0
+var _trim_rot := Basis()
+var _trim_org := Vector3.ZERO
+
+
 func _append_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
 	var h := sz * 0.5
 	var p: Array = [
@@ -1038,9 +1065,10 @@ func _append_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
 		var v2: Vector3 = p[int(f[2])]
 		var nrm := (v1 - v0).cross(v2 - v0).normalized()
 		for vv in [v0, v1, v2]:
-			st.set_normal(nrm)
-			st.set_uv(Vector2(vv.x * 0.1, vv.y * 0.1))
-			st.add_vertex(vv)
+			var wv: Vector3 = _trim_org + _trim_rot * ((vv as Vector3) - _trim_org)
+			st.set_normal(_trim_rot * nrm)
+			st.set_uv(Vector2(wv.x * 0.1, wv.y * 0.1))
+			st.add_vertex(wv)
 
 
 # أجزاء المبنى: بارابيت · خزان/تكييف · مدخل · مظلة · سلالم. كله في نفس السطح.
@@ -1052,19 +1080,21 @@ func _append_trim(st: SurfaceTool, xf: Transform3D, bb: AABB, seed_i: int, style
 	var ox: float = xf.origin.x
 	var oz: float = xf.origin.z
 	var by: float = xf.origin.y
+	_trim_rot = xf.basis.orthonormalized()
+	_trim_org = Vector3(ox, by, oz)
 	var ty: float = by + hh
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1300 + seed_i * 17 + style * 5
 	# كورنيش بارز (أوسع من المبنى ٦٪) + بارابيت فوقه — بيدّي حافة السطح شكل واضح من الجو.
 	# حلقة مش بلاطة: لو بلاطة كاملة بتغطي السطح كله وتبان المدينة كلها سودا من فوق.
-	var _ow: float = w * 1.06
-	var _od: float = d * 1.06
+	var _ow: float = w * 1.02
+	var _od: float = d * 1.02
 	_append_box(st, Vector3(ox, ty + 0.18, oz - _od * 0.5 + 0.18), Vector3(_ow, 0.36, 0.36))
 	_append_box(st, Vector3(ox, ty + 0.18, oz + _od * 0.5 - 0.18), Vector3(_ow, 0.36, 0.36))
 	_append_box(st, Vector3(ox - _ow * 0.5 + 0.18, ty + 0.18, oz), Vector3(0.36, 0.36, _od))
 	_append_box(st, Vector3(ox + _ow * 0.5 - 0.18, ty + 0.18, oz), Vector3(0.36, 0.36, _od))
-	var t: float = 0.35
-	var ph: float = 1.0
+	var t: float = 0.30
+	var ph: float = 0.55
 	_append_box(st, Vector3(ox, ty + ph * 0.5, oz - d * 0.5 + t * 0.5), Vector3(w, ph, t))
 	_append_box(st, Vector3(ox, ty + ph * 0.5, oz + d * 0.5 - t * 0.5), Vector3(w, ph, t))
 	_append_box(st, Vector3(ox - w * 0.5 + t * 0.5, ty + ph * 0.5, oz), Vector3(t, ph, d))

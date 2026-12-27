@@ -64,6 +64,7 @@ func run(g):
 	await _step("make_city", H._city.make_city)
 	await _step("make_zone_map", H._zonemap.make_zone_map)
 	await _step("make_horizon", H._scenery.make_horizon)
+	await _step("far_mountains", H._scenery.make_far_mountains)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
 	if not H.zone_map_ok or OS.get_cmdline_user_args().has("--housemodels"):
 		await _step("make_houses", H._city.make_houses)
@@ -93,6 +94,7 @@ func run(g):
 	H.loot_model_report()
 	H.name_unnamed_nodes()
 	H.merge_unnamed_statics()
+	H.hide_probe()
 	H.dedupe_materials()
 	H.mem_report()
 	H.map_shot()

@@ -36,7 +36,129 @@ func make_borders() -> void:
 # بيتفعّل بـ --housemodels. الافتراضي زي ما هو.
 
 
+# 27-12 (main ٤:٥٩): مشهد جبال بعيد من نفس بيانات الـDEM — ميش منفصل بره منطقة اللعب.
+# ٢٥ كم span من z12 (١٣١ كيلوبايت) ⇒ ٩٦×٩٦ خانة ≈ ١٨ ألف مثلث. مش أرض قابلة للمشي.
+# 27-12 (main ٥:١٤): ٩٦ خانة على ٢٥ كم = ٢٦٠ م للخانة — ده اللي كان بيطلّع القمة مسطحة.
+# ١٦٠ خانة = ١٥٦ م، والـDEM بقى z14 (١٠٢٤) بدل z12 (٢٥٦).
+const FAR_N := 160
+const FAR_SPAN := 25000.0
+const FAR_INNER := 1000.0
+const FAR_DEM_N := 1024
+
+
+static func _far_h(dem: PackedFloat32Array, x: float, z: float) -> float:
+	var far := _dem_h(dem, x, z, FAR_SPAN, FAR_DEM_N)
+	var r := Vector2(x, z).length()
+	if r >= 1800.0:
+		return far
+	var local := TerrainField.height(x, z)
+	return lerpf(local, far, smoothstep(1050.0, 1800.0, r))
+
+
+static func _dem_h(dem: PackedFloat32Array, x: float, z: float, span: float, n: int) -> float:
+	var u: float = (x + span * 0.5) / span * float(n - 1)
+	var v: float = (z + span * 0.5) / span * float(n - 1)
+	u = clampf(u, 0.0, float(n) - 1.001)
+	v = clampf(v, 0.0, float(n) - 1.001)
+	var i0 := int(floor(u))
+	var j0 := int(floor(v))
+	var fu := u - float(i0)
+	var fv := v - float(j0)
+	var h00: float = dem[j0 * n + i0]
+	var h10: float = dem[j0 * n + i0 + 1]
+	var h01: float = dem[(j0 + 1) * n + i0]
+	var h11: float = dem[(j0 + 1) * n + i0 + 1]
+	return lerpf(lerpf(h00, h10, fu), lerpf(h01, h11, fu), fv)
+
+
+func make_far_mountains() -> void:
+	var f := FileAccess.open("res://data/dem_far_1024_z14.bin", FileAccess.READ)
+	if f == null:
+		print("FARMT missing res://data/dem_far_1024_z14.bin")
+		return
+	var need: int = FAR_DEM_N * FAR_DEM_N * 2
+	var buf := f.get_buffer(need)
+	if buf.size() < need:
+		print("FARMT short buf=", buf.size(), " need=", need)
+		return
+	var dem := PackedFloat32Array()
+	dem.resize(FAR_DEM_N * FAR_DEM_N)
+	var mn := 99999.0
+	var mx := -99999.0
+	for i in FAR_DEM_N * FAR_DEM_N:
+		var h := float(buf.decode_s16(i * 2)) - 1.5
+		dem[i] = h
+		mn = minf(mn, h)
+		mx = maxf(mx, h)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step: float = FAR_SPAN / float(FAR_N)
+	var quads := 0
+	for j in FAR_N:
+		for i in FAR_N:
+			var x0: float = -FAR_SPAN * 0.5 + float(i) * step
+			var z0: float = -FAR_SPAN * 0.5 + float(j) * step
+			var ccx: float = x0 + step * 0.5
+			var ccz: float = z0 + step * 0.5
+			if Vector2(ccx, ccz).length() < FAR_INNER:
+				continue
+			# 27-12 (main ٥:٠٣): الحلقة الداخلية كانت بتنزل من ارتفاع الأرض (~٤٠ م) لـ−١٫٥ م
+			# فبتعمل حيطة غامقة على الأفق. بنعمل تدرّج من ارتفاع الأرض المحلية للـDEM البعيد.
+			var p00 := Vector3(x0, _far_h(dem, x0, z0), z0)
+			var p10 := Vector3(x0 + step, _far_h(dem, x0 + step, z0), z0)
+			var p01 := Vector3(x0, _far_h(dem, x0, z0 + step), z0 + step)
+			var p11 := Vector3(x0 + step, _far_h(dem, x0 + step, z0 + step), z0 + step)
+			for tri in [[p00, p01, p10], [p10, p01, p11]]:
+				for vv in tri:
+					var hh: float = (vv as Vector3).y
+					# ٢٧-١٢ (main ٥:١٤): الألوان مقيسة من البكسل مش مخمّنة —
+					# العشب المرسوم في اللقطة (129,162,53) ⇒ ٠٫٥١,٠٫٦٤,٠٫٢١.
+					var c := Color(0.51, 0.64, 0.21)          # سهل ساحلي = نفس العشب المرسوم
+					# ٢٧-١٢ (main ٥:٣٠): البحر في الـDEM عند ٠ بالظبط، والسهل كمان بيوصل ٠،
+					# فالعتبة لوحدها مش كفاية. الشريط البحري في الـDEM كله عند z<0 (الساحل
+					# جنوب المدينة) — ٢٨ نقطة بحر عند z>0 مقابل ٣ عند z<0 في مسح ٢٥٦×٢٥٦.
+					if hh < 1.0 and (vv as Vector3).z < -600.0:
+						c = Color(0.13, 0.30, 0.38)           # بحر (الشبكة البعيدة بترسم مكان الميّة)
+					else:
+						c = c.lerp(Color(0.42, 0.45, 0.28), clampf((hh - 8.0) / 260.0, 0.0, 1.0))
+						c = c.lerp(Color(0.52, 0.48, 0.38), clampf((hh - 300.0) / 500.0, 0.0, 1.0))
+						c = c.lerp(Color(0.66, 0.63, 0.56), clampf((hh - 800.0) / 500.0, 0.0, 1.0))
+						c = c.lerp(Color(0.80, 0.81, 0.80), clampf((hh - 1300.0) / 400.0, 0.0, 1.0))
+					# ٢٧-١٢ (قرار main ٥:٣٢): شيلت الضباب المحسوب من ألوان الرؤوس —
+					# التزويق في الألوان بيتعارض مع أي تغيير إضاءة. الجبل بياخد ضباب
+					# البيئة الطبيعي (env.gd: density 1.0 · begin 250 · end 14000 · curve 1.6).
+					st.set_color(c)
+					st.set_normal(Vector3.UP)
+					st.add_vertex(vv)
+			quads += 1
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	if mesh == null:
+		print("FARMT mesh=null")
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "FarMountains"
+	mi.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	# 27-12 (main ٥:١٢): من الأرض بنشوف الجبل بزاوية منخفضة — الإضاءة كانت بتخليه
+	# شظايا سودا. UNSHADED + بلا cull = سيلويت ثابت من أي زاوية.
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(mi)
+	print("FARMT dem=", FAR_DEM_N, " grid=", FAR_N, " quads=", quads, " verts=", mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), " min=", snappedf(mn, 0.1), " max=", snappedf(mx, 0.1), " span_m=", int(FAR_SPAN))
+
+
 func make_horizon():
+	# 27-12 (main ٥:٠٠): مع DEM حقيقي + مشهد الجبال البعيد، حلقة السهل الصناعي بقت
+	# بتغطي الأفق وتخفي الجبال. بنبنيها بس لو الـDEM مش موجود (fallback).
+	if not is_nan(TerrainField.dem_sample(0.0, 0.0)):
+		print("HORIZON skipped (real DEM + far mountains)")
+		return
 	var noise = FastNoiseLite.new()
 	noise.seed = 4242
 	noise.frequency = 0.006
@@ -55,14 +177,17 @@ func make_horizon():
 		var a0 := TAU * float(i) / float(seg)
 		var a1 := TAU * float(i + 1) / float(seg)
 		# الحافة الداخلية بتاخد ارتفاع الأرض نفسها عند ٢٣٨ م — مفيش هبوط مفاجئ ولا جزيرة طايرة
-		var h0: float = H.game.height_at(cos(a0) * 238.0, sin(a0) * 238.0) - 0.4
-		var h1: float = H.game.height_at(cos(a1) * 238.0, sin(a1) * 238.0) - 0.4
-		var i0 := Vector3(cos(a0) * 238.0, h0, sin(a0) * 238.0)
-		var i1 := Vector3(cos(a1) * 238.0, h1, sin(a1) * 238.0)
-		var m0 := Vector3(cos(a0) * 420.0, h0 - 0.6, sin(a0) * 420.0)
-		var m1 := Vector3(cos(a1) * 420.0, h1 - 0.6, sin(a1) * 420.0)
-		var o0 := Vector3(cos(a0) * 900.0, h0 - 1.5, sin(a0) * 900.0)
-		var o1 := Vector3(cos(a1) * 900.0, h1 - 1.5, sin(a1) * 900.0)
+		# 27-12 (main ٤:٤٧): التضاريس بقت من DEM وبتغطي لحد ١٠٣٥ م — الهورايزن لازم يبدأ
+		# من حافة التضاريس مش من ٢٣٨ م، وإلا حلقة السهل بتغطي الجبال الحقيقية.
+		var _ring_in: float = H.HALF - 2.0
+		var h0: float = H.game.height_at(cos(a0) * _ring_in, sin(a0) * _ring_in) - 0.4
+		var h1: float = H.game.height_at(cos(a1) * _ring_in, sin(a1) * _ring_in) - 0.4
+		var i0 := Vector3(cos(a0) * _ring_in, h0, sin(a0) * _ring_in)
+		var i1 := Vector3(cos(a1) * _ring_in, h1, sin(a1) * _ring_in)
+		var m0 := Vector3(cos(a0) * (H.HALF + 380.0), h0 - 0.6, sin(a0) * (H.HALF + 380.0))
+		var m1 := Vector3(cos(a1) * (H.HALF + 380.0), h1 - 0.6, sin(a1) * (H.HALF + 380.0))
+		var o0 := Vector3(cos(a0) * (H.HALF + 850.0), h0 - 1.5, sin(a0) * (H.HALF + 850.0))
+		var o1 := Vector3(cos(a1) * (H.HALF + 850.0), h1 - 1.5, sin(a1) * (H.HALF + 850.0))
 		st.set_color(c_in); st.add_vertex(i0); st.set_color(c_mid); st.add_vertex(m0); st.set_color(c_mid); st.add_vertex(m1)
 		st.set_color(c_in); st.add_vertex(i0); st.set_color(c_mid); st.add_vertex(m1); st.set_color(c_in); st.add_vertex(i1)
 		st.set_color(c_mid); st.add_vertex(m0); st.set_color(c_out); st.add_vertex(o0); st.set_color(c_out); st.add_vertex(o1)

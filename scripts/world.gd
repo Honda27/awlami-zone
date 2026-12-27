@@ -228,8 +228,11 @@ const LAKE_R := 30.0
 const LAKE_DEPTH := 6.5  # 25-12: كان ٣٫٠ ومركز الحوض طلع فوق الماء (−0.24)
 const LAKE_WATER_Y := -1.2
 # ===== Skirt: الحلقة الأخيرة من التضاريس بتنزل لتحت عشان حافة الخريطة ما تقفش كحيطة =====
-const SKIRT_R0 := 230.0
-const SKIRT_R1 := 250.0
+# 27-12 (main ٥:١٤): كانت ٢٣٠→٢٥٠ وده كان بيحفر خندق ٣٠ م حوالين منطقة اللعب —
+# الميل ١٫٥ ⇒ وزن صخر ١ ⇒ الشريط الغامق. الـDEM بقى بيغطي ±١٠٣٥ م كاملة،
+# فنقلنا الهبوط لحافة الرقعة نفسها (٩٩٠→١٠٣٠) والأرض الحقيقية بقت مكشوفة.
+const SKIRT_R0 := 990.0
+const SKIRT_R1 := 1030.0
 const SKIRT_DROP := 30.0
 var skirt_verts := 0
 
@@ -668,6 +671,32 @@ func dedupe_materials() -> void:
 	print("MAT_DEDUPE surfaces=", seen, " unique=", canon.size(), " merged=", merged)
 
 
+# تشخيص (main ٥:١٤): --hidenodes=<substr> يخفي أي نود اسمها فيه؛ --hidemm يخفي كل MultiMesh.
+func hide_probe() -> void:
+	var sub := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--hidenodes="):
+			sub = a.substr(12)
+	var allmm := OS.get_cmdline_user_args().has("--hidemm")
+	if sub == "" and not allmm:
+		return
+	var n := 0
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var nd = stack.pop_back()
+		if nd == null or not is_instance_valid(nd):
+			continue
+		for c in nd.get_children():
+			stack.append(c)
+		if not (nd is Node3D):
+			continue
+		var nm := String((nd as Node).name)
+		if (allmm and nd is MultiMeshInstance3D) or (sub != "" and nm.to_lower().contains(sub)):
+			(nd as Node3D).visible = false
+			n += 1
+	print("HIDEPROBE sub=", sub, " allmm=", allmm, " hidden=", n)
+
+
 func mem_report() -> void:
 	if not OS.get_cmdline_user_args().has("--memreport"):
 		return
@@ -822,6 +851,140 @@ func map_shot() -> void:
 		var path3 := "/workspace/shots/map_%d_60.png" % map_variant
 		img3.save_png(path3)
 		print("MAPSHOT60 saved=", path3, " size=", img3.get_size(), " variant=", map_variant)
+	# 27-12 (main ٤:٤٧): كادر واسع يوضّح تضاريس الـDEM + كادر أفقي ناحية أعلى قمة.
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2200.0
+	cam.position = Vector3(0.0, 900.0, 0.0)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var imgw := sv.get_texture().get_image()
+	if imgw != null:
+		var pw := "/workspace/shots/map_%d_wide.png" % map_variant
+		imgw.save_png(pw)
+		print("WIDESHOT saved=", pw, " size=", imgw.get_size())
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 60.0
+	cam.far = 40000.0   # الجبال البعيد على ٨٫٧ كم — لازم تبقى داخل مدى الرؤية
+	# 27-12 (main ٥:١٤): قمة جبل الأقرع في الـDEM عند (x=-757, z=+8740) — أي في
+	# اتجاه +Z. الكاميرا القديمة كانت بتبص على −Z (ظهرها للجبل) فاللي كان بيبان
+	# تل منخفض مش القمة. بنقف جنوب المدينة وبنبص على القمة نفسها.
+	cam.position = Vector3(-100.0, 70.0, -470.0)
+	cam.look_at(Vector3(-757.0, 1100.0, 8740.0), Vector3.UP)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var imgh := sv.get_texture().get_image()
+	if imgh != null:
+		var ph := "/workspace/shots/map_%d_horizon.png" % map_variant
+		imgh.save_png(ph)
+		print("HORIZONSHOT saved=", ph, " size=", imgh.get_size())
+	# 27-12 (main ٥:١٤): تشخيص — أي نود بيقع في الشريط السفلي من الكادر؟ (مرة واحدة، مش كل فريم)
+	if OS.get_cmdline_user_args().has("--probe"):
+		var rows := []
+		var stack: Array = [self]
+		while not stack.is_empty():
+			var nd = stack.pop_back()
+			if nd == null or not is_instance_valid(nd):
+				continue
+			for c in nd.get_children():
+				stack.append(c)
+			if not (nd is GeometryInstance3D):
+				continue
+			var gi := nd as GeometryInstance3D
+			if not gi.visible:
+				continue
+			var ab := AABB()
+			if gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+				ab = (gi as MeshInstance3D).mesh.get_aabb()
+			elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null:
+				ab = (gi as MultiMeshInstance3D).multimesh.get_aabb()
+			else:
+				continue
+			var c3 := gi.global_transform * ab.get_center()
+			var d := c3.distance_to(cam.global_position)
+			if d > 4000.0:
+				continue
+			var sp := cam.unproject_position(c3)
+			if sp.y < 430.0 or sp.y > 900.0 or sp.x < -200.0 or sp.x > 840.0:
+				continue
+			rows.append([d, sp.y, sp.x, String(nd.name), c3])
+		rows.sort_custom(func(a, b): return a[0] < b[0])
+		for r in rows.slice(0, 16):
+			print("PROBE dist=%.0f y=%.0f x=%.0f node=%s pos=%s" % [r[0], r[1], r[2], r[3], str(r[4])])
+		print("PROBE total=", rows.size())
+	# 27-12 (main ٥:٣٦): كادر من جوّه المدينة على ارتفاع عين اللاعب — شارع ومباني قريب.
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 72.0
+	cam.far = 4000.0
+	# ٢٧-١٢ (main ٥:٤٢): الكاميرا الأولى كانت جوّه مبنى. خطوط الشوارع من
+	# STREETBASE bbox=(-190,-194.27)→(182,187.90) على شبكة ٨×٧ ⇒ تقاطع الشارع عند x=−4.0.
+	var ey: float = float(game.height_at(-4.0, 24.0)) + 1.70
+	cam.position = Vector3(-4.0, ey, 24.0)
+	cam.look_at(Vector3(-4.0, ey - 0.7, -80.0), Vector3.UP)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var imgs := sv.get_texture().get_image()
+	if imgs != null:
+		var ps := "/workspace/shots/map_%d_street.png" % map_variant
+		imgs.save_png(ps)
+		print("STREETSHOT saved=", ps, " eye_y=", snappedf(ey, 0.01))
+	# 27-12 (main ٥:٤٧): أي ميش فوق ٢٠ م في كادر الشارع، ونوع مادته — عشان المستطيلات البيضا.
+	if OS.get_cmdline_user_args().has("--probe2"):
+		var groups := {}
+		var stack2: Array = [self]
+		var tot := 0
+		while not stack2.is_empty():
+			var nd2 = stack2.pop_back()
+			if nd2 == null or not is_instance_valid(nd2):
+				continue
+			for c2 in nd2.get_children():
+				stack2.append(c2)
+			if not (nd2 is GeometryInstance3D):
+				continue
+			var gi2 := nd2 as GeometryInstance3D
+			if not gi2.visible:
+				continue
+			var ab2 := AABB()
+			if gi2 is MeshInstance3D and (gi2 as MeshInstance3D).mesh != null:
+				ab2 = (gi2 as MeshInstance3D).mesh.get_aabb()
+			elif gi2 is MultiMeshInstance3D and (gi2 as MultiMeshInstance3D).multimesh != null:
+				ab2 = (gi2 as MultiMeshInstance3D).multimesh.get_aabb()
+			else:
+				continue
+			var wab: AABB = gi2.global_transform * ab2
+			if wab.end.y < 20.0:
+				continue
+			var d2 := wab.get_center().distance_to(cam.global_position)
+			if d2 > 400.0:
+				continue
+			var kind := "none"
+			var ov := gi2.material_override
+			if ov is ShaderMaterial and (ov as ShaderMaterial).shader != null:
+				kind = "shader:" + (ov as ShaderMaterial).shader.resource_path.get_file()
+			elif ov is StandardMaterial3D:
+				kind = "std:" + str((ov as StandardMaterial3D).albedo_color)
+			var key := "%s | %s" % [String(nd2.name).split("_")[0], kind]
+			groups[key] = int(groups.get(key, 0)) + 1
+			tot += 1
+		print("PROBE2 above20m=", tot)
+		var ks: Array = groups.keys()
+		ks.sort()
+		for k in ks:
+			print("PROBE2 group=", k, " count=", groups[k])
+	# 27-12 (main ٥:٤٢): كادر منخفض على حد العشب/الرمل ناحية الساحل (بند ٣).
+	var gy: float = float(game.height_at(0.0, -300.0)) + 1.70
+	cam.position = Vector3(0.0, gy, -300.0)
+	cam.look_at(Vector3(-60.0, gy + 2.0, -700.0), Vector3.UP)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var imgg := sv.get_texture().get_image()
+	if imgg != null:
+		var pg := "/workspace/shots/map_%d_ground.png" % map_variant
+		imgg.save_png(pg)
+		print("GROUNDSHOT saved=", pg, " eye_y=", snappedf(gy, 0.01))
 	# 27-12 (main ٠٤:٢٠): لقطتين للبحيرة — من فوق ١٢٠ م (شكل الحافة) ومنخفضة
 	# بزاوية من الشاطئ (الانعكاس والشاطئ). الأرقام: LAKE_MESH.
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
