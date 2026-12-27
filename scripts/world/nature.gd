@@ -737,3 +737,73 @@ func make_block_green():
 			nd2.multimesh = mm2
 			H.add_child(nd2)
 	print("BLOCK_GREEN empty=", spots.size(), " bushes=", bush_spots.size(), " rocks=", rock_spots.size())
+
+
+# 27-12 (main ٣:٠٦): الأرض البيضا بره المدينة — نبات وصخور خفيفة في الحلقة اللي
+# حوالين الشبكة (من حافة المدينة لحد ~٣٣٠ م)، بحيث الأطراف مش تبان «مش مبني».
+func make_outskirts():
+	var vi_o: int = int(H.map_variant)
+	var inner: float = 236.0
+	var outer: float = 330.0
+	var n_bush := 420
+	var n_rock := 150
+	if vi_o == 1:
+		n_bush = 560
+		n_rock = 120
+	elif vi_o == 2:
+		n_bush = 90
+		n_rock = 260
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 8800 + vi_o * 29
+	var bush_spots: Array = []
+	var rock_spots: Array = []
+	var tries := 0
+	while bush_spots.size() < n_bush and tries < 12000:
+		tries += 1
+		var x: float = rng.randf_range(-outer, outer)
+		var z: float = rng.randf_range(-outer, outer)
+		if maxf(absf(x), absf(z)) < inner:
+			continue
+		bush_spots.append(Vector3(x, float(H.game.height_at(x, z)), z))
+	tries = 0
+	while rock_spots.size() < n_rock and tries < 8000:
+		tries += 1
+		var x2: float = rng.randf_range(-outer, outer)
+		var z2: float = rng.randf_range(-outer, outer)
+		if maxf(absf(x2), absf(z2)) < inner:
+			continue
+		rock_spots.append(Vector3(x2, float(H.game.height_at(x2, z2)), z2))
+	if not bush_spots.is_empty():
+		var bm = bush_mesh()
+		if bm != null:
+			var mm = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = bm
+			mm.instance_count = bush_spots.size()
+			for i in bush_spots.size():
+				var s2 = rng.randf_range(0.9, 2.0)
+				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s2), bush_spots[i]))
+				var tint = rng.randf_range(0.6, 0.95)
+				mm.set_instance_color(i, Color(tint * 0.6, tint * 0.9, tint * 0.45))
+			var nd = MultiMeshInstance3D.new()
+			nd.name = "outskirt_bushes"
+			nd.multimesh = mm
+			nd.material_override = H.mats["leaf"]
+			nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			H.add_child(nd)
+	if not rock_spots.is_empty():
+		var rm = rock_mesh()
+		if rm != null:
+			var mm2 = MultiMesh.new()
+			mm2.transform_format = MultiMesh.TRANSFORM_3D
+			mm2.mesh = rm
+			mm2.instance_count = rock_spots.size()
+			for i in rock_spots.size():
+				var s3 = rng.randf_range(0.8, 2.4)
+				mm2.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(s3, s3 * 0.8, s3)), rock_spots[i]))
+			var nd2 = MultiMeshInstance3D.new()
+			nd2.name = "outskirt_rocks"
+			nd2.multimesh = mm2
+			H.add_child(nd2)
+	print("OUTSKIRTS bushes=", bush_spots.size(), " rocks=", rock_spots.size(), " ring=", inner, "-", outer, " variant=", vi_o)

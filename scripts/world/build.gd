@@ -77,6 +77,7 @@ func run(g):
 	await _step("make_near_trees", H._nature.make_near_trees)
 	await _step("make_rocks", H._nature.make_rocks)
 	await _step("block_green", H._nature.make_block_green)
+	await _step("outskirts", H._nature.make_outskirts)
 	await _step("place_ph_models", H._scenery.place_ph_models)
 	await _step("make_grass", H._grass.make_grass)
 	await _step("paint_nature", H._nature.paint_nature)
