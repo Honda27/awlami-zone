@@ -13,7 +13,10 @@ func _init(host) -> void:
 func place_map_once() -> void:
 	if H._map_pending == null or H.game == null or H.game.get("player") == null:
 		return
-	if not H.game.player.is_on_floor():
+	# 27-12: الشرط كان is_on_floor() لوحده. الهبوط في اللعبة بيتقبل بـis_on_floor() أو
+	# بارتفاع الجسم تحت الأرض+٠٫١ (character.gd:fall_with_chute) — فلو اللاعب نزل بالشرط التاني
+	# البلدة ونقاط الإنزال ما كانوش بيتزرعوا خالص، من غير أي رسالة.
+	if not H.game.player.is_on_floor() and String(H.game.player.get("air")) != "ground":
 		return
 	var pp: Vector3 = H.game.player.global_position
 	# 24-12 (قرار main): البلدة تتزح ٦٠ م عن نقطة الهبوط — اللاعب ينزل في أرض مفتوحة

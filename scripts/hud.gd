@@ -332,7 +332,7 @@ func _process(delta):
 			" STATIC_MB=", int(OS.get_static_memory_usage() / 1048576.0),
 			" STATIC_PEAK_MB=", int(OS.get_static_memory_peak_usage() / 1048576.0),
 			" MEMINFO=", str(OS.get_memory_info()),
-			" RSS_MB=", _rss_mb(),
+			" RSS_MB=n/a",
 			" MEM_STATIC_MB=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
 	# ٢٦-١٢ (main ١٠:١٤): الجهاز بيموت بعد ~١٣ ث من بدء الماتش. السطر ده كل ثانية
 	# جوّه الماتش — آخر سطر قبل الموت هو المشتبه.
@@ -343,7 +343,7 @@ func _process(delta):
 		RunLog.w("MATCH_TICK t=%d fps=%d" % [int((_ft - _mt_t) / 1000.0), Engine.get_frames_per_second()])
 		print("MATCH_TICK t=", int((_ft - _mt_t) / 1000.0), " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
-			" rss_mb=", _rss_mb(), " fps=", Engine.get_frames_per_second(),
+			" rss_mb=n/a", " fps=", Engine.get_frames_per_second(),
 			" ph=", Engine.get_physics_frames(), " ts=", Engine.time_scale, " ms=", Engine.max_physics_steps_per_frame)
 	if get_tree() != null and get_tree().current_scene != null:
 		var _tl_now := Time.get_ticks_msec()

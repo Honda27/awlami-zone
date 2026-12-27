@@ -1450,6 +1450,16 @@ func _on_press(action: Callable):
 		add_child(lbl)
 	)
 	tw.tween_callback(action)
+	# 27-12: القفل `busy` مكانش بيتفك ولا مرة، والفيد كان بيوصل ١ (شاشة سودة كاملة).
+	# لو الإجراء رجع من غير ما يغيّر المشهد (Net.start_match بترجع فورًا لو started أو العميل)،
+	# القائمة كانت بتقفل للأبد من غير أي رسالة. بنفك القفل ونرجّع الشفافية لو لسه في الشجرة.
+	tw.tween_interval(0.8)
+	tw.tween_callback(func():
+		busy = false
+		if is_inside_tree() and fade != null:
+			var tw2 := create_tween()
+			tw2.tween_property(fade, "color:a", 0.0, 0.2)
+	)
 
 
 # 23-12: كادر الواجهة — بيصوّر الشاشة الرئيسية ويخرج.

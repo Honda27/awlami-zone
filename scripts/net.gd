@@ -112,6 +112,8 @@ func _left(id: int):
 
 func start_match():
 	if not multiplayer.is_server() or started:
+		# 27-12: الرفض كان صامت — القائمة بتفيد لأسود وتقفل، والمستخدم مش عارف ليه.
+		print("MATCH_START rejected is_server=", multiplayer.is_server(), " started=", started, " mode=", mode)
 		return
 	var new_seed = randi()
 	if online():

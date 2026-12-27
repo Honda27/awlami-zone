@@ -64,11 +64,9 @@ func _make_sky():
 	env.fog_height = 0.0
 	env.fog_height_density = 0.0
 	# على الموبايل: مفيش SSAO/SSIL/Glow — كلها بتكسر الـ٦٠ فريم على جهاز ٢ جيجا
-	env.ssao_enabled = true
 	env.ssao_radius = 1.4
 	env.ssao_intensity = 1.5
 	env.ssao_power = 1.6
-	env.ssil_enabled = true
 	env.ssil_radius = 6.0
 	env.ssil_intensity = 0.8
 	env.glow_enabled = false

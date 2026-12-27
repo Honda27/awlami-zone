@@ -1174,9 +1174,9 @@ func _ready():
 		if _ts.is_valid_float():
 			Engine.time_scale = clampf(_ts.to_float(), 0.1, 20.0)
 			print("TIME_SCALE ", Engine.time_scale)
-	# 27-12 (studio): سقف الخطوات نسبي مع معامل الوقت، و١٦ سقف على الموبايل والويب
-	var _cap: int = 16 if (OS.has_feature("mobile") or OS.has_feature("web")) else 32
-	Engine.max_physics_steps_per_frame = clampi(int(8 * Engine.time_scale), 8, _cap)
+	# 27-12: السقف مش مربوط بـtime_scale — المحرك بيضربه في time_scale بنفسه.
+	# اللي بيوقف ساعة اللعبة هو إن السقف أقل من عدد الخطوات اللي الفريم محتاجها.
+	Engine.max_physics_steps_per_frame = clampi(int(ceil(float(Engine.physics_ticks_per_second) / 4.0)) + 2, 8, 32)
 	# 27-12 (studio): ٣٠ تيك على الموبايل والويب، ٦٠ ديسكتوب، و?ticks= يغلب
 	var _ticks: int = 60 if OS.has_feature("desktop") else 30
 	var _qt: String = DiagLog.query_param("ticks")
@@ -1606,6 +1606,28 @@ func _show_prev_log() -> void:
 	bx.pressed.connect(func(): layer.queue_free())
 	hb.add_child(bx)
 
+var _drift_wall_us := 0
+var _drift_sim_s := 0.0
+var _drift_wall_s := 0.0
+var _drift_next_s := 5.0
+
+
+func _drift_tick(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	if _drift_wall_us == 0:
+		_drift_wall_us = now
+		return
+	_drift_wall_s += float(now - _drift_wall_us) / 1000000.0
+	_drift_wall_us = now
+	_drift_sim_s += delta
+	if _drift_wall_s < _drift_next_s:
+		return
+	_drift_next_s += 5.0
+	var ratio := _drift_sim_s / maxf(_drift_wall_s, 0.001)
+	print("CLOCKDRIFT wall_s=", snappedf(_drift_wall_s, 0.1), " sim_s=", snappedf(_drift_sim_s, 0.1), " ratio=", snappedf(ratio, 0.01), " steps=", Engine.max_physics_steps_per_frame, " fps=", Engine.get_frames_per_second())
+	RunLog.w("CLOCKDRIFT wall_s=%.1f sim_s=%.1f ratio=%.2f steps=%d" % [_drift_wall_s, _drift_sim_s, ratio, Engine.max_physics_steps_per_frame])
+
+
 func _process(delta):
 	if _perf_on:
 		var _now := Time.get_ticks_msec()
@@ -1625,6 +1647,7 @@ func _process(delta):
 	var _t0 := Time.get_ticks_usec()
 	_mlog(delta)
 	_anim_tick(delta)
+	_drift_tick(delta)
 	_process_body(delta)
 	perf_us += Time.get_ticks_usec() - _t0
 
@@ -2169,8 +2192,6 @@ func _make_environment():
 	env.fog_sky_affect = 0.35
 	env.glow_enabled = true
 	if not OS.has_feature("mobile"):
-		env.ssao_enabled = true
-		env.ssil_enabled = true
 	var we = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

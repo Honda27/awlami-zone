@@ -156,7 +156,11 @@ func puppet_tick(delta: float):
 	rig.visible = air != "plane"
 	chute_mesh.visible = air == "chute"
 	var moved = global_position - old
-	rig.lod_skip = global_position.distance_to(game.player.global_position) > 45.0
+	# 27-12: game.player بيبقى null عند العميل قبل ما اللاعب يتولد ⇒ كل بوت كان بيرمي خطأ كل فريم.
+	if game != null and game.player != null and is_instance_valid(game.player):
+		rig.lod_skip = global_position.distance_to(game.player.global_position) > 45.0
+	else:
+		rig.lod_skip = true
 	rig.animate(delta, 0.0 if far else Vector2(moved.x, moved.z).length() / delta, stance, pitch, false)
 
 

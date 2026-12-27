@@ -175,10 +175,16 @@ func _start_download() -> void:
 	_progress(0.0)
 	var url := String(info.get("url", PACKS_BASE_URL + String(info.get("file", _current + ".pck"))))
 	print("ZONE_PACKS get %s resume=%d" % [_current, _resume_from])
+	# 27-12: نتيجة request() مكانتش بتتقري. لو النداء ما اشتغلش (ERR_BUSY/ERR_UNCONFIGURED)
+	# مفيش request_completed بييجي، فـ_busy بيفضل true وensure() بتلف على process_frame للأبد.
+	var err := OK
 	if _resume_from > 0:
-		_http.request(url, PackedStringArray(["Range: bytes=%d-" % _resume_from]))
+		err = _http.request(url, PackedStringArray(["Range: bytes=%d-" % _resume_from]))
 	else:
-		_http.request(url)
+		err = _http.request(url)
+	if err != OK:
+		_retry_or_fail("request err=%d" % err)
+		return
 
 
 var _settling := ""
