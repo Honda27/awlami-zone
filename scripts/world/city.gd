@@ -92,11 +92,8 @@ func make_facade_mat(variant: int = 0) -> Material:
 			img.set_pixel(x, y, c)
 	var tex: Texture2D = ImageTexture.create_from_image(img)
 	# 27-12 (main): واجهة حقيقية PBR بدل الصورة ٦٤×٦٤ المولّدة. القديم محفوظ فوق وبيلفّ عادي.
-	if not USE_CODED_FACADE:
-		# 27-12 (main): حماية — التكسترة مش في الشجرة، والباتش التاني هيجيبها. شبكة أمان مش بديل.
-		var _real = null
-		if ResourceLoader.exists("res://textures/city/facade_diff.jpg"):
-			_real = load("res://textures/city/facade_diff.jpg")
+	if not USE_CODED_FACADE and ResourceLoader.exists("res://textures/city/facade_diff.jpg"):
+		var _real = load("res://textures/city/facade_diff.jpg")
 		if _real != null:
 			tex = _real
 	# 27-12 (main ٦:٠٨): السقف كان بياخد ستامب الشبابيك من فوق (triplanar على StandardMaterial3D).
