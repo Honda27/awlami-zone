@@ -24,6 +24,10 @@ func setup_bot(owner_game, uniform: Color, blocky_idx: int = -1):
 	give_weapon(weapon)
 	rig.set_long_gun(WEAPONS[weapon]["len"])
 	goal = game.random_ground_point(Vector2.ZERO, game.HALF * 0.8)
+	# 27-12: أول قرار بعد ٠٫٢٥–٠٫٤٥ ثانية حقيقية (كان بزمن المحاكاة).
+	think_left = randf_range(0.25, 0.45)
+	_think_until_ms = GameClock.until(think_left)
+	_stuck_mark_ms = GameClock.now_ms()
 
 
 static var perf_us := 0
@@ -36,6 +40,11 @@ static var perf_frames := 0
 # بين التحديثات البوت بيقف مكانه مش بيجمّد منطقياً — الحركة بتتكامل على نفس المدة.
 static var ai_div := 1
 var ai_slot := 0
+# 27-12: جدولة البوت بقت بالزمن الحقيقي — كانت بعدد فريمات الفيزيك، فبتنزل مع سقف الخطوات.
+var _ai_last_ms := 0
+var _think_until_ms := 0
+var _reaction_until_ms := 0
+var _stuck_mark_ms := 0
 
 func _physics_process(delta):
 	var _t0 := Time.get_ticks_usec()
@@ -44,8 +53,16 @@ func _physics_process(delta):
 	# في الهوا بنشغّله كل فريم بدلتا حقيقية؛ على الأرض التقسيم زي ما هو.
 	if air != "ground":
 		_body(delta)
-	elif ai_div <= 1 or (Engine.get_physics_frames() + ai_slot) % ai_div == 0:
-		_body(delta * float(ai_div))
+	elif ai_div <= 1:
+		_body(delta)
+	else:
+		# 27-12: الدور بزمن حقيقي (ai_div/٦٠ ثانية) بدل باقي قسمة على عدد فريمات الفيزيك.
+		var _period_ms := int(round(1000.0 * float(ai_div) / 60.0))
+		if _ai_last_ms == 0:
+			_ai_last_ms = GameClock.now_ms() - int(float(ai_slot) / float(ai_div) * float(_period_ms))
+		if GameClock.now_ms() - _ai_last_ms >= _period_ms:
+			_ai_last_ms = GameClock.now_ms()
+			_body(delta * float(ai_div))
 	perf_us += Time.get_ticks_usec() - _t0
 	perf_frames += 1
 
@@ -67,9 +84,10 @@ func _body(delta):
 		rig.animate(delta, 0.0, stance, 0.0, false)
 		return
 	tick_weapon(delta)
-	think_left -= delta
+	think_left = GameClock.remaining_s(_think_until_ms)
 	if think_left <= 0.0:
 		think_left = randf_range(0.25, 0.45)
+		_think_until_ms = GameClock.until(think_left)
 		_think()
 
 	var move = Vector3.ZERO
@@ -78,7 +96,7 @@ func _body(delta):
 		var to = target.eye_position() - eye_position()
 		yaw = lerp_angle(yaw, atan2(-to.x, -to.z), min(1.0, delta * 9.0))
 		pitch = atan2(to.y, Vector2(to.x, to.z).length())
-		reaction -= delta
+		reaction = GameClock.remaining_s(_reaction_until_ms)
 		if reaction <= 0.0:
 			var miss = clamp(to.length() / 25.0, 0.8, 4.0) / skill
 			try_fire(target.eye_position() - Vector3(0, 0.45, 0), miss)
@@ -103,7 +121,9 @@ func _body(delta):
 	move_and_slide()
 	keep_inside_map()
 
-	stuck += delta
+	if _stuck_mark_ms == 0:
+		_stuck_mark_ms = GameClock.now_ms()
+	stuck = GameClock.elapsed_s(_stuck_mark_ms)
 	if stuck > 1.0:
 		if global_position.distance_to(last_spot) < 0.8:
 			strafe = -strafe
@@ -112,6 +132,7 @@ func _body(delta):
 				velocity.y = 6.0
 		last_spot = global_position
 		stuck = 0.0
+		_stuck_mark_ms = GameClock.now_ms()
 	rig.animate(delta, Vector2(velocity.x, velocity.z).length(), stance, pitch, false)
 
 
@@ -138,6 +159,7 @@ func _think():
 	if best != target:
 		target = best
 		reaction = randf_range(0.5, 1.1) / skill
+		_reaction_until_ms = GameClock.until(reaction)
 	if target:
 		if randf() < 0.25:
 			strafe = -strafe
@@ -175,3 +197,4 @@ func on_hurt(attacker):
 	if attacker and not attacker.dead and attacker != target:
 		target = attacker
 		reaction = randf_range(0.3, 0.7) / skill
+		_reaction_until_ms = GameClock.until(reaction)

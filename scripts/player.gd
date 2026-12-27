@@ -13,6 +13,7 @@ static var cam_snap := false
 # ١٦٣ متر. بقى ٠٫٨ ثانية عشان العالم يبان من أول لحظة.
 const PLANE_MAX_SEC := 8.0  # ٢٤-١٢: كان ٠٫٨ ثانية فمحدش يشوف الطيارة أصلاً
 var plane_time := 0.0
+var _plane_t0_ms := 0
 var _move_n := 0
 
 var arm
@@ -20,6 +21,10 @@ var char_fill_spot: SpotLight3D
 var loot_fill_spot
 var cam
 var _step_t := 0.0
+var _step_until_ms := 0
+var _shake_until_ms := 0
+var _flash_until_ms := 0
+var _grass_mark_ms := 0
 var first_person = false
 # 22-12: المركبة اللي بيسوقها
 var vehicle = null
@@ -668,7 +673,10 @@ func _phys_body(delta):
 	if air == "plane":
 		# 23-12 (main ١:١١): مرحلة الطيارة كانت ~٢٠ ثانية قبل ما اللاعب يلمس حاجة.
 		# بقت ٥ ثواني أوتوماتيك، وزر «نزّلني» بينزّل فورًا (action("jump")).
-		plane_time += get_physics_process_delta_time()
+		# 27-12: مدة مرحلة الطيارة بالزمن الحقيقي — كانت بزمن المحاكاة فبتطول على جهاز بطيء.
+		if _plane_t0_ms == 0:
+			_plane_t0_ms = GameClock.now_ms()
+		plane_time = GameClock.elapsed_s(_plane_t0_ms)
 		global_position = game.plane.global_position + Vector3(-42.0, -2.0, 0)
 		rig.visible = false
 		if plane_time >= PLANE_MAX_SEC or game.plane.global_position.x > game.HALF - 30.0:
@@ -718,7 +726,7 @@ func _phys_body(delta):
 	perf_move_us += Time.get_ticks_usec() - _m0
 
 	# خطوات: كل 0.42 ثانية وهو ماشي على الأرض (أسرع وهو بيجري)
-	_step_t -= delta
+	_step_t = GameClock.remaining_s(_step_until_ms)
 	if _step_t <= 0.0 and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 2.0:
 		Sfx.surface_step(game.world, global_position)
 		# ٧) خطوات بالمرجع: ٣٢٠ جري · ٤٢٧ مشي · ٢٥٦ انخفاض — والقياس بين خطوتين حقيقيتين
@@ -741,6 +749,7 @@ func _phys_body(delta):
 		elif stance != 0:
 			_base_ms = float(FEEL["step_walk_ms"])
 		_step_t = _base_ms / 1000.0
+		_step_until_ms = GameClock.until(_step_t)
 
 	tick_weapon(delta)
 	var mouse_fire = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -799,6 +808,7 @@ func _feel_muzzle() -> void:
 		_muzzle_light.global_position = mz.global_position
 		_muzzle_light.light_energy = 4.0
 	_muzzle_flash_t = float(FEEL["muzzle_flash_ms"]) / 1000.0
+	_flash_until_ms = GameClock.until(_muzzle_flash_t)
 	_m_flash_start = int(_gt)
 	_m_flash_frames = 0
 
@@ -823,12 +833,14 @@ func _feel_shell() -> void:
 		host.add_child(mi)
 		mi.global_position = mz.global_position
 		_shells.append({"n": mi, "v": Vector3(randf_range(1.6, 2.6), randf_range(1.2, 2.0), randf_range(-0.7, 0.7)),
-			"t": float(FEEL["shell_life_s"]), "born": int(_gt), "bounces": 0})
+			"t": float(FEEL["shell_life_s"]), "until": GameClock.until(float(FEEL["shell_life_s"])),
+			"born": int(_gt), "bounces": 0})
 
 
 func _feel_shake(amp_deg: float, ms: float) -> void:
 	_shake_amp = maxf(_shake_amp, amp_deg)
 	_shake_t = maxf(_shake_t, ms / 1000.0)
+	_shake_until_ms = GameClock.until(maxf(GameClock.remaining_s(_shake_until_ms), ms / 1000.0))
 	if _m_shake_start < 0:
 		_m_shake_start = int(_gt)
 		_m_shake_peak = amp_deg
@@ -971,27 +983,32 @@ func _update_camera(delta):
 		if recoil_off <= 0.001:
 			set_meta("recoil_shot", 0)
 	# ٤) اهتزاز الكاميرا — السعة بالدرجات محوّلة لإزاحة بالمتر على مسافة الكاميرا
+	_shake_t = GameClock.remaining_s(_shake_until_ms)
 	if _shake_t > 0.0:
-		_shake_t = maxf(_shake_t - delta, 0.0)
 		var _f: float = _shake_t / maxf(float(FEEL["shake_ms"]) / 1000.0, 0.001)
 		var _sdist: float = maxf((cam.global_position - global_position).length(), 0.2)
 		var _amp_m: float = tan(deg_to_rad(_m_shake_peak)) * _sdist
 		cam.h_offset = randf_range(-1.0, 1.0) * _amp_m * _f
 		cam.v_offset = randf_range(-1.0, 1.0) * _amp_m * _f
-		if _shake_t <= 0.0:
-			cam.h_offset = 0.0
-			cam.v_offset = 0.0
-			if _m_shake_start > 0:
-				_feel_once("shake_measured", "FEEL_SHAKE shake_amp_deg=%.2f shake_rise_ms=%d shake_return_ms=%d cam_dist_m=%.2f" % [
-					_m_shake_peak, int(FEEL["shake_damage_rise_ms"]), int(_gt) - _m_shake_start, _sdist])
-				_m_shake_start = -1
+	else:
+		# 27-12: الإرجاع لصفر لازم يحصل في الفريم اللي الاهتزاز بيخلص فيه — وإلا الكاميرا بتفضل مزحّلة.
+		cam.h_offset = 0.0
+		cam.v_offset = 0.0
+		if _m_shake_start > 0:
+			var _sdist2: float = maxf((cam.global_position - global_position).length(), 0.2)
+			_feel_once("shake_measured", "FEEL_SHAKE shake_amp_deg=%.2f shake_rise_ms=%d shake_return_ms=%d cam_dist_m=%.2f" % [
+				_m_shake_peak, int(FEEL["shake_damage_rise_ms"]), int(_gt) - _m_shake_start, _sdist2])
+			_m_shake_start = -1
 	# ٢) فلاش الفوهة — الطول المقاس بيتطبع لما يخلص
+	_muzzle_flash_t = GameClock.remaining_s(_flash_until_ms)
 	if _muzzle_flash_t > 0.0:
-		_muzzle_flash_t = maxf(_muzzle_flash_t - delta, 0.0)
 		_m_flash_frames += 1
 		if _muzzle_light != null and is_instance_valid(_muzzle_light):
-			_muzzle_light.light_energy = 0.0 if _muzzle_flash_t <= 0.0 else 4.0
-		if _muzzle_flash_t <= 0.0 and _m_flash_start > 0:
+			_muzzle_light.light_energy = 4.0
+	else:
+		if _muzzle_light != null and is_instance_valid(_muzzle_light):
+			_muzzle_light.light_energy = 0.0
+		if _m_flash_start > 0:
 			_feel_once("flash_measured", "FEEL_FLASH flash_visible_ms=%d flash_frames_at_fps=%d fps=%d" % [
 				int(_gt) - _m_flash_start, _m_flash_frames, int(Engine.get_frames_per_second())])
 			_m_flash_start = -1
@@ -1006,7 +1023,7 @@ func _update_camera(delta):
 			v.y -= 9.8 * delta
 			node.global_position += v * delta
 			sh["v"] = v
-			sh["t"] = float(sh["t"]) - delta
+			sh["t"] = GameClock.remaining_s(int(sh.get("until", 0)))
 			if float(sh["t"]) <= 0.0:
 				node.queue_free()
 				_feel_once("shell_measured", "FEEL_SHELL shell_alive_ms=%d shells_live_count=%d bounces=%d" % [
@@ -1052,9 +1069,12 @@ func _update_camera(delta):
 	if contact_shadow:
 		var gp := global_position
 		contact_shadow.global_position = Vector3(gp.x, game.height_at(gp.x, gp.z) + 0.03, gp.z)
-	_grass_t += delta
+	if _grass_mark_ms == 0:
+		_grass_mark_ms = GameClock.now_ms()
+	_grass_t = GameClock.elapsed_s(_grass_mark_ms)
 	if _grass_t > 0.35:
 		_grass_t = 0.0
+		_grass_mark_ms = GameClock.now_ms()
 		if game and game.world and game.world.has_method("update_grass_near"):
 			var _g0 := Time.get_ticks_usec()
 			game.world.update_grass_near(global_position)

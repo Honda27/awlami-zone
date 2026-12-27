@@ -6,6 +6,7 @@ const ENDPOINT := "https://awlami-watch.elberens54.workers.dev/games/net.json"
 const CACHE := "user://net_last.json"
 const RETRY_SECONDS := 8.0
 const MAX_TRIES := 8
+const GameClock = preload("res://scripts/game_clock.gd")
 
 var url := ""
 var updated_at := ""
@@ -14,6 +15,7 @@ var state := "idle"   # idle / loading / ready / cached / failed
 var tries := 0
 var _http: HTTPRequest
 var _retry_t := 0.0
+var _retry_until_ms := 0
 var _active := false
 
 signal resolved
@@ -99,14 +101,16 @@ func _fail() -> void:
 		print("NETCFG no_url tries=", tries)
 	if tries < MAX_TRIES:
 		_retry_t = RETRY_SECONDS
+		# 27-12: إعادة المحاولة بعد ٨ ثواني حقيقية (كانت بزمن المحاكاة).
+		_retry_until_ms = GameClock.until(RETRY_SECONDS)
 		set_process(true)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if _retry_t <= 0.0 or _active:
 		set_process(false)
 		return
-	_retry_t -= delta
+	_retry_t = GameClock.remaining_s(_retry_until_ms)
 	if _retry_t <= 0.0:
 		set_process(false)
 		refresh()

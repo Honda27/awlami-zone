@@ -314,10 +314,17 @@ func _measure_report() -> void:
 
 
 var _fps_t := 0
+var _wall_last_ms := 0
 var _mt_t := 0
 var _ticklog_next := 0
 var _mt_last := 0
 func _process(delta):
+	# 27-12: مؤقتات الواجهة (رسالة/سجل قتل/أرقام إصابة) بالزمن الحقيقي مش زمن المحاكاة.
+	var _now_wall := Time.get_ticks_msec()
+	var wdt := 0.0
+	if _wall_last_ms > 0:
+		wdt = float(_now_wall - _wall_last_ms) / 1000.0
+	_wall_last_ms = _now_wall
 	# 26-12 (جهاز حقيقي): سطر أداء كل ثانية — الجهاز السحابي مش بيدي لوج، فده الدليل الوحيد.
 	var _ft := Time.get_ticks_msec()
 	if _ft - _fps_t >= 1000:
@@ -383,16 +390,16 @@ func _process(delta):
 	if game != null and game.player != null and game.player.air != "plane":
 		if message.begins_with("اضغط مسافة") or message.begins_with("دوس زر") or message.begins_with("اللاعب جاهز"):
 			message_left = 0.0
-	message_left -= delta
+	message_left -= wdt
 	for e in feed:
-		e["left"] -= delta
+		e["left"] -= wdt
 	while feed.size() > 0 and feed[feed.size() - 1]["left"] <= 0.0:
 		feed.pop_back()
-	hurt = max(0.0, hurt - delta)
-	hit = max(0.0, hit - delta)
+	hurt = max(0.0, hurt - wdt)
+	hit = max(0.0, hit - wdt)
 	for n in hit_numbers:
-		n["left"] -= delta
-		n["y"] += delta * 46.0
+		n["left"] -= wdt
+		n["y"] += wdt * 46.0
 	while hit_numbers.size() > 0 and hit_numbers[hit_numbers.size() - 1]["left"] <= 0.0:
 		hit_numbers.pop_back()
 	queue_redraw()

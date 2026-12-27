@@ -3,6 +3,22 @@ const DiagLog = preload("res://scripts/diag_log.gd")
 const RunLog = preload("res://scripts/run_log.gd")
 var _perf_on := false
 var _perf_last := 0
+# 27-12: الدلتا الحقيقية للفريم (ثانية من الساعة) — كل مؤقت في الماتش بيتغذى منها،
+# وdelta بتاع المحرك فاضل للحركة بس (move_and_slide وlerp).
+var _wdt := 0.0
+var _wall_last_ms := 0
+var _spectate_until_ms := 0
+var _reset_until_ms := 0
+
+
+func _wall_dt() -> float:
+	var now := Time.get_ticks_msec()
+	if _wall_last_ms == 0:
+		_wall_last_ms = now
+		return 0.0
+	var d := float(now - _wall_last_ms) / 1000.0
+	_wall_last_ms = now
+	return d
 # أولامي زون - BY HONDA
 
 const Player = preload("res://scripts/player.gd")
@@ -12,6 +28,7 @@ const Menu = preload("res://scripts/menu.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Hud = preload("res://scripts/hud.gd")
 const FusionConfig = preload("res://scripts/fusion_config.gd")
+const GameClock = preload("res://scripts/game_clock.gd")
 
 const HALF = 250.0
 const Field = preload("res://scripts/terrain_field.gd")
@@ -1606,10 +1623,17 @@ func _show_prev_log() -> void:
 	bx.pressed.connect(func(): layer.queue_free())
 	hb.add_child(bx)
 
+# 27-12: ساعة اللعبة مقابل الساعة الحقيقية — دليل مقيس بدل الإحساس.
+# delta في _process هو زمن المحاكاة مش الزمن الحقيقي: لما سقف خطوات الفيزيك يوقف المحرك،
+# delta بيفضل ثابت والساعة الحقيقية بتجري (ratio < 1 = اللعبة أبطأ من الحقيقي).
+# قبل كده كان المطبوع هو السقف نفسه (٨) — رقم ثابت بيقول «تمام» وبيخفي العيب.
 var _drift_wall_us := 0
 var _drift_sim_s := 0.0
 var _drift_wall_s := 0.0
 var _drift_next_s := 5.0
+var _drift_frames := 0
+var _adapt_slow := 0
+var _adapt_fast := 0
 
 
 func _drift_tick(delta: float) -> void:
@@ -1620,12 +1644,53 @@ func _drift_tick(delta: float) -> void:
 	_drift_wall_s += float(now - _drift_wall_us) / 1000000.0
 	_drift_wall_us = now
 	_drift_sim_s += delta
+	_drift_frames += 1
 	if _drift_wall_s < _drift_next_s:
 		return
-	_drift_next_s += 5.0
 	var ratio := _drift_sim_s / maxf(_drift_wall_s, 0.001)
-	print("CLOCKDRIFT wall_s=", snappedf(_drift_wall_s, 0.1), " sim_s=", snappedf(_drift_sim_s, 0.1), " ratio=", snappedf(ratio, 0.01), " steps=", Engine.max_physics_steps_per_frame, " fps=", Engine.get_frames_per_second())
-	RunLog.w("CLOCKDRIFT wall_s=%.1f sim_s=%.1f ratio=%.2f steps=%d" % [_drift_wall_s, _drift_sim_s, ratio, Engine.max_physics_steps_per_frame])
+	var avg_ms := _drift_wall_s * 1000.0 / float(maxi(_drift_frames, 1))
+	print("CLOCKDRIFT wall_s=", snappedf(_drift_wall_s, 0.2), " sim_s=", snappedf(_drift_sim_s, 0.2),
+		" ratio=", snappedf(ratio, 0.01), " avg_frame_ms=", snappedf(avg_ms, 0.1),
+		" fps=", snappedf(1000.0 / maxf(avg_ms, 0.001), 0.1),
+		" ticks=", Engine.physics_ticks_per_second, " steps=", Engine.max_physics_steps_per_frame)
+	RunLog.w("CLOCKDRIFT wall_s=%.1f sim_s=%.1f ratio=%.2f avg_frame_ms=%.1f ticks=%d steps=%d" % [
+		_drift_wall_s, _drift_sim_s, ratio, avg_ms, Engine.physics_ticks_per_second, Engine.max_physics_steps_per_frame])
+	_adapt_physics(avg_ms)
+	_drift_wall_s = 0.0
+	_drift_sim_s = 0.0
+	_drift_frames = 0
+	_drift_next_s = 5.0
+
+
+# 27-12: السقف الديناميكي — معدل الفيزيك بينزل ٦٠ ← ٤٥ ← ٣٠ لما الفريم يطول، وبيرجع لفوق
+# لما الجهاز يرتاح. الهدف: عدد الخطوات المطلوبة للفريم تفضل أقل من السقف، فالمحرك ما يرميش وقت
+# وما يبطأش ساعة اللعب. السقف بيتحسب مع كل تغيير (ticks/4 + 2 = يغطي لحد ٤ فريم/ث).
+func _adapt_physics(avg_frame_ms: float) -> void:
+	var ticks := Engine.physics_ticks_per_second
+	var want := ticks
+	if avg_frame_ms > 40.0:
+		# أبطأ من ٢٥ فريم/ث: لازم خطوات أقل عشان المحرك يلحق.
+		_adapt_fast = 0
+		_adapt_slow += 1
+		if _adapt_slow >= 2:
+			want = 45 if ticks > 45 else 30
+	elif avg_frame_ms < 22.0:
+		# أسرع من ٤٥ فريم/ث: نرجع للدقة الأعلى.
+		_adapt_slow = 0
+		_adapt_fast += 1
+		if _adapt_fast >= 3:
+			want = 45 if ticks < 45 else 60
+	else:
+		_adapt_slow = 0
+		_adapt_fast = 0
+	if want == ticks:
+		return
+	_adapt_slow = 0
+	_adapt_fast = 0
+	Engine.physics_ticks_per_second = want
+	Engine.max_physics_steps_per_frame = clampi(int(ceil(float(want) / 4.0)) + 2, 8, 32)
+	print("PHYSADAPT ticks=", want, " max_steps=", Engine.max_physics_steps_per_frame, " avg_frame_ms=", snappedf(avg_frame_ms, 0.1))
+	RunLog.w("PHYSADAPT ticks=%d max_steps=%d avg_frame_ms=%.1f" % [want, Engine.max_physics_steps_per_frame, avg_frame_ms])
 
 
 func _process(delta):
@@ -1644,9 +1709,10 @@ func _process(delta):
 	_gatefire_tick()
 	_fix_landing_clearance()
 	_measure_cam()
+	_wdt = _wall_dt()
 	var _t0 := Time.get_ticks_usec()
-	_mlog(delta)
-	_anim_tick(delta)
+	_mlog(_wdt)
+	_anim_tick(_wdt)
 	_drift_tick(delta)
 	_process_body(delta)
 	perf_us += Time.get_ticks_usec() - _t0
@@ -1665,13 +1731,21 @@ func _process_body(delta):
 			plane.visible = false
 	if over:
 		return
-	match_time += delta
+	match_time += _wdt
 	_update_spectate(delta)
 	_update_crates(delta)
+	# 27-12: مؤقتات ما بعد الموت بالزمن الحقيقي (كانت SceneTreeTimer بزمن المحاكاة).
+	if _spectate_until_ms > 0 and GameClock.remaining_s(_spectate_until_ms) <= 0.0:
+		_spectate_until_ms = 0
+		_finish(false, place)
+	if _reset_until_ms > 0 and GameClock.remaining_s(_reset_until_ms) <= 0.0:
+		_reset_until_ms = 0
+		Net.reset_server()
+		return
 	if not Net.is_authority():
 		return
-	_update_zone(delta)
-	airdrop_timer -= delta
+	_update_zone(_wdt)
+	airdrop_timer -= _wdt
 	if airdrop_timer <= 0.0:
 		airdrop_timer = 80.0
 		_drop_crate()
@@ -1743,7 +1817,7 @@ func on_death(victim, attacker):
 			_finish(not player.dead, place if player.dead else 1)
 		else:
 			over = true
-			get_tree().create_timer(10.0).timeout.connect(Net.reset_server)
+			_reset_until_ms = GameClock.until(10.0)
 
 
 func drop_loot(kind: String, at: Vector3):
@@ -1869,7 +1943,8 @@ func _start_spectate():
 	else:
 		_finish(false, place)
 		return
-	get_tree().create_timer(5.0).timeout.connect(func(): if not over: _finish(false, place))
+	# 27-12: ٥ ثواني مشاهدة بالزمن الحقيقي.
+	_spectate_until_ms = GameClock.until(5.0)
 
 
 func _update_spectate(delta: float):
@@ -3090,7 +3165,8 @@ func _make_fx_pool():
 
 
 func _fx_tick():
-	_fx_clock += get_process_delta_time() * 1000.0
+	# 27-12: عمر المؤثرات بالزمن الحقيقي (كان بزمن المحاكاة فبيطول على جهاز بطيء).
+	_fx_clock = float(GameClock.now_ms())
 	var now := int(_fx_clock)
 	for i in _fx_tracers.size():
 		if _fx_until[i] > 0.0 and now >= int(_fx_until[i]):
@@ -3139,7 +3215,8 @@ func throw_grenade(who) -> void:
 	add_child(n)
 	var fwd: Vector3 = -who.global_transform.basis.z
 	n.global_position = who.global_position + Vector3(0, 1.5, 0) + fwd * 0.5
-	grenades.append({"node": n, "vel": fwd * 15.0 + Vector3.UP * 5.5, "t": GRENADE_FUSE})
+	grenades.append({"node": n, "vel": fwd * 15.0 + Vector3.UP * 5.5, "t": GRENADE_FUSE,
+		"fuse_until": GameClock.until(GRENADE_FUSE)})
 
 
 func _update_grenades(delta: float) -> void:
@@ -3169,7 +3246,7 @@ func _update_grenades(delta: float) -> void:
 				v = Vector3.ZERO
 		n.global_position = p
 		g["vel"] = v
-		g["t"] = float(g["t"]) - delta
+		g["t"] = GameClock.remaining_s(int(g.get("fuse_until", 0)))
 		if float(g["t"]) <= 0.0:
 			_detonate(p)
 			grenades.erase(g)

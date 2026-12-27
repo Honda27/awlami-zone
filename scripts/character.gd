@@ -3,6 +3,7 @@ const DiagLog = preload("res://scripts/diag_log.gd")
 const TexL = preload("res://scripts/tex_load.gd")
 
 const Rig = preload("res://scripts/rig.gd")
+const GameClock = preload("res://scripts/game_clock.gd")
 
 const WEAPONS = {
 	# prime = المدى اللي الضرر فيه كامل (المدى الرئيسي)، وبعده الضرر بيقل تدريجياً
@@ -118,6 +119,16 @@ const REVIVE_RANGE_M := 2.5
 const REVIVE_SECONDS := 5.0
 var revive_left := 0.0
 var revive_target = null
+# 27-12: كل المؤقتات بقت مواعيد على الساعة الحقيقية (game_clock.gd) بدل delta.
+# المتغيرات القديمة (reload_left/cooldown/heal_left/down_timer/revive_left) فاضلة زي ما هي
+# عشان الواجهة والشبكة بيقروا منها — بس قيمتها بقت محسوبة من الموعد.
+var _down_until_ms := 0
+var _heal_until_ms := 0
+var _reload_until_ms := 0
+var _cooldown_until_ms := 0
+var _revive_until_ms := 0
+var _recoil_mark_ms := 0
+var _recoil_tick_ms := 0
 const SCOPE_ZOOM := [1.0, 1.15, 1.8, 3.2]
 const BAG_CAP := [120, 120, 200, 300]
 const MEDKIT_COST := 20
@@ -313,14 +324,20 @@ func add_recoil(kind: String) -> void:
 	var mult: float = RECOIL_STANCE[clampi(stance, 0, 2)]
 	recoil_peak = minf(12.0, recoil_peak + kick * RECOIL_DEG_PER_KICK * mult)
 	_recoil_idle = 0.0
+	_recoil_mark_ms = GameClock.now_ms()
 
 
-func tick_recoil(delta: float) -> void:
-	recoil_deg = move_toward(recoil_deg, recoil_peak, RECOIL_RISE_DPS * delta)
+func tick_recoil(_delta: float) -> void:
+	# 27-12: الزمن من الساعة الحقيقية — الارتداد مش بيتغير لو الجهاز بطيء.
+	if _recoil_tick_ms == 0:
+		_recoil_tick_ms = GameClock.now_ms()
+	var wd := GameClock.elapsed_s(_recoil_tick_ms)
+	_recoil_tick_ms = GameClock.now_ms()
+	recoil_deg = move_toward(recoil_deg, recoil_peak, RECOIL_RISE_DPS * wd)
 	# الرجوع بيبدأ بعد ١٢٠ مللي من آخر طلقة — أثناء الرشقة الارتداد بيتراكم زي ببجي.
-	_recoil_idle += delta
+	_recoil_idle = GameClock.elapsed_s(_recoil_mark_ms)
 	if _recoil_idle > 0.12:
-		recoil_peak = move_toward(recoil_peak, 0.0, RECOIL_RECOVER_DPS * delta)
+		recoil_peak = move_toward(recoil_peak, 0.0, RECOIL_RECOVER_DPS * wd)
 
 
 func start_revive(who) -> bool:
@@ -332,18 +349,20 @@ func start_revive(who) -> bool:
 		return false
 	revive_target = who
 	revive_left = REVIVE_SECONDS
+	_revive_until_ms = GameClock.until(REVIVE_SECONDS)
 	print("REVIVE_START who=", who.name, " secs=", REVIVE_SECONDS, " dist=", snappedf(global_position.distance_to(who.global_position), 0.1))
 	return true
 
 
-func tick_revive(delta: float) -> bool:
+func tick_revive(_delta: float) -> bool:
 	if revive_target == null:
 		return false
 	if not is_instance_valid(revive_target) or not bool(revive_target.get("downed")):
 		revive_target = null
 		revive_left = 0.0
+		_revive_until_ms = 0
 		return false
-	revive_left = maxf(0.0, revive_left - delta)
+	revive_left = GameClock.remaining_s(_revive_until_ms)
 	if revive_left > 0.0:
 		return false
 	revive_target.downed = false
@@ -369,7 +388,9 @@ func equip(kind: String):
 	if clips.has(kind) and kind != weapon:
 		weapon = kind
 		reload_left = 0.0
+		_reload_until_ms = 0
 		cooldown = 0.25
+		_cooldown_until_ms = GameClock.until(0.25)
 		rig.set_long_gun(WEAPONS[kind]["len"])
 
 
@@ -417,6 +438,7 @@ func revive() -> void:
 		return
 	downed = false
 	down_timer = 0.0
+	_down_until_ms = 0
 	hp = 40.0
 	Sfx.revive_done(global_position)
 	print("REVIVED hp=", hp)
@@ -437,6 +459,7 @@ func start_reload():
 	var spec = WEAPONS[weapon]
 	if reload_left <= 0.0 and clips[weapon] < spec["mag"] and reserve[weapon] > 0:
 		reload_left = spec["reload"]
+		_reload_until_ms = GameClock.until(spec["reload"])
 		Sfx.play("weapons/mag_out", global_position, -2.0)
 
 
@@ -462,14 +485,15 @@ func heal():
 		return
 	heal_kind = kind
 	heal_left = float(HEAL_SPEC[kind]["cast"])
+	_heal_until_ms = GameClock.until(float(HEAL_SPEC[kind]["cast"]))
 	medkits = heal_count()
 	Sfx.heal_start(kind, global_position)
 
 
-func _tick_heal(delta: float):
+func _tick_heal(_delta: float):
 	if heal_left <= 0.0:
 		return
-	heal_left = maxf(0.0, heal_left - delta)
+	heal_left = GameClock.remaining_s(_heal_until_ms)
 	if heal_left > 0.0:
 		return
 	var spec: Dictionary = HEAL_SPEC[heal_kind]
@@ -487,9 +511,10 @@ func _tick_heal(delta: float):
 func tick_weapon(delta: float):
 	# ===== الإنعاش: عدّاد ٣٠ ثانية، وبعدها موت فعلي =====
 	if downed:
-		down_timer = maxf(0.0, down_timer - delta)
+		down_timer = GameClock.remaining_s(_down_until_ms)
 		if down_timer <= 0.0:
 			downed = false
+			_down_until_ms = 0
 			dead = true
 			collision_layer = 0
 			chute_mesh.visible = false
@@ -500,10 +525,11 @@ func tick_weapon(delta: float):
 	_tick_heal(delta)
 	tick_recoil(delta)
 	tick_revive(delta)
-	cooldown = max(0.0, cooldown - delta)
+	cooldown = GameClock.remaining_s(_cooldown_until_ms)
 	if reload_left > 0.0:
-		reload_left -= delta
+		reload_left = GameClock.remaining_s(_reload_until_ms)
 		if reload_left <= 0.0:
+			_reload_until_ms = 0
 			var take = min(WEAPONS[weapon]["mag"] - clips[weapon], reserve[weapon])
 			clips[weapon] += take
 			reserve[weapon] -= take
@@ -530,6 +556,7 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 	print("SHOT ", weapon, " clip=", clips[weapon], "/", spec["mag"])
 	add_recoil(weapon)
 	cooldown = spec["rate"]
+	_cooldown_until_ms = GameClock.until(spec["rate"])
 	var spread = spec["spread"] + extra_spread
 	if aiming:
 		spread *= 0.35
@@ -646,6 +673,7 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		if self == game.player and not downed:
 			downed = true
 			down_timer = 30.0
+			_down_until_ms = GameClock.until(30.0)
 			print("DOWNED timer=", down_timer)
 			Sfx.flat("gameplay/downed")
 			game.hud.say("انهرت! عندك ٣٠ ثانية")

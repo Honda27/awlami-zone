@@ -15,6 +15,9 @@ var match_seed = 0
 var status = ""
 var tick = 0.0
 var countdown = 30.0
+# 27-12: العد التنازلي ومعدل الإرسال بالزمن الحقيقي (كانوا بزمن المحاكاة).
+var _countdown_until_ms := 0
+var _last_send_ms := 0
 var last_hit = {}
 
 
@@ -30,6 +33,9 @@ func _ready():
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--client="):
 			open("client", a.substr(9))
+
+
+const GameClock = preload("res://scripts/game_clock.gd")
 
 
 func is_authority() -> bool:
@@ -73,6 +79,8 @@ func open(as_mode: String, ip: String = ""):
 	multiplayer.multiplayer_peer = peer
 	mode = as_mode
 	roster = [1] if mode == "host" else []
+	countdown = 30.0
+	_countdown_until_ms = GameClock.until(30.0)
 	_say("بيتصل..." if mode == "client" else "السيرفر شغال على بورت %d" % PORT)
 
 
@@ -86,6 +94,8 @@ func leave():
 	roster = []
 	last_hit = {}
 	countdown = 30.0
+	_countdown_until_ms = 0
+	_last_send_ms = 0
 
 
 func _drop(why: String):
@@ -132,15 +142,17 @@ func begin(new_seed: int, ids: Array):
 
 func _physics_process(delta):
 	if mode == "server" and not started and roster.size() >= 2:
-		countdown -= delta
+		countdown = GameClock.remaining_s(_countdown_until_ms)
 		if countdown <= 0.0 or roster.size() >= MAX_PLAYERS:
 			start_match()
 	if not online() or not started or game == null:
 		return
-	tick += delta
-	if tick < 1.0 / 60.0:
+	# 27-12: ٦٠ تحديث/ثانية بالزمن الحقيقي (كان بزمن المحاكاة فبينزل مع بطء الجهاز).
+	var _now_ms := GameClock.now_ms()
+	if _now_ms - _last_send_ms < 16:
 		return
-	tick = 0.0
+	_last_send_ms = _now_ms
+	tick += delta
 	if mode == "client":
 		var p = game.player
 		if p and not p.dead:
