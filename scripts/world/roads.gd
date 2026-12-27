@@ -415,9 +415,7 @@ func make_streets() -> void:
 	if asph_tex != null:
 		m.albedo_texture = asph_tex
 	# 27-12 (main): تشخيص — هل التكسترة اتحمّلت فعلًا في البناء، وإيه مقياس الـUV
-	RunLog.w("ASPHALT path=%s tex=ok uv1_scale=%s unshaded=%s" % [_asph_path, str(m.uv1_scale), str(m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)])
-	else:
-		RunLog.w("ASPHALT path=%s tex=null" % _asph_path)
+	RunLog.w("ASPHALT path=%s tex=%s uv1_scale=%s unshaded=%s" % [_asph_path, "ok" if asph_tex != null else "null", str(m.uv1_scale), str(m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)])
 		m.uv1_triplanar = true
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
 		m.uv1_scale = Vector3(0.30, 0.30, 0.30)
