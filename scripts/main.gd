@@ -1193,7 +1193,7 @@ func _ready():
 			print("TIME_SCALE ", Engine.time_scale)
 	# 27-12: السقف مش مربوط بـtime_scale — المحرك بيضربه في time_scale بنفسه.
 	# اللي بيوقف ساعة اللعبة هو إن السقف أقل من عدد الخطوات اللي الفريم محتاجها.
-	Engine.max_physics_steps_per_frame = clampi(int(ceil(float(Engine.physics_ticks_per_second) / 4.0)) + 2, 8, 32)
+	Engine.max_physics_steps_per_frame = 32
 	# 27-12 (studio): ٣٠ تيك على الموبايل والويب، ٦٠ ديسكتوب، و?ticks= يغلب
 	var _ticks: int = 60 if OS.has_feature("desktop") else 30
 	var _qt: String = DiagLog.query_param("ticks")
@@ -1688,7 +1688,7 @@ func _adapt_physics(avg_frame_ms: float) -> void:
 	_adapt_slow = 0
 	_adapt_fast = 0
 	Engine.physics_ticks_per_second = want
-	Engine.max_physics_steps_per_frame = clampi(int(ceil(float(want) / 4.0)) + 2, 8, 32)
+	Engine.max_physics_steps_per_frame = 32
 	print("PHYSADAPT ticks=", want, " max_steps=", Engine.max_physics_steps_per_frame, " avg_frame_ms=", snappedf(avg_frame_ms, 0.1))
 	RunLog.w("PHYSADAPT ticks=%d max_steps=%d avg_frame_ms=%.1f" % [want, Engine.max_physics_steps_per_frame, avg_frame_ms])
 
