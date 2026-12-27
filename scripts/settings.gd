@@ -8,8 +8,6 @@ var quality := 2
 var volume := 80
 var sense := 1.0
 var touch_scale := 1.0
-# 27-12 (main): عدّاد الإطارات على الشاشة — مقفول افتراضيًا، بيتفتح من الإعدادات
-var show_fps := false
 # ===== بند ٦ + ٤ (قايمة هوندا): اختيارات حقيقية بتتحفظ وبتظهر في اللعب =====
 # كل قايمة ليها مصدر واحد للحقيقة هنا، والواجهة بتقرا منه واللعب بيقرا منه.
 var map_id := "masaken_el_salam"
@@ -43,7 +41,6 @@ func load_cfg() -> void:
 	volume = int(c.get_value("game", "volume", volume))
 	sense = float(c.get_value("game", "sense", sense))
 	touch_scale = float(c.get_value("game", "touch_scale", touch_scale))
-	show_fps = bool(c.get_value("game", "show_fps", show_fps))
 	map_id = str(c.get_value("game", "map_id", map_id))
 	weapon_id = str(c.get_value("game", "weapon_id", weapon_id))
 	weapon_skin = str(c.get_value("game", "weapon_skin", weapon_skin))
@@ -60,7 +57,6 @@ func save_cfg() -> void:
 	c.set_value("game", "volume", volume)
 	c.set_value("game", "sense", sense)
 	c.set_value("game", "touch_scale", touch_scale)
-	c.set_value("game", "show_fps", show_fps)
 	c.set_value("game", "map_id", map_id)
 	c.set_value("game", "weapon_id", weapon_id)
 	c.set_value("game", "weapon_skin", weapon_skin)

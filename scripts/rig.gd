@@ -43,6 +43,7 @@ var bone := {}
 var stance_now := 0
 var _first_clip := true
 var _ab_to := ""
+static var _clip_missing_logged := false
 var _ab_t0 := 0
 var crouch_w := 0.0
 # 26-12: ارتداد الإصابة (hit) — مدة ومقدار، و_t سالب = مفيش ارتداد شغال.
@@ -104,6 +105,7 @@ var human := false
 var human_model: Node3D
 var human_anim: AnimationPlayer
 var human_cur := ""
+var _dbg_play_n := 0
 var human_prefix := ""
 const MIL_ANIMS := "res://models/char/military/mil_anims.res"
 var human_clips: Array[String] = []
@@ -316,7 +318,7 @@ func _attach_hand_gun():
 	var hand := ""
 	# 26-12 (كادر k_gun): أسماء الريج العسكري Bip01 — القايمة دي مكانتش فيها اسمه،
 	# فـgun_bone كان -١ والسلاح بيتحط على الصدر مش على اليد.
-	for nm in ["mixamorig_RightHand", "mixamorig:RightHand", "RightHand", "Bip01 R Hand", "Bip01:R Hand"]:
+	for nm in ["hand_r", "mixamorig_RightHand", "mixamorig:RightHand", "RightHand", "Bip01 R Hand", "Bip01:R Hand"]:
 		if bone.has(nm):
 			hand = nm
 			break
@@ -436,7 +438,7 @@ func _make_real_gun(pivot: Node3D, kind: String) -> bool:
 			_nmat += 1
 	print("GUNMAT kind=", kind, " surfaces=", _nmat, " names=", _names)
 	holder.rotation_degrees = PM.GUN_GRIP_ROT_DEG
-	var _fit: Dictionary = PM.fit_gun_world(holder)
+	var _fit: Dictionary = PM.fit_gun_world(holder, 1.85, 0.40, target_len)
 	print("GUNFIT kind=", kind, " len_before_m=", snappedf(float(_fit["len_before_m"]), 0.001),
 		" scale=", snappedf(float(_fit["scale_applied"]), 0.01), " len_after_m=", snappedf(float(_fit["len_after_m"]), 0.01),
 		" grip_rot=", PM.GUN_GRIP_ROT_DEG)
@@ -511,6 +513,59 @@ func _aim_dir(sk: Skeleton3D, up_i: int, lo_i: int, target: Vector3) -> void:
 # بنقارن الاسم بعد تطبيع: شيل ":" و"_" و"-" والمسافات وحوّل لحروف صغيرة،
 # وبعدين ندوّر على "hand" + علامة الناحية (r/right · l/left).
 # الريج الحالي: Bip01 R Hand ⇒ "bip01rhand". الريج الجاي: mixamorig:RightHand ⇒ "mixamorigrighthand".
+# ── 27-12 (main): مفتاح الريج ─────────────────────────────────────────────
+# سطر واحد يختار الهيكل. "ual" = Universal Animation Library (65 عظمة)،
+# "rocketbox" = الهيكل العسكري القديم (82 عظمة). القديم متحوّل مش متشال:
+# كل موضع بيحمل الاسمين (والاسم mixamorig القديم كمان)، والاختيار من هنا.
+const HUMAN_RIG := "ual"
+
+# مسافة تعديل بسيطة — بس عشان لما عظمة تغيب نطبع أقرب عظمة موجودة بالاسم.
+static func _lev(a: String, b: String) -> int:
+	var la := a.length()
+	var lb := b.length()
+	if la == 0: return lb
+	if lb == 0: return la
+	var prev: Array = []
+	for j in range(lb + 1): prev.append(j)
+	for i in range(1, la + 1):
+		var cur: Array = [i]
+		for j in range(1, lb + 1):
+			var cost := 0 if a[i - 1] == b[j - 1] else 1
+			cur.append(min(min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost))
+		prev = cur
+	return int(prev[lb])
+
+# نفس جدول _bone3 بس بيرجّع الاسم (للمواضع اللي بتبحث بالاسم مش بالفهرس).
+static func _bone_name3(ual_nm: String, rb_nm: String, mix_nm: String) -> String:
+	return ual_nm if HUMAN_RIG == "ual" else rb_nm
+
+static func _nearest_bone(sk: Skeleton3D, nm: String) -> String:
+	if sk == null: return "<no skeleton>"
+	var t := _norm_bone(nm)
+	var best := ""
+	var bd := 999
+	for i in sk.get_bone_count():
+		var cand := String(sk.get_bone_name(i))
+		var d := _lev(t, _norm_bone(cand))
+		if d < bd:
+			bd = d
+			best = cand
+	return "%s (dist %d)" % [best, bd]
+
+# جدول الأسماء: ual · rocketbox · mixamorig. بندوّر بالترتيب حسب المفتاح،
+# والاسم اللي ملقيناهش بيطبع نفسه + أقرب عظمة موجودة. مفيش -1 بيسكت.
+static func _bone3(sk: Skeleton3D, ual_nm: String, rb_nm: String, mix_nm: String) -> int:
+	if sk == null:
+		print("BONE_MISS rig=", HUMAN_RIG, " skeleton=null ual=", ual_nm, " rb=", rb_nm)
+		return -1
+	var order: Array = [ual_nm, rb_nm, mix_nm] if HUMAN_RIG == "ual" else [rb_nm, ual_nm, mix_nm]
+	for nm in order:
+		var i: int = sk.find_bone(String(nm))
+		if i >= 0:
+			return i
+	print("BONE_MISS rig=", HUMAN_RIG, " wanted=", order[0], " nearest=", _nearest_bone(sk, String(order[0])), " tried=", order)
+	return -1
+
 static func _norm_bone(nm: String) -> String:
 	return nm.to_lower().replace(":", "").replace("_", "").replace("-", "").replace(" ", "")
 
@@ -665,7 +720,7 @@ func _ual_arm_pose() -> void:
 		skel.set_bone_pose_rotation(mi, par_q.inverse() * want)
 	if OS.get_cmdline_user_args().has("--fingerprobe") and not bool(get_meta("fp_done", false)):
 		set_meta("fp_done", true)
-		var hi2: int = skel.find_bone("Bip01 R Hand")
+		var hi2: int = _bone3(skel, "hand_r", "Bip01 R Hand", "mixamorig_RightHand")
 		var tip_i: int = skel.find_bone("Bip01 R Finger12")
 		var f0: int = skel.find_bone("Bip01 R Finger1")
 		var f1: int = skel.find_bone("Bip01 R Finger11")
@@ -684,7 +739,7 @@ func _ual_arm_pose() -> void:
 			skel.set_bone_pose_rotation(f1, r1)
 	if not _ual_printed:
 		_ual_printed = true
-		var hi: int = skel.find_bone("Bip01 R Hand")
+		var hi: int = _bone3(skel, "hand_r", "Bip01 R Hand", "mixamorig_RightHand")
 		if hi >= 0:
 			print("UAL applied hand_world=", (skel.global_transform * skel.get_bone_global_pose(hi)).origin)
 
@@ -797,9 +852,9 @@ func _left_hand_hold(gun_node: Node3D) -> void:
 		return
 	if skel == null or gun_node == null:
 		return
-	var b0: int = skel.find_bone("Bip01 L UpperArm")
-	var b1: int = skel.find_bone("Bip01 L Forearm")
-	var b2: int = skel.find_bone("Bip01 L Hand")
+	var b0: int = _bone3(skel, "upperarm_l", "Bip01 L UpperArm", "mixamorig_LeftArm")
+	var b1: int = _bone3(skel, "lowerarm_l", "Bip01 L Forearm", "mixamorig_LeftForeArm")
+	var b2: int = _bone3(skel, "hand_l", "Bip01 L Hand", "mixamorig_LeftHand")
 	var f1: int = skel.find_bone("Bip01 L Finger11")
 	if b0 < 0 or b1 < 0 or b2 < 0:
 		return
@@ -1323,13 +1378,13 @@ func _apply_solved_pose() -> void:
 func _solve_arms() -> void:
 	if _ik_ov or skel == null or gun == null:
 		return
-	var la: int = bone.get("mixamorig_LeftArm", -1)
-	var lf: int = bone.get("mixamorig_LeftForeArm", -1)
-	var lh: int = bone.get("mixamorig_LeftHand", -1)
-	var ra: int = bone.get("mixamorig_RightArm", -1)
-	var rf: int = bone.get("mixamorig_RightForeArm", -1)
-	var rh: int = bone.get("mixamorig_RightHand", -1)
-	var sp: int = bone.get("mixamorig_Spine2", -1)
+	var la: int = bone.get(_bone3(skel, "upperarm_l", "Bip01 L UpperArm", "mixamorig_LeftArm"), -1)
+	var lf: int = bone.get(_bone3(skel, "lowerarm_l", "Bip01 L Forearm", "mixamorig_LeftForeArm"), -1)
+	var lh: int = bone.get(_bone3(skel, "hand_l", "Bip01 L Hand", "mixamorig_LeftHand"), -1)
+	var ra: int = bone.get(_bone3(skel, "upperarm_r", "Bip01 R UpperArm", "mixamorig_RightArm"), -1)
+	var rf: int = bone.get(_bone3(skel, "lowerarm_r", "Bip01 R Forearm", "mixamorig_RightForeArm"), -1)
+	var rh: int = bone.get(_bone3(skel, "hand_r", "Bip01 R Hand", "mixamorig_RightHand"), -1)
+	var sp: int = bone.get(_bone3(skel, "spine_03", "Bip01 Spine2", "mixamorig_Spine2"), -1)
 	if la < 0 or lf < 0 or lh < 0 or ra < 0 or rf < 0 or rh < 0 or sp < 0:
 		print("ARMS missing bones")
 		return
@@ -1597,7 +1652,7 @@ func _gun_extents() -> Dictionary:
 func _update_ik_targets() -> void:
 	if not _ik_active or skel == null:
 		return
-	var sp: int = bone.get("mixamorig_Spine2", -1)
+	var sp: int = bone.get(_bone3(skel, "spine_03", "Bip01 Spine2", "mixamorig_Spine2"), -1)
 	if sp < 0:
 		return
 	var bb: Basis = global_transform.basis.orthonormalized()
@@ -1769,9 +1824,9 @@ func _report_gun(hand: String):
 	if OS.get_cmdline_user_args().has("--dbgpose"):
 		for k in 3:
 			await get_tree().process_frame
-		var la1: int = bone.get("mixamorig_LeftArm", -1)
-		var lh1: int = bone.get("mixamorig_LeftHand", -1)
-		var rh1: int = bone.get("mixamorig_RightHand", -1)
+		var la1: int = bone.get(_bone3(skel, "upperarm_l", "Bip01 L UpperArm", "mixamorig_LeftArm"), -1)
+		var lh1: int = bone.get(_bone3(skel, "hand_l", "Bip01 L Hand", "mixamorig_LeftHand"), -1)
+		var rh1: int = bone.get(_bone3(skel, "hand_r", "Bip01 R Hand", "mixamorig_RightHand"), -1)
 		print("DBGPOSE clip=", anim.assigned_animation if anim else "noanim", " baked=", _gun_baked, " handL=", skel.global_transform * skel.get_bone_global_pose(lh1).origin, " handR=", skel.global_transform * skel.get_bone_global_pose(rh1).origin, " gun=", gun.global_position if gun else "n/a", " qL=", skel.get_bone_pose_rotation(la1))
 	if gun == null or skel == null:
 		return
@@ -1807,8 +1862,8 @@ func _report_gun(hand: String):
 		_bake_rifle_idle()
 		if not _ik_printed2:
 			_ik_printed2 = true
-			var la0: int = bone.get("mixamorig_LeftArm", -1)
-			var lh0: int = bone.get("mixamorig_LeftHand", -1)
+			var la0: int = bone.get(_bone3(skel, "upperarm_l", "Bip01 L UpperArm", "mixamorig_LeftArm"), -1)
+			var lh0: int = bone.get(_bone3(skel, "hand_l", "Bip01 L Hand", "mixamorig_LeftHand"), -1)
 			print("DBG clip=", anim.assigned_animation if anim else "noanim", " q_leftarm=", skel.get_bone_pose_rotation(la0) if la0 >= 0 else "n/a", " hand_w=", (skel.global_transform * skel.get_bone_global_pose(lh0).origin) if lh0 >= 0 else "n/a", " gun_w=", gun.global_position if gun else "n/a")
 			print("GUN_AFTER solve gun_pos=", gun.global_transform.origin, " anchor=", _gun_anchor, " fwd=", _gun_fwd, " ik_ov=", _ik_ov)
 
@@ -2919,8 +2974,8 @@ func arm_calibrate() -> void:
 	if _pose_probe == null or human_anim == null:
 		print("ARMCAL no_probe")
 		return
-	var ub := _pose_probe.find_bone("Bip01 L UpperArm")
-	var hb := _pose_probe.find_bone("Bip01 L Hand")
+	var ub := _bone3(_pose_probe, "upperarm_l", "Bip01 L UpperArm", "mixamorig_LeftArm")
+	var hb := _bone3(_pose_probe, "hand_l", "Bip01 L Hand", "mixamorig_LeftHand")
 	if ub < 0 or hb < 0:
 		print("ARMCAL no_bone")
 		return
@@ -3006,21 +3061,24 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	var p := human_prefix
 	# 23-12 (main ٢:١٠): Military_Rig عنده كليبات أصلية على نفس الهيكل (idle/walk/run).
 	# الكليبات الأصلية بتتقدم على الريتارجت — وضعية حقيقية مش محاكاة.
-	var cands: Array = ["Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
+	var cands: Array = ["Idle_Loop", "Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
 	if dead:
 		cands = ["Death_A", "death", p + "mil_death", p + "HumanArmature|Man_Death", p + "Death"]
 	elif stance >= 1:
 		# ٢٦-١٢: "sit" مش موجود في الريج — الكلايب المتاحة فيها قرفصاء مش جلوس.
 		# بنجرّب الأسماء الحقيقية الأول، وآخر حل idle بدل ما نرمي خطأ كل فريم.
-		cands = ["sit", "Sitting", p + "mil_idle", p + "HumanArmature|Man_Sitting", p + "Sit",
-			"crouch", "Crouch", p + "HumanArmature|Man_Crouch", "Idle", "idle", p + "idle"]
+		# 27-12 (main): أسماء UAL الحقيقية — الكليب موجود اسمه Sitting_Idle_Loop مش "sit".
+		cands = ["Sitting_Idle_Loop", "Sitting_Enter", "sit", "Sitting", p + "mil_idle",
+			p + "HumanArmature|Man_Sitting", p + "Sit",
+			"Crouch_Idle_Loop", "crouch", "Crouch", p + "HumanArmature|Man_Crouch",
+			"Idle_Loop", "Idle", "idle", p + "idle"]
 	elif speed > 4.6:
 		# 23-12 (main ٣:٢٥): الكليبات الأصلية idle/walk/run كلها نسخة واحدة بحركة ٢٫٣°.
 		# الكليبين الحقيقيين في الموديل: _002 (٠٫٨ث · رفع رجل ٢٨ وحدة = جري) و_001 (١٫١ث · ١٢ وحدة = مشي).
-		cands = ["Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
+		cands = ["Sprint_Loop", "Jog_Fwd_Loop", "Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
 		rate = clampf(speed / 6.4, 0.7, 1.4)
 	elif _walk_hyst:
-		cands = ["Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
+		cands = ["Walk_Loop", "Walk_Formal_Loop", "Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
 		rate = clampf(speed / 1.6, 0.55, 1.8)
 	# 23-12 (بند T-pose): الوقفة في الموديل (mil_stand) دراعاتها مفرودة.
 	# الكليب المطبوخ (rifle_idle) هو الوحيد اللي الكتف فيه نازل ٤٢٫٤°.
@@ -3036,8 +3094,25 @@ func _human_animate(speed: float, stance: int, dead: bool):
 			wanted = _q
 			break
 	if wanted == "":
+		# 27-12 (main): مفيش مطابقة — بنسجّل مرة واحدة ونختار أقرب كليب موجود ونسكت.
+		# اللوج كل فريم كان بيضخّم الملف ويأثر على الأداء.
+		var _all: Array = []
+		for _lib in human_anim.get_animation_library_list():
+			for _an in human_anim.get_animation_library(_lib).get_animation_list():
+				_all.append(String(_an))
 		wanted = str(cands[0])
-		print("HUMAN_CLIP_NONE cands=", cands, " libs=", human_anim.get_animation_library_list())
+		if _all.size() > 0:
+			wanted = _all[0]
+			var _bd := 999
+			var _want := str(cands[0]).to_lower()
+			for _an2 in _all:
+				var _d := _lev(_want, String(_an2).to_lower())
+				if _d < _bd:
+					_bd = _d
+					wanted = String(_an2)
+		if not _clip_missing_logged:
+			_clip_missing_logged = true
+			print("HUMAN_CLIP_NONE cands=", cands, " -> picked=", wanted, " (logged once)")
 	if human_cur != wanted:
 		# 27-12 (main): قياس انتقال الأنيميشن على المسار البشري كمان.
 		var _now2 := Time.get_ticks_msec()
@@ -3045,8 +3120,16 @@ func _human_animate(speed: float, stance: int, dead: bool):
 			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now2 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1), _anim_mem_tag())
 		_ab_to = wanted
 		_ab_t0 = _now2
+		_dbg_play_n += 1
+		if _dbg_play_n <= 4:
+			print("HUMAN_PLAY n=", _dbg_play_n, " ap=", str(human_anim.get_path()), " wanted=", wanted,
+				" prev_cur=", human_cur, " ap_cur=", human_anim.current_animation,
+				" playing=", human_anim.is_playing(), " frame=", Engine.get_frames_drawn())
 		human_anim.play(wanted, 0.15)
 		human_cur = wanted
+		if _dbg_play_n <= 4:
+			print("HUMAN_PLAY_AFTER ap_cur=", human_anim.current_animation, " playing=", human_anim.is_playing(),
+				" len=", snappedf(human_anim.current_animation_length, 0.001), " pos=", snappedf(human_anim.current_animation_position, 0.001))
 		if not _roster_logged:
 			_roster_logged = true
 			print("RIG_PLAY path=", _human_path, " clip=", wanted, " playing=", human_anim.is_playing(),
@@ -3331,7 +3414,7 @@ func _human_follow_gun():
 		# 23-12 (main ١٢:١٠): بلاش إزاحات يدوية. نقطة القبض = منتصف عظمة الكف وعظمة
 		# أول مفصل للصباع الوسطاني، ومحور الماسورة = اتجاه الساعد، والمقاس من هندسة الموديل.
 		var _hb_i: int = hand_bone
-		var _f11_i: int = hand_skel.find_bone("Bip01 R Finger11")
+		var _f11_i: int = hand_skel.find_bone(_bone_name3("middle_02_r", "Bip01 R Finger11", "mixamorig_RightHandMiddle2"))
 		var _hand_w: Vector3 = (hand_skel.global_transform * hand_skel.get_bone_global_pose(_hb_i)).origin
 		var _f11_w: Vector3 = _hand_w
 		if _f11_i >= 0:
@@ -3342,7 +3425,7 @@ func _human_follow_gun():
 		# منتصف (عظمة الكف ← متوسط أطراف الصوابع المقفولة). حساب هندسي، مش إزاحة يدوية.
 		var _tips_sum := Vector3.ZERO
 		var _tips_n := 0
-		for _tn2 in ["Bip01 R Finger12", "Bip01 R Finger22", "Bip01 R Finger32", "Bip01 R Finger42"]:
+		for _tn2 in [_bone_name3("middle_04_leaf_r", "Bip01 R Finger12", "mixamorig_RightHandMiddle3"), _bone_name3("ring_04_leaf_r", "Bip01 R Finger22", "mixamorig_RightHandRing3"), _bone_name3("pinky_04_leaf_r", "Bip01 R Finger32", "mixamorig_RightHandPinky3"), _bone_name3("thumb_04_leaf_r", "Bip01 R Finger42", "mixamorig_RightHandThumb3")]:
 			var _ti3: int = hand_skel.find_bone(_tn2)
 			if _ti3 < 0:
 				continue

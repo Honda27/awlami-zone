@@ -71,7 +71,6 @@ func _build() -> void:
 		{"key": "volume", "label": "الصوت", "value": Callable(self, "_v_volume"), "minus": _v(-10), "plus": _v(10)},
 		{"key": "sense", "label": "حساسية النظر", "value": Callable(self, "_v_sense"), "minus": _s(-0.1), "plus": _s(0.1)},
 		{"key": "touch_scale", "label": "حجم أزرار اللمس", "value": Callable(self, "_v_touch"), "minus": _t(-0.1), "plus": _t(0.1)},
-		{"key": "show_fps", "label": "عدّاد الإطارات", "value": Callable(self, "_v_fps"), "minus": _f(-1), "plus": _f(1)},
 	]
 	var y := 74.0
 	for r in rows:
@@ -134,8 +133,6 @@ func _v(d: int) -> Callable:
 	return func(): Settings.volume = clampi(Settings.volume + d, 0, 100); _changed()
 func _s(d: float) -> Callable:
 	return func(): Settings.sense = clampf(snappedf(Settings.sense + d, 0.1), 0.5, 2.0); _changed()
-func _f(d: int) -> Callable:
-	return func(): Settings.show_fps = d > 0; _changed()
 func _t(d: float) -> Callable:
 	return func(): Settings.touch_scale = clampf(snappedf(Settings.touch_scale + d, 0.05), 0.85, 1.25); _changed()
 
@@ -143,7 +140,6 @@ func _t(d: float) -> Callable:
 func _v_volume() -> String: return "%d%%" % Settings.volume
 func _v_sense() -> String: return "%.1f×" % Settings.sense
 func _v_touch() -> String: return "%d%%" % int(Settings.touch_scale * 100.0)
-func _v_fps() -> String: return "مفتوح" if Settings.show_fps else "مقفول"
 
 
 func _close() -> void:

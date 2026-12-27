@@ -18,6 +18,8 @@ var bot_count := 29
 const RADII = [240.0, 150.0, 85.0, 45.0, 18.0, 3.0]
 const WAIT_TIME = 50.0
 const SHRINK_TIME = 40.0
+# 27-12 (main): ضرر الزون — نسبة من الصحة القصوى (١٠٠) كل ثانية، لكل مرحلة.
+const ZONE_DPS = [0.5, 1.0, 2.0, 4.0, 7.0, 12.0]
 
 var noise = FastNoiseLite.new()
 var house_spots = []
@@ -1168,9 +1170,10 @@ func _ready():
 		var _ts := str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('time_scale')", true))
 		if _ts.is_valid_float():
 			Engine.time_scale = clampf(_ts.to_float(), 0.1, 20.0)
-			if Engine.time_scale > 1.0:
-				Engine.max_physics_steps_per_frame = 60
-			print("TIME_SCALE ", Engine.time_scale, " max_steps=", Engine.max_physics_steps_per_frame)
+			print("TIME_SCALE ", Engine.time_scale)
+	# 27-12 (studio): خطوات الفيزيك نسبية مع معامل الوقت
+	Engine.max_physics_steps_per_frame = clampi(int(8 * Engine.time_scale), 8, 32)
+	print("PHYSSTEPS max_steps=", Engine.max_physics_steps_per_frame, " time_scale=", Engine.time_scale)
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
@@ -1400,6 +1403,21 @@ func _mlog(delta: float) -> void:
 		air_s = String(player.get("air"))
 	print("AIR t=", snappedf(float(match_time), 0.1), " state=", air_s)
 	print("ALIVE t=", snappedf(float(match_time), 0.1), " alive=", alive_count())
+	# 27-12 (main): توزيع حالة الهوا لكل المقاتلين — ground=0 يعني محدش بينزل الأرض.
+	var _as := {"plane": 0, "fall": 0, "chute": 0, "ground": 0, "dead": 0, "?": 0}
+	for _af in fighters:
+		if _af == null:
+			continue
+		if _af.dead:
+			_as["dead"] += 1
+			continue
+		var _k := String(_af.air) if _af.get("air") != null else "?"
+		if not _as.has(_k):
+			_as["?"] += 1
+		else:
+			_as[_k] += 1
+	print("AIRSTAT t=", snappedf(float(match_time), 0.1), " ground=", _as["ground"], " chute=", _as["chute"],
+		" fall=", _as["fall"], " plane=", _as["plane"], " dead=", _as["dead"], " other=", _as["?"])
 	print("ZONE t=", snappedf(float(match_time), 0.1), " r=", snappedf(float(zone_radius), 0.1), " center=", snappedf(zone_center.x, 0.1), ",", snappedf(zone_center.y, 0.1))
 	if player.has_method("bag_used"):
 		print("BAG t=", snappedf(float(match_time), 0.1), " used=", player.bag_used(), " cap=", player.bag_cap(), " item=-")
@@ -1789,6 +1807,10 @@ func _update_spectate(delta: float):
 
 
 func _finish(victory: bool, rank: int):
+	# 27-12 (main): ماركر قياس لنهاية الماتش — مكانش فيه أي سطر طباعة خالص.
+	print("MATCH_END victory=", victory, " rank=", rank, " t=", snappedf(float(match_time), 0.1),
+		" kills=", (int(player.kills) if player != null else -1),
+		" alive=", alive_count(), " zone_r=", snappedf(float(zone_radius), 0.1), " zone_stage=", zone_stage)
 	over = true
 	Sfx.chute_air(false)
 	Sfx.ambience_stop()
@@ -2891,7 +2913,9 @@ func _update_zone(delta):
 	if zone_wall != null:
 		zone_wall.position = Vector3(zone_center.x, 30, zone_center.y)
 		zone_wall.scale = Vector3(zone_radius, 1, zone_radius)
-	var burn = (1.0 + zone_stage * 2.0) * delta
+	# 27-12 (main): الضرر بره الزون بقى نسبة من الصحة القصوى لكل مرحلة (ZONE_DPS)
+	# بدل 1 + zone_stage*2 المسطّحة. نفس المكان ونفس الشرط — الرقم بس هو اللي اتغير.
+	var burn = 100.0 * float(ZONE_DPS[clampi(zone_stage, 0, ZONE_DPS.size() - 1)]) * delta
 	for f in fighters:
 		if not f.dead and f.air == "ground" and not over:
 			if Vector2(f.position.x, f.position.z).distance_to(zone_center) > zone_radius:

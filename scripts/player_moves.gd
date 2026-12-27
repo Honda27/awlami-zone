@@ -191,7 +191,9 @@ static func aim_pose(sk: Skeleton3D) -> Dictionary:
 # 26-12: مقياس السلاح الصح = على الحجم في العالم بعد التركيب.
 # عيب مقاس: ريج soldier.glb جذره بمقياس ٠٫٠١ (السنتيمتر)، فأي سلاح بيتحط تحت عظمة
 # بيتصغّر ١٠٠ مرة ويختفي. القياس في البروب: len_before_fix=0.01 م.
-static func fit_gun_world(gun: Node3D, player_height: float = 1.85, ratio: float = 0.40) -> Dictionary:
+static func fit_gun_world(gun: Node3D, player_height: float = 1.85, ratio: float = 0.40, want_len: float = 0.0) -> Dictionary:
+	# 27-12 (main): كل سلاح كان بيتظبط على 0.40 × 1.85 = ٠٫٧٤ م مهما كان نوعه —
+	# فالمسدس طلع ٧٤ سم زي البندقية. want_len بيدّي الطول الحقيقي لكل نوع من GUN_LEN.
 	var rep := {"len_before_m": 0.0, "scale_applied": 1.0, "len_after_m": 0.0}
 	if gun == null:
 		return rep
@@ -206,7 +208,7 @@ static func fit_gun_world(gun: Node3D, player_height: float = 1.85, ratio: float
 		wf = false
 	if wf:
 		return rep
-	var want: float = player_height * ratio
+	var want: float = (want_len if want_len > 0.0 else player_height * ratio)
 	var cur_len: float = maxf(wb.size.x, maxf(wb.size.y, wb.size.z))
 	rep["len_before_m"] = cur_len
 	if cur_len <= 0.000001:
