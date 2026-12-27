@@ -960,7 +960,11 @@ func _update_camera(delta):
 	# 22-12: الكاميرا كانت بتدخل جوه المباني. بنجرّب ارتفاعات: لو المسافة ورا اللاعب مسدودة
 	# بنرفع الكاميرا لفوق لحد ما نلاقي مساحة، بدل ما نحشرها جوه الحيطة.
 	var head_pt: Vector3 = global_position + Vector3(0, height, 0)
-	var back_dir: Vector3 = cam.global_position - head_pt
+	# 28-12 (مهند): اتجاه الرجوع كان بيتحسب من موضع الكاميرا الحالي، فلما الكاميرا
+	# تقرب مرة، الشعاع يبقى قصير ويلاقي الأرض قريبة ⇒ تفضل قريبة للأبد (قفل).
+	# الاتجاه بقى من محور الكاميرا (ورا) مش من المسافة.
+	var back_dir: Vector3 = cam.global_transform.basis.z
+	back_dir.y = 0.0
 	if back_dir.length() < 0.01:
 		back_dir = Vector3(0, 0, 1)
 	back_dir = back_dir.normalized()
