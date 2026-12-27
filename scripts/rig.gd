@@ -3082,6 +3082,11 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	elif speed > 0.40:
 		_walk_hyst = true
 	_update_gear()
+	# 28-12 (مهند): قرفصاء/تصويب/ريلود بقوا مربوطين بحالة صاحب الريج والسرعة،
+	# مش بمفتاح. القرفصاء بتغلب التصويب، والريلود بيغلب الاتنين.
+	var _own := get_parent()
+	var _aim_now: bool = _own != null and "aiming" in _own and bool(_own.get("aiming"))
+	var _rel_now: bool = _own != null and "reload_left" in _own and float(_own.get("reload_left")) > 0.0
 	if human_anim == null:
 		if _ha_dbg < 3:
 			_ha_dbg += 1
@@ -3094,9 +3099,18 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	var p := human_prefix
 	# 23-12 (main ٢:١٠): Military_Rig عنده كليبات أصلية على نفس الهيكل (idle/walk/run).
 	# الكليبات الأصلية بتتقدم على الريتارجت — وضعية حقيقية مش محاكاة.
-	var cands: Array = [p + "Idle_Loop", p + "Walk_Loop", "Idle_Loop", "Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
+	var cands: Array = [p + "Idle_Loop", p + "Walk_Loop", "Idle_Loop", "Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle", "Rifle_Idle"]
 	if dead:
 		cands = ["Death_A", "death", p + "mil_death", p + "HumanArmature|Man_Death", p + "Death"]
+	elif _rel_now and _resolve_clip(human_anim, "Reloading") != "":
+		# 28-12: الريلود. البوابة على وجود الكليب — لو الموديل ماعندهوش، الحالة
+		# بتكمل على اختيار المشي/الوقوف القديم زي ما كان بالظبط.
+		cands = ["Reloading", "Reload", p + "reload", p + "mil_reload"]
+	elif stance == 2 and _resolve_clip(human_anim, "Crouch_Idle") != "":
+		# 28-12: القرفصاء ليها كليبها الخاص. برضه ببوابة — من غير الكليب بترجع
+		# للقايمة القديمة اللي كانت بتشغّل المشي وهي قرفصاء.
+		cands = ["Crouch_Idle", "Crouch_Idle_Loop", "crouch", "Crouch",
+			p + "HumanArmature|Man_Crouch", p + "mil_crouch"]
 	elif stance >= 1:
 		# ٢٦-١٢: "sit" مش موجود في الريج — الكلايب المتاحة فيها قرفصاء مش جلوس.
 		# بنجرّب الأسماء الحقيقية الأول، وآخر حل idle بدل ما نرمي خطأ كل فريم.
@@ -3108,17 +3122,20 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	elif speed > 4.6:
 		# 23-12 (main ٣:٢٥): الكليبات الأصلية idle/walk/run كلها نسخة واحدة بحركة ٢٫٣°.
 		# الكليبين الحقيقيين في الموديل: _002 (٠٫٨ث · رفع رجل ٢٨ وحدة = جري) و_001 (١٫١ث · ١٢ وحدة = مشي).
-		cands = [p + "Sprint_Loop", p + "Jog_Fwd_Loop", "Sprint_Loop", "Jog_Fwd_Loop", "Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
+		cands = [p + "Sprint_Loop", p + "Jog_Fwd_Loop", "Sprint_Loop", "Jog_Fwd_Loop", "Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run", "Rifle_Run"]
 		rate = clampf(speed / 6.4, 0.7, 1.4)
 	elif _walk_hyst:
-		cands = [p + "Walk_Loop", "Walk_Loop", "Walk_Formal_Loop", "Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
+		cands = [p + "Walk_Loop", "Walk_Loop", "Walk_Formal_Loop", "Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk", "Rifle_Walk"]
 		rate = clampf(speed / 1.6, 0.55, 1.8)
 	# 23-12 (بند T-pose): الوقفة في الموديل (mil_stand) دراعاتها مفرودة.
 	# الكليب المطبوخ (rifle_idle) هو الوحيد اللي الكتف فيه نازل ٤٢٫٤°.
 	if not dead and stance == 0 and not _walk_hyst:
 		if not _gun_baked:
 			_load_rifle_clip()
-		if _gun_baked and _resolve_clip(human_anim, ARM_CLIP) != "":
+		# 28-12: واقف ومصوّب — كليب التصويب لو موجود، وإلا كليب البندقية المطبوخ.
+		if _aim_now and _resolve_clip(human_anim, "Rifle_Aiming_Idle") != "":
+			cands = ["Rifle_Aiming_Idle"]
+		elif _gun_baked and _resolve_clip(human_anim, ARM_CLIP) != "":
 			cands = [ARM_CLIP]
 	var wanted := ""
 	for _c in cands:
