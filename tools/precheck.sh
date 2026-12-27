@@ -4,8 +4,11 @@
 #  G1  default net_mode must be "offline"  (scripts/net.gd)
 #  G2  Engine.max_physics_steps_per_frame must be 32 in main.gd (no silent downgrade)
 #  G3  main.gd must parse (godot --check-only reports no Parse Error)
-# Live gate G4 (AIRSTAT ground>0 after 30s, puppet count, net_mode) is run by the
-# build owner in a real browser session and pasted into the build report.
+# Live gate G4 (AIRSTAT ground>0, puppet count, net_mode) is run by the build
+# owner in a real browser session and pasted into the build report.
+# G4 RULE: read AIRSTAT at >= 45s of match time, never earlier. At ~12s every
+# bot is still on the chute and a healthy world reads as ground=0 (false alarm).
+AIRSTAT_MIN_WAIT_S=45
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 G="${GODOT:-/workspace/godot44/Godot_v4.4-stable_linux.x86_64}"
@@ -25,5 +28,6 @@ else
   echo "G3 SKIP godot not found at $G"; fail=1
 fi
 
+echo "G4 MANUAL read AIRSTAT at >= ${AIRSTAT_MIN_WAIT_S}s of match time; fail if ground == 0"
 [ "$fail" -eq 0 ] && echo "PRECHECK PASS" || echo "PRECHECK FAIL"
 exit "$fail"
