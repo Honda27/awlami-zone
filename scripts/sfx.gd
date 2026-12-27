@@ -72,6 +72,18 @@ static func _setup_pool() -> void:
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "Announcer"
 	host.add_child(_voice)
+	# 27-12: 10 overlapping rifle shots measured +5.3 dBFS on Master, i.e. hard clipping
+	# (the bus has no limiter and every cue is a full-scale-mastered one-shot). A limiter
+	# at -1 dB keeps the sum inside full scale without touching any cue level.
+	var limited := false
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectHardLimiter:
+			limited = true
+	if not limited:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0, limiter)
+		print("SFX_MASTER limiter ceiling_db=", limiter.ceiling_db)
 	# Load short high-frequency world cues up front, not during a firefight.
 	for key in WEAPONS:
 		_asset("weapons/" + key)
