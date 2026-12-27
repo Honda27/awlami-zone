@@ -85,6 +85,7 @@ func run(g):
 	H._loot.make_loot_renderers()
 	print("WORLD_BUILD ms=", Time.get_ticks_msec() - _bt0, " density=", H.world_density, " trees=", H.tree_spots.size(), " houses_spots=", H.game.house_spots.size(), " grass_far=", H.grass_count, " grass_near=", H.near_grass_count)
 	H.map_report()
+	H.terrain_report()
 	H.loot_model_report()
 	H.name_unnamed_nodes()
 	H.merge_unnamed_statics()

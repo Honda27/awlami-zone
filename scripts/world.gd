@@ -155,6 +155,28 @@ func pick_map_variant() -> void:
 	TerrainField.set_variant(map_variant)
 
 
+# 27-12 (main ٣:١٨): دليل رقمي للتضاريس — أدنى/أعلى ارتفاع ومتوسط الميل لكل خريطة.
+func terrain_report() -> void:
+	var lo := 9999.0
+	var hi := -9999.0
+	var sl_sum := 0.0
+	var n := 0
+	var step := 500.0 / 32.0
+	var z := -250.0
+	while z <= 250.0:
+		var x := -250.0
+		while x <= 250.0:
+			var hh: float = float(TerrainField.height(x, z))
+			lo = minf(lo, hh)
+			hi = maxf(hi, hh)
+			sl_sum += float(TerrainField.slope_at(x, z))
+			n += 1
+			x += step
+		z += step
+	print("TERRAIN_STATS variant=", map_variant, " min=", snappedf(lo, 0.1), " max=", snappedf(hi, 0.1),
+		" mean_slope=", snappedf(sl_sum / maxf(1.0, float(n)), 0.001), " samples=", n)
+
+
 func map_report() -> void:
 	var pr := map_preset()
 	print("MAP_INFO count=", MAP_COUNT, " variant=", map_variant, " seed=", Net.match_seed,
