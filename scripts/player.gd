@@ -838,7 +838,50 @@ var _arm_excluded := false
 var _cam_blocked_frames := 0
 
 
+var _water_node = null
+var _water_next := 0
+
+func _water_measure() -> void:
+	# AB vc252c: نسبة الشاشة اللي سطح البحيرة واخدها (تقدير من صندوق الـAABB بعد الإسقاط).
+	if Time.get_ticks_msec() < _water_next:
+		return
+	_water_next = Time.get_ticks_msec() + 1000
+	if _water_node == null or not is_instance_valid(_water_node):
+		var sc := get_tree().current_scene
+		if sc != null:
+			_water_node = sc.find_child("WaterSurface", true, false)
+	var vis := false
+	var pct := 0.0
+	if _water_node != null and is_instance_valid(_water_node):
+		var mi := _water_node as MeshInstance3D
+		if mi != null:
+			var aabb: AABB = mi.global_transform * mi.get_aabb()
+			var cam3: Camera3D = get_viewport().get_camera_3d()
+			if cam3 != null:
+				var vp: Vector2 = get_viewport().get_visible_rect().size
+				var mnx := 1e9
+				var mny := 1e9
+				var mxx := -1e9
+				var mxy := -1e9
+				for ci in 8:
+					var corner: Vector3 = aabb.get_endpoint(ci)
+					if cam3.is_position_behind(corner):
+						continue
+					var sp: Vector2 = cam3.unproject_position(corner)
+					mnx = minf(mnx, sp.x)
+					mxx = maxf(mxx, sp.x)
+					mny = minf(mny, sp.y)
+					mxy = maxf(mxy, sp.y)
+				if mxx > mnx and mxy > mny:
+					var w: float = minf(mxx, vp.x) - maxf(mnx, 0.0)
+					var h: float = minf(mxy, vp.y) - maxf(mny, 0.0)
+					if w > 0.0 and h > 0.0:
+						pct = (w * h) / maxf(vp.x * vp.y, 1.0) * 100.0
+						vis = true
+	print("WATER_IN_FRAME visible=", vis, " pixels_pct=", snappedf(pct, 1), " air=", air)
+
 func _update_camera(delta):
+	_water_measure()
 	# 22-12: ذراع الكاميرا كانت بتصطدم بجسم اللاعب نفسه (KitBody) فبتقرب من ٤.٦ م لـ٢.٢٦ م
 	# وده اللي كان بيخلي جسم اللاعب يملأ ركن الشاشة. بنستثني أجسام الريج من التصادم.
 	if not _arm_excluded and rig != null:

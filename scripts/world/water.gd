@@ -63,7 +63,7 @@ func make_water():
 	mat.shader = sh
 	mat.set_shader_parameter("deep_color", Color(0.010, 0.055, 0.105, 1.0))
 	mat.set_shader_parameter("shallow_color", Color(0.045, 0.175, 0.205, 1.0))
-	mat.set_shader_parameter("surface_alpha", 0.97)
+	mat.set_shader_parameter("surface_alpha", 1.0)  # AB vc252c
 	plane.material_override = mat
 	plane.position = Vector3(H.LAKE_CENTER.x, H.LAKE_WATER_Y, H.LAKE_CENTER.z)
 	plane.name = "WaterSurface"

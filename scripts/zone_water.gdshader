@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;  // AB vc252c: مفيش ALPHA ⇒ معتم
 
 uniform vec4 deep_color : source_color = vec4(0.010, 0.055, 0.105, 1.0);
 uniform vec4 shallow_color : source_color = vec4(0.028, 0.120, 0.150, 1.0);
@@ -32,5 +32,5 @@ void fragment() {
 	ROUGHNESS = mix(0.06, 0.015, fres);
 	METALLIC = 0.0;
 	SPECULAR = 0.75;
-	ALPHA = mix(surface_alpha, 1.0, fres);
+	// AB vc252c: ALPHA اتشال — المادة بقت معتمة (كانت 0.97 = pass شفافية كامل).
 }
