@@ -101,6 +101,27 @@ var sway_pitch := 0.0
 var bob_phase := 0.0
 var bob_amount := 0.0
 var _grass_t := 0.0
+var _ph := 0.0          # ارتفاع اللاعب النهائي في العالم (مقاس، مش ثابت)
+var _ph_fixed := false
+
+# 28-12 (مهند): بنقيس الجسم النهائي في العالم — مش raw_h ولا رقم ثابت.
+func _measure_player_h() -> float:
+	if rig == null:
+		return 0.0
+	# 28-12: القياس من عظام الهيكل مش من AABB الميش — الميش المسنّن بيرجّع صندوق
+	# الـbind pose اللي مش بيتبع التكبير (قاس ١٠٫٥ م والجسم الحقيقي ١٫٨).
+	var lo := 1.0e9
+	var hi := -1.0e9
+	for x in rig.find_children("*", "Skeleton3D", true, false):
+		var s3 := x as Skeleton3D
+		for b in s3.get_bone_count():
+			var py: float = (s3.global_transform * s3.get_bone_global_pose(b).origin).y
+			lo = minf(lo, py)
+			hi = maxf(hi, py)
+		break
+	if hi < lo:
+		return 0.0
+	return hi - lo
 
 
 func setup_player(owner_game):
@@ -869,8 +890,28 @@ func _update_camera(delta):
 		var bodies: Array = rig.find_children("*", "CollisionObject3D", true, false)
 		for co in bodies:
 			arm.add_excluded_object(co.get_rid())
+		# 28-12 (مهند): جسم اللاعب نفسه (الكابسولة) كان لسه بيتصادم مع الذراع،
+		# فالذراع بيتقفل على ٠٫٣ م والكاميرا تبقى جوّه الرجل. بنستثنيه هو كمان.
+		arm.add_excluded_object(get_rid())
 		_arm_excluded = true
-		print("CAMEXCL rig_bodies=", bodies.size())
+		print("CAMEXCL rig_bodies=", bodies.size(), " self_excluded=true")
+	# 28-12 (مهند): الكاميرا كانت جوّه رجل اللاعب. السبب إن التكبير بيتطبق مرتين
+	# على الموديلات الصغيرة (raw_h ٠٫٣٤ × ٥٫٣ مرتين = ٩٫٥ م) فمسافة ٨٫٢ م بتبقى
+	# جوّه الجسم. بنقيس الارتفاع النهائي مرة واحدة، نصلّح المقاس، والكاميرا تتحسب منه.
+	if not _ph_fixed:
+		_ph_fixed = true
+		var h0 := _measure_player_h()
+		var hm = rig.get("human_model") if rig != null else null
+		print("PLAYER_FIX hm=", hm, " scale_before=", (hm.scale if hm != null else Vector3.ZERO),
+			" rig_scale=", rig.scale if rig != null else Vector3.ZERO, " h0=", snappedf(h0, 0.01))
+		if h0 > 0.01 and absf(h0 - 1.8) > 0.35 and hm != null:
+			hm.scale = hm.scale * (1.8 / h0)
+			print("PLAYER_FIX scale_after=", hm.scale)
+		var h1 := _measure_player_h()
+		if h1 > 0.01:
+			_ph = h1
+		print("PLAYER_H world_h=", snappedf(h0, 0.01), " after_fix=", snappedf(h1, 0.01), " used=", snappedf(_ph, 0.01))
+	var _hscale: float = (_ph / 1.8) if _ph > 0.5 else 1.0
 	var k = min(1.0, delta * 12.0)
 	if cam_follow:
 		var target = global_position + Vector3(0, 0.15, 0)
@@ -885,10 +926,10 @@ func _update_camera(delta):
 	# (الظاهر ٨٠px راس وكتف بس من ٣٤٦px جسم). المسافة بقت ٦ م.
 	# 22-12 (طلب main ٦:٥٠): نسبة اللاعب من ارتفاع الشاشة لازم تتقاس — الفلاج بيحدد المسافة.
 	# 22-12 (طلب main ٦:٥٠): القياس بالسيلويت — ٦٫٥ م بتدي ٦٦px = ١٦٫٩٪ من ٣٩٠ (الهدف ١٥–١٨٪).
-	var length = (8.2 if cam_len_override < 0.0 else cam_len_override)  # 23-12: 6.5 → 8.2
-	var shoulder = 0.55
+	var length = (8.2 if cam_len_override < 0.0 else cam_len_override) * _hscale  # 23-12: 6.5 → 8.2
+	var shoulder = 0.55 * _hscale
 	var fov = float(FEEL["fov_base"])
-	var height = HEIGHTS[stance] - 0.1
+	var height = (HEIGHTS[stance] - 0.1) * _hscale
 	if air != "ground":
 		# 27-12 (قياس CAM_INSIDE count=5 في أول ٢٠ ث): الذراع ١٣ م وقت النزول كانت
 		# بتدخل الكاميرا جوه المباني والشجر. النزول بقى ٧٫٥ م وأوطى (٢٫٦ بدل ٣٫٠).
@@ -948,9 +989,11 @@ func _update_camera(delta):
 		# 27-12 (main): الحد الأدنى ١٫٦ م — الكاميرا كانت بتدخل جوّه اللاعب.
 		# لو الراي طلب أقل من كده، بنثبت على ١٫٦ ونرفع الكاميرا فوق الكتف بدل ما تدخل الجسم.
 		var _want := clampf(clear_len - 0.35, 0.35, length)
-		if _want < 1.6:
-			_want = 1.6
-			cam_h += 0.25
+		# 28-12: الحد الأدنى للمسافة بقى من طول اللاعب نفسه — الكاميرا عمرها ما تدخل الجسم.
+		var _min_len: float = 1.6 * _hscale
+		if _want < _min_len:
+			_want = _min_len
+			cam_h += 0.25 * _hscale
 		length = _want
 		_cam_blocked_frames += 1
 	if cam_snap:
