@@ -947,6 +947,43 @@ func _audit() -> void:
 	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:924")
 
 
+func _sidex() -> void:
+	# 27-12: قياس انفراج الدراع — مسافة عظمة اليد عن محور الجسم أفقيًا.
+	var _t0 := Time.get_ticks_msec()
+	while (player == null or player.rig == null) and Time.get_ticks_msec() - _t0 < 60000:
+		await get_tree().process_frame
+	if player == null:
+		print("SIDEX no player")
+		return
+	if player.rig == null:
+		print("SIDEX player but rig=null")
+		return
+	var sk: Skeleton3D = null
+	for _s in player.rig.find_children("*", "Skeleton3D", true, false):
+		sk = _s
+		break
+	if sk == null:
+		print("SIDEX no skeleton")
+		return
+	for _w in 40:
+		await get_tree().process_frame
+	var hi := -1
+	var pi := -1
+	for b in sk.get_bone_count():
+		var nm := String(sk.get_bone_name(b)).to_lower()
+		if nm.ends_with("r hand") or nm == "hand_r":
+			hi = b
+		if nm.ends_with("pelvis") or nm == "pelvis" or nm == "root":
+			pi = b
+	if hi < 0:
+		print("SIDEX no hand bone; bones=", sk.get_bone_count())
+		return
+	var hw: Vector3 = (sk.global_transform * sk.get_bone_global_pose(hi)).origin
+	var rw: Vector3 = (sk.global_transform * sk.get_bone_global_pose(pi)).origin if pi >= 0 else sk.global_transform.origin
+	print("SIDEX hand=", sk.get_bone_name(hi), " side_x=", snappedf(absf(hw.x - rw.x), 0.001),
+		" hand_y=", snappedf(hw.y - rw.y, 0.001), " anim=", (player.rig.human_anim.current_animation if player.rig.get("human_anim") != null else "?"))
+
+
 func _animdbg() -> void:
 	# 23-12 (main ١٢:٥٩ و١:٠١): أرقام السلاح + قياس شكل الحركة — كله من التشغيل نفسه.
 	for d in [10.0, 60.0, 200.0, 445.0]:
@@ -1229,6 +1266,8 @@ func _ready():
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
 		if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
+			if OS.get_cmdline_user_args().has("--sidex"):
+				_sidex.call_deferred()
 			return
 		set_process(false)
 		_make_menu()
@@ -1242,6 +1281,9 @@ func _ready():
 	Input.emulate_mouse_from_touch = false
 	if OS.get_cmdline_user_args().has("--audit"):
 		_audit.call_deferred()
+		return
+	if OS.get_cmdline_user_args().has("--sidex"):
+		_sidex.call_deferred()
 		return
 	if OS.get_cmdline_user_args().has("--animdbg"):
 		_animdbg.call_deferred()
@@ -1430,7 +1472,8 @@ func _mlog(delta: float) -> void:
 		_mlog_started = true
 		print("MATCH start fighters=", fighters.size(), " zone_r0=", snappedf(float(zone_radius), 0.1))
 	_mlog_t += delta
-	if _mlog_t < 10.0:
+	# 27-12: نبضة كل ٥ ثواني بدل ١٠ — التجربة محتاجة عيّنات أكتر.
+	if _mlog_t < 5.0:
 		return
 	_mlog_t = 0.0
 	var air_s := "ground"

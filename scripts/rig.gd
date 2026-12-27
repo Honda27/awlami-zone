@@ -108,6 +108,8 @@ var human_cur := ""
 var _dbg_play_n := 0
 var human_prefix := ""
 const MIL_ANIMS := "res://models/char/military/mil_anims.res"
+# 27-12 (main): كليبات UAL على هيكل Bip01 (٦١ كليب) — من soldier_animated_v1.glb.
+const UAL_ANIMS := "res://models/char/military/ual_anims.res"
 var human_clips: Array[String] = []
 var hand_skel: Skeleton3D
 var hand_bone := -1
@@ -1893,12 +1895,27 @@ func _clear_flash():
 var _tag_frames := 0
 
 var _an_dbg := 0
+var _an_t := 0
 func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
+	# 27-12 (main): قياس الأنيميشن كل ثانية — اسم الكليب الحالي والسرعة والمسافة من الكاميرا.
+	if OS.get_cmdline_user_args().has("--sidex"):
+		_an_t += delta
+		if _an_t >= 1.0:
+			_an_t = 0.0
+			var _cam := get_viewport().get_camera_3d()
+			var _d := (_cam.global_position.distance_to(global_position) if _cam != null else -1.0)
+			print("ANIM who=", name, " cur=", (human_anim.current_animation if human_anim != null else (anim.current_animation if anim != null else "?")),
+				" speed=", snappedf(speed, 0.2), " stance=", stance, " dead=", dead, " cam_d=", snappedf(_d, 0.1),
+				" skip=", (_d > 60.0 and _d > 0.0))
 
 	if _an_dbg < 3 and OS.get_cmdline_user_args().has("--animprobe"):
 		_an_dbg += 1
 		print("ANIMATE_CALL speed=", snappedf(speed, 0.1), " blocky=", blocky, " human=", human, " anim_null=", (anim == null), " human_anim_null=", (human_anim == null))
 	stance_now = stance
+	# 27-12 (main): البعيد أكتر من ٦٠ متر من الكاميرا مش بيشغّل أنيميشن (توفير بطارية).
+	var _c2 := get_viewport().get_camera_3d()
+	if _c2 != null and _c2.global_position.distance_to(global_position) > 60.0:
+		return
 	# 23-12 (قرار main): أي ميش بيتولد بعد build يتوسم على طبقة الإضاءة (٤) أول ما يتولد.
 	# أول ١٢٠ فريم بس — كفاية لأي جزء بيتأخر، وبعدها مفيش تكلفة.
 	if _tag_frames < 120:
@@ -2688,6 +2705,10 @@ func _build_human():
 		# أي حسابات ريتارجت. ده اللي بيخلي الأفاتار يتحرك بدل ما يبقى تمثال.
 		if (path.begins_with(RB_DIR) or _rb_used) and ResourceLoader.exists(MIL_ANIMS):
 			_rebind_lib_to_model(human_model, human_anim, "rb", MIL_ANIMS)
+			# 27-12 (main): كليبات UAL (Idle_Loop · Walk_Loop · Jog_Fwd_Loop · Sprint_Loop …)
+			# على نفس هيكل Bip01 — كليب الوقوف الأصلي دراعاته مفرودة (T-pose).
+			if ResourceLoader.exists(UAL_ANIMS):
+				_rebind_lib_to_model(human_model, human_anim, "ual", UAL_ANIMS)
 			human_prefix = "rb/"
 			human_cur = ""
 		if path == HUMAN_MILITARY and not _rb_used and ResourceLoader.exists(MIL_ANIMS):
@@ -3061,7 +3082,7 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	var p := human_prefix
 	# 23-12 (main ٢:١٠): Military_Rig عنده كليبات أصلية على نفس الهيكل (idle/walk/run).
 	# الكليبات الأصلية بتتقدم على الريتارجت — وضعية حقيقية مش محاكاة.
-	var cands: Array = ["Idle_Loop", "Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
+	var cands: Array = [p + "Idle_Loop", p + "Walk_Loop", "Idle_Loop", "Idle", "idle", p + "idle", p + "mil_stand", p + "HumanArmature|Man_Idle", p + "mil_idle"]
 	if dead:
 		cands = ["Death_A", "death", p + "mil_death", p + "HumanArmature|Man_Death", p + "Death"]
 	elif stance >= 1:
@@ -3075,10 +3096,10 @@ func _human_animate(speed: float, stance: int, dead: bool):
 	elif speed > 4.6:
 		# 23-12 (main ٣:٢٥): الكليبات الأصلية idle/walk/run كلها نسخة واحدة بحركة ٢٫٣°.
 		# الكليبين الحقيقيين في الموديل: _002 (٠٫٨ث · رفع رجل ٢٨ وحدة = جري) و_001 (١٫١ث · ١٢ وحدة = مشي).
-		cands = ["Sprint_Loop", "Jog_Fwd_Loop", "Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
+		cands = [p + "Sprint_Loop", p + "Jog_Fwd_Loop", "Sprint_Loop", "Jog_Fwd_Loop", "Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
 		rate = clampf(speed / 6.4, 0.7, 1.4)
 	elif _walk_hyst:
-		cands = ["Walk_Loop", "Walk_Formal_Loop", "Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
+		cands = [p + "Walk_Loop", "Walk_Loop", "Walk_Formal_Loop", "Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
 		rate = clampf(speed / 1.6, 0.55, 1.8)
 	# 23-12 (بند T-pose): الوقفة في الموديل (mil_stand) دراعاتها مفرودة.
 	# الكليب المطبوخ (rifle_idle) هو الوحيد اللي الكتف فيه نازل ٤٢٫٤°.

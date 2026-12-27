@@ -2233,6 +2233,8 @@ func _open_panel(kind: String) -> void:
 	Sfx.flat("ui/tab_switch" if _panel_layer != null else "ui/open")
 	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
 	print("PANEL kind=", kind, " rows=", _panel_rows(kind).size())
+	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
+	print("PANEL kind=", kind, " rows=", _panel_rows(kind).size())
 	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)
 	if kind == "priv":
 		var _ok := OS.shell_open(PRIVACY_URL)
