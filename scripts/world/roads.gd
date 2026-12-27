@@ -414,8 +414,6 @@ func make_streets() -> void:
 			asph_tex = ImageTexture.create_from_image(ai)
 	if asph_tex != null:
 		m.albedo_texture = asph_tex
-	# 27-12 (main): تشخيص — هل التكسترة اتحمّلت فعلًا في البناء، وإيه مقياس الـUV
-	RunLog.w("ASPHALT path=%s tex=%s uv1_scale=%s unshaded=%s" % [_asph_path, "ok" if asph_tex != null else "null", str(m.uv1_scale), str(m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)])
 		m.uv1_triplanar = true
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
 		m.uv1_scale = Vector3(0.30, 0.30, 0.30)
@@ -425,6 +423,8 @@ func make_streets() -> void:
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
 			m.albedo_color = Color(1.0, 0.72, 0.55)
 		print("STREETS_TEX asphalt=ok variant=", H.map_variant)
+	# 27-12 (main): تشخيص — التكسترة اتحمّلت؟ ومقياس الـUV؟ والمادة unshaded؟
+	RunLog.w("ASPHALT path=%s tex=%s uv1_scale=%s unshaded=%s" % [_asph_path, "ok" if asph_tex != null else "null", str(m.uv1_scale), str(m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)])
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	H.add_child(mi)
