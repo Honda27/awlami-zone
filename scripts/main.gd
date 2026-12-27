@@ -1165,7 +1165,9 @@ func _ready():
 		var _ts := str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('time_scale')", true))
 		if _ts.is_valid_float():
 			Engine.time_scale = clampf(_ts.to_float(), 0.1, 20.0)
-			print("TIME_SCALE ", Engine.time_scale)
+			if Engine.time_scale > 1.0:
+				Engine.max_physics_steps_per_frame = 60
+			print("TIME_SCALE ", Engine.time_scale, " max_steps=", Engine.max_physics_steps_per_frame)
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
