@@ -12,6 +12,9 @@ const FusionConfig = preload("res://scripts/fusion_config.gd")
 const HALF = 250.0
 const Field = preload("res://scripts/terrain_field.gd")
 var bot_count := 29
+# 27-12 (main): vcd4 — أثر تشخيصي (instrumentation). تعطيل بـfalse، مفيش حذف.
+const AB_INSTR := true
+
 const RADII = [240.0, 150.0, 85.0, 45.0, 18.0, 3.0]
 const WAIT_TIME = 50.0
 const SHRINK_TIME = 40.0
@@ -983,6 +986,9 @@ func _animdbg() -> void:
 
 
 func _exit_tree() -> void:
+	# 27-12 (main): vcd4 — أثر الخروج من الشجرة.
+	if AB_INSTR:
+		print("ABN_FUNC EXIT_TREE fr=", Engine.get_process_frames(), " ms=", Time.get_ticks_msec())
 	# 23-12 (main ٤:٤١): تحرير ستريمات الصوت قبل إغلاق الشجرة — كان بيفضل
 	# «3 resources still in use at exit» في اللوج.
 	Sfx.shutdown()
@@ -1518,9 +1524,100 @@ func _notification(what: int) -> void:
 		print("QUIT_CALLED from=android_back frame=", Engine.get_process_frames(), " t_ms=", Time.get_ticks_msec())
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		print("FOCUS_OUT frame=", Engine.get_process_frames())
+	# 27-12 (main): vcd4 — كل إشعار ممكن يفسر تدمير الـActivity بيطبع سطره.
+	if AB_INSTR:
+		var _nm := ""
+		match what:
+			NOTIFICATION_PREDELETE:
+				_nm = "PREDELETE"
+			NOTIFICATION_EXIT_TREE:
+				_nm = "EXIT_TREE"
+			NOTIFICATION_CRASH:
+				_nm = "CRASH"
+			NOTIFICATION_APPLICATION_PAUSED:
+				_nm = "APP_PAUSED"
+			NOTIFICATION_APPLICATION_RESUMED:
+				_nm = "APP_RESUMED"
+			NOTIFICATION_APPLICATION_FOCUS_IN:
+				_nm = "APP_FOCUS_IN"
+			NOTIFICATION_APPLICATION_FOCUS_OUT:
+				_nm = "APP_FOCUS_OUT"
+			NOTIFICATION_OS_MEMORY_WARNING:
+				_nm = "OS_MEM_WARN"
+			NOTIFICATION_WM_WINDOW_FOCUS_IN:
+				_nm = "WIN_FOCUS_IN"
+			NOTIFICATION_WM_CLOSE_REQUEST:
+				_nm = "WM_CLOSE_REQUEST"
+			NOTIFICATION_WM_GO_BACK_REQUEST:
+				_nm = "WM_GO_BACK"
+		if _nm != "":
+			var _ln := "ABN what=%s code=%d fr=%d ms=%d" % [_nm, what, Engine.get_process_frames(), Time.get_ticks_msec()]
+			print(_ln)
+			_abt_log(_ln)
+
+
+# 27-12 (main): vcd4 — أثر كل ٠.١ ث + قايمة التايمرات كل ثانية.
+# التايمرات اللي بتتولد من create_timer مش نودات، فمش بتظهر في ABT_TIMERS — دي بتظهر في MATCH_TICK/TICKLOG.
+func _abt_wmode() -> int:
+	var w = get_window()
+	if w == null:
+		return -1
+	return int(w.mode)
+
+
+func _abt_log(line: String) -> void:
+	var f := FileAccess.open("user://quit.log", FileAccess.READ_WRITE)
+	if f == null:
+		f = FileAccess.open("user://quit.log", FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_string(line + "\n")
+	f.flush()
+	f = null
+
+
+var _abt_next := 0
+var _abt_tl_next := 0
+
+func _abt_tick() -> void:
+	var _now := Time.get_ticks_msec()
+	if _now < _abt_next:
+		return
+	_abt_next = _now + 100
+	var _mt := -1.0
+	var _mtv = get("match_time")
+	if _mtv != null:
+		_mt = float(_mtv)
+	var _air := "-"
+	var _y := -9999.0
+	var _pl = player
+	if _pl != null and is_instance_valid(_pl):
+		var _av = _pl.get("air")
+		if _av != null:
+			_air = str(_av)
+		_y = _pl.global_position.y
+	print("ABT t=", snappedf(_mt, 0.01), " ms=", _now, " fr=", Engine.get_frames_drawn(),
+		" air=", _air, " y=", snappedf(_y, 0.1), " mode=", _abt_wmode(), " fps=", Engine.get_frames_per_second(),
+		" objs=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+	if _now >= _abt_tl_next:
+		_abt_tl_next = _now + 1000
+		var _rows := []
+		var _root = get_tree()
+		if _root != null:
+			for n in _root.root.find_children("*", "Timer", true, false):
+				if not is_instance_valid(n):
+					continue
+				var t2 := n as Timer
+				_rows.append("%s=%.2f/%.2f%s" % [str(t2.get_path()), t2.time_left, t2.wait_time, "!1" if t2.one_shot else ""])
+		print("ABT_TIMERS n=", _rows.size(), " [", ", ".join(PackedStringArray(_rows)), "]")
+		_abt_log("ABT_TIMERS n=%d t=%.2f air=%s y=%.1f fr=%d mode=%d [%s]" % [_rows.size(), _mt, _air, _y, Engine.get_frames_drawn(), _abt_wmode(), ", ".join(PackedStringArray(_rows))])
 
 
 func _process(delta):
+	if AB_INSTR:
+		_abt_tick()
 	_gatefire_tick()
 	_fix_landing_clearance()
 	_measure_cam()
