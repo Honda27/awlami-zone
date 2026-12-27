@@ -108,11 +108,17 @@ const PLATFORM_TOP := 0.08
 var _hero_is_army := false
 var _hero_ap: AnimationPlayer = null
 var _hero_h := 0.0
+var _start_clip := ""
 var anim: AnimationPlayer = null
 var overlay: Control = null
 var toast: Label = null
 
 func _ready() -> void:
+	# 28-12: --clip=Rifle_Aiming_Idle من سطر الأوامر بيشغّل كليب معيّن أول ما
+	# يفتح، عشان كل كليب يتصوّر ويتقاس لوحده.
+	for a0 in OS.get_cmdline_args():
+		if String(a0).begins_with("--clip="):
+			_start_clip = String(a0).substr(7)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	process_priority = 100   # بعد الأنيميشن عشان تصحيح الوقوف ميتلغيش
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -128,6 +134,24 @@ func _build_ui_v2() -> void:
 	ui.name = "LobbyUI"
 	add_child(ui)
 	ui.build(390.0, 844.0)
+
+# 28-12: أزرار الكليبات — ١ وقوف ٢ مشي ٣ جري ٤ قرفصاء ٥ تصويب ٦ ريلود
+# ٧ قفز ٨ موت. عشان الفرعون يبان لاعب كامل مش واقف بس.
+const CLIP_KEYS := {
+	KEY_1: "Rifle_Idle", KEY_2: "Rifle_Walk", KEY_3: "Rifle_Run",
+	KEY_4: "Crouch_Idle", KEY_5: "Rifle_Aiming_Idle", KEY_6: "Reloading",
+	KEY_7: "Rifle_Jump_In_Place", KEY_8: "Rifle_Death",
+}
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if _hero_ap == null or not (ev is InputEventKey) or not ev.pressed:
+		return
+	var k: int = (ev as InputEventKey).keycode
+	if CLIP_KEYS.has(k):
+		var cn: String = CLIP_KEYS[k]
+		if _hero_ap.has_animation(cn):
+			_hero_ap.play(cn)
+			print("LOBBY_DESIGN clip_key=", cn)
 
 func _daily_gift() -> void:
 	var c := load_profile()
@@ -399,6 +423,9 @@ func _build_world() -> void:
 	if not _hero_is_army:
 		soldier.scale = Vector3(sc, sc, sc)
 	world.add_child(soldier)
+	if _start_clip != "" and _hero_ap != null and _hero_ap.has_animation(_start_clip):
+		_hero_ap.play(_start_clip)
+		print("LOBBY_DESIGN start_clip=", _start_clip, " len=", snappedf(_hero_ap.get_animation(_start_clip).length, 0.01))
 	if _hero_is_army:
 		_fit_hero()
 	for x in soldier.find_children("*", "Skeleton3D", true, false):
