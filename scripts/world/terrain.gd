@@ -117,13 +117,17 @@ func make_terrain():
 			var mi_near = MeshInstance3D.new()
 			mi_near.mesh = near
 			mi_near.material_override = H.mats["ground"]
+			# vcd2 تشخيصي (main ٢:١١): الميش القريب مقفول — الأرض دايمًا على ميش «بعيد».
+			# مش حذف: الميش لسه بيتبني وبيتضاف، بس مش بيتعرض. الهدف: لو الهبوط عدّى
+			# يبقى قلب الـLOD عند ١٣٠ م هو القاتل.
 			mi_near.visibility_range_begin = 0.0
-			mi_near.visibility_range_end = 130.0
+			mi_near.visibility_range_end = 0.0
+			mi_near.visible = false
 			H.add_child(mi_near)
 			var mi_far = MeshInstance3D.new()
 			mi_far.mesh = far
 			mi_far.material_override = H.mats["ground"]
-			mi_far.visibility_range_begin = 130.0
+			mi_far.visibility_range_begin = 0.0
 			mi_far.visibility_range_end = 0.0
 			H.add_child(mi_far)
 			var cs = CollisionShape3D.new()
