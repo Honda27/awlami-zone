@@ -49,11 +49,18 @@ fi
 #     d) nothing is published while a required file is missing.
 #     This gate is run by hand in the browser (see the release checklist); the
 #     script only records it so no build is declared done without it.
-# G7  BUILD_TAG must be regenerated for this build (version + commit + build minute)
-#     so two consecutive builds can never print the same tag.
+# G7  BUILD_TAG must be regenerated for this build (version + commit + build minute),
+#     and a SHIPPING build must never carry "+d": that marker means the tree had
+#     uncommitted changes, so the build is not the commit it names. Dirty tags are
+#     for local testing only; RELEASE=1 makes the tag script refuse.
 if [ -x "$ROOT/tools/make_build_tag.sh" ]; then
-  "$ROOT/tools/make_build_tag.sh" | sed 's/^/G7 /'
-  echo "G7 PASS build tag regenerated"
+  if tag_out=$(RELEASE=1 "$ROOT/tools/make_build_tag.sh" 2>&1); then
+    echo "$tag_out" | sed 's/^/G7 /'
+    echo "G7 PASS build tag regenerated"
+  else
+    echo "$tag_out" | sed 's/^/G7 /'
+    echo "G7 FAIL dirty tree — shipping builds must not carry +d"; fail=1
+  fi
 else
   echo "G7 FAIL tools/make_build_tag.sh missing"; fail=1
 fi

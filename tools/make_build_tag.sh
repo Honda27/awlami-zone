@@ -8,7 +8,14 @@ CODE=$(grep -m1 '^version/code=' "$ROOT/export_presets.cfg" | cut -d= -f2)
 HASH=$(git -C "$ROOT" rev-parse --short HEAD)
 DIRTY=$(git -C "$ROOT" status --porcelain --untracked-files=no | grep -v '\.godot/' | head -1 || true)
 STAMP=$(date +%Y-%m-%dT%H:%M)
-[ -n "$DIRTY" ] && HASH="${HASH}+d"
+if [ -n "$DIRTY" ]; then
+  if [ "${RELEASE:-0}" = "1" ]; then
+    echo "BUILD_TAG REFUSED: tree is dirty (+d) — a shipping build must name a real commit. Commit or stash first." >&2
+    git -C "$ROOT" status --porcelain --untracked-files=no | grep -v '\.godot/' | head -5 >&2
+    exit 2
+  fi
+  HASH="${HASH}+d"
+fi
 TAG="vc${CODE} ${HASH} ${STAMP}"
 cat > "$ROOT/scripts/build_tag.gd" <<EOF
 extends RefCounted

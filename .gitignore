@@ -1,2 +1,4 @@
 .godot/
 *.translation
+assets/library/**/*.import
+assets/library/**/*.uid
