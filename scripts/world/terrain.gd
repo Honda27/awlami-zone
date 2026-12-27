@@ -47,12 +47,6 @@ func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: fl
 	var broad: float = (H.Field.macro(x * 0.35 + 400.0, z * 0.35 - 220.0) - 0.5) * 2.0
 	var w_dirt: float = maxf(smoothstep(0.20, 0.44, slope) * (1.0 - w_rock), smoothstep(0.74, 0.94, m) * 0.28)
 	w_dirt = clampf(w_dirt + maxf(0.0, broad) * 0.20 * (1.0 - w_rock - w_sand), 0.0, 1.0)
-	# ٢٧-١٢ (main ٦:٣٤): حافة البركة كانت حد أزرق حاد. شريط رملي بيتدرّج على ٦ م
-	# حوالين حوض البحيرة (LAKE_R=30): رمل كامل عند حافة الميّة وبيتلاشى جوّه العشب.
-	var _dl: float = Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length()
-	if _dl < H.LAKE_R + 6.0:
-		var _sh: float = clampf((H.LAKE_R + 6.0 - _dl) / 6.0, 0.0, 1.0)
-		w_sand = maxf(w_sand, smoothstep(0.0, 0.65, _sh))
 	var w_grass: float = maxf(0.0, 1.0 - w_sand - w_rock - w_dirt)
 	var sum: float = w_grass + w_dirt + w_rock + w_sand + 1e-4
 	return Color(w_grass / sum, w_dirt / sum, w_rock / sum, 1.0 + (m - 0.5) * 0.36 + broad * 0.10)

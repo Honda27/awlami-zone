@@ -1,6 +1,5 @@
 extends RefCounted
 const DiagLog = preload("res://scripts/diag_log.gd")
-const RunLog = preload("res://scripts/run_log.gd")
 # ============================================================================
 # وحدة city — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H` — مفيش نسخة تانية من الحالة.
@@ -14,7 +13,6 @@ func _init(host) -> void:
 
 func city_models() -> Array:
 	var out := []
-	var _seen := {}
 	for dir_path in ["res://models/city/kenney-city-commercial/"]:
 		var d := DirAccess.open(dir_path)
 		if d == null:
@@ -25,11 +23,6 @@ func city_models() -> Array:
 			var fn := fn0.trim_suffix(".import")
 			if not fn.ends_with(".glb"):
 				continue
-			# 27-12 (main): في الشجرة (مش الباكد) الملف بيظهر مرتين — `.glb` و`.glb.import` —
-			# فبعد شيل اللاحقة بيتكرر. set بيمنع التكرار: ٣٥ موديل، مش ٧٠.
-			if _seen.has(fn):
-				continue
-			_seen[fn] = true
 			# 27-12 (main ٠٤:٣٤): المجلد فيه قطع ديكور (detail-awning/overhang/parasol)
 			# كانت بتتحط كمباني ⇒ ألواح طايرة على عواميد في الهوا. المباني بس.
 			if fn.begins_with("detail-"):
@@ -334,6 +327,14 @@ func make_city() -> void:
 		var td: float = maxf(4.0, float(sz[1]) * sc)
 		var th: float = clampf(float(b["height_m"]), 4.0, 40.0)
 		var path: String = paths[i % paths.size()]
+		# ٢٧-١٢ (main ٨:٣٤): الداتا كلها ١٥–٢٠ م (٨٩٪) فالمدينة مسطحة. بنخلّي نوع الموديل
+		# يحدد مكانه جوّه مدى الداتا نفسه (١٢٫٨–٢٢٫٤) — من غير ما نخرج عن المدى.
+		var _pn := path.get_file()
+		var _t01: float = float(i % 7) / 6.0
+		if _pn.begins_with("building-skyscraper"):
+			th = lerpf(20.6, 22.4, _t01)
+		elif _pn.begins_with("low-detail-building"):
+			th = lerpf(12.8, 14.7, _t01)
 		var ps = cache[path]
 		if ps == null:
 			_skip_ps += 1
@@ -514,7 +515,7 @@ func make_city() -> void:
 				_bmi.mesh = _bmesh
 				var _am := city_atlas_mat()
 				_bmi.material_override = _am if _am != null else make_facade_mat(_vi3)
-				if _chunk_dist(_ck, _CH) > 120.0:
+				if _chunk_dist(_ck, _CH) > 60.0:
 					_bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				H.add_child(_bmi)
 				_chunk_meshes += 1
@@ -539,7 +540,7 @@ func make_city() -> void:
 				_trim_mat.metallic = 0.0
 				_trim_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			_tmi.material_override = _trim_mat
-			if _chunk_dist(_ck3, _CH) > 120.0:
+			if _chunk_dist(_ck3, _CH) > 60.0:
 				_tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			H.add_child(_tmi)
 			_trim_meshes += 1
@@ -593,9 +594,8 @@ func make_city() -> void:
 		print("BUILDING_PARTS meshes=", _part_meshes, " per_building=1 near_baked=", _near_n[0] + _near_n[1] + _near_n[2],
 			" far_boxes=", placed - (_near_n[0] + _near_n[1] + _near_n[2]), " total_nodes=", _part_meshes,
 			" trim_verts=", _trim_verts, " trim=parapet+ac+door+awning+stairs")
-	RunLog.w("CITY placed=%d of=%d models=%d" % [placed, bl.size(), paths.size()])
-	DiagLog.keep("CITY", "CITY placed=" + str(placed) + " of=" + str(bl.size()) + " models=" + str(paths.size()) + " ms=" + str(Time.get_ticks_msec() - t0))
-	DiagLog.keep("CITY_SKIP", "CITY_SKIP bounds=" + str(_skip_bounds) + " lake=" + str(_skip_lake) + " nopscene=" + str(_skip_ps) + " aabb=" + str(_skip_aabb) + " cap_hit=" + str(_skip_cap) + " tried=" + str(placed + _skip_bounds + _skip_lake + _skip_ps + _skip_aabb) + " seed=" + DiagLog.query_param("seed"))
+	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
+	print("CITY_SKIP bounds=", _skip_bounds, " lake=", _skip_lake, " nopscene=", _skip_ps, " aabb=", _skip_aabb, " cap_hit=", _skip_cap, " tried=", placed + _skip_bounds + _skip_lake + _skip_ps + _skip_aabb, " seed=", DiagLog.query_param("seed"))
 	if _skip_idx.size() <= 12:
 		for _sk in _skip_idx:
 			print("CITY_SKIP_ITEM idx=", _sk[0], " why=", _sk[1], " x=", snappedf(float(_sk[2]), 0.1), " z=", snappedf(float(_sk[3]), 0.1))
@@ -773,6 +773,14 @@ func make_street_buildings() -> void:
 
 
 func make_houses():
+	# 27-12 (main): --tplhouses = البيوت تيجي من قوالب بدل الإجرائية، عشان مايبقوش
+	# بيتين فوق بعض وضِعف الرسم. الشرط: مصدر القوالب يكون موجود فعلًا في النسخة دي.
+	# (قوالب الخريطة بتتولد في scripts/world/interior.gd — make_template_houses)
+	if OS.get_cmdline_user_args().has("--tplhouses"):
+		if ResourceLoader.exists("res://scripts/world/interior.gd") or ResourceLoader.exists("res://scripts/world/tpl_houses.gd") or ResourceLoader.exists("res://models/city/tpl"):
+			print("HOUSES tplhouses=1 — الإجرائية اتخطّت")
+			return
+		print("HOUSES tplhouses=1 بس مفيش قوالب في النسخة دي — الإجرائية شغالة")
 	var t0 = Time.get_ticks_msec()
 	var batch = H.Kit.Batch.new()
 	var rng = RandomNumberGenerator.new()

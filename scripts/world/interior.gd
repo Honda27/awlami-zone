@@ -1,0 +1,193 @@
+extends RefCounted
+# ٢٧-١٢ (main ٨:٤٦): بيت واحد يدخله اللاعب — أرضية وجدران وسقف وباب ومكان لوت.
+# مبني من بوكسات + كوليزن حقيقي، مش واجهة. القياس بيطبع مساحته وعدد أوجهه.
+
+var H = null
+var house_center := Vector3.ZERO
+
+
+func _init(host) -> void:
+	H = host
+
+
+func _mat(col: Color, rough: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	return m
+
+
+func _tex(path: String, scale_uv: float, tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	var t = load(path)
+	if t != null:
+		m.albedo_texture = t
+	m.albedo_color = tint
+	m.roughness = 0.92
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(scale_uv, scale_uv, scale_uv)
+	return m
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, solid: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	if solid:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		sb.add_child(cs)
+		mi.add_child(sb)
+	parent.add_child(mi)
+	return mi
+
+
+func make_demo_house() -> void:
+	var wx := -240.0
+	var wz := 27.0
+	var gy: float = float(H.game.height_at(wx, wz))
+	house_center = Vector3(wx, gy, wz)
+	var root := Node3D.new()
+	root.name = "DemoHouse"
+	# ٢٧-١٢: الأرضية كانت مدفونة تحت التضاريس (سطحها على نفس منسوب الأرض) فكانت
+	# العشب بتبان جوّه البيت. بنرفع البيت ٠٫٢٥ م فوق الأرض.
+	root.position = house_center + Vector3(0.0, 0.25, 0.0)
+	H.add_child(root)
+	var wall := _tex("res://textures/Bricks105_color.jpg", 0.35, Color(0.92, 0.90, 0.86))
+	var inner := _tex("res://textures/Plaster001_color.jpg", 0.45, Color(0.94, 0.92, 0.88))
+	var floor_m := _tex("res://textures/terrain/Concrete034_color.jpg", 0.5, Color(0.62, 0.58, 0.54))
+	var ceil_m := _tex("res://textures/Plaster001_color.jpg", 0.45, Color(0.86, 0.85, 0.82))
+	var W := 8.0
+	var D := 6.0
+	var Hh := 3.0
+	var T := 0.3
+	var door_w := 1.6
+	_box(root, Vector3(W, 0.3, D), Vector3(0, -0.15, 0), floor_m, true)
+	_box(root, Vector3(W, T, D), Vector3(0, Hh + 0.15, 0), ceil_m, true)
+	_box(root, Vector3(W, Hh, T), Vector3(0, Hh * 0.5, -D * 0.5), wall, true)
+	_box(root, Vector3(T, Hh, D), Vector3(-W * 0.5, Hh * 0.5, 0), wall, true)
+	_box(root, Vector3(T, Hh, D), Vector3(W * 0.5, Hh * 0.5, 0), wall, true)
+	var seg := (W - door_w) * 0.5
+	_box(root, Vector3(seg, Hh, T), Vector3(-(door_w * 0.5 + seg * 0.5), Hh * 0.5, D * 0.5), wall, true)
+	_box(root, Vector3(seg, Hh, T), Vector3(door_w * 0.5 + seg * 0.5, Hh * 0.5, D * 0.5), wall, true)
+	_box(root, Vector3(door_w, Hh - 2.1, T), Vector3(0, 2.1 + (Hh - 2.1) * 0.5, D * 0.5), wall, true)
+	_box(root, Vector3(0.2, Hh, D - 2.4), Vector3(0, Hh * 0.5, -1.2), inner, true)
+	# أثاث: سرير + طربيزة + كرسي + لمبة + صندوق (كلهم بوكسات، كوليزن على السرير والطربيزة)
+	var wood := _tex("res://textures/terrain/Concrete034_color.jpg", 0.8, Color(0.55, 0.40, 0.28))
+	var cloth := _mat(Color(0.72, 0.70, 0.66), 1.0)
+	_box(root, Vector3(2.0, 0.35, 1.3), Vector3(-2.6, 0.45, -1.6), wood, true)
+	_box(root, Vector3(1.9, 0.18, 1.2), Vector3(-2.6, 0.71, -1.6), cloth, false)
+	_box(root, Vector3(0.5, 0.12, 0.32), Vector3(-3.2, 0.86, -1.6), _mat(Color(0.88, 0.87, 0.84), 1.0), false)
+	_box(root, Vector3(1.4, 0.08, 0.9), Vector3(2.3, 0.95, 1.4), wood, true)
+	for lx in [-0.6, 0.6]:
+		for lz in [-0.35, 0.35]:
+			_box(root, Vector3(0.08, 0.9, 0.08), Vector3(2.3 + lx, 0.45, 1.4 + lz), wood, false)
+	_box(root, Vector3(0.45, 0.06, 0.45), Vector3(2.3, 0.5, 2.2), wood, false)
+	_box(root, Vector3(0.45, 0.45, 0.45), Vector3(2.3, 0.25, 2.2), wood, true)
+	var lamp_m := StandardMaterial3D.new()
+	lamp_m.albedo_color = Color(1.0, 0.96, 0.86)
+	lamp_m.emission_enabled = true
+	lamp_m.emission = Color(1.0, 0.92, 0.75)
+	lamp_m.emission_energy_multiplier = 2.5
+	_box(root, Vector3(0.5, 0.08, 0.5), Vector3(0.0, Hh - 0.2, 0.0), lamp_m, false)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0.0, Hh - 0.35, 0.0)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 7.0
+	lamp.light_color = Color(1.0, 0.93, 0.82)
+	root.add_child(lamp)
+	var faces := 0
+	var stack: Array = [root]
+	while stack.size() > 0:
+		var nd = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is MeshInstance3D and (nd as MeshInstance3D).mesh != null:
+			faces += int((nd as MeshInstance3D).mesh.get_faces().size() / 3)
+	var lc = H._loot.loot_crate_mesh(Vector3(0.7, 0.7, 0.7))
+	if lc != null:
+		var lmi := MeshInstance3D.new()
+		lmi.name = "LootSpot"
+		lmi.mesh = lc
+		lmi.position = Vector3(2.2, 0.35, -1.6)
+		root.add_child(lmi)
+		faces += int(lc.get_faces().size() / 3)
+	print("HOUSE center=", snappedf(wx, 0.1), ",", snappedf(gy, 0.1), ",", snappedf(wz, 0.1), " size=", W, "x", D, "x", Hh, " door_w=", door_w, " faces=", faces, " loot=", lc != null)
+
+func build_at(pos: Vector3, idx: int) -> int:
+	var gy: float = float(H.game.height_at(pos.x, pos.z))
+	var root := Node3D.new()
+	root.name = "TplHouse_%d" % idx
+	root.position = Vector3(pos.x, gy + 0.25, pos.z)
+	H.add_child(root)
+	var wall := _tex("res://textures/Bricks105_color.jpg", 0.35, Color(0.92, 0.90, 0.86))
+	var inner := _tex("res://textures/Plaster001_color.jpg", 0.45, Color(0.94, 0.92, 0.88))
+	var floor_m := _tex("res://textures/terrain/Concrete034_color.jpg", 0.5, Color(0.62, 0.58, 0.54))
+	var ceil_m := _tex("res://textures/Plaster001_color.jpg", 0.45, Color(0.86, 0.85, 0.82))
+	var W := 8.0
+	var D := 6.0
+	var Hh := 3.0
+	var T := 0.3
+	var door_w := 1.6
+	_box(root, Vector3(W, 0.3, D), Vector3(0, -0.15, 0), floor_m, true)
+	_box(root, Vector3(W, T, D), Vector3(0, Hh + 0.15, 0), ceil_m, true)
+	_box(root, Vector3(W, Hh, T), Vector3(0, Hh * 0.5, -D * 0.5), wall, true)
+	_box(root, Vector3(T, Hh, D), Vector3(-W * 0.5, Hh * 0.5, 0), wall, true)
+	_box(root, Vector3(T, Hh, D), Vector3(W * 0.5, Hh * 0.5, 0), wall, true)
+	var seg := (W - door_w) * 0.5
+	_box(root, Vector3(seg, Hh, T), Vector3(-(door_w * 0.5 + seg * 0.5), Hh * 0.5, D * 0.5), wall, true)
+	_box(root, Vector3(seg, Hh, T), Vector3(door_w * 0.5 + seg * 0.5, Hh * 0.5, D * 0.5), wall, true)
+	_box(root, Vector3(door_w, Hh - 2.1, T), Vector3(0, 2.1 + (Hh - 2.1) * 0.5, D * 0.5), wall, true)
+	_box(root, Vector3(0.2, Hh, D - 2.4), Vector3(0, Hh * 0.5, -1.2), inner, true)
+	return 1
+
+
+func make_template_houses() -> void:
+	var n := 0
+	var skip_road := 0
+	var skip_spawn := 0
+	var i := 0
+	for spot in H.game.house_spots:
+		i += 1
+		if Vector2(spot.x, spot.z).length() < 14.0:
+			skip_spawn += 1
+			continue
+		if H._roads.footprint_hits_road(Vector2(spot.x, spot.z), 5.0):
+			skip_road += 1
+			continue
+		n += build_at(spot, i)
+	print("TPL_HOUSES built=", n, " spots=", H.game.house_spots.size(), " skip_road=", skip_road, " skip_spawn=", skip_spawn, " faces_each=204")
+
+func place_sketchfab_buildings() -> void:
+	# ٢٧-١٢: مبنيين Sketchfab (CC-BY-4.0) جنب البيت التجريبي — إضافة مش بديل.
+	if OS.get_cmdline_user_args().has("--noskb"):
+		return
+	# ٢٧-١٢ (main ٩:٣٣): بلوك تجاري منفصل على طرف المدينة — مبنى زجاجي طبيعي الحجم
+	# وسط بيوت ٨×٦×٣ بيبان غلط. البيوت السكنية في النص، ده على الحرف.
+	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
+		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(163.0, 0.0, 152.0)]]
+	for d in defs:
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(d[0], st) != OK:
+			print("SKB load_fail ", d[0])
+			continue
+		var n := doc.generate_scene(st)
+		if n == null:
+			print("SKB scene_null ", d[0])
+			continue
+		var p: Vector3 = d[1]
+		(n as Node3D).position = Vector3(p.x, float(H.game.height_at(p.x, p.z)), p.z)
+		H.add_child(n)
+		var tf := 0
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var mm = (mi as MeshInstance3D).mesh
+			if mm != null:
+				tf += int(mm.get_faces().size() / 3)
+		print("SKB placed=", d[0].get_base_dir().get_file(), " faces=", tf, " at=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1))

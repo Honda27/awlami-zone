@@ -321,23 +321,36 @@ func make_outfits():
 	print("OUTFITS placed=", n)
 
 
+func _glb_scene(path: String) -> Node3D:
+	if not FileAccess.file_exists(path):
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(path, st) != OK:
+		return null
+	return doc.generate_scene(st) as Node3D
+
+
 func place_ph_models():
 	var t0 = Time.get_ticks_msec()
 	var defs := [
-		{"path": "res://models/ph/boulder_01/boulder_01_2k.gltf", "n": 6, "smin": 0.55, "smax": 1.5, "shadow": false},
-		{"path": "res://models/ph/namaqualand_boulder_02/namaqualand_boulder_02_2k.gltf", "n": 4, "smin": 0.5, "smax": 1.2, "shadow": false},
+		{"path": "res://lod/boulder_01_lod10k.glb", "n": 6, "smin": 0.55, "smax": 1.5, "shadow": false},
+		{"path": "res://lod/namaqualand_boulder_02_lod10k.glb", "n": 4, "smin": 0.5, "smax": 1.2, "shadow": false},
 		{"path": "res://models/ph/quiver_tree_01/quiver_tree_01_2k.gltf", "n": 4, "smin": 0.85, "smax": 1.25, "shadow": true},
 	]
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 771
 	var placed := 0
 	for d in defs:
-		if not ResourceLoader.exists(d["path"]):
+		var tpl: Node3D = null
+		if ResourceLoader.exists(d["path"]):
+			var ps0 = load(d["path"]) as PackedScene
+			if ps0 != null:
+				tpl = ps0.instantiate() as Node3D
+		if tpl == null:
+			tpl = _glb_scene(d["path"])
+		if tpl == null:
 			print("PH_MISSING ", d["path"])
-			continue
-		var ps = load(d["path"]) as PackedScene
-		if ps == null:
-			print("PH_NOTSCENE ", d["path"])
 			continue
 		var made := 0
 		var guard := 0
@@ -346,7 +359,7 @@ func place_ph_models():
 			var p: Vector3 = H.game.random_ground_point(Vector2.ZERO, H.HALF * 1.25)
 			if H.game._near_house(p, 12.0):
 				continue
-			var mi := ps.instantiate() as Node3D
+			var mi := tpl.duplicate() as Node3D
 			if mi == null:
 				continue
 			var sc: float = rng.randf_range(d["smin"], d["smax"])

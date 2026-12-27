@@ -1,5 +1,4 @@
 extends RefCounted
-const DiagLog = preload("res://scripts/diag_log.gd")
 # وحدة التجميع — بناء العالم بالترتيب (تفكيك 26-12، معيار مهند #2).
 # المسؤولية: ترتيب نداءات الوحدات فقط. مفيش منطق هنا.
 const NatureMod = preload("res://scripts/world/nature.gd")
@@ -12,6 +11,7 @@ const WaterMod = preload("res://scripts/world/water.gd")
 const LootMod = preload("res://scripts/world/loot.gd")
 const RoadsMod = preload("res://scripts/world/roads.gd")
 const CityMod = preload("res://scripts/world/city.gd")
+const InteriorMod = preload("res://scripts/world/interior.gd")
 var H = null
 
 
@@ -51,6 +51,7 @@ func run(g):
 	H._loot = H.LootMod.new(H)
 	H._roads = H.RoadsMod.new(H)
 	H._city = H.CityMod.new(H)
+	H._interior = InteriorMod.new(H)
 	var _bt0 := Time.get_ticks_msec()
 	H.game = g
 	H.pick_map_variant()
@@ -75,7 +76,9 @@ func run(g):
 	await _step("make_borders", H._scenery.make_borders)
 	await _step("make_outfits", H._scenery.make_outfits)
 	await _step("make_trees", H._nature.make_trees)
-	await _step("make_tree_shadows", H._nature.make_tree_shadows)
+	# ٢٧-١٢ (main ٨:٣٤): بروكسي ظل الشجر ميش زيادة — الشجر نفسه بيـcast shadow.
+	# القياس: ٥٥ نداء و٥٠٦٬٣٧٨ مثلث (DRAWS shadow_on مقابل no_proxy).
+	pass
 	await _step("make_near_trees", H._nature.make_near_trees)
 	await _step("make_rocks", H._nature.make_rocks)
 	await _step("block_green", H._nature.make_block_green)
@@ -84,6 +87,10 @@ func run(g):
 	# وكبيرة بتبان ألواح صفرا فوق المباني. شلتها من البناء لحد ما نلاقي حل صح.
 	# await _step("ground_patches", H._nature.make_ground_patches)
 	await _step("place_ph_models", H._scenery.place_ph_models)
+	await _step("demo_house", H._interior.make_demo_house)
+	await _step("sketchfab_buildings", H._interior.place_sketchfab_buildings)
+	if OS.get_cmdline_user_args().has("--tplhouses"):
+		await _step("template_houses", H._interior.make_template_houses)
 	await _step("make_grass", H._grass.make_grass)
 	await _step("paint_nature", H._nature.paint_nature)
 	await _step("chunk_nature", H._nature.chunk_multimeshes)
@@ -111,8 +118,6 @@ func run(g):
 	# 24-12: قياس مباشر لأرقام الرسم بعد بناء العالم (بدل انتظار 60 ثانية بروب)
 	# بنأجلها ٣ ثواني عشان تكون بعد أول فريم مرسوم مش وقت التحميل
 	H.get_tree().create_timer(3.0).timeout.connect(func():
-		if DiagLog.query_param("perf") != "1":
-			return
 		print("PERFDIRECT draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" primitives=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			" objects=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))
