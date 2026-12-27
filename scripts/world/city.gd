@@ -859,14 +859,21 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 				cell = 16.0
 			elif vi == 2:
 				cell = 14.0
+			# 27-12 (main ٣:٣٤): الشبكة المكسورة قلّلت الخانات لـ٤٩٠ والمباني لـ٤٨٠ —
+			# قرار main: مفيش نزول تحت ٤٩٢ مبنى. خلية أصغر = خانات أكتر.
+			if vi == 0:
+				cell = 10.8
 			var nx: int = maxi(1, int(floor(iw / cell)))
 			var nz: int = maxi(1, int(floor(ih / cell)))
 			var cw: float = iw / float(nx)
 			var ch: float = ih / float(nz)
 			for gz in nz:
 				for gx in nx:
-					# ١٢٪ من الخلايا فاضية (فناء/فراغ).
-					if rng.randf() < 0.12:
+					# ١٢٪ من الخلايا فاضية (فناء/فراغ) — ٨٪ في المدينة الكثيفة.
+					var _skip_cell := 0.12
+					if vi == 0:
+						_skip_cell = 0.08
+					if rng.randf() < _skip_cell:
 						H.block_empty.append(Vector2(
 							ax + cw * (float(gx) + 0.5) + rng.randf_range(-2.0, 2.0),
 							az + ch * (float(gz) + 0.5) + rng.randf_range(-2.0, 2.0)))

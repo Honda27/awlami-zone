@@ -418,7 +418,9 @@ func make_streets() -> void:
 		m.uv1_scale = Vector3(0.30, 0.30, 0.30)
 		m.albedo_color = Color(0.80, 0.80, 0.82)
 		if int(H.map_variant) == 1:
-			m.albedo_color = Color(0.62, 0.55, 0.44)
+			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
+			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
+			m.albedo_color = Color(1.0, 0.72, 0.55)
 		print("STREETS_TEX asphalt=ok variant=", H.map_variant)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m

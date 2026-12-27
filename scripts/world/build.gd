@@ -78,6 +78,9 @@ func run(g):
 	await _step("make_rocks", H._nature.make_rocks)
 	await _step("block_green", H._nature.make_block_green)
 	await _step("outskirts", H._nature.make_outskirts)
+	# 27-12 (main ٣:٤٣): بقع الأرض اتجربت بشكلين — صغيرة بتبان كونفيتي من ٤٠٠ م،
+	# وكبيرة بتبان ألواح صفرا فوق المباني. شلتها من البناء لحد ما نلاقي حل صح.
+	# await _step("ground_patches", H._nature.make_ground_patches)
 	await _step("place_ph_models", H._scenery.place_ph_models)
 	await _step("make_grass", H._grass.make_grass)
 	await _step("paint_nature", H._nature.paint_nature)

@@ -807,3 +807,56 @@ func make_outskirts():
 			nd2.multimesh = mm2
 			H.add_child(nd2)
 	print("OUTSKIRTS bushes=", bush_spots.size(), " rocks=", rock_spots.size(), " ring=", inner, "-", outer, " variant=", vi_o)
+
+
+# 27-12 (main ٣:٣٤): الأرض نفسها — بقع تراب وحصى مسطحة على الأرض. مساحة الأرض
+# أكبر حاجة في الكادر، وكانت بيضا فاضية. كواد واحد لكل نوع = نداء رسم واحد.
+func make_ground_patches():
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 6200 + int(H.map_variant) * 41
+	var dirt_tex: Texture2D = load("res://textures/terrain/Ground037_color.jpg")
+	var grav_tex: Texture2D = load("res://textures/terrain/Gravel023_color.jpg")
+	# 27-12 (main ٣:٤١): بقع صغيرة كتير بتبان «قصاصات» من ٤٠٠ م — بقع كبيرة قليلة
+	# ودرجة قريبة من الأرض، بتقرا كتنويع تربة مش كونفيتي.
+	var groups: Array = [
+		[dirt_tex, Color(0.88, 0.84, 0.77), 110, 30.0, 85.0],
+		[grav_tex, Color(0.86, 0.84, 0.80), 60, 24.0, 60.0],
+	]
+	var made := 0
+	for g in groups:
+		var tex: Texture2D = g[0]
+		var tint: Color = g[1]
+		var cnt: int = int(g[2])
+		if tex == null:
+			continue
+		var qm := PlaneMesh.new()
+		qm.size = Vector2(1.0, 1.0)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.albedo_color = tint
+		mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+		mat.roughness = 0.98
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = qm
+		mm.instance_count = cnt
+		for i in cnt:
+			var x: float = rng.randf_range(-320.0, 320.0)
+			var z: float = rng.randf_range(-320.0, 320.0)
+			# مفيش بقع على المية ولا على حافة الساحل
+			if Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length() < H.LAKE_R + 8.0:
+				continue
+			if maxf(absf(x), absf(z)) > 238.0:
+				continue
+			var s2: float = rng.randf_range(float(g[3]), float(g[4]))
+			var y: float = float(H.game.height_at(x, z)) + 0.06
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s2, 1.0, s2 * rng.randf_range(0.7, 1.3))), Vector3(x, y, z)))
+		var nd := MultiMeshInstance3D.new()
+		nd.name = "ground_patch_" + str(made)
+		nd.multimesh = mm
+		nd.material_override = mat
+		nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(nd)
+		made += 1
+	print("GROUND_PATCHES groups=", made)
