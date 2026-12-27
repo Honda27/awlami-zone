@@ -1,5 +1,4 @@
 extends RefCounted
-const RunLog = preload("res://scripts/run_log.gd")
 # ============================================================================
 # وحدة roads — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H` — مفيش نسخة تانية من الحالة.
@@ -396,9 +395,15 @@ func make_streets() -> void:
 	# 24-12: ترتيب رؤوس المربعات بيخلي الوش لتحت ⇒ كان بيتشال بالـcull (مشهد عشب)،
 	# ولما اتفتح الـcull طلع أسود لأن الوش التاني نورماله لتحت. UNSHADED بلون أسفلت
 	# بيدي رمادي ثابت من أي اتجاه — من غير إعادة بناء رؤوس.
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# 24-12 (شرط main ٣): اللون مقاس من كادر بلاطة Kenney نفسها — RGB 145,150,166.
-	m.albedo_color = Color(0.569, 0.588, 0.651)
+	# 27-12 (main): UNSHADED كانت بتخلي الشارع شريط مسطح مش متأثر بالضوء خالص.
+	# النورمالز متعمدة Vector3.UP عند كل رأس، فالمواد العادية بتضيّء صح؛
+	# cull معطّل لأن ترتيب الرؤوس كان بيخلي الوش لتحت والـcull بيشيله.
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# 27-12: أسفلت غامق + خشونة عالية (الأسفلت مش لامع).
+	m.albedo_color = Color(0.235, 0.239, 0.255)
+	m.roughness = 0.90
+	m.metallic = 0.0
 	# 24-12 (دمج الخريطة): الأسفلت كان لون سادة — تكستشر Asphalt012 triplanar
 	var _asph_path := "res://textures/terrain/Asphalt012_clean.jpg"
 	# 24-12: علم للمقارنة قبل/بعد التنظيف بنفس الزاوية بالظبط
@@ -416,15 +421,14 @@ func make_streets() -> void:
 		m.albedo_texture = asph_tex
 		m.uv1_triplanar = true
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
-		m.uv1_scale = Vector3(0.30, 0.30, 0.30)
+		# 27-12 (main): تكرار التكسترة كل ~٤٫٥ م بدل ٣٫٣ م — أنسب لشارع بعرض ٨ م.
+		m.uv1_scale = Vector3(0.22, 0.22, 0.22)
 		m.albedo_color = Color(0.80, 0.80, 0.82)
 		if int(H.map_variant) == 1:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
 			m.albedo_color = Color(1.0, 0.72, 0.55)
 		print("STREETS_TEX asphalt=ok variant=", H.map_variant)
-	# 27-12 (main): تشخيص — التكسترة اتحمّلت؟ ومقياس الـUV؟ والمادة unshaded؟
-	RunLog.w("ASPHALT path=%s tex=%s uv1_scale=%s unshaded=%s" % [_asph_path, "ok" if asph_tex != null else "null", str(m.uv1_scale), str(m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)])
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	H.add_child(mi)

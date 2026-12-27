@@ -114,6 +114,8 @@ func setup_player(owner_game):
 	cam = Camera3D.new()
 	cam.fov = 70.0
 	cam.far = 900.0
+	# 27-12 (main): near من ٠٫٠٥ لـ٠٫١ — الجسم قريب من العدسة كان بيتقطع.
+	cam.near = 0.1
 	# طبقة ٢٠ محجوزة لمجسمات الظل (الشمس شايفاها، الكاميرا لأ)
 	cam.cull_mask = 0xFFFFF & ~(1 << 19)
 	arm.add_child(cam)
@@ -921,7 +923,13 @@ func _update_camera(delta):
 		# 22-12: الحد الأدنى ١.٦ م كان بيحشر الكاميرا جوه الحيطة في الأماكن الضيقة.
 		# القاعدة الجديدة: الكاميرا عمرها ما تدخل جيومتري — بتقرب لأقصى حد مسموح،
 		# والجسم بيتخفى لو المسافة قلت (بدل ما الحيطة تبقى في العدسة).
-		length = clampf(clear_len - 0.35, 0.35, length)
+		# 27-12 (main): الحد الأدنى ١٫٦ م — الكاميرا كانت بتدخل جوّه اللاعب.
+		# لو الراي طلب أقل من كده، بنثبت على ١٫٦ ونرفع الكاميرا فوق الكتف بدل ما تدخل الجسم.
+		var _want := clampf(clear_len - 0.35, 0.35, length)
+		if _want < 1.6:
+			_want = 1.6
+			cam_h += 0.25
+		length = _want
 		_cam_blocked_frames += 1
 	if cam_snap:
 		arm.position = Vector3(shoulder, height + cam_h, 0)

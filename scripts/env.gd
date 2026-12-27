@@ -107,7 +107,10 @@ func _make_sun():
 		print("SHADOWATLAS size=", ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096))
 	sun.shadow_enabled = not OS.get_cmdline_user_args().has("--noshadow")
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 90.0
+	# 27-12 (main): مسافة الظل — النص على الموبايل (بطارية + أداء)، والكامل على الديسكتوب.
+	var _mobile := OS.has_feature("mobile")
+	sun.directional_shadow_max_distance = 45.0 if _mobile else 90.0
+	print("SHADOWCFG mobile=", _mobile, " max_distance=", sun.directional_shadow_max_distance, " mode=2SPLITS")
 	sun.directional_shadow_split_1 = 0.35
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_bias = 0.04

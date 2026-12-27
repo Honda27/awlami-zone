@@ -1178,6 +1178,13 @@ func _ready():
 	Engine.max_physics_steps_per_frame = clampi(int(8 * Engine.time_scale), 8, 32)
 	print("PHYSSTEPS max_steps=", Engine.max_physics_steps_per_frame, " time_scale=", Engine.time_scale)
 	RunLog.w("PHYSSTEPS max_steps=%d time_scale=%.2f" % [Engine.max_physics_steps_per_frame, Engine.time_scale])
+	# 27-12 (main): سقف الفريمات ومقياس الرندر — بطارية الجهاز
+	if OS.has_feature("mobile"):
+		Engine.max_fps = 30
+		get_viewport().scaling_3d_scale = 0.6
+	else:
+		Engine.max_fps = 0
+	print("PERFCFG max_fps=", Engine.max_fps, " scaling_3d=", snappedf(get_viewport().scaling_3d_scale, 0.01), " mobile=", OS.has_feature("mobile"))
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
