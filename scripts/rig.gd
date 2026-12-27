@@ -1921,6 +1921,7 @@ const ARM_CLIP := "RifleIdle"
 const USE_BAKED_CLIP := false
 const ARMS_DOWN_DEG := 6.0   # 23-12 (main ٩:٢٢): وقوف طبيعي — ٦° من العمودي مش ٤٢٫٤
 const RIFLE_CLIP_PATH := "res://models/anim/rifle_idle.res"
+static var _rifle_clip_logged := false
 # موضع السلاح بالنسبة لعظمة اليد اليمين (مقيس في لفة التأليف — فضاء السكلتون)
 const GUN_LOCAL_POS := Vector3(-15.78418, -0.533203, 3.097656)
 const GUN_LOCAL_QUAT := Quaternion(0.62016, -0.07935, 0.641304, -0.444786)
@@ -1930,7 +1931,9 @@ var _gun_baked := false
 # نحمّل كليب البندقية المؤلَّف في مكتبة الأنيميشن بتاعة الموديل
 func _load_rifle_clip() -> void:
 	if not USE_BAKED_CLIP:
-		print("RIFLE_CLIP skip USE_BAKED_CLIP=false")
+		if not _rifle_clip_logged:
+			_rifle_clip_logged = true
+			print("RIFLE_CLIP skip USE_BAKED_CLIP=false")
 		return
 	# 23-12: الريج البشري مشغلته اسمها human_anim مش anim — كان بيخرج من هنا
 	# فالكليب المطبوخ عمره ما اتشغّل، والوقفة فضلت T.
