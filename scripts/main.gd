@@ -1160,6 +1160,12 @@ func size_hint_x() -> float:
 var _bootlog = null
 func _ready():
 	print("BUILD_TAG ", BuildTag.TAG)
+	# 27-12 (main): تشخيص — ?time_scale=8 في رابط الويب. مفيش باراميتر ⇒ اللعبة زي ما هي.
+	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
+		var _ts := str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('time_scale')", true))
+		if _ts.is_valid_float():
+			Engine.time_scale = clampf(_ts.to_float(), 0.1, 20.0)
+			print("TIME_SCALE ", Engine.time_scale)
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
