@@ -572,8 +572,8 @@ func make_city() -> void:
 		print("BUILDING_PARTS meshes=", _part_meshes, " per_building=1 near_baked=", _near_n[0] + _near_n[1] + _near_n[2],
 			" far_boxes=", placed - (_near_n[0] + _near_n[1] + _near_n[2]), " total_nodes=", _part_meshes,
 			" trim_verts=", _trim_verts, " trim=parapet+ac+door+awning+stairs")
-	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
-	print("CITY_SKIP bounds=", _skip_bounds, " lake=", _skip_lake, " nopscene=", _skip_ps, " aabb=", _skip_aabb, " cap_hit=", _skip_cap, " tried=", placed + _skip_bounds + _skip_lake + _skip_ps + _skip_aabb, " seed=", DiagLog.query_param("seed"))
+	DiagLog.keep("CITY", "CITY placed=" + str(placed) + " of=" + str(bl.size()) + " models=" + str(paths.size()) + " ms=" + str(Time.get_ticks_msec() - t0))
+	DiagLog.keep("CITY_SKIP", "CITY_SKIP bounds=" + str(_skip_bounds) + " lake=" + str(_skip_lake) + " nopscene=" + str(_skip_ps) + " aabb=" + str(_skip_aabb) + " cap_hit=" + str(_skip_cap) + " tried=" + str(placed + _skip_bounds + _skip_lake + _skip_ps + _skip_aabb) + " seed=" + DiagLog.query_param("seed"))
 	if _skip_idx.size() <= 12:
 		for _sk in _skip_idx:
 			print("CITY_SKIP_ITEM idx=", _sk[0], " why=", _sk[1], " x=", snappedf(float(_sk[2]), 0.1), " z=", snappedf(float(_sk[3]), 0.1))

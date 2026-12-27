@@ -1,4 +1,5 @@
 extends Node3D
+const DiagLog = preload("res://scripts/diag_log.gd")
 # أولامي زون - BY HONDA
 
 const Player = preload("res://scripts/player.gd")
@@ -1522,6 +1523,8 @@ func _notification(what: int) -> void:
 
 
 func _process(delta):
+	if DiagLog.on:
+		DiagLog.tick()
 	_gatefire_tick()
 	_fix_landing_clearance()
 	_measure_cam()

@@ -2,4 +2,4 @@ extends RefCounted
 # مولَّد آليًا بواسطة سكربت البناء — متعدّلوش بإيد.
 # الشكل: BUILD_TAG <build> <commit>  (commit = اللي اتبنى منه الكود فعلًا)
 class_name BuildTag
-const TAG := "vcw14 d2c55df"
+const TAG := "vcw15 9f82651"

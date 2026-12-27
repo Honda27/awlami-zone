@@ -12,6 +12,24 @@ static func throttle(key: String, msg: String, ms: int = 5000) -> void:
 		print(msg, " [x", _count[key], "]")
 		_count[key] = 0
 
+static var _keep := {}
+static var _last_summary := 0
+
+# سطر مهم بيتطبع فورًا وبيتعاد كل ٥ ثواني — عشان ما يضيعش لو الكونسول اتقفل.
+static func keep(key: String, msg: String) -> void:
+	_keep[key] = msg
+	print(msg)
+
+static func tick() -> void:
+	if _keep.is_empty():
+		return
+	var t := Time.get_ticks_msec()
+	if t - _last_summary < 5000:
+		return
+	_last_summary = t
+	for k in _keep.keys():
+		print("DIAG_KEEP ", k, ": ", _keep[k])
+
 static func query_param(pname: String) -> String:
 	if not OS.has_feature("web") or not Engine.has_singleton("JavaScriptBridge"):
 		return ""
