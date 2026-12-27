@@ -50,8 +50,16 @@ func _make_sky():
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color(0.44, 0.48, 0.36)
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.0042
-	env.fog_aerial_perspective = 0.55
+	# 27-12 (main، طلب وكيل الخريطة): الضباب كان كثافة ثابتة 0.0042 ⇒ نفاذية e^(-0.0042·d):
+	# ٥٠٠ م = 12.2% بس (الأرض نفسها كانت مغطّاة)، و٨٧٢٦ م = 1.1e-16 (الجبل مستحيل يبان).
+	# بقى Fog DEPTH: بيبدأ من ٢٥٠ م ويخلص ١٤٠٠٠ م بمنحنى 1.6.
+	#   ٥٠٠ م:   t=(500-250)/13750=0.0182 ⇒ t^1.6=0.0016 ⇒ ضباب 0.16% (نفاذية 99.8%)
+	#   ٨٧٠٠ م: t=(8700-250)/13750=0.6145 ⇒ t^1.6=0.4586 ⇒ ضباب 45.9% (نفاذية 54.1%) = هالة مش حجب.
+	env.fog_density = 1.0
+	env.fog_depth_begin = 250.0
+	env.fog_depth_end = 14000.0
+	env.fog_depth_curve = 1.6
+	env.fog_aerial_perspective = 0.40
 	env.fog_sky_affect = 0.35
 	env.fog_height = 0.0
 	env.fog_height_density = 0.0

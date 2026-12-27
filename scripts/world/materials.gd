@@ -95,18 +95,29 @@ func make_materials():
 		tm.set_shader_parameter("grass_nrm", TexL.tex("res://textures/terrain/ph_ground_nor.jpg"))
 	# 23-12 (main طلب ١٫٠–٢٫٠، والكادر أثبت العكس): في الشيدر UV = wpos.xz * s،
 	# يعني مقاس البلاطة = ١/s متر. s=1.0 ⇒ بلاطة ١ م ⇒ تكرار أوضح. 0.30 ⇒ ٣٫٣ م.
-	tm.set_shader_parameter("scale_detail", 0.90)
-	tm.set_shader_parameter("detail_amount", 0.35)
+	# 27-12 (main): 0.9 ⇒ بلاطة ١٫١ م للتفصيلة القريبة.
+	tm.set_shader_parameter("scale_detail", 1.60)
+	tm.set_shader_parameter("detail_amount", 0.55)
 	# 24-12: البقع الغامقة كانت من مزج التربة/الصخر (macro) مش من الظل — قِسنا بإطفاء كل الظلال وفضلت.
-	tm.set_shader_parameter("macro_amount", 0.22)
-	tm.set_shader_parameter("tint_grass", Color(0.62, 0.80, 0.50))
-	tm.set_shader_parameter("dirt_alb", TexL.tex("res://textures/terrain/Gravel023_color.jpg"))
+	tm.set_shader_parameter("macro_amount", 0.16)
+	tm.set_shader_parameter("tint_grass", Color(0.86, 0.94, 0.74))
+	# 27-12: التراب والصخر كانوا على بلاطة ٧٫٧ م و١١٫٨ م ⇒ «عجينة». بقوا ٢٫٨٦ م و٢٫٠ م.
+	tm.set_shader_parameter("dirt_alb", TexL.tex("res://textures/terrain/Ground037_color.jpg"))
 	tm.set_shader_parameter("rock_alb", TexL.tex("res://textures/terrain/Rock030_color.jpg"))
 	tm.set_shader_parameter("sand_alb", TexL.tex("res://textures/desert/large_sandstone_blocks_01.jpg"))
 	tm.set_shader_parameter("dirt_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))
 	tm.set_shader_parameter("rock_nrm", TexL.tex("res://textures/terrain/Rock030_normal.jpg"))
 	tm.set_shader_parameter("sand_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))
 	tm.set_shader_parameter("detail_alb", TexL.tex("res://textures/terrain/Gravel023_color.jpg"))
+	tm.set_shader_parameter("scale_dirt", 0.35)
+	tm.set_shader_parameter("scale_rock", 0.50)
+	tm.set_shader_parameter("scale_sand", 0.50)
+	print("GROUND_PBR albedo=", TexL.tex("res://textures/terrain/Grass004_color.jpg") != null,
+		" dirt=", TexL.tex("res://textures/terrain/Ground037_color.jpg") != null,
+		" rock=", TexL.tex("res://textures/terrain/Rock030_color.jpg") != null,
+		" tile_grass_m=", snappedf(1.0 / 0.50, 0.01), " tile_dirt_m=", snappedf(1.0 / 0.35, 0.01),
+		" tile_rock_m=", snappedf(1.0 / 0.50, 0.01), " detail=", snappedf(0.55, 0.01),
+		" src=ambientCG/polyhaven cc0")
 	H.mats["ground"] = tm
 	# 23-12 (main ١١:٢٧): تلوينات البيوت كانت ٠٫١٠–٠٫٣٥ ⇒ التكستشر × ٠٫١ = سيلويت أسود.
 	# دي نفس غلطة الشجر القريب: tint بيضرب الإضاءة في رقم صغير جدًا.

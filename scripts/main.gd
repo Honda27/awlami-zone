@@ -1158,6 +1158,7 @@ func size_hint_x() -> float:
 
 var _bootlog = null
 func _ready():
+	print("BUILD_TAG vcw5 materials5")
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
@@ -2056,7 +2057,13 @@ func _make_environment():
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.44, 0.48, 0.36)
-	env.fog_density = 0.0042
+	# 27-12 (main): نفس إعداد الضباب بتاع env.gd — المكان التاني. لازم الخمسة في المكانين.
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_density = 1.0
+	env.fog_depth_begin = 250.0
+	env.fog_depth_end = 14000.0
+	env.fog_depth_curve = 1.6
+	env.fog_aerial_perspective = 0.40
 	env.fog_sky_affect = 0.35
 	env.glow_enabled = true
 	if not OS.has_feature("mobile"):

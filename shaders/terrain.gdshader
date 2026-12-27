@@ -57,7 +57,10 @@ vec3 tex_break(sampler2D t, vec2 uv, float s) {
 	vec2 r = vec2(uv.x * 0.857 - uv.y * 0.515, uv.x * 0.515 + uv.y * 0.857);
 	vec3 a = texture(t, uv * s).rgb;
 	vec3 b = texture(t, r * s * 0.437).rgb;
-	return mix(a, b, 0.60);
+	// 27-12 (main): أوكتاف تالت بمقاس ولفّة مختلفين — التكرار المنتظم بيبان أقل.
+	vec2 r2 = vec2(uv.x * 0.454 + uv.y * 0.891, -uv.x * 0.891 + uv.y * 0.454);
+	vec3 c = texture(t, r2 * s * 0.173).rgb;
+	return mix(mix(a, b, 0.52), c, 0.30);
 }
 
 void vertex() {
@@ -72,6 +75,24 @@ void fragment() {
 	float w_dirt = wmix.g;
 	float w_rock = wmix.b;
 	float w_sand = max(0.0, 1.0 - w_grass - w_dirt - w_rock);
+
+	// 27-12 (main): بقع تراب/رمل من النويز + صخر على الميل — عشان الأرض ما تبقاش لون واحد
+	// حتى لو أوزان الرؤوس كلها عشب. الوزن النهائي بيتطبّع لـ١.
+	// 27-12 (main): حد الرمل/العشب كان خط مائل حاد. دِثر بالنويز على الوزن ⇒ تداخل عضوي.
+	float _dith = (vnoise2(wpos.xz * 0.75) - 0.5) * 0.5 + (vnoise2(wpos.xz * 2.30) - 0.5) * 0.25;
+	w_grass = clamp(w_grass + _dith, 0.0, 1.0);
+	w_dirt = clamp(w_dirt - _dith * 0.6, 0.0, 1.0);
+	w_sand = max(0.0, 1.0 - w_grass - w_dirt - w_rock);
+
+	// 27-12 (main): البقع كانت ٢٢–٧٧ م ⇒ مش باينة في كادر قريب. بقت ٩–١٤ م.
+	float _n_dirt = vnoise2(wpos.xz * 0.105) * 0.65 + vnoise2(wpos.xz * 0.070) * 0.35;
+	float _n_sand = vnoise2(wpos.xz * 0.075 + 31.7);
+	float _slope = 1.0 - clamp(n.y, 0.0, 1.0);
+	w_dirt = max(w_dirt, smoothstep(0.52, 0.78, _n_dirt) * 0.65);
+	w_sand = max(w_sand, smoothstep(0.60, 0.88, _n_sand) * 0.55);
+	w_rock = max(w_rock, smoothstep(0.22, 0.55, _slope));
+	float _wsum = max(1e-3, w_grass + w_dirt + w_rock + w_sand);
+	w_grass /= _wsum; w_dirt /= _wsum; w_rock /= _wsum; w_sand /= _wsum;
 
 	vec2 uv_xz = wpos.xz;
 	vec2 uv_xy = wpos.xy;
@@ -96,9 +117,12 @@ void fragment() {
 
 	vec3 det = texture(detail_alb, uv_xz * scale_detail).rgb;
 	vec3 det2 = texture(detail_alb, uv_xz * scale_detail * 3.7).rgb;
-	float det_mix = mix(0.5, 1.0, det.g) * mix(0.6, 1.0, det2.g);
+	vec3 det3 = texture(detail_alb, uv_xz * scale_detail * 9.3).rgb;
+	float det_mix = mix(0.5, 1.0, det.g) * mix(0.6, 1.0, det2.g) * mix(0.75, 1.0, det3.g);
 	float cam_d = distance(wpos.xz, CAMERA_POSITION_WORLD.xz);
-	float det_far = smoothstep(2.0, 16.0, cam_d);
+	// 27-12 (main): كانت مقلوبة — تحت ٢ م مفيش تفصيلة خالص، فالكادر القريب كان لون مسطح.
+	// دلوقتي التفصيلة أقوى حاجة قريب وبتخِف مع البعد.
+	float det_far = 1.0 - smoothstep(14.0, 45.0, cam_d);
 	albedo *= mix(1.0, det_mix, detail_amount * det_far * (0.35 + 0.65 * (1.0 - w_grass * 0.5)));
 
 	vec3 nrm_grass = texture(grass_nrm, uv_xz * scale_grass).rgb;
@@ -111,7 +135,7 @@ void fragment() {
 	albedo *= mix(0.94, 1.0, clamp(n.y, 0.0, 1.0));
 	// تشبع أقل ودرجة أفتح: أرض ترابية مش صحراوية حمرا
 	float lum = dot(albedo, vec3(0.299, 0.587, 0.114));
-	albedo = mix(vec3(lum), albedo, 0.66) * 1.22;
+	albedo = mix(vec3(lum), albedo, 0.55) * 1.18;
 	// درجة ترابية دافية: نقلل الأزرق ونرجّح الأخضر-البني
 	albedo *= vec3(1.02, 1.00, 0.88);
 
