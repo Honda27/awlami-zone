@@ -1334,40 +1334,51 @@ func _draw():
 	var mrect := _map_rect()
 	if mrect.size.x > 0.0 and mrect.position.x > 40.0:
 		avail = minf(avail, mrect.position.x - 30.0)
-	var rows: Array = []
-	var cut: int = 6 if parts.size() > 6 else parts.size()
-	rows.append(parts.slice(0, cut))
-	if parts.size() > cut:
-		rows.append(parts.slice(cut))
-	# 23-12 (main ١١:٠٣): الفاصل بين سطور اللوحة بقى ٤ بكسل **حقيقي** على الأقل —
-	# ٤ في فضاء الكانفس كانت ١٫٨ بكسل على ٣٩٠ (نفس تراكب النسخة المعدّلة).
+	# 27-12 (main): توزيع الصفوف بالقياس — بنحط أجزاء في الصف لحد ما يمتلي، مش ٦ ثابتة.
+	# وكل صف لوحده بيتصغّر لو لسه أوسع من المتاح. كده الصندوق بيوسّع على قد النص ومفيش قص.
 	var _lgap: float = maxf(4.0, 4.0 / maxf(_real_scale(), 0.01))
+	var _rowmax: float = maxf(80.0, avail - 34.0)
+	var rows: Array = []
+	var _cur: Array = []
+	var _curw := 0.0
+	for pt in parts:
+		var _w0: float = _text_size(String(pt[0]), int(pt[1])).x + 10.0
+		if _cur.size() > 0 and _curw + _w0 > _rowmax:
+			rows.append(_cur)
+			_cur = []
+			_curw = 0.0
+		_cur.append(pt)
+		_curw += _w0
+	if _cur.size() > 0:
+		rows.append(_cur)
+	var _fit_iters := 0
+	for r in rows:
+		var rw := 0.0
+		for pt in r:
+			rw += _text_size(String(pt[0]), int(pt[1])).x + 10.0
+		var it := 0
+		while rw > _rowmax and it < 8:
+			it += 1
+			_fit_iters = maxi(_fit_iters, it)
+			var sc := maxf(0.55, _rowmax / maxf(rw, 1.0))
+			rw = 0.0
+			for pt in r:
+				pt[1] = maxi(15, int(float(pt[1]) * sc))
+				rw += _text_size(String(pt[0]), int(pt[1])).x + 10.0
 	var wmax := 0.0
 	var hsum := 0.0
 	for r in rows:
-		var rw := 0.0
-		var rh := 0.0
+		var rw3 := 0.0
+		var rh3 := 0.0
 		for pt in r:
-			var psz := _text_size(String(pt[0]), int(pt[1]))
-			rw += psz.x + 10.0
-			rh = maxf(rh, psz.y)
-		wmax = maxf(wmax, rw)
-		hsum += rh + _lgap
-	if wmax * 1.35 > avail:
-		var sc2: float = avail / (wmax * 1.15)
-		wmax = 0.0
-		hsum = 0.0
-		for r in rows:
-			var rw2 := 0.0
-			var rh2 := 0.0
-			for pt in r:
-				pt[1] = maxi(26, int(float(pt[1]) * sc2))
-				var psz3 := _text_size(String(pt[0]), int(pt[1]))
-				rw2 += psz3.x + 10.0
-				rh2 = maxf(rh2, psz3.y)
-			wmax = maxf(wmax, rw2)
-			hsum += rh2 + _lgap
-	_info_panel = Rect2(_mg(), _mg(), minf(wmax + 34.0, avail + 34.0), hsum + 14.0)
+			var psz4 := _text_size(String(pt[0]), int(pt[1]))
+			rw3 += psz4.x + 10.0
+			rh3 = maxf(rh3, psz4.y)
+		wmax = maxf(wmax, rw3)
+		hsum += rh3 + _lgap
+	if OS.get_cmdline_user_args().has("--huddbg"):
+		print("HUD_FIT rows=", rows.size(), " row_w=", snappedf(wmax, 0.1), " avail=", snappedf(avail, 0.1), " iters=", _fit_iters, " font_px=", rows[0][0][1] if rows.size() > 0 else -1)
+	_info_panel = Rect2(_mg(), _mg(), minf(wmax + 34.0, dsize.x - 2.0 * _mg()), hsum + 14.0)
 	_panel(_info_panel, 0.78, 14)
 	var ry: float = _info_panel.position.y + 9.0
 	# 23-12 (main ١١:٠٣): قياس فعلي لأسطر لوحة المعلومات — بنطبع حدود كل سطر

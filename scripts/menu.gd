@@ -1645,6 +1645,7 @@ func _splash_finish() -> void:
 		if _q.contains("autostart=1"):
 			_auto = true
 	if _auto:
+		DiagLog.on = true
 		print("AUTOSTART on asm=", OS.get_cmdline_user_args().has("--asm"), " url=", OS.has_feature("web"))
 		Net.start_match()
 

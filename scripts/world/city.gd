@@ -251,7 +251,8 @@ func make_city() -> void:
 	if _synth:
 		# توزيع على الخريطة كلها مش تكديس حوالين نقطة اللاعب.
 		var _rng_o := RandomNumberGenerator.new()
-		_rng_o.seed = 4242 + int(H.map_variant) * 97
+		var _seed_ov := DiagLog.query_param("seed")
+		_rng_o.seed = int(_seed_ov) if _seed_ov != "" else 4242 + int(H.map_variant) * 97
 		for _oi in range(_order.size() - 1, 0, -1):
 			var _ok: int = _rng_o.randi_range(0, _oi)
 			var _ot = _order[_oi]
@@ -269,6 +270,11 @@ func make_city() -> void:
 	var _fix_n := 0
 	var _near100 := 0
 	var _skip_lake := 0
+	var _skip_bounds := 0
+	var _skip_ps := 0
+	var _skip_aabb := 0
+	var _skip_cap := 0
+	var _skip_idx: Array = []
 	var _nearest := 9999.0
 	var _near300_max := 0.0
 	for _j in range(mini(cap, _order.size())):
@@ -280,16 +286,20 @@ func make_city() -> void:
 	print("CITY_NEAR cap=", cap, " within100m=", _near100, " nearest_max_m=", snappedf(_near300_max, 0.1))
 	for i in _order:
 		if placed >= cap:
+			_skip_cap = _order.size() - _order.find(i)
 			break
 		var b: Dictionary = bl[i]
 		var c: Array = b["center"]
 		var x: float = (float(c[0]) - cx) * sc
 		var z: float = (float(c[1]) - cy) * sc
 		if absf(x) > H.game.HALF - 8.0 or absf(z) > H.game.HALF - 8.0:
+			_skip_bounds += 1
+			_skip_idx.append([i, "bounds", x, z])
 			continue
 		# 25-12 (دمج): مبنى واقف جوّه حوض البحيرة.
 		if Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length() < H.LAKE_R + 5.0:
 			_skip_lake += 1
+			_skip_idx.append([i, "lake", x, z])
 			continue
 		_nearest = minf(_nearest, Vector2(x - _sx, z - _sz).length())
 		var sz: Array = b["size"]
@@ -299,11 +309,15 @@ func make_city() -> void:
 		var path: String = paths[i % paths.size()]
 		var ps = cache[path]
 		if ps == null:
+			_skip_ps += 1
+			_skip_idx.append([i, "nopscene:" + path, x, z])
 			continue
 		var n = ps.instantiate()
 		var a := aabb_of(n)
 		if a.size.x <= 0.01 or a.size.z <= 0.01:
 			n.queue_free()
+			_skip_aabb += 1
+			_skip_idx.append([i, "aabb", x, z])
 			continue
 		# 26-12 (main ٢:١٨ م): المباني كانت طافية/غاطسة — أصل الموديل مش عند قاعدته.
 		# القاعدة = أرضية الشارع ناقص min_y للـAABB بعد المقياس. القياس: أقصى تصحيح وأقصى باقي.
@@ -552,6 +566,10 @@ func make_city() -> void:
 			" far_boxes=", placed - (_near_n[0] + _near_n[1] + _near_n[2]), " total_nodes=", _part_meshes,
 			" trim_verts=", _trim_verts, " trim=parapet+ac+door+awning+stairs")
 	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
+	print("CITY_SKIP bounds=", _skip_bounds, " lake=", _skip_lake, " nopscene=", _skip_ps, " aabb=", _skip_aabb, " cap_hit=", _skip_cap, " tried=", placed + _skip_bounds + _skip_lake + _skip_ps + _skip_aabb, " seed=", DiagLog.query_param("seed"))
+	if _skip_idx.size() <= 12:
+		for _sk in _skip_idx:
+			print("CITY_SKIP_ITEM idx=", _sk[0], " why=", _sk[1], " x=", snappedf(float(_sk[2]), 0.1), " z=", snappedf(float(_sk[3]), 0.1))
 	# ٢٧-١٢: بوابة NOT_IN_TREE — عدّ المواضع اللي طلعت صفر (علامة قراءة transform بره الشجرة).
 	# قبل الإصلاح كانت ٤٩٢/٤٩٢. الشرط للنشر: count=0.
 	var _zspots := 0

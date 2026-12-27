@@ -652,7 +652,7 @@ func fall_with_chute(_delta: float, move: Vector3):
 	# ٢٤-١٢: قياس منحدر السقوط — كل ١٠ فريمات نطبع الارتفاع والزمن عشان نعرف ليه المقيس ٧٫٤ م/ث والمكتوب ٣٨.
 	_fall_n += 1
 	if _fall_n % 10 == 0:
-		print("FALLTRACE air=", air, " t_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1), " vy=", snappedf(velocity.y, 0.1))
+		DiagLog.throttle("FALLTRACE", "FALLTRACE air=%s t_ms=%d y=%.1f vy=%.1f" % [str(air), Time.get_ticks_msec(), snappedf(global_position.y, 0.1), snappedf(velocity.y, 0.1)], 5000)
 	var glide = 13.0 if air == "chute" else 24.0
 	velocity = Vector3(move.x * glide, -sink, move.z * glide)
 	var _y0 := global_position.y
