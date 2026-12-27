@@ -21,8 +21,12 @@ func city_models() -> Array:
 		if d == null:
 			continue
 		for fn in d.get_files():
-			if not fn.ends_with(".glb"):
+			# 27-12 (main): في التصدير الملفات بتظهر باسم .glb.import (Godot بيصدّر الـresource المستورد).
+			# بنشيل اللاحقة وبنكمّل، وإلا city_models() بترجع فاضية في الـAPK والويب.
+			var _fn: String = fn.trim_suffix(".import")
+			if not _fn.ends_with(".glb"):
 				continue
+			fn = _fn
 			# 27-12 (main ٠٤:٣٤): المجلد فيه قطع ديكور (detail-awning/overhang/parasol)
 			# كانت بتتحط كمباني ⇒ ألواح طايرة على عواميد في الهوا. المباني بس.
 			if fn.begins_with("detail-"):

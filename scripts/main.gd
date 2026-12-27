@@ -1158,6 +1158,7 @@ func size_hint_x() -> float:
 
 var _bootlog = null
 func _ready():
+	print("BUILD_TAG vcw4 cityfix2 commit=", "d405f7a+citymodels")
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
