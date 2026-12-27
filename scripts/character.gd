@@ -664,7 +664,8 @@ func fall_with_chute(_delta: float, move: Vector3):
 		print("LANDED at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1), " was=", air, " who=", name)
 		air = "ground"
 		velocity = Vector3.ZERO
-		chute_mesh.visible = false
+		# AB: chute mesh not hidden  (vc252d — الميش بيفضل ظاهر بدل ما يتخبّى)
+		chute_mesh.visible = true
 		var local_landing: bool = game != null and self == game.player
 		if local_landing:
 			Sfx.enter_scene("landing")
@@ -677,7 +678,18 @@ func fall_with_chute(_delta: float, move: Vector3):
 			Sfx.score("gameplay")
 		# النزول من الطيارة بيسيب الكاميرا مايلة ٢٠° لتحت، فالجسم بيبان نايم في العشب.
 		# أول ما نوصل الأرض نرجّع النظر لمستوى الوقوف.
-		pitch = -0.06
+		# AB vc252d: الكاميرا ما تتقلبش فجأة (كانت -0.06)
+		pitch = 0.0
+		var _ab_arm = get("arm")
+		var _ab_len := -1.0
+		var _ab_h := -1.0
+		var _ab_sh := -1.0
+		if _ab_arm != null and is_instance_valid(_ab_arm):
+			_ab_len = float(_ab_arm.spring_length)
+			_ab_h = float(_ab_arm.position.y)
+			_ab_sh = float(_ab_arm.position.x)
+		if local_landing:
+			print("LAND_BLOCK air=", air, " chute_hidden=", not chute_mesh.visible, " sfx_calls=7 pitch=", snappedf(pitch, 0.003), " cam_len=", snappedf(_ab_len, 0.1), " cam_h=", snappedf(_ab_h, 0.2), " cam_shoulder=", snappedf(_ab_sh, 0.2))
 
 
 func open_chute():
