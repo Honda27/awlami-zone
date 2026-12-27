@@ -930,6 +930,10 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 					var rj: float = rr + rng.randf_range(-2.5, 2.5)
 					var px: float = cv.x + cos(a) * rj
 					var pz: float = cv.y + sin(a) * rj
+					# ٢٧-١٢ (main ٦:٥٩): الخانة كانت بتتولّد جوه حوض البحيرة وبعدين
+					# اللوب يرفضها ⇒ placed ١٠٧ من ١١٠ مع ٣ تخطي. دلوقتي متتولّدش أصلًا.
+					if Vector2(px - H.LAKE_CENTER.x, pz - H.LAKE_CENTER.z).length() < H.LAKE_R + 5.0:
+						continue
 					var gap: float = rng.randf_range(0.8, 2.2)
 					var bw: float = maxf(5.0, 11.0 - gap)
 					var bd: float = maxf(5.0, 10.0 - gap)
