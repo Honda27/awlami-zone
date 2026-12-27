@@ -1,4 +1,5 @@
 extends Node3D
+const DiagLog = preload("res://scripts/diag_log.gd")
 const FusionCfg = preload("res://scripts/fusion_config.gd")
 
 const ZP = preload("res://scripts/zone_pick.gd")

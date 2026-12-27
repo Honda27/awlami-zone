@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const DiagLog = preload("res://scripts/diag_log.gd")
 const TexL = preload("res://scripts/tex_load.gd")
 
 const Rig = preload("res://scripts/rig.gd")

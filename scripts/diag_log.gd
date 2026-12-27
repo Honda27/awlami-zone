@@ -1,6 +1,5 @@
 extends RefCounted
 # 27-12 (main): أدوات تشخيص — بتشتغل بس لما DiagLog.on يتحط true (بوابة ?autostart=1).
-class_name DiagLog
 static var on := false
 static var _last := {}
 static var _count := {}

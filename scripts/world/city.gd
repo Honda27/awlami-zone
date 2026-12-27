@@ -1,4 +1,5 @@
 extends RefCounted
+const DiagLog = preload("res://scripts/diag_log.gd")
 # ============================================================================
 # وحدة city — الكود منقول من world.gd حرفيًا (تفكيك 26-12، معيار مهند #2).
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H` — مفيش نسخة تانية من الحالة.
@@ -251,7 +252,7 @@ func make_city() -> void:
 	if _synth:
 		# توزيع على الخريطة كلها مش تكديس حوالين نقطة اللاعب.
 		var _rng_o := RandomNumberGenerator.new()
-		var _seed_ov := DiagLog.query_param("seed")
+		var _seed_ov: String = DiagLog.query_param("seed")
 		_rng_o.seed = int(_seed_ov) if _seed_ov != "" else 4242 + int(H.map_variant) * 97
 		for _oi in range(_order.size() - 1, 0, -1):
 			var _ok: int = _rng_o.randi_range(0, _oi)
