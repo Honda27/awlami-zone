@@ -72,6 +72,7 @@ func run(g):
 		await _step("make_houses", H._city.make_houses)
 	if OS.get_cmdline_user_args().has("--housemodels"):
 		await _step("make_street_buildings", H._city.make_street_buildings)
+	await _step("city_facades", _city_facades)
 	await _step("make_water", H._water.make_water)
 	await _step("make_borders", H._scenery.make_borders)
 	await _step("make_outfits", H._scenery.make_outfits)
@@ -136,3 +137,25 @@ func run(g):
 		for _i3 in mini(12, _ks.size()):
 			_out += "%s=%d " % [_ks[_i3], int(_cats[_ks[_i3]])]
 		print("MESHCATS visible=", _cats.values().reduce(func(a,b): return a+b, 0), " ", _out))
+
+
+# 28-12 (مهند): «المباني كلها بيضاء فاضية». مباني الشوارع بتترسم كـMultiMesh وكل
+# مجموعة بتاخد material_override من wall_mat/roof_mat اللي مفيهمش أي تكستشر،
+# فبتطلع مكعبات بيضا. بنركّب عليها واجهة city.make_facade_mat (خرسانة + شبابيك)
+# على نفس المجموعات — نفس المادة اللي المباني المفردة بتستخدمها.
+func _city_facades() -> void:
+	if H._city == null:
+		return
+	var n := 0
+	var names := []
+	for mmi in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var nm := String(mmi.name)
+		var low := nm.to_lower()
+		var looks_building := low.contains("wall") or low.contains("bld") or low.contains("build") \
+			or low.contains("roof") or low.contains("house") or low.contains("block") or low.contains("city")
+		if not looks_building:
+			continue
+		names.append(nm)
+		(mmi as MultiMeshInstance3D).material_override = H._city.make_facade_mat(n % 3)
+		n += 1
+	print("CITY_FACADE sets=", n, " names=", names)

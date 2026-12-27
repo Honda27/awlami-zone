@@ -1283,8 +1283,22 @@ func _draw():
 	# بالترتيب العربي الصح، ومفيش انعكاس لأن الاتجاه مثبّت حوالين النص كله.
 	# 26-12 (جهاز حقيقي): U+2067/2069 مش شغالين في ريندرر أندرويد والرقمين بيطلعوا مقلوبين.
 	# بقى نص واحد متسلسل من غير أي حرف تحكم، بترتيب الرسم: المخزن ثم «من» ثم الاحتياطي.
+	# 28-12 (مهند): «مسدس ١٠ من ٦» — الرقمين بيتقلبوا لما يكونوا في نص واحد، مهما
+	# حطينا حروف عزل. بقوا تلات رسمات منفصلة كل واحد بموضعه المحسوب من اليمين:
+	# [الاحتياطي] [من] [المخزن] [اسم السلاح] — القراءة من اليمين: مسدس ٦ من ١٠.
 	var _ammo_pair: String = "المخزن " + str(p.clips[p.weapon]) + " من " + str(p.reserve[p.weapon])
-	_text_vc(ax.position.y + asz.y * 0.5 + 10.0, acx2 - tsz2.x - 18.0 - _text_size(_ammo_pair, 34).x, _ammo_pair, 34, Color(1, 1, 1), false, -1.0)
+	var _av_y: float = ax.position.y + asz.y * 0.5 + 10.0
+	var _cl_s := str(p.clips[p.weapon])
+	var _rs_s := str(p.reserve[p.weapon])
+	var _w_cl := _text_size(_cl_s, 34).x
+	var _w_mn := _text_size("من", 30).x
+	var _w_rs := _text_size(_rs_s, 34).x
+	var _x_cl: float = acx2 - tsz2.x - 18.0 - _w_cl
+	var _x_mn: float = _x_cl - 8.0 - _w_mn
+	var _x_rs: float = _x_mn - 8.0 - _w_rs
+	_text_vc(_av_y, _x_rs, _rs_s, 34, Color(1, 1, 1), false, -1.0)
+	_text_vc(_av_y, _x_mn, "من", 30, Color(0.86, 0.90, 0.94), false, -1.0)
+	_text_vc(_av_y, _x_cl, _cl_s, 34, Color(1, 1, 1), false, -1.0)
 	print("HUDAMMO weapon=", str(spec["title"]), " text=", _ammo_pair, " clips=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon])
 	if OS.get_cmdline_user_args().has("--huddbg"):
 		print("HUDDBG ammo weapon=", str(spec["title"]), " clip=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon], " rect=", ax)
