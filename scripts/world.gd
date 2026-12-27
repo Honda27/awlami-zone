@@ -142,7 +142,9 @@ func map_preset() -> Array:
 		return [160, 0.30, 1.5]
 	if map_variant == 2:
 		return [900, 0.78, 0.7]
-	return [492, 0.68, 1.0]
+	# 27-12 (main ٣:٤٨): الخانات بقت ٧١٩ بعد تصغير الخلية — ٤٩٢ كان بيسيب ٢٢٧ خانة
+	# فاضية باينة كخرم في المدينة. رفعنا الـcap لـ٧٠٠: placed بيطلع مش بينزل.
+	return [700, 0.68, 1.0]
 
 
 func pick_map_variant() -> void:
