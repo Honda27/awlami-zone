@@ -17,8 +17,13 @@ func city_models() -> Array:
 		if d == null:
 			continue
 		for fn in d.get_files():
-			if fn.ends_with(".glb"):
-				out.append(dir_path + fn)
+			if not fn.ends_with(".glb"):
+				continue
+			# 27-12 (main ٠٤:٣٤): المجلد فيه قطع ديكور (detail-awning/overhang/parasol)
+			# كانت بتتحط كمباني ⇒ ألواح طايرة على عواميد في الهوا. المباني بس.
+			if fn.begins_with("detail-"):
+				continue
+			out.append(dir_path + fn)
 	return out
 
 
