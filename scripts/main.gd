@@ -1174,10 +1174,17 @@ func _ready():
 		if _ts.is_valid_float():
 			Engine.time_scale = clampf(_ts.to_float(), 0.1, 20.0)
 			print("TIME_SCALE ", Engine.time_scale)
-	# 27-12 (studio): خطوات الفيزيك نسبية مع معامل الوقت
-	Engine.max_physics_steps_per_frame = clampi(int(8 * Engine.time_scale), 8, 32)
-	print("PHYSSTEPS max_steps=", Engine.max_physics_steps_per_frame, " time_scale=", Engine.time_scale)
-	RunLog.w("PHYSSTEPS max_steps=%d time_scale=%.2f" % [Engine.max_physics_steps_per_frame, Engine.time_scale])
+	# 27-12 (studio): سقف الخطوات نسبي مع معامل الوقت، و١٦ سقف على الموبايل والويب
+	var _cap: int = 16 if (OS.has_feature("mobile") or OS.has_feature("web")) else 32
+	Engine.max_physics_steps_per_frame = clampi(int(8 * Engine.time_scale), 8, _cap)
+	# 27-12 (studio): ٣٠ تيك على الموبايل والويب، ٦٠ ديسكتوب، و?ticks= يغلب
+	var _ticks: int = 60 if OS.has_feature("desktop") else 30
+	var _qt: String = DiagLog.query_param("ticks")
+	if _qt != "" and int(_qt) > 0:
+		_ticks = int(_qt)
+	Engine.physics_ticks_per_second = _ticks
+	print("PHYSSTEPS max_steps=", Engine.max_physics_steps_per_frame, " ticks=", Engine.physics_ticks_per_second, " ticks_url=", _qt, " time_scale=", Engine.time_scale)
+	RunLog.w("PHYSSTEPS max_steps=%d ticks=%d time_scale=%.2f" % [Engine.max_physics_steps_per_frame, Engine.physics_ticks_per_second, Engine.time_scale])
 	# 27-12 (main): سقف الفريمات ومقياس الرندر — بطارية الجهاز
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 30
