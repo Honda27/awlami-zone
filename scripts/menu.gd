@@ -633,10 +633,6 @@ func _make_hero():
 	# ومزحلقة للجنب عشان متغطيش الأزرار.
 	var _portrait := _is_portrait()
 	inst.visible = true
-	# 28-12 (main): الهيرو في البورتريه كان صغير (~25% من ارتفاع الشاشة). الهدف ~80%.
-	if _portrait:
-		inst.scale = inst.scale * 3.1
-		print("HERO_PORTRAIT_BOOST scale=", inst.scale.x)
 	if not _portrait:
 		# ٢٦-١٢: على ٦٫٩ م من الكاميرا كان نص الجسم بس باين فوق الشريط السفلي
 		# (الكادر أثبتها). المسافة بقت ٤٫٢ م ⇒ الجسم كامل جوه الكادر فوق الأزرار.
@@ -651,6 +647,9 @@ func _make_hero():
 		# 27-12: ٢٫٩ × ١٫٨٤١ = ٥٫٣٤ م — الكاميرا كانت بتقطع الجسم.
 		inst.scale = Vector3(1.0, 1.0, 1.0)
 		inst.rotation.y = 0.0
+	# 28-12 (main): القياس من الكادر نفسه — النسبة من ارتفاع الفيوبورت الفعلي مش من
+	# مقاس الشاشة. المتصفح بيبني كانفس بمقاس مختلف عن النافذة، فالتقدير اليدوي بيغلط.
+	_fit_hero_to_screen(inst, 0.80)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
@@ -2759,3 +2758,22 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 				" aabb_center=", (_a3.position + _a3.size * 0.5).snapped(Vector3(0.01,0.01,0.01)),
 				" size=", _a3.size.snapped(Vector3(0.01,0.01,0.01)), " visible=", _gvis)
 			break
+
+# 28-12 (main): تكبير الهيرو لنسبة محددة من ارتفاع الفيوبورت، مقيسة بالإسقاط
+# على الكاميرا نفسها (unproject_position) — مش تقدير.
+func _fit_hero_to_screen(inst: Node3D, target_frac: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		print("HERO_FIT no_camera")
+		return
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var base: Vector3 = inst.global_position
+	var top: Vector3 = base + Vector3(0.0, 1.84 * inst.scale.y, 0.0)
+	var p1: Vector2 = cam.unproject_position(base)
+	var p2: Vector2 = cam.unproject_position(top)
+	var frac: float = absf(p2.y - p1.y) / maxf(vs.y, 1.0)
+	print("HERO_FIT before frac=", snappedf(frac, 0.001), " viewport=", vs, " scale=", snappedf(inst.scale.y, 0.001))
+	if frac > 0.005:
+		var k: float = target_frac / frac
+		inst.scale = inst.scale * k
+		print("HERO_FIT after k=", snappedf(k, 0.001), " scale=", snappedf(inst.scale.y, 0.001))
