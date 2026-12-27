@@ -42,7 +42,7 @@ const FEEL := {
 	"shell_per_shot": 1,
 	"shell_life_s": 0.9,
 	"shake_amp_deg": 0.25,
-	"shake_ms": 90.0,
+	"shake_ms": 200.0,
 	"shake_damage_rise_ms": 100.0,
 	"hitmarker_ms": 120.0,
 	"hitmarker_fade_ms": 40.0,
@@ -56,7 +56,7 @@ const FEEL := {
 	"fov_base": 75.0,
 	"fov_sprint": 82.0,
 	"fov_ads": 55.0,
-	"fov_transition_ms": 150.0,
+	"fov_transition_ms": 100.0,
 	"sway_amp": 0.0016,
 	"sway_smooth": 16.0,
 }
