@@ -13,6 +13,7 @@ func _init(host) -> void:
 
 func city_models() -> Array:
 	var out := []
+	var _seen := {}
 	for dir_path in ["res://models/city/kenney-city-commercial/"]:
 		var d := DirAccess.open(dir_path)
 		if d == null:
@@ -23,6 +24,11 @@ func city_models() -> Array:
 			var fn := fn0.trim_suffix(".import")
 			if not fn.ends_with(".glb"):
 				continue
+			# 27-12 (main): في الشجرة (مش الباكد) الملف بيظهر مرتين — `.glb` و`.glb.import` —
+			# فبعد شيل اللاحقة بيتكرر. set بيمنع التكرار: ٣٥ موديل، مش ٧٠.
+			if _seen.has(fn):
+				continue
+			_seen[fn] = true
 			# 27-12 (main ٠٤:٣٤): المجلد فيه قطع ديكور (detail-awning/overhang/parasol)
 			# كانت بتتحط كمباني ⇒ ألواح طايرة على عواميد في الهوا. المباني بس.
 			if fn.begins_with("detail-"):
