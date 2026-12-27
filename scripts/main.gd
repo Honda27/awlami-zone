@@ -2645,7 +2645,14 @@ func _scatter_loot():
 		print("ITEMS_AUDIT ok=", ok, " of ", batch.size())
 
 
+# 27-12 (main): مفتاح A/B — تعطيل توليد اللوت بالكامل (زي --skiploot المدمج).
+# العناصر والميشات موجودة في المشروع؛ بس مش بتتولّد في الماتش.
+const AB_NO_LOOT := true
+
+
 func _add_loot(kind: String, at: Vector3):
+	if AB_NO_LOOT:
+		return
 	var colors = {"ar": Color(1.0, 0.6, 0.1), "smg": Color(1.0, 0.85, 0.2), "sniper": Color(0.8, 0.2, 1.0),
 		"pistol": Color(0.8, 0.8, 0.8), "medkit": Color(1.0, 0.2, 0.2), "armor": Color(0.2, 0.55, 1.0), "helmet": Color(0.55, 0.75, 1.0), "bag": Color(0.85, 0.72, 0.35), "scope": Color(0.95, 0.95, 0.98), "bandage": Color(1.0, 0.85, 0.85), "firstaid": Color(1.0, 0.55, 0.55), "ammo": Color(0.3, 0.9, 0.4)}
 	# العقدة دي مكان اللوت بس — الرسم بيتم في world.gd بـMultiMesh لكل نوع

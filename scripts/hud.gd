@@ -312,6 +312,7 @@ func _measure_report() -> void:
 
 var _fps_t := 0
 var _mt_t := 0
+var _loot_ab_next := 0
 var _ticklog_next := 0
 var _mt_last := 0
 func _process(delta):
@@ -363,6 +364,16 @@ func _process(delta):
 			if _cs2.get("match_time") != null:
 				_mt2 = float(_cs2.get("match_time"))
 			print("TICKLOG t=", snappedf(_mt2, 0.01), " air=", _air2, " alive=", _alive2, " loot=", _loot2, " objects=", int(Performance.get_monitor(Performance.OBJECT_COUNT)), " draws=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " fps=", Engine.get_frames_per_second())
+	# 27-12 (main): تأكيد إن قائمة اللوت فاضية في نسخة vc253.
+	if get_tree() != null and get_tree().current_scene != null:
+		var _la_now := Time.get_ticks_msec()
+		if _la_now >= _loot_ab_next:
+			_loot_ab_next = _la_now + 1000
+			var _la_cs = get_tree().current_scene
+			var _la_n := -1
+			if _la_cs.get("loot") != null:
+				_la_n = _la_cs.loot.size()
+			print("LOOT_AB enabled=false count=", _la_n)
 	if OS.get_cmdline_user_args().has("--hudbounds"):
 		var _bnow := Time.get_ticks_msec() / 1000.0
 		if _bnow - _bounds_t > 2.0:
