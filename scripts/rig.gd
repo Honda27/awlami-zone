@@ -1839,6 +1839,9 @@ var _tag_frames := 0
 
 var _an_dbg := 0
 func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
+	# vc248a (A/B): الحارس زي ما كان في vc244 — قبل مساري blocky/human (بيصفّر HUMAN_CLIP).
+	if not (is_instance_valid(hips) and is_instance_valid(torso) and is_instance_valid(arms)):
+		return
 
 	if _an_dbg < 3 and OS.get_cmdline_user_args().has("--animprobe"):
 		_an_dbg += 1
@@ -1856,11 +1859,6 @@ func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
 		return
 	if human:
 		_human_animate(speed, stance, dead)
-		return
-	# 27-12 (main): 23 ألف خطأ "Invalid access to property or key 'position' on Nil"
-	# كل تشغيل. الحارس مكانه هنا — بعد مساري blocky/human، على المسار العظمي بس.
-	# (النسخة الأولى كانت فوق فقفلت أنيميشن البشري — اتصلحت.)
-	if not (is_instance_valid(hips) and is_instance_valid(torso) and is_instance_valid(arms)):
 		return
 	if anim:
 		_play_clip(speed, dead)
@@ -2057,7 +2055,15 @@ func _mem_tick() -> void:
 	if now < _mem_next_ms:
 		return
 	_mem_next_ms = now + 5000
-	print("MEMT t_ms=", now, " rss_mb=", _rss_mb(), " static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576))
+	print("MEMT t_ms=", now,
+		" static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576),
+		" os_static_mb=", int(OS.get_static_memory_usage() / 1048576),
+		" peak_mb=", int(OS.get_static_memory_peak_usage() / 1048576),
+		" vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576),
+		" tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576),
+		" objs=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		" res=", int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)))
 
 func _process(delta: float):
 	_mem_tick()
