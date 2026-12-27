@@ -110,6 +110,7 @@ var toast: Label = null
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	process_priority = 100   # بعد الأنيميشن عشان تصحيح الوقوف ميتلغيش
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_daily_gift()
@@ -226,7 +227,7 @@ func _build_world() -> void:
 	rim2.light_color = GOLD
 	world.add_child(rim2)
 	# 27-12: جسم حقيقي بعمق ورا الجندي من كيت Kenney.
-	var kp := "res://models/city/kenney-city-commercial/low-detail-building-a.glb"
+	var kp := "res://models/city/kenney-city-commercial/building-c.glb"
 	var prop: Node3D = null
 	if ResourceLoader.exists(kp):
 		var kps: PackedScene = load(kp)
@@ -243,16 +244,25 @@ func _build_world() -> void:
 		for mi in prop.find_children("*", "MeshInstance3D", true, false):
 			var ab2: AABB = (mi as MeshInstance3D).get_aabb()
 			ph = maxf(ph, (mi as Node3D).position.y + ab2.end.y)
-		var psc := 3.4 / maxf(0.001, ph)
+		var psc := 8.0 / maxf(0.001, ph)
 		prop.scale = Vector3(psc, psc, psc)
-		prop.position = Vector3(0.0, 0.0, -3.0)
+		prop.position = Vector3(0.4, 0.0, -9.0)
+		prop.rotation_degrees = Vector3(0, 0, 0)
+		# 27-12: بنسيب مواد المبنى الأصلية (فيها نوافذ وأبواب) ونخفّض السبوت
+		# بدل ما نطمس التكسترة بلون مسطح.
 		print("LOBBY_DESIGN prop=", kp.get_file(), " native_h=", snappedf(ph, 0.01), " scale=", snappedf(psc, 0.001))
 	else:
 		print("LOBBY_DESIGN prop_fail ", kp)
+	var front := OmniLight3D.new()
+	front.position = Vector3(0.0, 2.2, 3.0)
+	front.light_energy = 0.9
+	front.omni_range = 8.0
+	front.light_color = Color("dbe6ff")
+	world.add_child(front)
 	var spot := SpotLight3D.new()
 	spot.position = Vector3(0.0, 5.2, 1.2)
 	spot.rotation_degrees = Vector3(-58, 0, 0)
-	spot.light_energy = 5.0
+	spot.light_energy = 1.1
 	spot.spot_range = 12.0
 	spot.spot_angle = 42.0
 	spot.light_color = Color("ffe9c4")
@@ -361,6 +371,64 @@ func _build_world() -> void:
 	print("LOBBY_DESIGN soldier_h=", snappedf(nh, 0.001), " scale=", snappedf(sc, 0.001),
 		" clips=", anim.get_animation_list().size() if anim != null else 0,
 		" cur=", anim.current_animation if anim != null else "")
+
+var _stance_ready := false
+var _stance_frames := 0
+var _stance_q := {}     # bone_idx -> تصحيح محلي
+var _stance_deg := 0.0
+var _stance_axis := ""
+var _stance_m := 0.0
+
+func _foot_gap() -> float:
+	if _skel == null:
+		return -1.0
+	var lf := _skel.find_bone("Bip01 L Foot")
+	var rf := _skel.find_bone("Bip01 R Foot")
+	if lf < 0 or rf < 0:
+		return -1.0
+	var a: Vector3 = (_skel.global_transform * _skel.get_bone_global_pose(lf)).origin
+	var b: Vector3 = (_skel.global_transform * _skel.get_bone_global_pose(rf)).origin
+	return absf(a.x - b.x) + absf(a.z - b.z)
+
+func _stance_search() -> void:
+	# 27-12: مسافة الرجلين المطلوبة ٠٫٤٠ م. بنجرّب محور ودوران على الفخذين
+	# ونقيس المسافة الفعلية، ونختار الأقرب — مش تخمين زاوية.
+	if _skel == null:
+		return
+	var lt := _skel.find_bone("Bip01 L Thigh")
+	var rt := _skel.find_bone("Bip01 R Thigh")
+	if lt < 0 or rt < 0:
+		print("LOBBY_DESIGN stance_no_thigh")
+		return
+	var ql0: Quaternion = _skel.get_bone_pose_rotation(lt)
+	var qr0: Quaternion = _skel.get_bone_pose_rotation(rt)
+	var base := _foot_gap()
+	var best := base
+	var best_axis := Vector3.ZERO
+	var best_deg := 0.0
+	for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		for deg in range(-30, 31, 5):
+			var q := Quaternion(axis, deg_to_rad(float(deg)))
+			_skel.set_bone_pose_rotation(lt, q * ql0)
+			_skel.set_bone_pose_rotation(rt, q.inverse() * qr0)
+			_skel.force_update_all_bone_transforms()
+			var g := _foot_gap()
+			if g > 0.0 and absf(g - 0.40) < absf(best - 0.40):
+				best = g
+				best_axis = axis
+				best_deg = float(deg)
+	_skel.set_bone_pose_rotation(lt, ql0)
+	_skel.set_bone_pose_rotation(rt, qr0)
+	_skel.force_update_all_bone_transforms()
+	_stance_m = best
+	_stance_axis = str(best_axis)
+	_stance_deg = best_deg
+	if best_axis != Vector3.ZERO:
+		var q2 := Quaternion(best_axis, deg_to_rad(best_deg))
+		_stance_q = {lt: q2, rt: q2.inverse()}
+		_stance_ready = true
+	print("LOBBY_DESIGN stance base_m=", snappedf(base, 0.001), " best_m=", snappedf(best, 0.001),
+		" axis=", _stance_axis, " deg=", _stance_deg)
 
 func _make_stand_clip(anim: AnimationPlayer) -> void:
 	# 27-12: الوقفة — رجلين مفتوحين وثبات (mil_mil_stand) + دراعات مسك السلاح
@@ -669,6 +737,17 @@ func _build_ui() -> void:
 	toast = _lab(root, [6, 40, 94, 46], "", 20, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _process(_d: float) -> void:
+	if soldier != null and not _stance_ready:
+		if _skel == null:
+			for x in soldier.find_children("*", "Skeleton3D", true, false):
+				_skel = x
+				break
+		_stance_frames += 1
+		if _stance_frames == 20:
+			_stance_search()
+	if _stance_ready and _skel != null:
+		for bi in _stance_q.keys():
+			_skel.set_bone_pose_rotation(bi, (_stance_q[bi] as Quaternion) * _skel.get_bone_pose_rotation(bi))
 	if _gun != null and soldier != null:
 		if _skel == null:
 			for x in soldier.find_children("*", "Skeleton3D", true, false):
