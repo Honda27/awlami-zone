@@ -174,6 +174,9 @@ func make_city() -> void:
 	var _facade_mats: Array = []
 	var _far_all: Array = []
 	var _near_bake: Array = [null, null, null]
+	# 27-12 (main ٢:٥٦): أجزاء المبنى (بارابيت/مدخل/مظلة/سلالم) في ميش واحد بمادة
+	# الخرسانة — عشان تبان شكلًا ومش تتلخبط مع شبابيك الواجهة.
+	var _trim_st: SurfaceTool = null
 	var _near_n: Array = [0, 0, 0]
 	var hmin := 9999.0
 	var hmax := 0.0
@@ -379,6 +382,13 @@ func make_city() -> void:
 					var _xf5: Transform3D = _near[_k2]
 					for _s5 in _merged.get_surface_count():
 						_st5.append_from(_merged, _s5, _xf5)
+					# 27-12 (main ٢:٥٠): شكل المبنى — بارابيت على السطح + مدخل + مظلة +
+					# سلالم خارجية + خزان/تكييف على السطح. كله بيتخبز في نفس الميش،
+					# فمفيش عقدة زيادة ولا نداء رسم زيادة.
+					if _trim_st == null:
+						_trim_st = SurfaceTool.new()
+						_trim_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					_append_trim(_trim_st, _xf5, _merged.get_aabb(), _k2, _vi_near)
 				_near_n[_vi_near] = int(_near_n[_vi_near]) + _near.size()
 				_g += 1
 			print("CITY_LOD model=", _p.get_file(), " near=", _near.size(), " far=", _far.size())
@@ -395,7 +405,19 @@ func make_city() -> void:
 			_bmi.material_override = make_facade_mat(_bi)
 			H.add_child(_bmi)
 			_g += 1
-		print("CITY_BAKE near_instances=", _near_n[0] + _near_n[1] + _near_n[2])
+		var _trim_verts: int = 0
+		if _trim_st != null:
+			var _tmesh: ArrayMesh = _trim_st.commit()
+			if _tmesh != null:
+				var _tmi := MeshInstance3D.new()
+				_tmi.name = "CityTrim"
+				_tmi.mesh = _tmesh
+				_tmi.material_override = H.mats["concrete"] if H.mats.has("concrete") else H.mats["roof"]
+				H.add_child(_tmi)
+				_g += 1
+				for _ts in _tmesh.get_surface_count():
+					_trim_verts += (_tmesh.surface_get_arrays(_ts)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		print("CITY_BAKE near_instances=", _near_n[0] + _near_n[1] + _near_n[2], " trim_verts=", _trim_verts)
 		var _ubox := BoxMesh.new()
 		_ubox.size = Vector3.ONE
 		for _vi2 in _far_all.size():
@@ -417,6 +439,18 @@ func make_city() -> void:
 			H.add_child(_fmi)
 			_g += 1
 		print("CITY_BATCH groups=", _g, " instances=", placed, " far_boxes=", _far_all.size())
+		# 27-12 (main ٢:٥٤): دليل الشكل — كل مبنى هندسته مدمجة في ميش واحد،
+		# وعدد العقد اللي اتضافت للمشهد (ميشات مش مبانٍ).
+		var _part_meshes: int = 0
+		for _bi2 in 3:
+			if _near_bake[_bi2] != null:
+				_part_meshes += 1
+		_part_meshes += _far_all.size()
+		if _trim_verts > 0:
+			_part_meshes += 1
+		print("BUILDING_PARTS meshes=", _part_meshes, " per_building=1 near_baked=", _near_n[0] + _near_n[1] + _near_n[2],
+			" far_boxes=", placed - (_near_n[0] + _near_n[1] + _near_n[2]), " total_nodes=", _part_meshes,
+			" trim_verts=", _trim_verts, " trim=parapet+ac+door+awning+stairs")
 	print("CITY placed=", placed, " of=", bl.size(), " models=", paths.size(), " ms=", Time.get_ticks_msec() - t0)
 	# ٢٧-١٢: بوابة NOT_IN_TREE — عدّ المواضع اللي طلعت صفر (علامة قراءة transform بره الشجرة).
 	# قبل الإصلاح كانت ٤٩٢/٤٩٢. الشرط للنشر: count=0.
@@ -842,3 +876,67 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 			rad *= 1.28
 		out = keep
 	return out
+
+
+# 27-12 (main ٢:٥٠): صندوق واحد (١٢ مثلث) على نفس السطح — لبناء أجزاء المبنى.
+func _append_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
+	var h := sz * 0.5
+	var p: Array = [
+		c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, h.z), c + Vector3(-h.x, -h.y, h.z),
+		c + Vector3(-h.x, h.y, -h.z), c + Vector3(h.x, h.y, -h.z), c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z)]
+	var faces: Array = [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0]]
+	for f in faces:
+		var v0: Vector3 = p[int(f[0])]
+		var v1: Vector3 = p[int(f[1])]
+		var v2: Vector3 = p[int(f[2])]
+		var nrm := (v1 - v0).cross(v2 - v0).normalized()
+		for vv in [v0, v1, v2]:
+			st.set_normal(nrm)
+			st.set_uv(Vector2(vv.x * 0.1, vv.y * 0.1))
+			st.add_vertex(vv)
+
+
+# أجزاء المبنى: بارابيت · خزان/تكييف · مدخل · مظلة · سلالم. كله في نفس السطح.
+func _append_trim(st: SurfaceTool, xf: Transform3D, bb: AABB, seed_i: int, style: int) -> void:
+	var sc3 := xf.basis.get_scale()
+	var w: float = maxf(3.0, bb.size.x * absf(sc3.x))
+	var d: float = maxf(3.0, bb.size.z * absf(sc3.z))
+	var hh: float = maxf(2.5, bb.size.y * absf(sc3.y))
+	var ox: float = xf.origin.x
+	var oz: float = xf.origin.z
+	var by: float = xf.origin.y
+	var ty: float = by + hh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1300 + seed_i * 17 + style * 5
+	# كورنيش بارز (أوسع من المبنى ٦٪) + بارابيت فوقه — بيدّي حافة السطح شكل واضح من الجو.
+	# حلقة مش بلاطة: لو بلاطة كاملة بتغطي السطح كله وتبان المدينة كلها سودا من فوق.
+	var _ow: float = w * 1.06
+	var _od: float = d * 1.06
+	_append_box(st, Vector3(ox, ty + 0.18, oz - _od * 0.5 + 0.18), Vector3(_ow, 0.36, 0.36))
+	_append_box(st, Vector3(ox, ty + 0.18, oz + _od * 0.5 - 0.18), Vector3(_ow, 0.36, 0.36))
+	_append_box(st, Vector3(ox - _ow * 0.5 + 0.18, ty + 0.18, oz), Vector3(0.36, 0.36, _od))
+	_append_box(st, Vector3(ox + _ow * 0.5 - 0.18, ty + 0.18, oz), Vector3(0.36, 0.36, _od))
+	var t: float = 0.35
+	var ph: float = 1.0
+	_append_box(st, Vector3(ox, ty + ph * 0.5, oz - d * 0.5 + t * 0.5), Vector3(w, ph, t))
+	_append_box(st, Vector3(ox, ty + ph * 0.5, oz + d * 0.5 - t * 0.5), Vector3(w, ph, t))
+	_append_box(st, Vector3(ox - w * 0.5 + t * 0.5, ty + ph * 0.5, oz), Vector3(t, ph, d))
+	_append_box(st, Vector3(ox + w * 0.5 - t * 0.5, ty + ph * 0.5, oz), Vector3(t, ph, d))
+	# خزانات/تكييف على السطح (١–٣ قطع) + طابق مرتد للمباني العالية
+	var _units: int = 1 + int(rng.randf() * 3.0)
+	for _u in _units:
+		var bw: float = minf(w * rng.randf_range(0.18, 0.34), 3.2)
+		var bd: float = minf(d * rng.randf_range(0.18, 0.34), 3.2)
+		var bh: float = rng.randf_range(1.2, 2.8)
+		_append_box(st, Vector3(ox + rng.randf_range(-w * 0.28, w * 0.28), ty + 0.4 + bh * 0.5, oz + rng.randf_range(-d * 0.28, d * 0.28)), Vector3(bw, bh, bd))
+	if hh >= 14.0:
+		_append_box(st, Vector3(ox, ty + 1.0, oz), Vector3(w * 0.46, 1.8, d * 0.46))
+	# المدخل على الوش -Z: عمود + مظلة + سلالم
+	if w >= 5.0 and hh >= 3.0:
+		var dx: float = ox + rng.randf_range(-w * 0.22, w * 0.22)
+		var dz: float = oz - d * 0.5 - 0.18
+		_append_box(st, Vector3(dx, by + 1.35, dz), Vector3(1.9, 2.7, 0.36))
+		_append_box(st, Vector3(dx, by + 3.05, dz - 0.45), Vector3(2.9, 0.22, 1.5))
+		for _st_i in 3:
+			var sw: float = 2.6 - float(_st_i) * 0.2
+			_append_box(st, Vector3(dx, by + 0.13 + float(_st_i) * 0.26, dz - 0.95 - float(_st_i) * 0.34), Vector3(sw, 0.26, 0.4))

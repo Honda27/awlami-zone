@@ -640,6 +640,18 @@ func map_shot() -> void:
 		var path2 := "/workspace/shots/map_%d_150.png" % map_variant
 		img2.save_png(path2)
 		print("MAPSHOT150 saved=", path2, " size=", img2.get_size(), " variant=", map_variant)
+	# 27-12 (main ٢:٥٤): لقطة ٦٠ م فوق حي صغير — عشان أجزاء المبنى (مدخل/مظلة/سلالم/
+	# بارابيت) تبان بالبكسل. الأرقام في BUILDING_PARTS.
+	cam.size = 90.0
+	cam.position = Vector3(0.0, 60.0, 0.0)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img3 := sv.get_texture().get_image()
+	if img3 != null:
+		var path3 := "/workspace/shots/map_%d_60.png" % map_variant
+		img3.save_png(path3)
+		print("MAPSHOT60 saved=", path3, " size=", img3.get_size(), " variant=", map_variant)
 	sv.queue_free()
 	if we != null and we.environment != null:
 		we.environment.fog_enabled = fog_was
