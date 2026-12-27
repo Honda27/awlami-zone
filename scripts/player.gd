@@ -33,8 +33,8 @@ const RECOIL_RECOVER := 1.1
 
 # ===== طبقة الإحساس (طلب مهند ٢٦-١٢) — القيم من مرجع Xonotic/ioq3 =====
 const FEEL := {
-	"recoil_first_deg": 0.55,
-	"recoil_accum_deg": 0.22,
+	"recoil_first_deg": 1.35,
+	"recoil_accum_deg": 0.30,
 	"recoil_h_deg": 0.18,
 	"recover_ms": 220.0,
 	"muzzle_flash_ms": 50.0,
@@ -48,11 +48,11 @@ const FEEL := {
 	"hitmarker_fade_ms": 40.0,
 	"weapon_lag_ms": 60.0,
 	"weapon_offset_deg": 1.6,
-	"step_run_ms": 320.0,
-	"step_walk_ms": 427.0,
+	"step_run_ms": 267.0,
+	"step_walk_ms": 480.0,
 	"step_crouch_ms": 256.0,
-	"accel": 45.0,
-	"decel": 60.0,
+	"accel": 28.0,
+	"decel": 70.0,
 	"fov_base": 75.0,
 	"fov_sprint": 82.0,
 	"fov_ads": 55.0,
@@ -693,8 +693,14 @@ func _phys_body(delta):
 	var speed = SPRINT_SPEED if sprinting else SPEEDS[stance]
 	if aiming:
 		speed *= 0.55
-	velocity.x = move.x * speed
-	velocity.z = move.z * speed
+	# 27-12 (main): التسارع كان فوريًا (time_to_max_ms=0 · accel=336 م/ث²) —
+	# تحكم بلا وزن. بنمشي السرعة الأفقية ناحية الهدف بمعدل FEEL.accel (٢٨ م/ث²
+	# = ٥٫٦ م/ث في ~٢٠٠ms) والتوقف بمعدل FEEL.decel (٧٠ م/ث² = ~٨٠ms).
+	var _tvx: float = move.x * speed
+	var _tvz: float = move.z * speed
+	var _rate: float = float(FEEL["accel"]) if (absf(_tvx) + absf(_tvz)) > 0.01 else float(FEEL["decel"])
+	velocity.x = move_toward(velocity.x, _tvx, _rate * delta)
+	velocity.z = move_toward(velocity.z, _tvz, _rate * delta)
 	velocity.y -= GRAVITY * delta
 	var _m0 := Time.get_ticks_usec()
 	var _p0 := global_position
@@ -860,9 +866,11 @@ func _update_camera(delta):
 	var fov = float(FEEL["fov_base"])
 	var height = HEIGHTS[stance] - 0.1
 	if air != "ground":
-		length = 13.0
+		# 27-12 (قياس CAM_INSIDE count=5 في أول ٢٠ ث): الذراع ١٣ م وقت النزول كانت
+		# بتدخل الكاميرا جوه المباني والشجر. النزول بقى ٧٫٥ م وأوطى (٢٫٦ بدل ٣٫٠).
+		length = 7.5
 		shoulder = 0.0
-		height = 3.0
+		height = 2.6
 	elif aiming:
 		# 22-12: السكوب بيزوّد الزوم — نفس مسار التصويب
 		fov = WEAPONS[weapon]["fov"] / float(SCOPE_ZOOM[clampi(scope_lvl, 0, 3)])

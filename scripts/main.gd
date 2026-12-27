@@ -1428,7 +1428,11 @@ func _measure_cam() -> void:
 	if not hit.is_empty():
 		_cam_inside += 1
 	if _cam_frames % 600 == 0:
-		print("CAM_INSIDE count=", _cam_inside, " frames=", _cam_frames)
+		# 27-12: حالة الهواء جزء من القياس — كاميرا الطيارة سينمائية مش كاميرا لعب.
+		var _air_s := "ground"
+		if player.get("air") != null:
+			_air_s = String(player.get("air"))
+		print("CAM_INSIDE count=", _cam_inside, " frames=", _cam_frames, " air=", _air_s)
 
 
 func _fix_landing_clearance() -> void:
