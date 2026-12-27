@@ -574,7 +574,15 @@ func _make_hero():
 	# ٢٦-١٢: جرّبت Rocketbox Male_Adult_01 (٤٧٨ ك.ب) — طلع سيلويت أسود وبوضعية T مع
 	# كليبات soldier_anim (الهيكل مش بياخدها). الجندي العسكري الواقعي عنده كليباته
 	# الخاصة (١٥ كليب) وبيشتغل بالاسم — فهو هيرو المنيو.
-	var path := "res://models/char/military/Military_Rig.glb"
+	# 28-12 (main): الهيرو المرئي في المنيو كان Military_Rig (Bip01، ٨٠ عظمة، ١٥ كليب)
+	# وده اللي كان بيظهر في وضع A — مش اللوبي. الفرعون المصحّح هو اللي أوزانه سليمة
+	# (٥٢ عظمة، ١١ كليب جوّاه). البدائل بالترتيب لو الملف مش موجود.
+	var path := "res://models/char/new/pharaoh_fixed.glb"
+	if not ResourceLoader.exists(path):
+		path = "res://models/char/new/army_soldier.glb"
+	if not ResourceLoader.exists(path):
+		path = "res://models/char/military/Military_Rig.glb"
+	print("HERO_MENU_SRC path=", path)
 	var ps: PackedScene = load(path)
 	if ps == null:
 		# الاستيراد مش دايماً شغال على الـmount ده — بنقرا الـglb وقت التشغيل.
@@ -680,7 +688,7 @@ func _make_hero():
 		# 26-12: «أول كليب فيه idle» كان بيختار 2H_Melee_Idle (واقف بشوكة). الأولوية
 		# للكليب المسمى Idle بالحرف، وبعده Unarmed_Idle، وبعدها أي idle.
 		var _list: Array = (ap as AnimationPlayer).get_animation_list()
-		for _want in ["Idle", "idle", "Idle_Loop", "Unarmed_Idle", "Standing_Idle", "2H_Melee_Idle"]:
+		for _want in ["Rifle_Idle", "Idle", "idle", "Idle_Loop", "Unarmed_Idle", "Standing_Idle", "2H_Melee_Idle"]:
 			if _list.has(_want):
 				anim_name = _want
 				break
