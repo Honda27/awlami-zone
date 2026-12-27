@@ -1481,6 +1481,16 @@ func _gatefire_tick() -> void:
 			print("GATEFIRE n=", _gatefire_n, " pos=", snappedf(player.global_position.x, 0.1), ",", snappedf(player.global_position.z, 0.1))
 
 
+# ٢٧-١٢: أي طلب خروج من النظام (زر رجوع أندرويد / إغلاق النافذة) لازم يطبع سطره.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		print("QUIT_CALLED from=wm_close_request frame=", Engine.get_process_frames(), " t_ms=", Time.get_ticks_msec())
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		print("QUIT_CALLED from=android_back frame=", Engine.get_process_frames(), " t_ms=", Time.get_ticks_msec())
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		print("FOCUS_OUT frame=", Engine.get_process_frames())
+
+
 func _process(delta):
 	_gatefire_tick()
 	_fix_landing_clearance()

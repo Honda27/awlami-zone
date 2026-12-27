@@ -58,6 +58,8 @@ static func q(tree: SceneTree, reason: String) -> void:
 	var sc := ""
 	if tree != null and tree.current_scene != null:
 		sc = tree.current_scene.scene_file_path
+	print("QUIT_CALLED from=", reason, " scene=", sc, " frame=", Engine.get_process_frames(),
+		" t_ms=", Time.get_ticks_msec())
 	print("QUIT_REASON code=", reason, " scene=", sc, " frame=", Engine.get_process_frames(),
 		" t_ms=", Time.get_ticks_msec())
 	if tree != null:

@@ -289,7 +289,8 @@ func _process(delta):
 			" STATIC_MB=", int(OS.get_static_memory_usage() / 1048576.0),
 			" STATIC_PEAK_MB=", int(OS.get_static_memory_peak_usage() / 1048576.0),
 			" MEMINFO=", str(OS.get_memory_info()),
-			" RSS_MB=", _rss_mb())
+			" RSS_MB=", _rss_mb(),
+			" MEM_STATIC_MB=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
 	# ٢٦-١٢ (main ١٠:١٤): الجهاز بيموت بعد ~١٣ ث من بدء الماتش. السطر ده كل ثانية
 	# جوّه الماتش — آخر سطر قبل الموت هو المشتبه.
 	if get_tree() != null and get_tree().current_scene != null and _mt_t == 0:

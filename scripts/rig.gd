@@ -133,6 +133,7 @@ func _verify_clips() -> bool:
 	if missing.size() > 0:
 		push_error("RIG_CLIPS مفقود: %s | الموجود: %s" % [str(missing), str(have)])
 		print("RIG_CLIPS_FAIL missing=", missing, " available=", have.size())
+		print("ASSERT_HIT from=rig.gd:136 what=missing_clip missing=", str(missing))
 		assert(false, "كليب مفقود في الريج: " + str(missing))
 		return false
 	var opt_missing := []
