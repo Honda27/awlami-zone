@@ -16,7 +16,10 @@ func city_models() -> Array:
 		var d := DirAccess.open(dir_path)
 		if d == null:
 			continue
-		for fn in d.get_files():
+		for fn0 in d.get_files():
+			# 27-12 (main): الباكد المُصدَّر مفيهوش `.glb` — الموجود `.glb.import`.
+			# من غير السطرين دول المدينة تفضل فاضية في أي بناء مُصدَّر (CITY no_models).
+			var fn := fn0.trim_suffix(".import")
 			if not fn.ends_with(".glb"):
 				continue
 			# 27-12 (main ٠٤:٣٤): المجلد فيه قطع ديكور (detail-awning/overhang/parasol)
