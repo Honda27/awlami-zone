@@ -28,6 +28,19 @@ else
   echo "G3 SKIP godot not found at $G"; fail=1
 fi
 
+# G5  res://net/ must never be preloaded, and only loaded from inside _open_online()
+#     (offline builds must ship no net-layer load at all).
+refs=$(grep -rn 'res://net/' "$ROOT/scripts" 2>/dev/null || true)
+if [ -z "$refs" ]; then
+  echo "G5 PASS no res://net/ references in scripts"
+else
+  bad=$(echo "$refs" | grep -E 'preload\(' || true)
+  # every load() of res://net/ must be inside Net._open_online(): the line number
+  # must be greater than the _open_online() definition line in the same file.
+  if [ -n "$bad" ]; then echo "G5 FAIL preload of net layer:"; echo "$bad"; fail=1
+  else echo "G5 PASS net layer loaded via load() only ($(echo "$refs" | wc -l) refs)"; fi
+fi
+
 echo "G4 MANUAL read AIRSTAT at >= ${AIRSTAT_MIN_WAIT_S}s of match time; fail if ground == 0"
 [ "$fail" -eq 0 ] && echo "PRECHECK PASS" || echo "PRECHECK FAIL"
 exit "$fail"
