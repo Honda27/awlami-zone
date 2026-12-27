@@ -55,6 +55,19 @@ func clean_exit() -> void:
 # 26-12: أي خروج من اللعبة لازم يطبع سببه الأول — "Force quitting Godot instance" من غير سطر
 # QUIT_REASON معناها إن حد نادى quit من غير ما نسجل ليه دليل.
 static func q(tree: SceneTree, reason: String) -> void:
+	# 27-12 (main): الطباعة مش مضمون إنها بتتflush قبل تفكيك المحرك، فبنكتب الملف الأول.
+	# الترتيب: ملف على الديسك ← تأخير بسيط يتأكد إن الملف اتقفل ← طباعة ← quit.
+	var _sc0 := ""
+	if tree != null and tree.current_scene != null:
+		_sc0 = tree.current_scene.scene_file_path
+	var _qf := FileAccess.open("user://quit.log", FileAccess.WRITE)
+	if _qf != null:
+		_qf.store_string("QUIT_FILE %s reason=%s scene=%s frame=%d t_ms=%d\n" % [
+			Time.get_datetime_string_from_system(true), reason, _sc0,
+			Engine.get_process_frames(), Time.get_ticks_msec()])
+		_qf.flush()
+		_qf = null
+	OS.delay_msec(150)
 	var sc := ""
 	if tree != null and tree.current_scene != null:
 		sc = tree.current_scene.scene_file_path

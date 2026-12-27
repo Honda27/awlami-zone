@@ -1860,6 +1860,11 @@ func animate(delta: float, speed: float, stance: int, pitch: float, dead: bool):
 	if human:
 		_human_animate(speed, stance, dead)
 		return
+	# 27-12 (main): 23 ألف خطأ "Invalid access to property or key 'position' on Nil"
+	# كل تشغيل. الحارس مكانه هنا — بعد مساري blocky/human، على المسار العظمي بس.
+	# (النسخة الأولى كانت فوق فقفلت أنيميشن البشري — اتصلحت.)
+	if not (is_instance_valid(hips) and is_instance_valid(torso) and is_instance_valid(arms)):
+		return
 	if anim:
 		_play_clip(speed, dead)
 		return
@@ -2005,7 +2010,7 @@ func _play_clip(speed: float, dead: bool):
 			# بين آخر تبديل والتبديل ده (لو صغير جدًا يبقى الحالة بتترجّع وتروح).
 			var _now_ms := Time.get_ticks_msec()
 			if _ab_to != "":
-				print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now_ms - _ab_t0, " blend_cfg_ms=", int(blend * 1000.0), " speed=", snappedf(speed, 0.1))
+				print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now_ms - _ab_t0, " blend_cfg_ms=", int(blend * 1000.0), " speed=", snappedf(speed, 0.1), _anim_mem_tag())
 			_ab_to = wanted
 			_ab_t0 = _now_ms
 			ap.play(wanted, blend)
@@ -2055,15 +2060,9 @@ func _mem_tick() -> void:
 	if now < _mem_next_ms:
 		return
 	_mem_next_ms = now + 5000
-	print("MEMT t_ms=", now,
-		" static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576),
-		" os_static_mb=", int(OS.get_static_memory_usage() / 1048576),
-		" peak_mb=", int(OS.get_static_memory_peak_usage() / 1048576),
-		" vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576),
-		" tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576),
-		" objs=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
-		" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
-		" res=", int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)))
+	# 27-12 (main): rss_mb اتشال (كان بيقرا /proc ووقف اللعبة على أندرويد).
+	# بدله أرقام جودوت الداخلية: static / os_static / objects / rnd_objects.
+	print("MEMT t_ms=", now, " static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576), " os_static_mb=", int(OS.get_static_memory_usage() / 1048576), " objects=", int(Performance.get_monitor(Performance.OBJECT_COUNT)), " rnd_objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576))
 
 func _process(delta: float):
 	_mem_tick()
@@ -2454,7 +2453,7 @@ func _blocky_animate(speed: float, stance: int, dead: bool):
 		# 27-12 (main): قياس انتقال الأنيميشن على مسار blocky.
 		var _now3 := Time.get_ticks_msec()
 		if _ab_to != "":
-			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now3 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1))
+			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now3 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1), _anim_mem_tag())
 		_ab_to = wanted
 		_ab_t0 = _now3
 		blocky_anim.play(wanted, 0.15)
@@ -2978,6 +2977,15 @@ func _resolve_clip(ap: AnimationPlayer, n: String) -> String:
 	return ""
 var _human_path := ""
 var _roster_logged := false
+
+func _anim_mem_tag() -> String:
+	return " | ANIM_MEM static_mb=%d os_static_mb=%d objects=%d rnd_objects=%d vid_mb=%d" % [
+		int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576),
+		int(OS.get_static_memory_usage() / 1048576),
+		int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576)]
+
 func _human_animate(speed: float, stance: int, dead: bool):
 	_last_speed = speed
 	_update_gear()
@@ -3029,7 +3037,7 @@ func _human_animate(speed: float, stance: int, dead: bool):
 		# 27-12 (main): قياس انتقال الأنيميشن على المسار البشري كمان.
 		var _now2 := Time.get_ticks_msec()
 		if _ab_to != "":
-			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now2 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1))
+			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now2 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1), _anim_mem_tag())
 		_ab_to = wanted
 		_ab_t0 = _now2
 		human_anim.play(wanted, 0.15)
