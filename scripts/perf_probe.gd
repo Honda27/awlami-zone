@@ -1,4 +1,5 @@
 extends Node
+const DiagLog = preload("res://scripts/diag_log.gd")
 # مسبار أداء داخل اللعبة: يقيس ٦٠ ثانية من اللعب الفعلي على الجهاز نفسه،
 # ويكتب النتيجة في user://perf_report.txt وفي اللوج (سطر PERF_REPORT).
 # مش بيطبع أي حاجة على الشاشة، ومش بيبدأ لوحده — main بينده start() لما الماتش يبدأ.
@@ -164,7 +165,8 @@ func _finish() -> void:
 		"probe_overhead_us": float(_overhead_sum) / max(1, _overhead_n),
 	}
 	var line := JSON.stringify(report)
-	print("PERF_REPORT " + line)
+	if DiagLog.query_param("perf") == "1":
+		print("PERF_REPORT " + line)
 	var f := FileAccess.open("user://perf_report.txt", FileAccess.WRITE)
 	if f:
 		f.store_line(line)

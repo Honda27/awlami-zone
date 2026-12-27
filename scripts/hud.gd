@@ -160,6 +160,9 @@ const BUTTONS = [
 ]
 
 
+var _fps_lbl: Label = null
+var _fps_ema := 0.0
+
 func _ready():
 	# 23-12: --bagshot بيفتح الحقيبة قبل الكادر (للتصوير بس).
 	if OS.get_cmdline_user_args().has("--bagshot"):
@@ -317,6 +320,21 @@ var _mt_t := 0
 var _ticklog_next := 0
 var _mt_last := 0
 func _process(delta):
+	# 27-12 (main): عدّاد الإطارات — من delta (مش ساعة حقيقية) ومقفول افتراضيًا.
+	if Settings.show_fps:
+		if _fps_lbl == null:
+			_fps_lbl = Label.new()
+			_fps_lbl.position = Vector2(12, 8)
+			_fps_lbl.add_theme_font_size_override("font_size", 18)
+			_fps_lbl.add_theme_color_override("font_color", Color(1, 1, 0.4))
+			add_child(_fps_lbl)
+		var _inst: float = 1.0 / maxf(delta, 0.0001)
+		_fps_ema = _inst if _fps_ema <= 0.0 else lerpf(_fps_ema, _inst, 0.1)
+		_fps_lbl.text = "FPS %d" % int(round(_fps_ema))
+	elif _fps_lbl != null:
+		_fps_lbl.queue_free()
+		_fps_lbl = null
+		_fps_ema = 0.0
 	# 26-12 (جهاز حقيقي): سطر أداء كل ثانية — الجهاز السحابي مش بيدي لوج، فده الدليل الوحيد.
 	var _ft := Time.get_ticks_msec()
 	if _ft - _fps_t >= 1000:

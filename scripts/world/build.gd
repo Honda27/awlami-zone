@@ -1,4 +1,5 @@
 extends RefCounted
+const DiagLog = preload("res://scripts/diag_log.gd")
 # وحدة التجميع — بناء العالم بالترتيب (تفكيك 26-12، معيار مهند #2).
 # المسؤولية: ترتيب نداءات الوحدات فقط. مفيش منطق هنا.
 const NatureMod = preload("res://scripts/world/nature.gd")
@@ -110,6 +111,8 @@ func run(g):
 	# 24-12: قياس مباشر لأرقام الرسم بعد بناء العالم (بدل انتظار 60 ثانية بروب)
 	# بنأجلها ٣ ثواني عشان تكون بعد أول فريم مرسوم مش وقت التحميل
 	H.get_tree().create_timer(3.0).timeout.connect(func():
+		if DiagLog.query_param("perf") != "1":
+			return
 		print("PERFDIRECT draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" primitives=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			" objects=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))
