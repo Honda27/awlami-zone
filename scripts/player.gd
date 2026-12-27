@@ -942,6 +942,17 @@ func _update_camera(delta):
 		tilt_down = clampf(atan2(maxf(height + cam_h - 1.1, 0.05), 3.8) * 3.7, 0.0, 0.85)
 	# 22-12 (القياس): الإشارة كانت معكوسة — الميل بالسالب كان بينزّل اللاعب مش بيرفعه.
 	arm.rotation.x = pitch - tilt_down
+	# 27-12 (main): قيد هندسي — الكاميرا عمرها ما تنزل تحت سطح الأرض عند موضعها.
+	# CAM_HIT كله كان TerrainBody: الكاميرا بتدخل جوه الأرض على المنحدرات،
+	# والرفع/التقصير بيغيّروا المسافة بس مش بيمنعوا النزول تحت السطح.
+	if cam != null and is_instance_valid(cam) and game != null and game.has_method("height_at"):
+		var _cp: Vector3 = cam.global_position
+		var _floor_y: float = float(game.call("height_at", _cp.x, _cp.z)) + 0.6
+		if _cp.y < _floor_y:
+			# بنرفع الذراع كمان مش الكاميرا بس — القياس في main.gd بيشتغل قبل
+			# تحديث اللاعب في الفريم، فتصحيح لحظي واحد بيسيب فريم متأخر تحت الأرض.
+			arm.position.y += (_floor_y - _cp.y)
+			cam.global_position = Vector3(_cp.x, _floor_y, _cp.z)
 	# ٩) انتقال FOV زمني ١٥٠ مللي (المرجع) مش معامل مربوط بالفريم
 	cam.fov = lerp(cam.fov, fov, min(1.0, delta * 1000.0 / maxf(float(FEEL["fov_transition_ms"]), 1.0)))
 	# 22-12: الفوهة بترجع لتحت بعد الطلقة (كان الارتداد بيتراكم للأبد والتصويب بيفضل فوق الهدف)
