@@ -1,5 +1,7 @@
 extends Node3D
 const DiagLog = preload("res://scripts/diag_log.gd")
+var _perf_on := false
+var _perf_last := 0
 # أولامي زون - BY HONDA
 
 const Player = preload("res://scripts/player.gd")
@@ -1160,6 +1162,7 @@ func size_hint_x() -> float:
 var _bootlog = null
 func _ready():
 	print("BUILD_TAG ", BuildTag.TAG)
+	_perf_on = DiagLog.query_param("perf") == "1"
 	# 27-12 (main): تشخيص — ?time_scale=8 في رابط الويب. مفيش باراميتر ⇒ اللعبة زي ما هي.
 	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
 		var _ts := str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('time_scale')", true))
@@ -1531,6 +1534,16 @@ func _notification(what: int) -> void:
 
 
 func _process(delta):
+	if _perf_on:
+		var _now := Time.get_ticks_msec()
+		if _now - _perf_last >= 2000:
+			_perf_last = _now
+			print("PERF fps=", Engine.get_frames_per_second(),
+				" draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+				" objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+				" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+				" video_mem_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
+				" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 	if DiagLog.on:
 		DiagLog.tick()
 	_gatefire_tick()
