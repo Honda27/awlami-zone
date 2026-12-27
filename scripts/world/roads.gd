@@ -724,13 +724,16 @@ func _make_grid_roads(variant: int) -> Dictionary:
 		jitter = 2.0
 		skip = 0.04
 	else:
-		half = 228.0
-		step_x = 64.0
-		step_z = 64.0
-		w_main = 8.0
-		w_minor = 6.0
-		jitter = 2.0
-		skip = 0.04
+		# 27-12 (main ٠٤:٠٣): الشوارع كانت ماشية لآخر الكادر بره المباني.
+		# الشبكة بقت ٣٨٠×٣٨٠ جوّه كادر ٤٠٠ م — آخر طريق بيخلص مع آخر مبنى.
+		# ومسافات أوسع تفاوتًا (٠٫٥٥–١٫٨٥) عشان الشبكة تبان مكسورة فعلًا.
+		half = 190.0
+		step_x = 45.0
+		step_z = 45.0
+		w_main = 9.0
+		w_minor = 5.5
+		jitter = 6.0
+		skip = 0.05
 	if variant == 1:
 		return _make_village_roads()
 	var rng := RandomNumberGenerator.new()
@@ -748,12 +751,12 @@ func _make_grid_roads(variant: int) -> Dictionary:
 	var zc: float = -half
 	while zc <= half:
 		zlines.append(zc + rng.randf_range(-jitter, jitter))
-		zc += step_z * rng.randf_range(0.72, 1.35)
+		zc += step_z * rng.randf_range(0.80, 1.40)
 	var xlines: Array = []
 	var xc: float = -half
 	while xc <= half:
 		xlines.append(xc + rng.randf_range(-jitter, jitter))
-		xc += step_x * rng.randf_range(0.72, 1.35)
+		xc += step_x * rng.randf_range(0.80, 1.40)
 	for iz in zlines.size():
 		if skip > 0.0 and rng.randf() < skip:
 			continue
@@ -763,7 +766,7 @@ func _make_grid_roads(variant: int) -> Dictionary:
 			w = w_main * 1.8
 		(H.grid_z as Array).append(z0)
 		var cut := 0.0
-		if rng.randf() < 0.14:
+		if rng.randf() < 0.30:
 			cut = half * rng.randf_range(0.25, 0.6)
 		var from_left: bool = rng.randf() < 0.5
 		var xa: float = -half + (cut if from_left else 0.0)
@@ -783,7 +786,7 @@ func _make_grid_roads(variant: int) -> Dictionary:
 			w2 = w_main * 1.8
 		(H.grid_x as Array).append(x0)
 		var cut2 := 0.0
-		if rng.randf() < 0.14:
+		if rng.randf() < 0.30:
 			cut2 = half * rng.randf_range(0.25, 0.6)
 		var from_top: bool = rng.randf() < 0.5
 		var za: float = -half + (cut2 if from_top else 0.0)

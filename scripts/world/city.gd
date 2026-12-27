@@ -846,8 +846,11 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 			var ih: float = bz - az
 			if iw < 9.0 or ih < 9.0:
 				continue
-			# بلوك فاضي متعمّد (ساحة/حديقة) — ١٠٪.
-			if rng.randf() < 0.10:
+			# بلوك فاضي متعمّد (ساحة/حديقة) — ١٠٪ (٤٪ في v0 عشان العدد).
+			var _skip_block := 0.10
+			if vi == 0:
+				_skip_block = 0.04
+			if rng.randf() < _skip_block:
 				var _nb: int = 6
 				for _bk in _nb:
 					H.block_empty.append(Vector2(
@@ -862,7 +865,9 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 			# 27-12 (main ٣:٣٤): الشبكة المكسورة قلّلت الخانات لـ٤٩٠ والمباني لـ٤٨٠ —
 			# قرار main: مفيش نزول تحت ٤٩٢ مبنى. خلية أصغر = خانات أكتر.
 			if vi == 0:
-				cell = 10.8
+				# 27-12 (main ٠٤:١٦): الشبكة المكسورة الجديدة بقت بلوكات أصغر (٤٥ م)،
+				# فالخلية ١٠٫٨ كانت بتدّي ٩ خانات لكل بلوك = ٣٦٩ خانة بس.
+				cell = 8.0
 			var nx: int = maxi(1, int(floor(iw / cell)))
 			var nz: int = maxi(1, int(floor(ih / cell)))
 			var cw: float = iw / float(nx)
@@ -872,13 +877,15 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 					# ١٢٪ من الخلايا فاضية (فناء/فراغ) — ٨٪ في المدينة الكثيفة.
 					var _skip_cell := 0.12
 					if vi == 0:
-						_skip_cell = 0.08
+						_skip_cell = 0.04
 					if rng.randf() < _skip_cell:
 						H.block_empty.append(Vector2(
 							ax + cw * (float(gx) + 0.5) + rng.randf_range(-2.0, 2.0),
 							az + ch * (float(gz) + 0.5) + rng.randf_range(-2.0, 2.0)))
 						continue
 					var gap: float = rng.randf_range(1.5, 3.5)
+					if vi == 0:
+						gap = rng.randf_range(0.8, 1.8)
 					var bw: float = maxf(5.0, cw - gap)
 					var bd: float = maxf(5.0, ch - gap)
 					var px: float = ax + cw * (float(gx) + 0.5)
