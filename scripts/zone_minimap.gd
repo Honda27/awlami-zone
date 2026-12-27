@@ -672,6 +672,10 @@ var map_cover := 620.0
 # 24-12 (طلب main): خريطة أورثوجرافية من المشهد نفسه — كاميرا من فوق تصوّر البلدة مرة
 # واحدة، والصورة تبقى خلفية الميني-ماب والخريطة الكاملة (مطابقة للعالم بالبناء).
 func capture_map() -> void:
+	# 27-12: USE_ORTHO=false من 25-12 — الصورة عمرها ما بتتعرض. بناء 1024² × ٦٠ مرة
+	# = ~188 MB VRAM في 11.7 ث. الشغل ده ميت ومكلف. الكود كله تحت محفوظ للرجوع.
+	if not USE_ORTHO:
+		return
 	_cap_tries += 1
 	await get_tree().process_frame
 	var cs = get_tree().current_scene
