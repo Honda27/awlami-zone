@@ -2007,7 +2007,7 @@ func _play_clip(speed: float, dead: bool):
 			# بين آخر تبديل والتبديل ده (لو صغير جدًا يبقى الحالة بتترجّع وتروح).
 			var _now_ms := Time.get_ticks_msec()
 			if _ab_to != "":
-				print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now_ms - _ab_t0, " blend_cfg_ms=", int(blend * 1000.0), " speed=", snappedf(speed, 0.1))
+				print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now_ms - _ab_t0, " blend_cfg_ms=", int(blend * 1000.0), " speed=", snappedf(speed, 0.1), _anim_mem_tag())
 			_ab_to = wanted
 			_ab_t0 = _now_ms
 			ap.play(wanted, blend)
@@ -2069,7 +2069,7 @@ func _mem_tick() -> void:
 	if now < _mem_next_ms:
 		return
 	_mem_next_ms = now + 5000
-	print("MEMT t_ms=", now, " rss_mb=", _rss_mb(), " static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576))
+	print("MEMT t_ms=", now, " static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576), " os_static_mb=", int(OS.get_static_memory_usage() / 1048576), " objects=", int(Performance.get_monitor(Performance.OBJECT_COUNT)), " rnd_objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576))
 
 func _process(delta: float):
 	var _t0 := Time.get_ticks_usec()
@@ -2447,7 +2447,7 @@ func _blocky_animate(speed: float, stance: int, dead: bool):
 		# 27-12 (main): قياس انتقال الأنيميشن على مسار blocky.
 		var _now3 := Time.get_ticks_msec()
 		if _ab_to != "":
-			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now3 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1))
+			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now3 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1), _anim_mem_tag())
 		_ab_to = wanted
 		_ab_t0 = _now3
 		blocky_anim.play(wanted, 0.15)
@@ -2971,8 +2971,24 @@ func _resolve_clip(ap: AnimationPlayer, n: String) -> String:
 	return ""
 var _human_path := ""
 var _roster_logged := false
+var _walk_hyst := false
+
+func _anim_mem_tag() -> String:
+	return " | ANIM_MEM static_mb=%d os_static_mb=%d objects=%d rnd_objects=%d vid_mb=%d" % [
+		int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576),
+		int(OS.get_static_memory_usage() / 1048576),
+		int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576)]
+
 func _human_animate(speed: float, stance: int, dead: bool):
 	_last_speed = speed
+	# 27-12: نطاق ميت للمشي (0.40 دخول / 0.15 خروج) بدل عتبة 0.25 اللي كانت بتعمل رجّة.
+	if _walk_hyst:
+		if speed < 0.15:
+			_walk_hyst = false
+	elif speed > 0.40:
+		_walk_hyst = true
 	_update_gear()
 	if human_anim == null:
 		if _ha_dbg < 3:
@@ -2999,12 +3015,12 @@ func _human_animate(speed: float, stance: int, dead: bool):
 		# الكليبين الحقيقيين في الموديل: _002 (٠٫٨ث · رفع رجل ٢٨ وحدة = جري) و_001 (١٫١ث · ١٢ وحدة = مشي).
 		cands = ["Running_A", "Bip01_001|Take 001|BaseLayer_002", "run", p + "run", p + "mil_run", p + "HumanArmature|Man_Run"]
 		rate = clampf(speed / 6.4, 0.7, 1.4)
-	elif speed > 0.25:
+	elif _walk_hyst:
 		cands = ["Walking_A", "Bip01_001|Take 001|BaseLayer_001", "walk", p + "walk", p + "mil_walk", p + "HumanArmature|Man_Walk"]
 		rate = clampf(speed / 1.6, 0.55, 1.8)
 	# 23-12 (بند T-pose): الوقفة في الموديل (mil_stand) دراعاتها مفرودة.
 	# الكليب المطبوخ (rifle_idle) هو الوحيد اللي الكتف فيه نازل ٤٢٫٤°.
-	if not dead and stance == 0 and speed <= 0.25:
+	if not dead and stance == 0 and not _walk_hyst:
 		if not _gun_baked:
 			_load_rifle_clip()
 		if _gun_baked and _resolve_clip(human_anim, ARM_CLIP) != "":
@@ -3022,7 +3038,7 @@ func _human_animate(speed: float, stance: int, dead: bool):
 		# 27-12 (main): قياس انتقال الأنيميشن على المسار البشري كمان.
 		var _now2 := Time.get_ticks_msec()
 		if _ab_to != "":
-			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now2 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1))
+			print("ANIM_BLEND from=", _ab_to, " to=", wanted, " gap_ms=", _now2 - _ab_t0, " blend_cfg_ms=150 speed=", snappedf(speed, 0.1), _anim_mem_tag())
 		_ab_to = wanted
 		_ab_t0 = _now2
 		human_anim.play(wanted, 0.15)
@@ -3096,7 +3112,7 @@ func _fist_centroid_world() -> Vector3:
 	if _fist_world_done:
 		return _fist_world_cached
 	_fist_world_done = true
-	if human_model == null or hand_skel == null or hand_bone < 0:
+	if not is_instance_valid(human_model) or not is_instance_valid(hand_skel) or hand_bone < 0:
 		return _fist_world_cached
 	var mi: MeshInstance3D = null
 	for _m in human_model.find_children("*", "MeshInstance3D", true, false):
@@ -3615,7 +3631,7 @@ func _dress_military(model: Node3D, sk: Skeleton3D, unit: float) -> void:
 	print("HUMAN_DRESS surfaces=", n_surf, " gear=", gear_items.size())
 
 func _update_gear() -> void:
-	if gear_skel == null or gear_items.is_empty():
+	if not is_instance_valid(gear_skel) or gear_items.is_empty():
 		return
 	var sk_scale: float = gear_skel.global_transform.basis.get_scale().x
 	if sk_scale < 0.0001:

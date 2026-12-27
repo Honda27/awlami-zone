@@ -165,6 +165,10 @@ func _layout() -> void:
 		b.size = bs
 
 
+var _loot_cache: Array = []
+var _loot_n: int = -1
+var _loot_t: int = 0
+
 func draw_map(c: Control) -> void:
 	if game == null:
 		var cs = get_tree().current_scene
@@ -300,10 +304,17 @@ func draw_map(c: Control) -> void:
 		if int(game.zone_stage) + 1 < game.RADII.size() and float(game.RADII[game.zone_stage + 1]) < half:
 			_arc_in_rect(c, mid + game.next_center * k, float(game.RADII[game.zone_stage + 1]) * k, Color(1, 1, 1, 0.85), 1.5, mrect2)
 	# ماركر اللوت — 24-12 (main ٣:٠٨): كان كومة خربشة. تجميع كل ٥م في نقطة واحدة.
-	if game != null and "loot" in game:
+	if game != null and is_instance_valid(game) and "loot" in game and game.loot != null:
 		var _raw: int = game.loot.size()
 		var _groups: Array = []
+		# 27-12: الكلسترة كل ٢٠٠ مللي أو لما عدد اللوت يتغير (كانت كل فريم على ٢٥٣ عنصر).
+		var _recalc: bool = (_loot_n != _raw) or (Time.get_ticks_msec() - _loot_t >= 200)
+		if _recalc:
+			_loot_n = _raw
+			_loot_t = Time.get_ticks_msec()
 		for it0 in game.loot:
+			if not _recalc:
+				continue
 			var _p0 := Vector3.ZERO
 			if it0 is Dictionary:
 				if it0.has("pos"):
@@ -324,6 +335,10 @@ func draw_map(c: Control) -> void:
 					break
 			if not _hit:
 				_groups.append([_p0, 1])
+		if not _recalc:
+			_groups = _loot_cache
+		else:
+			_loot_cache = _groups
 		# 24-12 (main ٣:١٥): بس اللي في نطاق ٤٠م من اللاعب، ماركر ٢ بكسل، بدون أرقام.
 		var _pp: Vector3 = Vector3.ZERO
 		var _have_p: bool = false

@@ -312,6 +312,7 @@ func _measure_report() -> void:
 
 var _fps_t := 0
 var _mt_t := 0
+var _ticklog_next := 0
 var _mt_last := 0
 func _process(delta):
 	# 26-12 (جهاز حقيقي): سطر أداء كل ثانية — الجهاز السحابي مش بيدي لوج، فده الدليل الوحيد.
@@ -339,6 +340,29 @@ func _process(delta):
 		print("MATCH_TICK t=", int((_ft - _mt_t) / 1000.0), " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
 			" rss_mb=", _rss_mb(), " fps=", Engine.get_frames_per_second())
+	if get_tree() != null and get_tree().current_scene != null:
+		var _tl_now := Time.get_ticks_msec()
+		if _tl_now >= _ticklog_next:
+			_ticklog_next = _tl_now + 250
+			var _cs2 = get_tree().current_scene
+			var _air2 := "-"
+			var _pl2 = _cs2.get("player")
+			if _pl2 != null and is_instance_valid(_pl2) and _pl2.get("air") != null:
+				_air2 = String(_pl2.get("air"))
+			var _alive2 := -1
+			if _cs2.get("fighters") != null:
+				var _n2 := 0
+				for _f2 in _cs2.fighters:
+					if _f2 != null and is_instance_valid(_f2) and not bool(_f2.get("dead")):
+						_n2 += 1
+				_alive2 = _n2
+			var _loot2 := -1
+			if _cs2.get("loot") != null:
+				_loot2 = _cs2.loot.size()
+			var _mt2 := -1.0
+			if _cs2.get("match_time") != null:
+				_mt2 = float(_cs2.get("match_time"))
+			print("TICKLOG t=", snappedf(_mt2, 0.01), " air=", _air2, " alive=", _alive2, " loot=", _loot2, " objects=", int(Performance.get_monitor(Performance.OBJECT_COUNT)), " draws=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " fps=", Engine.get_frames_per_second())
 	if OS.get_cmdline_user_args().has("--hudbounds"):
 		var _bnow := Time.get_ticks_msec() / 1000.0
 		if _bnow - _bounds_t > 2.0:
