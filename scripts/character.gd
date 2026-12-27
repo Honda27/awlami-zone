@@ -583,15 +583,26 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 static var haptics_on := true
 var _haptic_last_ms := 0
 
+# 27-12 (main): حدّ اهتزاز عالمي مشترك — العداد القديم كان لكل نسخة،
+# فـ٣٠ بوت = ٣٠ حد مستقل. ١٥٠ مللي = ٦ اهتزازات/ثانية كحد أقصى على الجهاز.
+static var _buzz_last_global: int = 0
+
 func _buzz(ms: int, what: String) -> void:
 	if not haptics_on:
 		return
 	if not OS.has_feature("mobile"):
 		return
+	# 27-12 (main): البوتات كانت بتهزّ جهاز اللاعب من معركة هو مش شايفها.
+	# الاهتزاز للاعب بس.
+	if self != game.player:
+		return
 	var now := Time.get_ticks_msec()
 	if now - _haptic_last_ms < 45:
 		return
+	if now - _buzz_last_global < 150:
+		return
 	_haptic_last_ms = now
+	_buzz_last_global = now
 	Input.vibrate_handheld(ms)
 	if OS.get_cmdline_user_args().has("--hapticsdbg"):
 		print("HAPTIC ", what, " ms=", ms)
