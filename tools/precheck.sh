@@ -6,8 +6,9 @@
 #  G3  main.gd must parse (godot --check-only reports no Parse Error)
 # Live gate G4 (AIRSTAT ground>0, puppet count, net_mode) is run by the build
 # owner in a real browser session and pasted into the build report.
-# G4 RULE: read AIRSTAT at >= 45s of match time, never earlier. At ~12s every
-# bot is still on the chute and a healthy world reads as ground=0 (false alarm).
+# G4 RULE: read AIRSTAT at >= 45s of MATCH time (the t= field), not 45s wall.
+# On software rendering the sim runs ~0.13x real time, so 37s wall was only
+# t=29.4 and every bot was still on the chute -> ground=0 false alarm.
 AIRSTAT_MIN_WAIT_S=45
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
