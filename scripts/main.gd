@@ -1631,6 +1631,7 @@ func on_death(victim, attacker):
 
 func drop_loot(kind: String, at: Vector3):
 	_add_loot(kind, at)
+	Sfx.loot_drop(at)
 	if Net.online():
 		Net.dropped.rpc(kind, at)
 
@@ -2766,6 +2767,7 @@ func apply_pickup(id: int, who):
 			who.equip(kind)
 	if who == player:
 		_say("أخذت " + loot_title(kind))
+		Sfx.pickup(kind)
 	item["node"].queue_free()
 	loot.erase(item)
 
@@ -2796,6 +2798,7 @@ func spawn_crate(p: Vector3):
 	node.add_child(lamp)
 	add_child(node)
 	crates.append({"node": node, "ground": p.y})
+	Sfx.crate_descend(p)
 	_say("صندوق إمداد نازل")
 
 
@@ -2808,6 +2811,7 @@ func _update_crates(delta):
 			for i in (3 if Net.is_authority() else 0):
 				drop_loot(["sniper", "armor", "medkit"][i], at + Vector3(i * 1.2 - 1.2, 0, 1.6))
 			node.position.y = crate["ground"] + 0.6
+			Sfx.crate_land(at)
 			crates.erase(crate)
 
 

@@ -60,3 +60,19 @@ https://creativecommons.org/licenses/by/3.0/
 
 Synthetic Arabic announcer | https://ai.google.dev/gemini-api/terms | Generated in-house; Gemini API terms (not CC0)
 https://ai.google.dev/gemini-api/terms
+
+LeeZH | https://opengameart.org/content/car-engine-loop-96khz-4s | CC-BY-3.0
+https://creativecommons.org/licenses/by/3.0/
+  engine-loop-1-normalized.wav: trimmed to 4.00 s, mono, 20 ms circular crossfade at the loop seam.
+
+looneybits | https://opengameart.org/content/cardoorsfx | CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+fabric-rustling contributor | https://opengameart.org/content/fabric-rustling | CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+breathing-tired contributor | https://opengameart.org/content/breathing-tired | CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+75 CC0 breaking / falling / hit sfx | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/

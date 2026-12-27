@@ -119,10 +119,14 @@ func seat_position() -> Vector3:
 func enter(who) -> void:
 	driver = who
 	speed = 0.0
+	Sfx.vehicle_enter(global_position)
+	Sfx.vehicle_engine(true)
 	print("VEHICLE event=enter speed=0.0 pos=", snappedf(global_position.x, 0.1), ",", snappedf(global_position.z, 0.1))
 
 
 func leave():
+	Sfx.vehicle_exit(global_position)
+	Sfx.vehicle_engine(false)
 	print("VEHICLE event=exit speed=", snappedf(speed, 0.1), " pos=", snappedf(global_position.x, 0.1), ",", snappedf(global_position.z, 0.1))
 	var who = driver
 	driver = null

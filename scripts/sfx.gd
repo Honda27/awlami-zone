@@ -17,7 +17,7 @@ const ALIASES := {
 	"shot": "weapons/ar", "reload": "weapons/mag_out", "land": "gameplay/land",
 	"explosion": "gameplay/explosion", "hit": "gameplay/impact",
 }
-const LOOP_KEYS := ["music", "field", "chute"]
+const LOOP_KEYS := ["music", "field", "chute", "engine"]
 # 27-12: measured mix trims. The recordings are mastered at different levels (music peaks
 # -14..-18 dBTP, wind -21.5, guns -4.8), so a flat -4.5 dB left the bed ~15 dB under gunfire.
 # These trims put music at ~-26 dBFS RMS and wind at ~-29; every file still peaks below -12 dBFS.
@@ -160,7 +160,7 @@ static func _play_world(id: String, at: Vector3, db: float, legacy: String = "")
 	_log(id, at, p, p.volume_db)
 
 
-static func flat(id: String, db: float = 0.0) -> void:
+static func flat(id: String, db: float = 0.0, pitch: float = 1.0) -> void:
 	if _flat.is_empty():
 		return
 	var clip := _asset(id)
@@ -176,6 +176,7 @@ static func flat(id: String, db: float = 0.0) -> void:
 	p.stop()
 	p.stream = clip
 	p.volume_db = clampf(db, GAIN_MIN, GAIN_MAX)
+	p.pitch_scale = pitch
 	p.play()
 	_played += 1
 	_log(id, "listener", p, p.volume_db)
@@ -327,6 +328,66 @@ static func shutdown() -> void:
 		_voice.stop()
 		_voice.stream = null
 	_cache.clear()
+
+
+# ---------- game events that used to run silent (27-12) ----------
+# Every one of these goes through _log(), so each call leaves a provable SFX kind= line.
+
+static func pickup(kind: String) -> void:
+	var pitch := 1.0
+	match kind:
+		"medkit", "bandage", "firstaid": pitch = 1.12
+		"ammo": pitch = 0.94
+		"armor", "helmet": pitch = 0.88
+		"scope", "bag": pitch = 1.06
+	flat("ui/item_drop", -3.0, pitch)
+
+
+static func loot_drop(at: Vector3) -> void:
+	_play_world("ui/item_drop", at, -8.0)
+
+
+static func kill_confirm() -> void:
+	flat("notifications/success", -5.0, 1.08)
+
+
+static func weapon_swap() -> void:
+	flat("ui/select", -7.0)
+
+
+static func heal_start(kind: String, at: Vector3) -> void:
+	_play_world("gameplay/heal_bandage" if kind == "bandage" else "gameplay/heal_med", at, -3.0)
+
+
+static func heal_done(at: Vector3) -> void:
+	_play_world("gameplay/heal_done", at, -3.0)
+
+
+static func revive_done(at: Vector3) -> void:
+	_play_world("gameplay/revive", at, -2.0)
+
+
+static func crate_descend(at: Vector3) -> void:
+	_play_world("gameplay/crate_descend", at, -4.0)
+
+
+static func crate_land(at: Vector3) -> void:
+	_play_world("gameplay/crate_land", at, 0.0)
+
+
+static func vehicle_enter(at: Vector3) -> void:
+	_play_world("vehicles/door", at, -4.0)
+
+
+static func vehicle_exit(at: Vector3) -> void:
+	_play_world("vehicles/door", at, -5.0)
+
+
+static func vehicle_engine(on: bool) -> void:
+	if on:
+		_loop("engine", "vehicles/engine_loop", -6.0)
+	else:
+		_stop_loop("engine")
 
 
 static func loops_state() -> String:

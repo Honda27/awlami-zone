@@ -197,6 +197,8 @@ var hit_numbers: Array = []
 
 # 22-12: رقم الضرر بيطلع من مكان الإصابة ويطير لفوق
 func hit_number(dmg: float, head: bool, kill: bool):
+	if kill:
+		Sfx.kill_confirm()
 	hit_numbers.push_front({"v": dmg, "head": head, "kill": kill, "left": 1.1, "y": 0.0})
 	while hit_numbers.size() > 6:
 		hit_numbers.pop_back()

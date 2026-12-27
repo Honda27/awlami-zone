@@ -414,6 +414,7 @@ func revive() -> void:
 	downed = false
 	down_timer = 0.0
 	hp = 40.0
+	Sfx.revive_done(global_position)
 	print("REVIVED hp=", hp)
 
 
@@ -423,6 +424,8 @@ func cycle_weapon() -> void:
 	if i < 0:
 		i = 0
 	weapon = str(keys[(i + 1) % keys.size()])
+	if game != null and self == game.player:
+		Sfx.weapon_swap()
 	print("WEAPON_SWAP ", weapon, " clip=", clips[weapon], " reserve=", reserve[weapon])
 
 
@@ -456,6 +459,7 @@ func heal():
 	heal_kind = kind
 	heal_left = float(HEAL_SPEC[kind]["cast"])
 	medkits = heal_count()
+	Sfx.heal_start(kind, global_position)
 
 
 func _tick_heal(delta: float):
@@ -473,6 +477,7 @@ func _tick_heal(delta: float):
 			Net.ask_heal.rpc_id(1)
 	medkits = heal_count()
 	heal_kind = ""
+	Sfx.heal_done(global_position)
 
 
 func tick_weapon(delta: float):
