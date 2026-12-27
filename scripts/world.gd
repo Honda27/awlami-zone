@@ -302,6 +302,8 @@ var grid_x: Array = []
 var grid_z: Array = []
 var grid_w_main := 8.0
 var grid_w_minor := 6.0
+# 27-12 (main ٢:٣٣): خانات/بلوكات فاضية جوه المدينة — nature.gd بيحط فيها نبات وصخور.
+var block_empty: Array = []
 
 # ٢٤-١٢: المدينة من بيانات OSM (١٠٣٥٤ مبنى) بموديلات Kenney city-commercial،
 # على نفس مقياس ومركز الشوارع. عدد محدود عشان الأداء في القياس.
@@ -627,6 +629,17 @@ func map_shot() -> void:
 		img.save_png(path)
 		print("MAPSHOT saved=", path, " size=", img.get_size(), " variant=", map_variant,
 			" buildings=", building_spots.size())
+	# 27-12 (main ٢:٠٦): لقطة قريبة ١٥٠ م فوق مركز البلد — الشوارع والمباني فرد فرد.
+	cam.size = 260.0
+	cam.position = Vector3(0.0, 150.0, 0.0)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img2 := sv.get_texture().get_image()
+	if img2 != null:
+		var path2 := "/workspace/shots/map_%d_150.png" % map_variant
+		img2.save_png(path2)
+		print("MAPSHOT150 saved=", path2, " size=", img2.get_size(), " variant=", map_variant)
 	sv.queue_free()
 	if we != null and we.environment != null:
 		we.environment.fog_enabled = fog_was

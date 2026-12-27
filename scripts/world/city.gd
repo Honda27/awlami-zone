@@ -773,12 +773,17 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 				continue
 			# بلوك فاضي متعمّد (ساحة/حديقة) — ١٠٪.
 			if rng.randf() < 0.10:
+				var _nb: int = 6
+				for _bk in _nb:
+					H.block_empty.append(Vector2(
+						ax + iw * rng.randf_range(0.15, 0.85),
+						az + ih * rng.randf_range(0.15, 0.85)))
 				continue
 			var cell: float = 13.0
 			if vi == 1:
 				cell = 16.0
 			elif vi == 2:
-				cell = 22.0
+				cell = 14.0
 			var nx: int = maxi(1, int(floor(iw / cell)))
 			var nz: int = maxi(1, int(floor(ih / cell)))
 			var cw: float = iw / float(nx)
@@ -787,6 +792,9 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 				for gx in nx:
 					# ١٢٪ من الخلايا فاضية (فناء/فراغ).
 					if rng.randf() < 0.12:
+						H.block_empty.append(Vector2(
+							ax + cw * (float(gx) + 0.5) + rng.randf_range(-2.0, 2.0),
+							az + ch * (float(gz) + 0.5) + rng.randf_range(-2.0, 2.0)))
 						continue
 					var gap: float = rng.randf_range(1.5, 3.5)
 					var bw: float = maxf(5.0, cw - gap)
@@ -805,4 +813,22 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 						"size": [bw / sc, bd / sc],
 						"height_m": hh,
 					})
+	# 27-12 (main ٢:٢٤): v1 قرية — مش خانات مبعترة على كل الشبكة، لكن ٣ كتلة سكن
+	# حوالين مراكز، والباقي فراغ/زرع. ده اللي بيفرّقها عن v0 بالعين من ٤٠٠ م.
+	if vi == 1 and out.size() > 0:
+		var cents: Array = []
+		for k in 3:
+			var ci: int = rng.randi_range(0, out.size() - 1)
+			var cc: Array = (out[ci] as Dictionary)["center"]
+			cents.append(Vector2(float(cc[0]), float(cc[1])))
+		var keep: Array = []
+		for e in out:
+			var ec: Array = (e as Dictionary)["center"]
+			var pv := Vector2(float(ec[0]), float(ec[1]))
+			for c2 in cents:
+				# الإحداثيات هنا في فضاء الملف (مقسومة على sc) — نصف القطر بالمتر العالمي.
+				if pv.distance_to(c2) < 72.0 / maxf(sc, 0.0001):
+					keep.append(e)
+					break
+		out = keep
 	return out

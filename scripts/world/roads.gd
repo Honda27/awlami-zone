@@ -698,7 +698,7 @@ func _make_grid_roads(variant: int) -> Dictionary:
 	var jitter := 3.0
 	var skip := 0.0
 	if variant == 1:
-		half = 300.0
+		half = 232.0
 		step_x = 108.0
 		step_z = 108.0
 		w_main = 6.5
@@ -706,15 +706,17 @@ func _make_grid_roads(variant: int) -> Dictionary:
 		jitter = 16.0
 		skip = 0.22
 	elif variant == 2:
-		half = 540.0
-		step_x = 230.0
-		step_z = 92.0
+		# 27-12 (main ٢:٢٤): الأرض الملعوبة ٥٠٠×٥٠٠ (main.HALF=250) — أي شبكة أكبر بتتقص،
+		# فكان ٧٤٪ من خانات v2 بره الأرض واتشالوا. الشبكة بقت جوّه الحدود.
+		half = 232.0
+		step_x = 150.0
+		step_z = 62.0
 		w_main = 12.0
 		w_minor = 8.0
 		jitter = 2.0
 		skip = 0.04
 	else:
-		half = 230.0
+		half = 228.0
 		step_x = 64.0
 		step_z = 64.0
 		w_main = 8.0

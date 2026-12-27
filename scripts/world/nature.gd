@@ -659,3 +659,62 @@ func make_tree_shadows():
 # ---------- الأفق الأرضي ----------
 # الخريطة ٥٠٠×٥٠٠ والأرض بتنزل لـ-4 عند الحافة، فكان وراها سما مكشوفة = شريط أزرق فاتح.
 # الحل من الجذر: سهل بعيد (حلقة أرض) + سلسلتين جبال بعيدة داخل مدى الكاميرا (٩٠٠ م).
+
+
+# 27-12 (main ٢:٣٣): الفراغ جوّه البلوكات — نبات وصخور في الخانات والبلوكات الفاضية
+# اللي city.gd سجّلها في H.block_empty. multi-mesh واحد لكل نوع، مش عقدة لكل شجرة.
+func make_block_green():
+	var spots: Array = H.block_empty
+	if spots.is_empty():
+		return
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 5150 + int(H.map_variant) * 37
+	var bush_spots: Array = []
+	var rock_spots: Array = []
+	for p in spots:
+		var v0: Vector2 = p
+		if Vector2(v0.x - H.LAKE_CENTER.x, v0.y - H.LAKE_CENTER.z).length() < H.LAKE_R + 2.0:
+			continue
+		# 27-12 (main ٢:٣٥): ٣ قطع لكل خانة فاضية بمشتت ±٣ م — الفراغ بيبان مليان
+		# نبات وصخور بدل بقعة واحدة كل ١٥ متر.
+		for _k in 3:
+			var v := Vector2(v0.x + rng.randf_range(-3.0, 3.0), v0.y + rng.randf_range(-3.0, 3.0))
+			var r := rng.randf()
+			if r < 0.55:
+				bush_spots.append(Vector3(v.x, float(H.game.height_at(v.x, v.y)), v.y))
+			elif r < 0.80:
+				rock_spots.append(Vector3(v.x, float(H.game.height_at(v.x, v.y)), v.y))
+	if not bush_spots.is_empty():
+		var bm = bush_mesh()
+		if bm != null:
+			var mm = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = bm
+			mm.instance_count = bush_spots.size()
+			for i in bush_spots.size():
+				var s2 = rng.randf_range(0.7, 1.4)
+				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s2), bush_spots[i]))
+				var tint = rng.randf_range(0.7, 1.0)
+				mm.set_instance_color(i, Color(tint * 0.6, tint * 0.9, tint * 0.45))
+			var nd = MultiMeshInstance3D.new()
+			nd.name = "block_bushes"
+			nd.multimesh = mm
+			nd.material_override = H.mats["leaf"]
+			nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			H.add_child(nd)
+	if not rock_spots.is_empty():
+		var rm = rock_mesh()
+		if rm != null:
+			var mm2 = MultiMesh.new()
+			mm2.transform_format = MultiMesh.TRANSFORM_3D
+			mm2.mesh = rm
+			mm2.instance_count = rock_spots.size()
+			for i in rock_spots.size():
+				var s3 = rng.randf_range(0.6, 1.6)
+				mm2.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(s3, s3 * 0.8, s3)), rock_spots[i]))
+			var nd2 = MultiMeshInstance3D.new()
+			nd2.name = "block_rocks"
+			nd2.multimesh = mm2
+			H.add_child(nd2)
+	print("BLOCK_GREEN empty=", spots.size(), " bushes=", bush_spots.size(), " rocks=", rock_spots.size())
