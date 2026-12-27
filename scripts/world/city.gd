@@ -805,9 +805,9 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 					if vi == 0:
 						hh = rng.randf_range(6.0, 16.0)
 					elif vi == 1:
-						hh = rng.randf_range(4.0, 8.0)
+						hh = rng.randf_range(4.0, 7.0)
 					else:
-						hh = rng.randf_range(8.0, 26.0)
+						hh = rng.randf_range(15.0, 26.0)
 					out.append({
 						"center": [px / sc + cx, pz / sc + cy],
 						"size": [bw / sc, bd / sc],
@@ -821,14 +821,24 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 			var ci: int = rng.randi_range(0, out.size() - 1)
 			var cc: Array = (out[ci] as Dictionary)["center"]
 			cents.append(Vector2(float(cc[0]), float(cc[1])))
+		# 27-12 (main ٢:٤٢): الـcap بتاع v1 = ١٦٠ ومفيش مبنى يتشال — بنوسّع نصف قطر
+		# الكتل لحد ما الخانات تكفي الـcap (٧٢ م ← ٩٠ ← ١١٥ ← ١٤٥).
+		# 27-12 (main ٢:٤٢): قرار main — v1 يفضل قرية صغيرة (~١١٠) ومش ١٦٠.
+		var cap_v: int = mini(int(H.map_preset()[0]), 110)
 		var keep: Array = []
-		for e in out:
-			var ec: Array = (e as Dictionary)["center"]
-			var pv := Vector2(float(ec[0]), float(ec[1]))
-			for c2 in cents:
-				# الإحداثيات هنا في فضاء الملف (مقسومة على sc) — نصف القطر بالمتر العالمي.
-				if pv.distance_to(c2) < 72.0 / maxf(sc, 0.0001):
-					keep.append(e)
-					break
+		var rad := 72.0
+		for _try in 4:
+			keep = []
+			for e in out:
+				var ec: Array = (e as Dictionary)["center"]
+				var pv := Vector2(float(ec[0]), float(ec[1]))
+				for c2 in cents:
+					# الإحداثيات هنا في فضاء الملف (مقسومة على sc) — نصف القطر بالمتر العالمي.
+					if pv.distance_to(c2) < rad / maxf(sc, 0.0001):
+						keep.append(e)
+						break
+			if keep.size() >= cap_v:
+				break
+			rad *= 1.28
 		out = keep
 	return out

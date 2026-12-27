@@ -368,7 +368,13 @@ func make_bushes():
 	rng.seed = 1234
 	var spots = []
 	var tries = 0
-	while spots.size() < 200 and tries < 4000:
+	# 27-12 (main ٢:٤٢): الأرض البيضا بين البلوكات — نبات خفيف أوسع. v2 صناعية بتفضل جافة.
+	var _bush_target := 200
+	if int(H.map_variant) == 0:
+		_bush_target = 420
+	elif int(H.map_variant) == 1:
+		_bush_target = 520
+	while spots.size() < _bush_target and tries < 9000:
 		tries += 1
 		var p = H.game.random_ground_point(Vector2.ZERO, H.HALF * 1.25)
 		if H.game._near_house(p, 8.0):
@@ -448,7 +454,12 @@ func make_rocks():
 	var spots = []
 	var tries = 0
 	# 24-12 (ميزانية main): الصخرة الواحدة ١٢٤٤ مثلث × ١٥٠ = ١٨٦٦٠٠. نزّلناها لـ٣٦ = ٤٤٧٨٤.
-	while spots.size() < 36 and tries < 3000:
+	var _rock_target := 36
+	if int(H.map_variant) == 0:
+		_rock_target = 90
+	elif int(H.map_variant) == 1:
+		_rock_target = 110
+	while spots.size() < _rock_target and tries < 6000:
 		tries += 1
 		var p = H.game.random_ground_point(Vector2.ZERO, H.HALF * 1.3)
 		if H.game._near_house(p, 10.0):
@@ -667,6 +678,14 @@ func make_block_green():
 	var spots: Array = H.block_empty
 	if spots.is_empty():
 		return
+	# 27-12 (main ٢:٤٢): v2 صناعية جافة — نبات شبه معدوم. v1 قرية خضراء — نبات كتير.
+	var vi_g: int = int(H.map_variant)
+	if vi_g == 2:
+		print("BLOCK_GREEN skip variant=2 industrial")
+		return
+	var per_spot := 3
+	if vi_g == 1:
+		per_spot = 7
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 5150 + int(H.map_variant) * 37
 	var bush_spots: Array = []
@@ -677,7 +696,7 @@ func make_block_green():
 			continue
 		# 27-12 (main ٢:٣٥): ٣ قطع لكل خانة فاضية بمشتت ±٣ م — الفراغ بيبان مليان
 		# نبات وصخور بدل بقعة واحدة كل ١٥ متر.
-		for _k in 3:
+		for _k in per_spot:
 			var v := Vector2(v0.x + rng.randf_range(-3.0, 3.0), v0.y + rng.randf_range(-3.0, 3.0))
 			var r := rng.randf()
 			if r < 0.55:

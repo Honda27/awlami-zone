@@ -403,6 +403,9 @@ func make_streets() -> void:
 	# 24-12: علم للمقارنة قبل/بعد التنظيف بنفس الزاوية بالظبط
 	if OS.get_cmdline_user_args().has("--asphaltold"):
 		_asph_path = "res://textures/terrain/Asphalt012_color.jpg"
+	# 27-12 (main ٢:٤٢): v1 قرية — طرق ترابية مش أسفلت. نفس الميش، تكستشر تراب ولون بني.
+	if int(H.map_variant) == 1:
+		_asph_path = "res://textures/terrain/Ground037_color.jpg"
 	var asph_tex: Texture2D = load(_asph_path)
 	if asph_tex == null:
 		var ai := Image.load_from_file(ProjectSettings.globalize_path(_asph_path))
@@ -414,7 +417,9 @@ func make_streets() -> void:
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
 		m.uv1_scale = Vector3(0.30, 0.30, 0.30)
 		m.albedo_color = Color(0.80, 0.80, 0.82)
-		print("STREETS_TEX asphalt=ok")
+		if int(H.map_variant) == 1:
+			m.albedo_color = Color(0.62, 0.55, 0.44)
+		print("STREETS_TEX asphalt=ok variant=", H.map_variant)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	H.add_child(mi)
