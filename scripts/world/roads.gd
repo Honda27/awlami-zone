@@ -139,14 +139,24 @@ func _chunk() -> void:
 
 func make_streets() -> void:
 	var _st0 := Time.get_ticks_msec()
-	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
-	if f == null:
-		print("STREETS file=missing")
-		return
-	var _txt := f.get_as_text()
-	var _tp := Time.get_ticks_msec()
-	var j = JSON.parse_string(_txt)
-	print("STREETS parse ms=", Time.get_ticks_msec() - _tp, " bytes=", _txt.length())
+	# 27-12 (main ٢:٠٠): الخرايط التلاتة كانت بتقرا نفس ملف الطرق (مساكن السلام)
+	# فالتخطيط واحد والفرق كان في عدد المباني بس — وده اللي طلّع «نجمة» رايحة للفراغ.
+	# دلوقتي كل variant بيولّد شبكة شوارع بمخططه هو: بلوكات مستطيلة، شوارع أفقية
+	# ورأسية متقاطعة، وكلها جوّه حدود المدينة.
+	var _synth: bool = not OS.get_cmdline_user_args().has("--oldmap")
+	var j = null
+	if _synth:
+		j = _make_grid_roads(int(H.map_variant))
+		print("STREETS synth=grid variant=", H.map_variant, " roads=", (j["roads"] as Array).size())
+	else:
+		var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+		if f == null:
+			print("STREETS file=missing")
+			return
+		var _txt := f.get_as_text()
+		var _tp := Time.get_ticks_msec()
+		j = JSON.parse_string(_txt)
+		print("STREETS parse ms=", Time.get_ticks_msec() - _tp, " bytes=", _txt.length())
 	if j == null or not (j is Dictionary) or not j.has("roads"):
 		print("STREETS bad")
 		return
@@ -162,6 +172,11 @@ func make_streets() -> void:
 		print("STREETS bad_extent")
 		return
 	var sc: float = (H.game.HALF * 2.0) / ext
+	if _synth:
+		# نقاط الشبكة المولّدة بالإحداثيات النهائية بالمتر حول (0,0) — من غير أي تحجيم.
+		cx = 0.0
+		cy = 0.0
+		sc = 1.0
 	var width := 6.0
 	# 24-12: نفس التحويل بالظبط (sc + المركز) — الخريطة بتقرا من هنا ومش بتقرا JSON
 	var _roads_mm: Array = []
@@ -670,3 +685,79 @@ func make_streets() -> void:
 
 # ٢٤-١٢: المدينة من بيانات OSM (١٠٣٥٤ مبنى) بموديلات Kenney city-commercial،
 # على نفس مقياس ومركز الشوارع. عدد محدود عشان الأداء في القياس.
+
+
+# 27-12 (main ٢:٠٠): مولّد شبكة شوارع لكل خريطة — بلوكات مستطيلة وشوارع متقاطعة.
+# v0 مدينة كثيفة · v1 قرية/ضواحي متباعدة · v2 صناعية بأحواض طويلة.
+func _make_grid_roads(variant: int) -> Dictionary:
+	var half := 470.0
+	var step_x := 64.0
+	var step_z := 64.0
+	var w_main := 8.0
+	var w_minor := 6.0
+	var jitter := 3.0
+	var skip := 0.0
+	if variant == 1:
+		half = 300.0
+		step_x = 108.0
+		step_z = 108.0
+		w_main = 6.5
+		w_minor = 5.0
+		jitter = 16.0
+		skip = 0.22
+	elif variant == 2:
+		half = 540.0
+		step_x = 230.0
+		step_z = 92.0
+		w_main = 12.0
+		w_minor = 8.0
+		jitter = 2.0
+		skip = 0.04
+	else:
+		half = 230.0
+		step_x = 64.0
+		step_z = 64.0
+		w_main = 8.0
+		w_minor = 6.0
+		jitter = 2.0
+		skip = 0.04
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7000 + variant * 131
+	var roads: Array = []
+	# 27-12 (main ٢:٠٦): بنسجّل خطوط الشبكة على الـhost عشان city.gd يبني البلوكات
+	# على نفس الخطوط بالظبط — البلوكات والمباني مش هتتفق غير كده.
+	H.grid_x = []
+	H.grid_z = []
+	H.grid_w_main = w_main
+	H.grid_w_minor = w_minor
+	var nz := int(floor((half * 2.0) / step_z))
+	for iz in nz + 1:
+		if skip > 0.0 and rng.randf() < skip:
+			continue
+		var z0: float = -half + float(iz) * step_z + rng.randf_range(-jitter, jitter)
+		var w: float = w_main if (iz % 3) == 0 else w_minor
+		(H.grid_z as Array).append(z0)
+		var pts: Array = []
+		var x: float = -half
+		while x <= half + 0.01:
+			pts.append([x, z0 + rng.randf_range(-jitter * 0.3, jitter * 0.3)])
+			x += 12.0
+		roads.append({"pts": pts, "width_m": w, "width": w})
+	var nx := int(floor((half * 2.0) / step_x))
+	for ix in nx + 1:
+		if skip > 0.0 and rng.randf() < skip:
+			continue
+		var x0: float = -half + float(ix) * step_x + rng.randf_range(-jitter, jitter)
+		var w2: float = w_main if (ix % 3) == 0 else w_minor
+		(H.grid_x as Array).append(x0)
+		var pts2: Array = []
+		var z: float = -half
+		while z <= half + 0.01:
+			pts2.append([x0 + rng.randf_range(-jitter * 0.3, jitter * 0.3), z])
+			z += 12.0
+		roads2_add(roads, pts2, w2)
+	return {"roads": roads}
+
+
+func roads2_add(roads: Array, pts: Array, w: float) -> void:
+	roads.append({"pts": pts, "width_m": w, "width": w})

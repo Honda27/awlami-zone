@@ -1397,6 +1397,7 @@ var _land_checked := false
 
 # 26-12 (main ١١:٥٦): اللاعب بينزل من الطيارة في مكان مش ثابت — لازم نتأكد إن نقطة
 # الهبوط الفعلية فاضية من المباني، مش نقطة البداية بس.
+var _cam_excl: Array[RID] = []
 var _cam_inside := 0
 var _cam_frames := 0
 
@@ -1415,10 +1416,13 @@ func _measure_cam() -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	# استثناء جسم اللاعب وكل أجسام الريج — زي ما ذراع الكاميرا بتستثنيهم،
 	# وإلا الراي بيلاقي كتف اللاعب نفسه ويحسبه «جوه مجسم».
-	var ex: Array[RID] = [player.get_rid()]
-	for co in player.find_children("*", "CollisionObject3D", true, false):
-		ex.append((co as CollisionObject3D).get_rid())
-	q.exclude = ex
+	# 26-12 (main ١:٣٧): ممنوع find_children كل فريم — بيكلّف وبيوقّع اللعبة في القياس.
+	# بنبني قائمة الاستثناء مرة واحدة ونستخدمها.
+	if _cam_excl.is_empty():
+		_cam_excl.append(player.get_rid())
+		for co in player.find_children("*", "CollisionObject3D", true, false):
+			_cam_excl.append((co as CollisionObject3D).get_rid())
+	q.exclude = _cam_excl
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	_cam_frames += 1
 	if not hit.is_empty():

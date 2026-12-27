@@ -297,6 +297,11 @@ const LOOT_CRATE_SIZE := Vector3(0.55, 0.40, 0.40)
 # data/map_masaken_el_salam.json، بمقاس مصغّر على العالم (٥٠٠م) وعرض ٦م للشارع.
 # 24-12 (main ١:٠٦): عقد التكامل مع zone_minimap.gd — كل طريق [pts, width_world, width_m]
 var street_roads: Array = []
+# 27-12 (main ٢:٠٦): خطوط شبكة الشوارع المولّدة (إحداثيات عالم) — city.gd بيبني البلوكات عليها.
+var grid_x: Array = []
+var grid_z: Array = []
+var grid_w_main := 8.0
+var grid_w_minor := 6.0
 
 # ٢٤-١٢: المدينة من بيانات OSM (١٠٣٥٤ مبنى) بموديلات Kenney city-commercial،
 # على نفس مقياس ومركز الشوارع. عدد محدود عشان الأداء في القياس.
@@ -607,8 +612,8 @@ func map_shot() -> void:
 	add_child(sv)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2400.0
-	cam.position = Vector3(0.0, 900.0, 0.0)
+	cam.size = 560.0
+	cam.position = Vector3(0.0, 400.0, 0.0)
 	cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	cam.far = 4000.0
 	cam.current = true

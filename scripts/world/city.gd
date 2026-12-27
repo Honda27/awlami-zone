@@ -179,6 +179,12 @@ func make_city() -> void:
 	var hmax := 0.0
 	var hsum := 0.0
 	var bl: Array = j["buildings"]
+	# 27-12 (main ٢:٠٦): المباني كانت بتتحط من بصمات ملف مساكن السلام (بتحجيم ثابت)
+	# فطلعت متكومة في دايرة في النص. دلوقتي بتتحط جوه بلوكات شبكة الشوارع الجديدة.
+	var _synth: bool = not OS.get_cmdline_user_args().has("--oldmap")
+	if _synth:
+		bl = _block_slots(sc, cx, cy)
+		print("CITY_SLOTS synth=1 slots=", bl.size(), " cap=", cap, " grid_x=", (H.grid_x as Array).size(), " grid_z=", (H.grid_z as Array).size())
 	# 25-12 (دمج): السقف كان بياخد أول ٣٠٠ من الملف. بقى أقرب ٣٠٠ لنقطة اللاعب.
 	var _spawn := Vector3.ZERO
 	if H.game != null and H.game.get("player") != null:
@@ -191,12 +197,22 @@ func make_city() -> void:
 	var _sc2: float = sc
 	var _cx2: float = cx
 	var _cy2: float = cy
-	_order.sort_custom(func(a, b):
-		var ba: Dictionary = bl[a]
-		var bb: Dictionary = bl[b]
-		var da: float = Vector2((float(ba["center"][0]) - _cx2) * _sc2 - _sx, (float(ba["center"][1]) - _cy2) * _sc2 - _sz).length_squared()
-		var db: float = Vector2((float(bb["center"][0]) - _cx2) * _sc2 - _sx, (float(bb["center"][1]) - _cy2) * _sc2 - _sz).length_squared()
-		return da < db)
+	if _synth:
+		# توزيع على الخريطة كلها مش تكديس حوالين نقطة اللاعب.
+		var _rng_o := RandomNumberGenerator.new()
+		_rng_o.seed = 4242 + int(H.map_variant) * 97
+		for _oi in range(_order.size() - 1, 0, -1):
+			var _ok: int = _rng_o.randi_range(0, _oi)
+			var _ot = _order[_oi]
+			_order[_oi] = _order[_ok]
+			_order[_ok] = _ot
+	else:
+			_order.sort_custom(func(a, b):
+				var ba: Dictionary = bl[a]
+				var bb: Dictionary = bl[b]
+				var da: float = Vector2((float(ba["center"][0]) - _cx2) * _sc2 - _sx, (float(ba["center"][1]) - _cy2) * _sc2 - _sz).length_squared()
+				var db: float = Vector2((float(bb["center"][0]) - _cx2) * _sc2 - _sx, (float(bb["center"][1]) - _cy2) * _sc2 - _sz).length_squared()
+				return da < db)
 	var _max_drop := 0.0
 	var _max_resid := 0.0
 	var _fix_n := 0
@@ -721,3 +737,72 @@ func piece_mat(path: String) -> Material:
 			if mat != null:
 				return mat
 	return null
+
+
+# 27-12 (main ٢:٠٦): بلوكات المباني من شبكة الشوارع المولّدة (world.grid_x/grid_z).
+# كل بلوك بين خطين متتاليين، وجواه خلايا مباني بأحجام مختلفة وفراغات مقصودة.
+func _block_slots(sc: float, cx: float, cy: float) -> Array:
+	var out: Array = []
+	var xs: Array = H.grid_x
+	var zs: Array = H.grid_z
+	if xs.size() < 2 or zs.size() < 2:
+		return out
+	var vi: int = int(H.map_variant)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9100 + vi * 53
+	var wm: float = float(H.grid_w_main)
+	var wn: float = float(H.grid_w_minor)
+	var margin := 2.0
+	for iz in range(zs.size() - 1):
+		var z0: float = float(zs[iz])
+		var z1: float = float(zs[iz + 1])
+		var wzi: float = wm if (iz % 3) == 0 else wn
+		var wz1: float = wm if ((iz + 1) % 3) == 0 else wn
+		for ix in range(xs.size() - 1):
+			var x0: float = float(xs[ix])
+			var x1: float = float(xs[ix + 1])
+			var wxi: float = wm if (ix % 3) == 0 else wn
+			var wx1: float = wm if ((ix + 1) % 3) == 0 else wn
+			var ax: float = x0 + wxi * 0.5 + margin
+			var bx: float = x1 - wx1 * 0.5 - margin
+			var az: float = z0 + wzi * 0.5 + margin
+			var bz: float = z1 - wz1 * 0.5 - margin
+			var iw: float = bx - ax
+			var ih: float = bz - az
+			if iw < 9.0 or ih < 9.0:
+				continue
+			# بلوك فاضي متعمّد (ساحة/حديقة) — ١٠٪.
+			if rng.randf() < 0.10:
+				continue
+			var cell: float = 13.0
+			if vi == 1:
+				cell = 16.0
+			elif vi == 2:
+				cell = 22.0
+			var nx: int = maxi(1, int(floor(iw / cell)))
+			var nz: int = maxi(1, int(floor(ih / cell)))
+			var cw: float = iw / float(nx)
+			var ch: float = ih / float(nz)
+			for gz in nz:
+				for gx in nx:
+					# ١٢٪ من الخلايا فاضية (فناء/فراغ).
+					if rng.randf() < 0.12:
+						continue
+					var gap: float = rng.randf_range(1.5, 3.5)
+					var bw: float = maxf(5.0, cw - gap)
+					var bd: float = maxf(5.0, ch - gap)
+					var px: float = ax + cw * (float(gx) + 0.5)
+					var pz: float = az + ch * (float(gz) + 0.5)
+					var hh := 10.0
+					if vi == 0:
+						hh = rng.randf_range(6.0, 16.0)
+					elif vi == 1:
+						hh = rng.randf_range(4.0, 8.0)
+					else:
+						hh = rng.randf_range(8.0, 26.0)
+					out.append({
+						"center": [px / sc + cx, pz / sc + cy],
+						"size": [bw / sc, bd / sc],
+						"height_m": hh,
+					})
+	return out
