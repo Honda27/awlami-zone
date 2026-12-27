@@ -2694,7 +2694,7 @@ func _spawn_fighters():
 			f.setup_bot(self, colors[i % colors.size()], _bidx)
 			# شريحة round-robin — كل بوت بيحدّث في إطار مختلف
 			f.ai_slot = i % maxi(1, Bot.ai_div)
-			f.puppet = human or not Net.is_authority()
+			f.puppet = human or not multiplayer.is_server()
 		if human:
 			f.air = "plane"
 			f.chute_mesh.visible = false

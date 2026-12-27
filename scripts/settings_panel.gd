@@ -137,9 +137,9 @@ func _t(d: float) -> Callable:
 	return func(): Settings.touch_scale = clampf(snappedf(Settings.touch_scale + d, 0.05), 0.85, 1.25); _changed()
 
 
-func _v_volume() -> String: return "%d%%" % Settings.volume
-func _v_sense() -> String: return "%.1f×" % Settings.sense
-func _v_touch() -> String: return "%d%%" % int(Settings.touch_scale * 100.0)
+func _v_volume() -> String: return "%d بالمئة" % Settings.volume
+func _v_sense() -> String: return "%.1f x" % Settings.sense
+func _v_touch() -> String: return "%d بالمئة" % int(Settings.touch_scale * 100.0)
 
 
 func _close() -> void:

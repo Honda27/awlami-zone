@@ -634,7 +634,8 @@ func _make_hero():
 		# العمود الشمال الفاضي (طلب main): الشخصية على الأرض هناك، مش في النص.
 		# على منصة ١٫٦ م: الرجلين بتبقى فوق صف الأزرار بدون ما نلمس الأزرار ولا الكاميرا.
 		inst.position = Vector3(-1.15, 1.60, -1.4)
-		inst.scale = Vector3(2.90, 2.90, 2.90)
+		# 27-12: ٢٫٩ × ١٫٨٤١ = ٥٫٣٤ م — الكاميرا كانت بتقطع الجسم.
+		inst.scale = Vector3(1.0, 1.0, 1.0)
 		inst.rotation.y = 0.0
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
@@ -951,7 +952,7 @@ func _make_ui():
 
 	# 22-12: سطر واحد يقول اللعبة إيه لأول واحد يفتحها
 	var desc = Label.new()
-	desc.text = "باتل رويال · ٣٠ لاعب · آخر واحد واقف يفوز"
+	desc.text = "باتل رويال | ٣٠ لاعب | آخر واحد واقف يفوز"
 	desc.add_theme_font_size_override("font_size", 18)
 	desc.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
 	desc.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -968,12 +969,13 @@ func _make_ui():
 	box.add_theme_constant_override("separation", 6)
 	# 23-12 (كادر ١١:٤٩): الحاوية كانت بعرض ٤٢٠ على شاشة ٣٩٠ ومثبتة عند y=172،
 	# فكل الواجهة كانت مزنوقة فوق وبره الشاشة ٣٠ بكسل. بقت نسبية: ٦٪ هامش وتمركز عند ٣٦٪.
-	box.anchor_left = 0.225
-	box.anchor_right = 0.80
+	# 27-12: زرار ابدأ تحت شمال زي ببجي (٣٪–١٨٪ عرضًا، ٧٩٪–٩٠٪ طولًا).
+	box.anchor_left = 0.03
+	box.anchor_right = 0.18
 	# ٢٤-١٢ (main ١٠:٥٦): العامود كان يبدأ عند ٢٠٪ (٧٨px) وسطر «باتل رويال…» عند ٨٠–١٠٨px،
 	# فشريط الأوضاع وسطر الخريطة كانوا مرسومين فوقه. بقى يبدأ تحت السطر عند ٢٨.٥٪.
-	box.anchor_top = 0.22
-	box.anchor_bottom = 0.22
+	box.anchor_top = 0.79
+	box.anchor_bottom = 0.90
 	box.offset_left = 0
 	box.offset_right = 0
 	box.offset_top = 0
@@ -1053,7 +1055,7 @@ func _make_ui():
 	# ٢٤-١٢ (main ١٠:٥٦): كانوا ٣ سطور منفصلة بخط ٢٦px (٣×٥٦px) فوق شبكة المواقع،
 	# فالعامود كله بيتصغّر لـ٣٢٪ والكلام يتداخل. بقى سطر واحد ٢٠px.
 	var hdrlab = Label.new()
-	hdrlab.text = "الخريطة: " + ZP.map_ar + "  ·  منطقة الهبوط: " + ZP.chosen_name()
+	hdrlab.text = "الخريطة: " + ZP.map_ar + "  |  منطقة الهبوط: " + ZP.chosen_name()
 	hdrlab.add_theme_font_size_override("font_size", 15)
 	hdrlab.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
 	hdrlab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -1095,7 +1097,7 @@ func _make_ui():
 		sb.pressed.connect(func():
 			ZP.chosen = idx
 			ZP.save()
-			hdrlab.text = "الخريطة: " + ZP.map_ar + "  ·  منطقة الهبوط: " + ZP.chosen_name()
+			hdrlab.text = "الخريطة: " + ZP.map_ar + "  |  منطقة الهبوط: " + ZP.chosen_name()
 			for k2 in site_btns.size():
 				var bb: Button = site_btns[k2]
 				var on: bool = k2 == ZP.chosen
@@ -1623,7 +1625,7 @@ func _splash_step(label: String, frac: float) -> void:
 	if _splash_fill != null and is_instance_valid(_splash_fill):
 		_splash_fill.size = Vector2(maxf(0.0, (_splash_bar_w - 10.0) * clampf(frac, 0.0, 1.0)), 24.0)
 	if _splash_pct != null and is_instance_valid(_splash_pct):
-		_splash_pct.text = "%d%% · %s" % [int(round(frac * 100.0)), label]
+		_splash_pct.text = "%d%% | %s" % [int(round(frac * 100.0)), label]
 	print("SPLASH pct=", int(round(frac * 100.0)), " step=", label, " at=", Time.get_ticks_msec() - _splash_t0, "ms")
 
 
@@ -1769,7 +1771,7 @@ func _make_splash():
 	)
 
 	var ver := Label.new()
-	ver.text = "v%s · %d" % [GAME_VERSION, GAME_CODE]
+	ver.text = "v%s | %d" % [GAME_VERSION, GAME_CODE]
 	ver.add_theme_font_size_override("font_size", 11)
 	ver.add_theme_color_override("font_color", Color(0.75, 0.74, 0.68))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1974,14 +1976,14 @@ func _open_chest() -> void:
 				conv = 150
 			pr["points"] = before + conv
 			kind = "dup"
-			reward_txt = _char_display(got) + " مكرر · +" + str(conv) + " نقطة"
+			reward_txt = _char_display(got) + " مكرر | +" + str(conv) + " نقطة"
 			print("CHEST open reward=dup:", got, " rarity=", rar0, " converted=", conv, " balance=", before, "->", before + conv)
 		else:
 			own.append(got)
 			_save_owned(own)
 			pr["points"] = before
 			kind = "char"
-			reward_txt = _char_display(got) + " · " + rar0
+			reward_txt = _char_display(got) + " | " + rar0
 			print("CHEST open reward=char:", got, " rarity=", rar0, " balance=", before, "->", before, " owned=", own.size())
 	else:
 		var roll := randi() % 100
@@ -1995,12 +1997,12 @@ func _open_chest() -> void:
 			rar = "نادر"
 		pr["points"] = before + pts
 		kind = "points"
-		reward_txt = str(pts) + " نقطة · " + rar
+		reward_txt = str(pts) + " نقطة | " + rar
 		print("CHEST open reward=points:", pts, " rarity=", rar, " balance=", before, "->", before + pts)
 	_save_progress(pr)
 	var st2 := _chest_state()
 	var log_list: Array = st2.get("log", [])
-	log_list.push_front(str(Time.get_datetime_string_from_system()).substr(11, 5) + " · " + reward_txt)
+	log_list.push_front(str(Time.get_datetime_string_from_system()).substr(11, 5) + " | " + reward_txt)
 	while log_list.size() > 5:
 		log_list.pop_back()
 	var f := FileAccess.open(CHEST_PATH, FileAccess.WRITE)
@@ -2132,7 +2134,7 @@ func _panel_rows(kind: String) -> Array:
 		"store":
 			rows.append(["رصيدك", str(pr["points"]) + " نقطة"])
 			rows.append(["الصندوق المجاني", _chest_label(), "chest"])
-			rows.append(["محتوى الصندوق", "شخصية (٤٠٪) أو ١٠٠‑٤٠٠ نقطة · المكرر يتحول نقاط"])
+			rows.append(["محتوى الصندوق", "شخصية (٤٠٪) أو ١٠٠‑٤٠٠ نقطة | المكرر يتحول نقاط"])
 			rows.append(["صناديق الماتشات", str(pr.get("chests", 0)) + " صندوق"])
 			for l in _chest_state().get("log", []).slice(0, 2):
 				rows.append(["آخر فتح", str(l)])
@@ -2171,7 +2173,7 @@ func _panel_rows(kind: String) -> Array:
 					tail = "جاهزة"
 				# 24-12 (كادر panel_missions): الرقمين كانوا بيتقلبوا حوالين «·» والحالة.
 				# عزل LTR حوالين «المُنجَز / الهدف» بس، والحالة تفضل عربي بره العزل.
-				rows.append([str(d[1]), "\u2066%d / %d\u2069" % [int(d[2]), int(d[3])] + ("  ·  " + tail if tail != "" else ""),
+				rows.append([str(d[1]), "\u2066%d / %d\u2069" % [int(d[2]), int(d[3])] + ("  |  " + tail if tail != "" else ""),
 					"" if (got or not done) else "claim:" + str(d[0]) + ":" + str(d[4])])
 			# 24-12 (main 8:25): المكافآت مقسومة عشان الرقم الكبير يبقى قابل للتحقق من اللي فوقه.
 			var _d_day := int(defs[0][4]) + int(defs[1][4]) + int(defs[2][4])
@@ -2194,7 +2196,7 @@ func _panel_rows(kind: String) -> Array:
 			rows.append(["Touhid-HZ/shooter-asset-library", "CC0 1.0"])
 			rows.append(["iamnbutler/world-kit", "MIT + CC0 1.0"])
 			rows.append(["microsoft/Microsoft-Rocketbox", "MIT"])
-			rows.append(["microsoft/Microsoft-Rocketbox · Military_Male_01", "MIT"])
+			rows.append(["microsoft/Microsoft-Rocketbox | Military_Male_01", "MIT"])
 			rows.append(["2365836149-sketch/sfxbrew", "MIT"])
 			rows.append(["mikolajdobrucki/ikonate", "MIT"])
 			rows.append(["malcolmriley/unused-textures", "CC-BY-4.0"])
@@ -2203,15 +2205,15 @@ func _panel_rows(kind: String) -> Array:
 			rows.append(["erikbuck/MazeVenture", "BSD-3-Clause"])
 			rows.append(["Polyy.AI — Low-Poly Guns Pack", "CC0 1.0"])
 			rows.append(["Kenney — UI Pack 2.0", "CC0 1.0"])
-			rows.append(["ambientCG — Asphalt014 · Concrete034 · PavingStones131", "CC0 1.0"])
+			rows.append(["ambientCG — Asphalt014 | Concrete034 | PavingStones131", "CC0 1.0"])
 			rows.append(["Poly Haven — HDRIs (3 EXR)", "CC0"])
 			rows.append(["Godot Engine", "MIT"])
 			rows.append(["Terrain3D", "MIT"])
 			rows.append(["limboai", "MIT"])
 			rows.append(["OpenStreetMap", "ODbL"])
 			rows.append(["creativecommons.org/licenses/by/4.0", ""])
-			rows.append(["Gunshot Sounds · Vincent Sevedge (Tabasco)", "CC BY 3.0 · قص وتعديل مستوى الصوت"])
-			rows.append(["Another Piano Song · Yael Atletl Bueno Rojas (810)", "CC BY 3.0 · قص وحلقة"])
+			rows.append(["Gunshot Sounds | Vincent Sevedge (Tabasco)", "CC BY 3.0 | قص وتعديل مستوى الصوت"])
+			rows.append(["Another Piano Song | Yael Atletl Bueno Rojas (810)", "CC BY 3.0 | قص وحلقة"])
 			rows.append(["creativecommons.org/licenses/by/3.0", ""])
 		"priv":
 			rows.append(["بنحفظ إيه", "إعداداتك وتقدّمك على جهازك بس"])
@@ -2229,6 +2231,8 @@ const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
 
 func _open_panel(kind: String) -> void:
 	Sfx.flat("ui/tab_switch" if _panel_layer != null else "ui/open")
+	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
+	print("PANEL kind=", kind, " rows=", _panel_rows(kind).size())
 	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)
 	if kind == "priv":
 		var _ok := OS.shell_open(PRIVACY_URL)
@@ -2562,7 +2566,7 @@ func _refresh_squad() -> void:
 		if c.has_meta("slot"):
 			c.queue_free()
 	var pr := _read_progress()
-	var names := ["أنت · " + _rank_name(int(pr["level"])), "بوت · رفيق", "بوت · سند", "بوت · ظل"]
+	var names := ["أنت | " + _rank_name(int(pr["level"])), "بوت | رفيق", "بوت | سند", "بوت | ظل"]
 	for i in n:
 		var row := PanelContainer.new()
 		row.set_meta("slot", true)

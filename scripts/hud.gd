@@ -1084,13 +1084,13 @@ func _draw():
 		# 23-12 (main ١٢:٠٢): الوقت لازم يظهر دايمًا «عشت ١:٤٢» — الشرطة للقتل بس.
 		var _kills_s: String = ("—" if int(p.kills) == 0 else ar_digits(str(int(p.kills))))
 		var _time_s: String = ar_digits("%d:%02d" % [secs / 60, secs % 60])
-		var line2 := "قتلت %s  ·  عشت %s  ·  أحياء %s" % [_kills_s, _time_s, ar_digits(str(game.alive_count()))]
+		var line2 := "قتلت %s  |  عشت %s  |  أحياء %s" % [_kills_s, _time_s, ar_digits(str(game.alive_count()))]
 		# 23-12 (بند ٧٣): XP المكتسب في الماتش — رقم حقيقي من add_xp
 		var gain: int = int(game.get("last_xp_gain"))
 		# 23-12 (main ١٢:٠٢): المستوى بيبدأ من ١ — كان بيطلع «المستوى ٠» في أول ماتش.
 		var _lvl: int = maxi(1, int(game.get("level")))
 		# 24-12 (main ٤:٢٤): الأرقام كانت لاتينية («V» من شكل الخط) — بقت هندية عربية.
-		var line2b := "+%s خبرة  ·  المستوى %s" % [ar_digits(str(gain)), ar_digits(str(_lvl))]
+		var line2b := "+%s خبرة  |  المستوى %s" % [ar_digits(str(gain)), ar_digits(str(_lvl))]
 		# 23-12 (main ١١:٤٧): «Enter للعب تاني» كانت تعليمة كيبورد على موبايل.
 		# على اللمس مفيش نص تعليمة خالص — زرارين حقيقيين بدالها.
 		# 24-12 (main ٤:٢٣): «Enter» كلمة إنجليزية جوّه العربي — بقت «اضغط للعب تاني».
@@ -1155,7 +1155,7 @@ func _draw():
 	# 22-12: مؤشر النزول — مظلة/سقوط حر + الارتفاع بالأمتار
 	if p.air == "chute" or p.air == "fall" or OS.get_cmdline_user_args().has("--para"):
 		var alt: float = p.global_position.y - float(game.height_at(p.global_position.x, p.global_position.z))
-		var label := ("مظلة" if p.air == "chute" else "سقوط حر") + " · ارتفاع %d م" % int(maxf(0.0, alt))
+		var label := ("مظلة" if p.air == "chute" else "سقوط حر") + " | ارتفاع %d م" % int(maxf(0.0, alt))
 		# 24-12 (main ٦:٣٦): على ٤٣٠ البانر كان بيبدأ عند ١٣٨٫٦ واللوحة بتخلص عند ١٣٨٫٥
 		# ⇒ تلامس ٠٫١ بكسل. بقى بيبدأ بعد اللوحة بـ٨ بكسل حقيقي على أي مقاس.
 		var _pgap: float = 8.0 / maxf(_real_scale(), 0.01)
@@ -1177,8 +1177,8 @@ func _draw():
 		var lines := [
 			"السلاح: %s — %d / %d" % [str(p.WEAPONS[p.weapon]["title"]), p.clips[p.weapon], p.reserve[p.weapon]],
 			"الشنطة: %d / %d" % [p.bag_used(), p.bag_cap()],
-			"ضمادة %d · إسعاف %d · عدة %d" % [int(p.heals["bandage"]), int(p.heals["firstaid"]), int(p.heals["medkit"])],
-			"درع %d · خوذة %d · سكوب %d" % [p.armor_lvl, p.helmet_lvl, p.scope_lvl],
+			"ضمادة %d | إسعاف %d | عدة %d" % [int(p.heals["bandage"]), int(p.heals["firstaid"]), int(p.heals["medkit"])],
+			"درع %d | خوذة %d | سكوب %d" % [p.armor_lvl, p.helmet_lvl, p.scope_lvl],
 			"دوس «حقيبة» تاني للقفل",
 		]
 		var wmax := 0.0
@@ -1193,7 +1193,7 @@ func _draw():
 			yy += 30.0
 	if p.downed:
 		# 23-12 (الإنعاش): عدّاد واضح + تعليمات — الزرار بيظهر لوحده تحت.
-		var dtxt := "منهار · %d ثانية · دوس «إنعاش»" % int(ceil(p.down_timer))
+		var dtxt := "منهار | %d ثانية | دوس «إنعاش»" % int(ceil(p.down_timer))
 		var dsz := _text_size(dtxt, 26)
 		var drect := Rect2(Vector2(mid.x - dsz.x * 0.5 - 20.0, size.y * 0.30), Vector2(dsz.x + 40.0, dsz.y + 16.0))
 		_panel(drect, 0.86, 12)
@@ -1330,8 +1330,8 @@ func _draw():
 	var c_lab := Color(0.86, 0.90, 0.94)
 	var c_num := Color(1, 1, 1)
 	var parts: Array = [
-		["الأحياء", 24, c_lab], [str(game.alive_count()), 36, c_num], ["·", 24, c_lab],
-		["قتلت", 24, c_lab], [str(p.kills), 36, c_num], ["·", 24, c_lab],
+		["الأحياء", 24, c_lab], [str(game.alive_count()), 36, c_num], ["|", 24, c_lab],
+		["قتلت", 24, c_lab], [str(p.kills), 36, c_num], ["|", 24, c_lab],
 		# 22-12 (طلب main ٥:٢٩): «شنطة ٦٠ من ٠» كانت بتترسم بالعكس — السلسلة «٠ من ٦٠» بتتقري RTL
 		# فبتتقلب. الحل: كل جزء رسمة لوحده زي باقي السطر.
 		["شنطة", 24, c_lab], [str(p.bag_used()), 36, c_num], ["من", 24, c_lab], [str(p.bag_cap()), 36, c_num],
@@ -1425,7 +1425,7 @@ func _draw():
 		var fcol := Color(0.55, 1.0, 0.45) if fps_i >= 30 else Color(1.0, 0.78, 0.25)
 		_text(Vector2(dsize.x - 176.0, 262.0), "%d إطار" % fps_i, 46, fcol)
 	if OS.get_cmdline_user_args().has("--dbg"):
-		_text(Vector2(24, 130), "إطارات %d  ·  رسم %d  ·  أجسام %d" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)], 16, Color(0.75, 1.0, 0.75))
+		_text(Vector2(24, 130), "إطارات %d  |  رسم %d  |  أجسام %d" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)], 16, Color(0.75, 1.0, 0.75))
 	# 22-12: السجل بقى سطر واحد بس (آخر حدث) بلوحة على قد النص — كان ٤ سطور صغيرة متلزقة
 	if feed.size() > 0:
 		var fe = feed[0]
@@ -1786,7 +1786,7 @@ func _draw():
 
 	if p.dead and not game.over:
 		# 22-12: كانت أبيض على نجيلة بدون لوحة — صعب تتقري
-		var wtxt := "بتتفرج · شاشة النهاية بعد لحظات"
+		var wtxt := "بتتفرج | شاشة النهاية بعد لحظات"
 		var wsz := _text_size(wtxt, 24)
 		# 22-12: الرسالة كانت بتترسم جوه لوحة الذخيرة (نفس الـy). بقت فوقها بمسافة محسوبة.
 		# 22-12: كانت فوق لوحة الذخيرة فبتغطي جسم اللاعب — بقت تحت لوحات المعلومات فوق

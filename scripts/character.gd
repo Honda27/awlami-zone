@@ -691,6 +691,7 @@ func on_hurt(_attacker):
 
 # بيتنادى لو الشخصية لسه في الجو
 var _fall_n := 0
+var _fall_last_ms := 0
 
 
 func fall_with_chute(_delta: float, move: Vector3):
@@ -700,8 +701,16 @@ func fall_with_chute(_delta: float, move: Vector3):
 	var sink = 9.0 if air == "chute" else 38.0
 	# ٢٤-١٢: قياس منحدر السقوط — كل ١٠ فريمات نطبع الارتفاع والزمن عشان نعرف ليه المقيس ٧٫٤ م/ث والمكتوب ٣٨.
 	_fall_n += 1
-	if _fall_n % 10 == 0:
-		DiagLog.throttle("FALLTRACE", "FALLTRACE air=%s t_ms=%d y=%.1f vy=%.1f" % [str(air), Time.get_ticks_msec(), snappedf(global_position.y, 0.1), snappedf(velocity.y, 0.1)], 5000)
+	# 27-12 (main): كل نص ثانية — y و vy و is_on_floor و الأرض تحته. الـ5 ثواني
+	# throttle كانت بتخفي معدل النداء الحقيقي.
+	var _now_ms := Time.get_ticks_msec()
+	if _now_ms - _fall_last_ms >= 500:
+		_fall_last_ms = _now_ms
+		print("FALLTRACE air=", air, " t_ms=", _now_ms, " y=", snappedf(global_position.y, 0.1),
+			" vy=", snappedf(velocity.y, 0.2), " ground_y=", snappedf(ground, 0.1),
+			" alt=", snappedf(global_position.y - ground, 0.1),
+			" floor=", is_on_floor(), " calls=", _fall_n, " phys_fps=", Engine.physics_ticks_per_second,
+			" delta=", snappedf(_delta, 0.0001))
 	var glide = 13.0 if air == "chute" else 24.0
 	velocity = Vector3(move.x * glide, -sink, move.z * glide)
 	var _y0 := global_position.y
