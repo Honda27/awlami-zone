@@ -189,6 +189,25 @@ func _mesh_with_lods(st: SurfaceTool) -> Array:
 	return [m, lv]
 
 
+var _atlas_mat: StandardMaterial3D = null
+
+
+func city_atlas_mat() -> StandardMaterial3D:
+	# ٢٧-١٢ (main ٨:٢٣): المدينة كانت بتاخد مادة إجرائية مولّدة في الكود (شبابيك مرسومة)
+	# والموديلات الـ٤١ كلها فيها تكسترة أطلس (colormap.png) + UV. بنستخدم الأطلس الأصلي.
+	if _atlas_mat != null:
+		return _atlas_mat
+	var tex = load("res://models/city/kenney-city-commercial/Textures/colormap.png")
+	if tex == null:
+		return null
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.roughness = 0.85
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_atlas_mat = m
+	return m
+
+
 func make_city() -> void:
 	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
 	if f == null:
@@ -493,7 +512,8 @@ func make_city() -> void:
 				var _bmi := MeshInstance3D.new()
 				_bmi.name = "CityChunk_%d_%d_v%d" % [(_ck as Vector2i).x, (_ck as Vector2i).y, _vi3]
 				_bmi.mesh = _bmesh
-				_bmi.material_override = make_facade_mat(_vi3)
+				var _am := city_atlas_mat()
+				_bmi.material_override = _am if _am != null else make_facade_mat(_vi3)
 				if _chunk_dist(_ck, _CH) > 120.0:
 					_bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				H.add_child(_bmi)
