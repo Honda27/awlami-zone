@@ -663,9 +663,19 @@ func _phys_body(delta):
 		var _np: Vector3 = game.snap_to_road(global_position)
 		if _np != Vector3.INF:
 			global_position = _np
-	var keys = Vector2(
-		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	# 27-12: إدخال اللاعب المحلي بقى بيمر على Net.local_input — Combat بيصفّره لما يموت
+	# فالميت مايتحركش، والشبكة بتشيل نفس القيمة في طابور السيرفر.
+	var keys := Vector2.ZERO
+	if game != null and game.player == self:
+		if not dead:
+			Net.local_input = Vector2(
+				float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+				float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+		keys = Net.local_input
+	else:
+		keys = Vector2(
+			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	var wish = (keys + move_input).limit_length(1.0)
 	var move = Basis(Vector3.UP, yaw) * Vector3(wish.x, 0, wish.y)
 	rotation.y = yaw

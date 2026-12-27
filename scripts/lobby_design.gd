@@ -104,6 +104,9 @@ class Icon extends Control:
 
 var world: SubViewport
 var soldier: Node3D = null
+const PLATFORM_TOP := 0.08
+var _hero_is_army := false
+var _hero_h := 0.0
 var anim: AnimationPlayer = null
 var overlay: Control = null
 var toast: Label = null
@@ -115,7 +118,15 @@ func _ready() -> void:
 	layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_daily_gift()
 	_build_world()
-	_build_ui()
+	# 27-12 (مهند): اللوبي اتبنى من جديد على كيت Kenney واحد.
+	_build_ui_v2()
+
+# 27-12: الواجهة الجديدة — كيت واحد، كل زرار بيعمل حاجة.
+func _build_ui_v2() -> void:
+	var ui = load("res://scripts/lobby_ui.gd").new()
+	ui.name = "LobbyUI"
+	add_child(ui)
+	ui.build(390.0, 844.0)
 
 func _daily_gift() -> void:
 	var c := load_profile()
@@ -148,21 +159,30 @@ func _build_world() -> void:
 	e.background_color = Color("0a0c12")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("2a3550")
-	e.ambient_light_energy = 0.9
+	e.ambient_light_energy = 0.34
 	e.fog_enabled = true
 	e.fog_light_color = Color("101828")
 	e.fog_density = 0.02
+	# 27-12 (مهند: «باهتة»): الإضاءة كانت كلها fill فمفيش لا ظل ولا لمعة.
+	# تون ماب فيلمي + تكثيف التباين بيرجّع الألوان بدل ما تغسل.
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_exposure = 1.05
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.12
+	e.adjustment_saturation = 1.04
 	we.environment = e
 	world.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -38, 0)
-	sun.light_energy = 1.9
-	sun.light_color = Color("ffe6b8")
+	sun.light_energy = 3.4
+	# 27-12 (مهند رفض الكادر): الشمس كانت دهبي فالجندي بقى أصفر. المفتاح أبيض محايد ~6000K.
+	sun.light_color = Color("fdfcf8")
 	sun.shadow_enabled = true
 	world.add_child(sun)
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(-2.2, 2.2, -1.4)
-	rim.light_energy = 6.0
+	rim.light_energy = 3.5
+	rim.light_cull_mask = 1   # الطبقة ١ = الصناديق والخلفية. الجندي على ٢ فمش بيتأثر بالدهبي.
 	rim.omni_range = 9.0
 	rim.light_color = GOLD
 	world.add_child(rim)
@@ -189,14 +209,16 @@ func _build_world() -> void:
 	bm.size = Vector3(14, 7, 0.4)
 	back.mesh = bm
 	back.material_override = wall_mat
-	back.position = Vector3(0, 3.5, -3.6)
+	# 27-12: الحيطة الخلفية كانت على z=-3.6 والمبنى على z=-9 — الحيطة كانت بتحجبه.
+	# المبنى بقى الخلفية، والحيطة اتراجعت لورا كسقف للمشهد.
+	back.position = Vector3(0, 3.5, -24.0)
 	world.add_child(back)
 	var side := MeshInstance3D.new()
 	var sm2 := BoxMesh.new()
 	sm2.size = Vector3(0.4, 7, 9)
 	side.mesh = sm2
 	side.material_override = wall_mat
-	side.position = Vector3(-1.45, 3.5, -0.4)
+	side.position = Vector3(-3.2, 3.5, -0.4)
 	world.add_child(side)
 	var crate_mat := StandardMaterial3D.new()
 	crate_mat.albedo_texture = _noise_tex(18.0, 0.55, Color("6b5a35"), Color("332a18"))
@@ -216,13 +238,14 @@ func _build_world() -> void:
 		world.add_child(cr)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(2.6, 2.4, 2.0)
-	fill.light_energy = 2.2
+	fill.light_energy = 1.1
 	fill.omni_range = 9.0
-	fill.light_color = Color("6f9bd6")
+	fill.light_color = Color("e6eef7")
 	world.add_child(fill)
 	var rim2 := OmniLight3D.new()
 	rim2.position = Vector3(-1.6, 2.0, -1.2)
-	rim2.light_energy = 3.0
+	rim2.light_energy = 1.6
+	rim2.light_cull_mask = 1
 	rim2.omni_range = 7.0
 	rim2.light_color = GOLD
 	world.add_child(rim2)
@@ -244,13 +267,39 @@ func _build_world() -> void:
 		for mi in prop.find_children("*", "MeshInstance3D", true, false):
 			var ab2: AABB = (mi as MeshInstance3D).get_aabb()
 			ph = maxf(ph, (mi as Node3D).position.y + ab2.end.y)
-		var psc := 8.0 / maxf(0.001, ph)
+		var psc := 4.2 / maxf(0.001, ph)
 		prop.scale = Vector3(psc, psc, psc)
-		prop.position = Vector3(0.4, 0.0, -9.0)
-		prop.rotation_degrees = Vector3(0, 0, 0)
+		prop.position = Vector3(2.4, 0.0, -17.0)
+		prop.rotation_degrees = Vector3(0, -14, 0)
 		# 27-12: بنسيب مواد المبنى الأصلية (فيها نوافذ وأبواب) ونخفّض السبوت
 		# بدل ما نطمس التكسترة بلون مسطح.
 		print("LOBBY_DESIGN prop=", kp.get_file(), " native_h=", snappedf(ph, 0.01), " scale=", snappedf(psc, 0.001))
+		var nmesh2 := 0
+		var gb := AABB()
+		var first2 := true
+		for mi3 in prop.find_children("*", "MeshInstance3D", true, false):
+			nmesh2 += 1
+			var mi3n := mi3 as MeshInstance3D
+			if mi3n.mesh == null:
+				continue
+			var ab3: AABB = mi3n.global_transform * mi3n.mesh.get_aabb()
+			gb = ab3 if first2 else gb.merge(ab3)
+			first2 = false
+		# 27-12: المبنى كان بيترسم أبيض مسطح — تكسترته (colormap.png) مش مربوطة.
+		var ctex: Texture2D = null
+		if ResourceLoader.exists("res://models/city/kenney-city-commercial/Textures/colormap.png"):
+			ctex = load("res://models/city/kenney-city-commercial/Textures/colormap.png")
+		if ctex != null:
+			var km := StandardMaterial3D.new()
+			km.albedo_texture = ctex
+			km.albedo_color = Color(0.30, 0.29, 0.28)
+			km.roughness = 0.95
+			km.metallic = 0.0
+			km.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			for mi4 in prop.find_children("*", "MeshInstance3D", true, false):
+				(mi4 as MeshInstance3D).material_override = km
+		print("LOBBY_DESIGN prop_tex=", ctex != null)
+		print("LOBBY_DESIGN prop_meshes=", nmesh2, " world_aabb=", gb, " visible=", prop.is_visible_in_tree(), " pos=", prop.global_position)
 	else:
 		print("LOBBY_DESIGN prop_fail ", kp)
 	var front := OmniLight3D.new()
@@ -285,15 +334,20 @@ func _build_world() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	world.add_child(cam)
-	cam.position = Vector3(0, 1.62, 3.85)
-	cam.look_at_from_position(cam.position, Vector3(0, 1.06, 0), Vector3.UP)
+	cam.position = Vector3(0, 1.58, 5.05)
+	cam.look_at_from_position(cam.position, Vector3(0, 1.0, 0), Vector3.UP)
 	cam.current = true
-	# الجندي
-	var ps: PackedScene = load("res://models/char/military/Military_Rig.glb")
-	if ps == null:
-		print("LOBBY_DESIGN no_model")
-		return
-	soldier = ps.instantiate()
+	# 27-12 (main): اللاعب بقى 02_army_soldier_character — هيكل ميكسامو وتكسترات حقيقية.
+	# لو فشل التحميل، بنرجع لـMilitary_Rig زي الأول — مفيش حاجة اتشالت.
+	soldier = _load_army_hero()
+	if soldier != null:
+		_hero_is_army = true
+	else:
+		var ps: PackedScene = load("res://models/char/military/Military_Rig.glb")
+		if ps == null:
+			print("LOBBY_DESIGN no_model")
+			return
+		soldier = ps.instantiate()
 	var nh := 0.0
 	for mi in soldier.find_children("*", "MeshInstance3D", true, false):
 		var ab: AABB = (mi as MeshInstance3D).get_aabb()
@@ -309,11 +363,17 @@ func _build_world() -> void:
 	# 27-12: مقاس الميش هو المرجع لو معقول (٠٫٥ م وأكبر). الهيكل بيتقاس بس لو
 	# الميش صغير (موديلات مكتوبة بالسنتيمتر). max() المطلق كسّر الحساب: هيكل
 	# Military_Rig رستاته ٨٠ وحدة ⇒ scale طلع ٠٫٠٢٣ والجندي اختفى.
+	if _hero_is_army:
+		nh = _hero_h
+		skh = _hero_h
 	var raw := nh if nh >= 0.5 else maxf(nh, skh)
 	var sc := 1.0 if raw <= 0.001 else (1.84 / raw)
 	print("LOBBY_DESIGN measure mesh_h=", snappedf(nh, 0.001), " skel_h=", snappedf(skh, 0.001), " raw=", snappedf(raw, 0.001))
-	soldier.scale = Vector3(sc, sc, sc)
+	if not _hero_is_army:
+		soldier.scale = Vector3(sc, sc, sc)
 	world.add_child(soldier)
+	if _hero_is_army:
+		_fit_hero()
 	for x in soldier.find_children("*", "Skeleton3D", true, false):
 		pass
 	var skel0: Skeleton3D = null
@@ -327,7 +387,7 @@ func _build_world() -> void:
 		anim = AnimationPlayer.new()
 		anim.name = "AnimPlayer"
 		soldier.add_child(anim)
-	if skel0 != null and ResourceLoader.exists("res://models/char/military/ual_anims.res"):
+	if not _hero_is_army and skel0 != null and ResourceLoader.exists("res://models/char/military/ual_anims.res"):
 		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/military/ual_anims.res")
 		if ulib != null and not anim.has_animation_library("ual"):
 			var rel0 := String(soldier.get_path_to(skel0))
@@ -360,14 +420,26 @@ func _build_world() -> void:
 					# الموديل هيكله مختلف فعلًا. الرقم قبل/بعد: كان صح من غيره.
 				out.add_animation(an, a)
 			anim.add_animation_library("ual", out)
-	_make_stand_clip(anim)
+	if not _hero_is_army:
+		_make_stand_clip(anim)
 	if anim != null:
-		for want in ["ual/StandArms", "ual/Pistol_Idle_Loop", "ual/Idle_Loop"]:
+		# 27-12: الجندي الجديد واقف على كليب ميكسامو حقيقي (ضرب النار) بدل تخليق وقفة.
+		for want in ["mx/idle", "mx/fire", "ual/StandArms", "ual/Pistol_Idle_Loop", "ual/Idle_Loop"]:
 			if anim.has_animation(want):
 				anim.play(want)
-				anim.get_animation(want).loop_mode = Animation.LOOP_LINEAR
+				if want.begins_with("ual/"):
+					anim.get_animation(want).loop_mode = Animation.LOOP_LINEAR
 				break
 	_attach_weapon()
+	# 27-12: قياس الأداء عند الطلب — مفيش أي تأثير على التشغيل العادي.
+	var _want_perf := false
+	for _a in OS.get_cmdline_user_args():
+		if String(_a).begins_with("--perf"):
+			_want_perf = true
+	if _want_perf:
+		var pc = load("res://perf_cycle.gd").new()
+		pc.name = "PerfCycle"
+		add_child(pc)
 	print("LOBBY_DESIGN soldier_h=", snappedf(nh, 0.001), " scale=", snappedf(sc, 0.001),
 		" clips=", anim.get_animation_list().size() if anim != null else 0,
 		" cur=", anim.current_animation if anim != null else "")
@@ -486,6 +558,201 @@ var _gun_native := Vector3.ZERO
 var _gun_scale := 1.0
 var _skel: Skeleton3D = null
 
+# ---------- 27-12: أسماء العظام بين ميكسامو والجندي ----------
+# ميكسامو بيسلّم "mixamorig:Hips"، وجودوت بيحوّل ":" لـ"_" وقت الاستيراد،
+# والجندي عظامه "mott_var01_RightUpLeg_00". القاعدة: شيل البادئة وشيل "_رقم" من الآخر.
+func _norm_bone(b: String) -> String:
+	var t := b
+	if t.begins_with("mixamorig:"):
+		t = t.substr(10)
+	elif t.begins_with("mixamorig_"):
+		t = t.substr(10)
+	if t.begins_with("mott_var01_"):
+		t = t.substr(11)
+	var parts := t.split("_")
+	if parts.size() > 1 and parts[parts.size() - 1].is_valid_int():
+		parts.remove_at(parts.size() - 1)
+	return "_".join(parts)
+
+func _bone_by_norm(skel: Skeleton3D, want: String) -> int:
+	if skel == null:
+		return -1
+	for b in skel.get_bone_count():
+		if _norm_bone(skel.get_bone_name(b)) == want:
+			return b
+	return -1
+
+func _find_hand(skel: Skeleton3D, side: String) -> int:
+	if skel == null:
+		return -1
+	var legacy := "Bip01 %s Hand" % side
+	var i := skel.find_bone(legacy)
+	if i >= 0:
+		return i
+	return _bone_by_norm(skel, "RightHand" if side == "R" else "LeftHand")
+
+# 27-12: ضبط المقاس من الصندوق الكلي في العالم (العقد متداخلة بمقاييس جوّه).
+func _hero_aabb() -> AABB:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for mi in soldier.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var ab: AABB = m.global_transform * m.mesh.get_aabb()
+		lo = lo.min(ab.position)
+		hi = hi.max(ab.position + ab.size)
+	if lo == Vector3.INF:
+		return AABB()
+	return AABB(lo, hi - lo)
+
+func _fit_hero() -> void:
+	# 27-12: لفة ٣/٤ — الوش للكاميرا والسلاح يقرأ في عرض الكادر مش في عين اللاعب.
+	soldier.rotation_degrees = Vector3(0, 30, 0)
+	var b0 := _hero_aabb()
+	if b0.size.y <= 0.001:
+		print("LOBBY_DESIGN fit_fail")
+		return
+	var k := 1.84 / b0.size.y
+	soldier.scale = soldier.scale * k
+	var b1 := _hero_aabb()
+	# 27-12 (مهند شافها): الرجلين كانت مدفونة. البلاتفورم أسطوانة ارتفاع ٠٫٠٨
+	# ومركزها ٠٫٠٤، يعني سطحها عند ٠٫٠٨ — والجندي كان واقف على ٠٫٠ فالنص تحت السطح.
+	# الرقم كان بيقول feet_y=0.0 والكادر بيقول مدفون: الصح سطح البلاتفورم مش الصفر.
+	soldier.position.y += PLATFORM_TOP - b1.position.y
+	soldier.position.x -= b1.position.x + b1.size.x * 0.5
+	var b2 := _hero_aabb()
+	print("LOBBY_DESIGN fit h0=", snappedf(b0.size.y, 0.01), " k=", snappedf(k, 0.0001),
+		" h1=", snappedf(b2.size.y, 0.01), " feet_y=", snappedf(b2.position.y, 0.001),
+		" x=", snappedf(b2.position.x, 0.001), " z=", snappedf(b2.position.z, 0.001))
+
+# 27-12: تركيب كليب ميكسامو على هيكل الجندي — نفس القاعدة لكل الكليبات.
+# ميكسامو بيسلّم "mixamorig:Hips" وجودوت بيحوّله "mixamorig_Hips"، والجندي
+# عظامه "mott_var01_RightHand_035". النسبة بين وحدات الهيكل والكليب بتتقاس من رست الحوض.
+func _mount_mixamo(n: Node3D, skel: Skeleton3D, ap: AnimationPlayer, path: String, key: String) -> void:
+	if not FileAccess.file_exists(path):
+		print("LOBBY_DESIGN mx_missing ", path)
+		return
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(ProjectSettings.globalize_path(path), st) != OK:
+		print("LOBBY_DESIGN mx_open_fail ", path)
+		return
+	var cs = d.generate_scene(st)
+	var cap: AnimationPlayer = null
+	for x in cs.find_children("*", "AnimationPlayer", true, false):
+		cap = x
+		break
+	if cap == null or cap.get_animation_list().size() == 0:
+		print("LOBBY_DESIGN mx_no_clip ", path)
+		return
+	var an: String = cap.get_animation_list()[0]
+	var a: Animation = cap.get_animation(an).duplicate(true)
+	var sp := String(n.get_path_to(skel))
+	var hit := 0
+	for t in a.get_track_count():
+		var nb := _norm_bone(String(a.track_get_path(t).get_concatenated_subnames()))
+		var bi := _bone_by_norm(skel, nb)
+		if bi >= 0:
+			a.track_set_path(t, NodePath(sp + ":" + skel.get_bone_name(bi)))
+			hit += 1
+	# 27-12: ميكسامو بيصدّر بالمتر والهيكل هنا بالسنتيمتر → ١٠٠ ثابتة.
+	# الاشتقاق من (رست الحوض / أول مفتاح) بيخلط الوضع بالوحدة: طلع ١٠٤٫٦٦ و١٠٢٫٨٨ و١٢٣٫٥٥
+	# لكليبات من نفس المصدر — الفرق ده وضع مش وحدة.
+	var hi_i := _bone_by_norm(skel, "Hips")
+	var ratio := 100.0 if hi_i >= 0 and absf(skel.get_bone_global_rest(hi_i).origin.y) > 20.0 else 1.0
+	if true:
+		for t in a.get_track_count():
+			if a.track_get_type(t) == Animation.TYPE_POSITION_3D:
+				for k in a.track_get_key_count(t):
+					a.track_set_key_value(t, k, a.track_get_key_value(t, k) * ratio)
+	# اللي بيلف: وقوف/مشي/جري/تصويب/قرفصاء/سقوط. اللي بيخلص مرة: ضرب/تعمير/قفز/موت/وقفة.
+	if key in ["idle", "walk", "run", "aim", "crouch", "fall"]:
+		a.loop_mode = Animation.LOOP_LINEAR
+	if not ap.has_animation_library("mx"):
+		ap.add_animation_library("mx", AnimationLibrary.new())
+	ap.get_animation_library("mx").add_animation(key, a)
+	print("LOBBY_DESIGN mx key=", key, " tracks=", hit, "/", a.get_track_count(),
+		" len=", snappedf(a.length, 0.001), " ratio=", snappedf(ratio, 0.01))
+
+func _load_army_hero() -> Node3D:
+	var gp := "res://models/char/new/army_soldier.glb"
+	if not FileAccess.file_exists(gp):
+		print("LOBBY_DESIGN army_missing")
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(gp), st) != OK:
+		print("LOBBY_DESIGN army_open_fail")
+		return null
+	var n: Node3D = doc.generate_scene(st)
+	if n == null:
+		print("LOBBY_DESIGN army_scene_fail")
+		return null
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var ab: AABB = m.transform * m.mesh.get_aabb()
+		lo = lo.min(ab.position)
+		hi = hi.max(ab.position + ab.size)
+	var h := hi.y - lo.y
+	if h <= 0.001:
+		print("LOBBY_DESIGN army_no_mesh")
+		return null
+	var sc := 1.0
+	_hero_h = h
+	var skel: Skeleton3D = null
+	for x in n.find_children("*", "Skeleton3D", true, false):
+		skel = x
+		break
+	if skel == null:
+		print("LOBBY_DESIGN army_no_skel")
+		return null
+	# الموديل جوّاه AnimationPlayer خاص بيه (mixamo_com) — بنستخدمه هو نفسه
+	# عشان find_children يلاقي نفس اللاعب بعدين، وبنضيف مكتبتنا جانبه.
+	# 27-12: ماتيريالز الموديل جاية roughness=0.6 metallic=0 spec=0.5 ومفيش normal،
+	# فمهما قوّيت النور هتفضل مسطحة. بنرفع اللمعة ونقلل الخشونة لكل سطح.
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for s2 in m.mesh.get_surface_count():
+			var src2 = m.mesh.surface_get_material(s2)
+			if src2 is BaseMaterial3D:
+				var b2 := (src2 as BaseMaterial3D).duplicate() as BaseMaterial3D
+				b2.roughness = 0.45
+				b2.metallic = 0.05
+				b2.metallic_specular = 0.65
+				m.set_surface_override_material(s2, b2)
+		# 27-12: الجندي على طبقة ٢ عشان إضاءة الصناديق الدهبي ماتلمسوش.
+		m.layers = 2
+	var ap: AnimationPlayer = null
+	for x in n.find_children("*", "AnimationPlayer", true, false):
+		ap = x
+		break
+	if ap == null:
+		ap = AnimationPlayer.new()
+		ap.name = "AnimPlayer"
+		n.add_child(ap)
+	ap.root_node = ap.get_path_to(n)
+	var mounted := 0
+	# 27-12: كل كليبات ميكسامو اللي وصلت — البندقية واقف/ماشي/جاري/ضرب نار.
+	var CLIPS := {
+		"idle": "Rifle_Idle", "walk": "Rifle_Walk", "run": "Rifle_Run",
+		"fire": "Firing_Rifle", "aim": "Rifle_Aiming_Idle", "reload": "Reloading",
+		"crouch": "Crouch_Idle", "jump": "Rifle_Jump_In_Place", "fall": "Falling_Idle",
+		"death": "Rifle_Death", "walk_stop": "Rifle_Walk_To_Stop",
+	}
+	for key: String in CLIPS:
+		_mount_mixamo(n, skel, ap, "res://models/char/new/%s.glb" % CLIPS[key], key)
+		mounted += 1
+	print("LOBBY_DESIGN mx_clips=", ap.get_animation_list())
+	print("LOBBY_DESIGN army_h=", snappedf(h, 0.01), " scale=", snappedf(sc, 0.0001), " tracks=", mounted, "/", 53)
+	return n
+
 func _attach_weapon() -> void:
 	var skel: Skeleton3D = null
 	for x in soldier.find_children("*", "Skeleton3D", true, false):
@@ -494,9 +761,9 @@ func _attach_weapon() -> void:
 	if skel == null:
 		print("LOBBY_DESIGN no_skel_for_weapon")
 		return
-	var hand := skel.find_bone("Bip01 R Hand")
+	var hand := _find_hand(skel, "R")
 	if hand < 0:
-		hand = skel.find_bone("Bip01 L Hand")
+		hand = _find_hand(skel, "L")
 	if hand < 0:
 		print("LOBBY_DESIGN no_hand_bone")
 		return
@@ -737,7 +1004,7 @@ func _build_ui() -> void:
 	toast = _lab(root, [6, 40, 94, 46], "", 20, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _process(_d: float) -> void:
-	if soldier != null and not _stance_ready:
+	if soldier != null and not _hero_is_army and not _stance_ready:
 		if _skel == null:
 			for x in soldier.find_children("*", "Skeleton3D", true, false):
 				_skel = x
@@ -753,8 +1020,8 @@ func _process(_d: float) -> void:
 			for x in soldier.find_children("*", "Skeleton3D", true, false):
 				_skel = x
 				break
-		var lh := _skel.find_bone("Bip01 L Hand") if _skel != null else -1
-		var rh := _skel.find_bone("Bip01 R Hand") if _skel != null else -1
+		var lh := _find_hand(_skel, "L")
+		var rh := _find_hand(_skel, "R")
 		if _skel != null and lh >= 0 and rh >= 0:
 			var lw: Vector3 = (_skel.global_transform * _skel.get_bone_global_pose(lh)).origin
 			var rw: Vector3 = (_skel.global_transform * _skel.get_bone_global_pose(rh)).origin

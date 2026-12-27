@@ -26,6 +26,7 @@ NetConfig="*res://scripts/net_config.gd"
 Perf="*res://scripts/perf_probe.gd"
 DemoShadow="*res://tools/demo_shadow.gd"
 Net="*res://scripts/net.gd"
+Combat="*res://scripts/combat.gd"
 Sfx="*res://scripts/sfx.gd"
 Nakama="*res://scripts/nakama_client.gd"
 

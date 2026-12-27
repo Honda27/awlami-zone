@@ -3,7 +3,8 @@ extends Node
 
 const PORT = 24545
 const MAX_PLAYERS = 30
-const WEAPON_IDS = ["pistol", "ar", "smg", "sniper"]
+# 27-12: كل أسماء الأسلحة اللي اللعبة بتستخدمها — find() مايرجعش -1 فيكسر البتات.
+const WEAPON_IDS = ["pistol", "ar", "smg", "sniper", "shotgun", "lmg"]
 const AIRS = ["ground", "plane", "fall", "chute"]
 
 signal changed
@@ -19,6 +20,16 @@ var countdown = 30.0
 var _countdown_until_ms := 0
 var _last_send_ms := 0
 var last_hit = {}
+# ---------- 27-12: الحالة اللي Combat بيقرا منها ----------
+# كل جسم على الشبكة: id -> Node3D (لاعب أو بوت). Combat بيستخدمها كأهداف للطلقات.
+var bodies := {}
+# إدخال اللاعب المحلي (x يمين/شمال، y أمام/خلف). Player بيكتبه كل فريم،
+# وCombat بيصفّره لما اللاعب يموت فالميت مايتحركش.
+var local_input := Vector2.ZERO
+# طابور إدخالات كل لاعب على السيرفر: id -> Array من [tick, Vector2].
+var queues := {}
+var _bots := {}
+var _next_bot_id := 1000
 
 
 func _ready():
@@ -103,6 +114,10 @@ func leave():
 	game = null
 	roster = []
 	last_hit = {}
+	bodies = {}
+	queues = {}
+	_bots = {}
+	local_input = Vector2.ZERO
 	countdown = 30.0
 	_countdown_until_ms = 0
 	_last_send_ms = 0
@@ -130,6 +145,29 @@ func _left(id: int):
 		game.fighters[roster.find(id)].take_damage(9999.0, null, true)
 
 
+# 27-12: تسجيل بوت في حالة الشبكة — بيرجع id حقيقي والبوت بيدخل bodies فورًا.
+func add_bot(body: CharacterBody3D) -> int:
+	_next_bot_id += 1
+	var id := _next_bot_id
+	bodies[id] = body
+	_bots[id] = body
+	queues[id] = []
+	return id
+
+
+# 27-12: bodies بتتبني من الواقع كل فريم — roster[i] -> game.fighters[i] + البوتات.
+func _sync_bodies() -> void:
+	var live := {}
+	if game != null:
+		for i in game.fighters.size():
+			if i < roster.size() and int(roster[i]) > 0:
+				live[int(roster[i])] = game.fighters[i]
+	for id: int in _bots:
+		if is_instance_valid(_bots[id]):
+			live[id] = _bots[id]
+	bodies = live
+
+
 func start_match():
 	if not multiplayer.is_server() or started:
 		# 27-12: الرفض كان صامت — القائمة بتفيد لأسود وتقفل، والمستخدم مش عارف ليه.
@@ -151,6 +189,7 @@ func begin(new_seed: int, ids: Array):
 
 
 func _physics_process(delta):
+	_sync_bodies()
 	if mode == "server" and not started and roster.size() >= 2:
 		countdown = GameClock.remaining_s(_countdown_until_ms)
 		if countdown <= 0.0 or roster.size() >= MAX_PLAYERS:
@@ -167,8 +206,15 @@ func _physics_process(delta):
 		var p = game.player
 		if p and not p.dead:
 			var q = p.global_position
-			state.rpc_id(1, PackedFloat32Array([q.x, q.y, q.z, p.yaw, p.pitch, _flags(p)]))
+			state.rpc_id(1, PackedFloat32Array([q.x, q.y, q.z, p.yaw, p.pitch, _flags(p), local_input.x, local_input.y]))
 		return
+	# 27-12: السيرفر بيسجّل إدخال اللاعب المحلي في الطابور زي أي لاعب تاني.
+	var me := multiplayer.get_unique_id()
+	if not queues.has(me):
+		queues[me] = []
+	queues[me].append([tick, local_input])
+	if queues[me].size() > 32:
+		queues[me].pop_front()
 	var data = PackedFloat32Array()
 	for f in game.fighters:
 		var q = f.global_position
@@ -178,13 +224,13 @@ func _physics_process(delta):
 
 
 func _flags(f) -> int:
-	return f.stance + AIRS.find(f.air) * 4 + WEAPON_IDS.find(f.weapon) * 16
+	return f.stance + maxi(0, AIRS.find(f.air)) * 4 + maxi(0, WEAPON_IDS.find(f.weapon)) * 16
 
 
 func _apply_flags(f, flags: int):
 	f.set_puppet_stance(clampi(flags % 4, 0, 2))
 	f.air = AIRS[(flags / 4) % 4]
-	var w = WEAPON_IDS[(flags / 16) % 4]
+	var w = WEAPON_IDS[(flags / 16) % WEAPON_IDS.size()]
 	if f.weapon != w:
 		f.weapon = w
 		f.rig.set_long_gun(f.WEAPONS[w]["len"])
@@ -200,8 +246,15 @@ func _sender():
 @rpc("any_peer", "unreliable_ordered")
 func state(d: PackedFloat32Array):
 	var f = _sender()
-	if f == null or d.size() != 6:
+	if f == null or (d.size() != 6 and d.size() != 8):
 		return
+	if d.size() == 8:
+		var sid := multiplayer.get_remote_sender_id()
+		if not queues.has(sid):
+			queues[sid] = []
+		queues[sid].append([tick, Vector2(d[6], d[7])])
+		if queues[sid].size() > 32:
+			queues[sid].pop_front()
 	f.net_pos = Vector3(d[0], d[1], d[2])
 	f.yaw = d[3]
 	f.pitch = d[4]
