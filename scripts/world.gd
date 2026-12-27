@@ -1,4 +1,5 @@
 extends Node3D
+const DiagLog = preload("res://scripts/diag_log.gd")
 
 const ZP = preload("res://scripts/zone_pick.gd")
 # بناء العالم بالكامل — كل حاجة متولدة من الكود، وكل حاجة ثابتة بتترسم بـMultiMesh أو شبكة مدموجة.
@@ -148,6 +149,12 @@ func map_preset() -> Array:
 
 
 func pick_map_variant() -> void:
+	# 27-12 (main): تشخيص — ?map=N في رابط الويب يختار الـvariant. للتشخيص بس.
+	var _mv := DiagLog.query_param("map")
+	if _mv != "":
+		map_variant = int(_mv) % MAP_COUNT
+		TerrainField.set_variant(map_variant)
+		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--map="):
 			map_variant = int(a.substr(6)) % MAP_COUNT
