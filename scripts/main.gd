@@ -2286,6 +2286,7 @@ func _make_grass():
 # tevy كان مطلوب (LODs) بس ملفه بـEXT_meshopt_compression وGodot 4.4 مش بيفكّه
 # (import بيرجع valid=false). Mint «Military Cargo Plane» CC0 ١٩٬١٦٨ مثلث بلا إضافات ⇒ بيستورد.
 const PLANE_MODEL := "res://models/plane/mintplane.glb"
+const PLANE_FORCE_YAW := true  # 27-12 (main): دوران ٩٠° إجباري — مقاس من رؤوس الموديل
 const PLANE_TARGET_LEN := 18.0
 
 func _make_plane_model() -> bool:
@@ -2313,7 +2314,10 @@ func _make_plane_model() -> bool:
 		first = false
 	var long_axis := maxf(bb.size.x, bb.size.z)
 	# لو الطول على Z، نلف ٩٠° عشان يبقى على X زي حركة الطيارة
-	if bb.size.z > bb.size.x:
+	# 27-12 (main): قياس رؤوس mintplane — الأجنحة على X (طرفين ±0.95)، الذيل عند Z=-0.901،
+	# المنقار عند Z=+0.896 ⇒ المنقار +Z والطيارة بتطير +X ⇒ دوران +90° لازم.
+	# الشرط القديم (bb.z > bb.x) ماكانش بيتحقق (1.797 < 1.894) فالموديل كان باصص بالجنب.
+	if bb.size.z > bb.size.x or PLANE_FORCE_YAW:
 		holder.rotation_degrees.y = 90.0
 	var sc: float = PLANE_TARGET_LEN / maxf(long_axis, 0.01)
 	holder.scale = Vector3(sc, sc, sc)

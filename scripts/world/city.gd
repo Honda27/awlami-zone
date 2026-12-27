@@ -6,6 +6,10 @@ extends RefCounted
 var H = null
 
 
+# 27-12 (main): true = الصورة ٦٤×٦٤ المولّدة في الكود، false = تكسترة واجهة حقيقية 2K من Poly Haven (CC0).
+const USE_CODED_FACADE := false
+
+
 func _init(host) -> void:
 	H = host
 
@@ -28,6 +32,15 @@ func city_models() -> Array:
 
 
 func glb_scene(p: String) -> PackedScene:
+	# 27-12 (main): في التصدير مفيش ملفات .glb خام — Godot بيصدّر الـresource المستورد (remap).
+	# GLTFDocument.append_from_file بيقرا الملف الخام، فكان بيفشل في الـAPK والويب ⇒ CITY no_models.
+	if ResourceLoader.exists(p):
+		var _res = load(p)
+		if _res is PackedScene:
+			return _res
+		if _res != null:
+			print("GLB_RES not_packed_scene path=", p, " type=", _res.get_class())
+	print("GLB_RAW_FALLBACK path=", p)
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
 	if doc.append_from_file(p, st) != OK:
@@ -77,7 +90,15 @@ func make_facade_mat(variant: int = 0) -> Material:
 			if not is_win and (cx == 3 or cy == 2):
 				c = wall_c.darkened(0.18)  # خط ظل بين الأدوار
 			img.set_pixel(x, y, c)
-	var tex := ImageTexture.create_from_image(img)
+	var tex: Texture2D = ImageTexture.create_from_image(img)
+	# 27-12 (main): واجهة حقيقية PBR بدل الصورة ٦٤×٦٤ المولّدة. القديم محفوظ فوق وبيلفّ عادي.
+	if not USE_CODED_FACADE:
+		# 27-12 (main): حماية — التكسترة مش في الشجرة، والباتش التاني هيجيبها. شبكة أمان مش بديل.
+		var _real = null
+		if ResourceLoader.exists("res://textures/city/facade_diff.jpg"):
+			_real = load("res://textures/city/facade_diff.jpg")
+		if _real != null:
+			tex = _real
 	# 27-12 (main ٦:٠٨): السقف كان بياخد ستامب الشبابيك من فوق (triplanar على StandardMaterial3D).
 	# بقى شيدر: NORMAL.y>0.8 ⇒ حصى/زفت بلون المبنى، والباقي شبابيك. مفيش مواد زيادة.
 	var m := ShaderMaterial.new()
@@ -91,7 +112,7 @@ func make_facade_mat(variant: int = 0) -> Material:
 		return sm
 	m.shader = sh
 	m.set_shader_parameter("alb", tex)
-	m.set_shader_parameter("tile_scale", 0.4)
+	m.set_shader_parameter("tile_scale", 0.4 if USE_CODED_FACADE else 0.22)
 	_facade_cache[variant] = m
 	return m
 
@@ -198,6 +219,7 @@ func make_city() -> void:
 	for p in paths:
 		var _ps = load(p)
 		if _ps == null:
+			print("CITY_MODEL_SKIP path=", p)
 			_ps = glb_scene(p)
 		cache[p] = _ps
 	var cap: int = int(H.map_preset()[0])

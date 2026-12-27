@@ -14,6 +14,10 @@ static var mat_created := 0
 static var mat_cached := 0
 
 
+# 27-12 (main): true = تكسترات 2K حقيقية (Poly Haven CC0)، false = 1K القديمة.
+const USE_2K_TEX := true
+
+
 func _init(host) -> void:
 	H = host
 
@@ -85,11 +89,18 @@ func make_materials():
 	tm.shader = load("res://shaders/terrain.gdshader")
 	if not OS.get_cmdline_user_args().has("--oldtex"):
 		# خامة عشب حقيقية (ambientCG Grass004 CC0): ١K + نرمال
-		tm.set_shader_parameter("grass_alb", TexL.tex("res://textures/terrain/Grass004_color.jpg"))
-		tm.set_shader_parameter("grass_nrm", TexL.tex("res://textures/terrain/Grass004_normal.jpg"))
+		# 27-12 (main): عشب 2K حقيقي (Poly Haven sparse_grass CC0) بدل 1K. القديم تحت بيشتغل لو USE_2K_TEX=false.
+		var _ga := "res://textures/terrain/Grass004_color.jpg"
+		var _gn := "res://textures/terrain/Grass004_normal.jpg"
+		if USE_2K_TEX:
+			if ResourceLoader.exists("res://textures/terrain/grass2k_diff.jpg"):
+				_ga = "res://textures/terrain/grass2k_diff.jpg"
+				_gn = "res://textures/terrain/grass2k_nor.jpg"
+		tm.set_shader_parameter("grass_alb", TexL.tex(_ga))
+		tm.set_shader_parameter("grass_nrm", TexL.tex(_gn))
 		# 24-12: الأرض كانت ورقة خضرا فلات — تفاصيل أدق وتلوين أقل إشباعًا.
 		tm.set_shader_parameter("scale_grass", 0.50)
-		print("REALTEX grass=", TexL.tex("res://textures/terrain/Grass004_color.jpg") != null, " ms=", snappedf((Time.get_ticks_usec() - _mt0) / 1000.0, 0.1))
+		print("REALTEX grass=", TexL.tex(_ga) != null, " tex2k=", USE_2K_TEX, " ms=", snappedf((Time.get_ticks_usec() - _mt0) / 1000.0, 0.1))
 	else:
 		tm.set_shader_parameter("grass_alb", TexL.tex("res://textures/terrain/ph_ground_diff.jpg"))
 		tm.set_shader_parameter("grass_nrm", TexL.tex("res://textures/terrain/ph_ground_nor.jpg"))
