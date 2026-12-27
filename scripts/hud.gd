@@ -236,6 +236,33 @@ func _measure_report() -> void:
 	if worst_l > 1e8:
 		worst_l = 0.0
 	print("HUDMEASURE canvas_w=%.1f canvas_h=%.1f texts=%d out_of_bounds=%d min_x=%.1f max_x=%.1f" % [cw, ch, _mtxt.size(), bad.size(), worst_l, worst_r])
+	# 27-12 (main): قياسات HUD بالأرقام — مواضع، مسافة أمان، حجم خط، ومنطقة التحكم.
+	var _min_edge := 1e9
+	var _min_fs := 1e9
+	var _ctrl := 0
+	for e in _mtxt:
+		var _x0: float = e[2]
+		var _x1: float = e[3]
+		var _y0: float = e[4]
+		var _y1: float = e[5]
+		var _fs: float = e[1]
+		_min_fs = minf(_min_fs, _fs)
+		_min_edge = minf(_min_edge, minf(minf(_x0, _y0), minf(cw - _x1, ch - _y1)))
+		# منطقة التحكم: الربع الأيمن السفلي (٣٥٪ عرض × ٣٥٪ ارتفاع من الركن)
+		if _x1 > cw * 0.65 and _y1 > ch * 0.65:
+			_ctrl += 1
+	if _min_edge > 1e8:
+		_min_edge = 0.0
+	if _min_fs > 1e8:
+		_min_fs = 0.0
+	print("HUD_SAFE edge_px=%.1f target=24 canvas_w=%.1f" % [_min_edge, cw])
+	print("HUD_FONT min_px=%.1f canvas_w=%.1f target_px_at_1080=28" % [_min_fs, cw])
+	print("HUD_HIT overlaps_control_zone=%d texts=%d" % [_ctrl, _mtxt.size()])
+	for e in _mtxt:
+		var _t := String(e[0])
+		if _t.length() > 18:
+			_t = _t.substr(0, 18)
+		print("HUD_RECT name=", _t, " x0=%.1f y0=%.1f x1=%.1f y1=%.1f fs=%.1f" % [float(e[2]), float(e[4]), float(e[3]), float(e[5]), float(e[1])])
 	# 26-12 (بوابة مهند: صفر □): نعدّ كل حرف في كل نص، ولو مش موجود في الخط العربي
 	# ولا في خط اللاتيني الاحتياطي يبقى □ محتمل — بنطبعه برقمه.
 	var f_ar := _ar_font_get()
