@@ -2191,7 +2191,6 @@ func _make_environment():
 	env.fog_aerial_perspective = 0.40
 	env.fog_sky_affect = 0.35
 	env.glow_enabled = true
-	if not OS.has_feature("mobile"):
 	var we = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
