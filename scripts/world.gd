@@ -681,6 +681,34 @@ func map_shot() -> void:
 		var path3 := "/workspace/shots/map_%d_60.png" % map_variant
 		img3.save_png(path3)
 		print("MAPSHOT60 saved=", path3, " size=", img3.get_size(), " variant=", map_variant)
+	# 27-12 (main ٠٤:٢٠): لقطتين للبحيرة — من فوق ١٢٠ م (شكل الحافة) ومنخفضة
+	# بزاوية من الشاطئ (الانعكاس والشاطئ). الأرقام: LAKE_MESH.
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 120.0
+	cam.position = Vector3(LAKE_CENTER.x, 90.0, LAKE_CENTER.z)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img4 := sv.get_texture().get_image()
+	if img4 != null:
+		var path4 := "/workspace/shots/map_%d_lake.png" % map_variant
+		img4.save_png(path4)
+		print("LAKESHOT saved=", path4, " size=", img4.get_size(), " variant=", map_variant)
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 62.0
+	cam.far = 4000.0
+	# من جوّه الماء عند الشاطئ الشمالي، باصص عبر البحيرة — كده الانعكاس والشاطئ
+	# بيبانوا من غير ما مبنى يسدّ الكادر.
+	cam.position = Vector3(LAKE_CENTER.x + 2.0, 2.6, LAKE_CENTER.z - LAKE_R * 0.88)
+	cam.look_at(Vector3(LAKE_CENTER.x - 3.0, 0.2, LAKE_CENTER.z + LAKE_R * 0.55), Vector3.UP)
+	for i in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img5 := sv.get_texture().get_image()
+	if img5 != null:
+		var path5 := "/workspace/shots/map_%d_lake_low.png" % map_variant
+		img5.save_png(path5)
+		print("LAKESHOT_LOW saved=", path5, " size=", img5.get_size(), " variant=", map_variant)
 	sv.queue_free()
 	if we != null and we.environment != null:
 		we.environment.fog_enabled = fog_was

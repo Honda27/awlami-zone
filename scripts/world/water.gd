@@ -10,6 +10,14 @@ func _init(host) -> void:
 	H = host
 
 
+func _lake_radius(a: float) -> float:
+	# 27-12 (main ٠٤:٢٠): حافة عضوية — ٣ موجات بأطوال مختلفة، مش دايرة ولا خط مستقيم.
+	return H.LAKE_R * (0.78
+		+ 0.10 * sin(a * 3.0 + 1.7)
+		+ 0.07 * sin(a * 5.0 + 0.4)
+		+ 0.05 * sin(a * 8.0 + 2.9))
+
+
 func make_water():
 	var sh = load("res://scripts/zone_water.gdshader")
 	if sh == null:
@@ -17,21 +25,89 @@ func make_water():
 		return
 	# 24-12 (قرار main، بند ١٤٣): بحيرة واحدة مصمّمة — حوض محفور في التضاريس،
 	# والماء جوّه الحوض بس على −١٫٢. بره الحوض التضاريس أدنى نقطة −٠٫٤٦ ⇒ صفر نقطة تحت الماء.
+	# 27-12 (main ٠٤:٢٠): بدل PlaneMesh مربع (كان بيبان قرص مسطح بأطراف مستقيمة)
+	# ميش دائري بحافة متعرّجة، وUV.x = نسبة نصف القطر عشان العمق واللون والرغوة.
+	var rings := 16
+	var segs := 112
+	var verts: Array = []
+	var uvs: Array = []
+	for ri in rings + 1:
+		var t: float = float(ri) / float(rings)
+		for si in segs + 1:
+			var a: float = TAU * float(si) / float(segs)
+			var r: float = _lake_radius(a) * t
+			verts.append(Vector3(cos(a) * r, 0.0, sin(a) * r))
+			uvs.append(Vector2(t, float(si) / float(segs)))
+	var nrm: Array = []
+	for _vi in verts.size():
+		nrm.append(Vector3.UP)
+	var idx: Array = []
+	for ri in rings:
+		for si in segs:
+			var i0: int = ri * (segs + 1) + si
+			var i1: int = i0 + 1
+			var i2: int = i0 + (segs + 1)
+			var i3: int = i2 + 1
+			idx.append_array([i0, i2, i1, i1, i2, i3])
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array(verts)
+	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array(uvs)
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array(nrm)
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array(idx)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var plane := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(H.LAKE_R * 2.0 + 1.0, H.LAKE_R * 2.0 + 1.0)
-	pm.subdivide_width = 32
-	pm.subdivide_depth = 32
-	plane.mesh = pm
+	plane.mesh = am
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
-	mat.set_shader_parameter("deep_color", Color(0.016, 0.105, 0.20, 1.0))
-	mat.set_shader_parameter("shallow_color", Color(0.10, 0.34, 0.42, 1.0))
-	mat.set_shader_parameter("surface_alpha", 0.93)
+	mat.set_shader_parameter("deep_color", Color(0.010, 0.055, 0.105, 1.0))
+	mat.set_shader_parameter("shallow_color", Color(0.045, 0.175, 0.205, 1.0))
+	mat.set_shader_parameter("surface_alpha", 0.97)
 	plane.material_override = mat
 	plane.position = Vector3(H.LAKE_CENTER.x, H.LAKE_WATER_Y, H.LAKE_CENTER.z)
 	plane.name = "WaterSurface"
 	H.add_child(plane)
+	# شاطئ: حلقة رمل مبلول غامق حوالين الحافة، ماشية على ارتفاع الأرض — بتخلي الماء
+	# يدخل في الأرض بدل ما يبان ملزوق عليها.
+	var sst := SurfaceTool.new()
+	sst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shore_out := 1.16
+	var wx0: float = H.LAKE_CENTER.x
+	var wz0: float = H.LAKE_CENTER.z
+	for si in segs:
+		var a0: float = TAU * float(si) / float(segs)
+		var a1: float = TAU * float(si + 1) / float(segs)
+		var quad: Array = []
+		for a2 in [a0, a1]:
+			var r_in: float = _lake_radius(a2) * 0.985
+			var r_out: float = _lake_radius(a2) * shore_out
+			var pin := Vector2(cos(a2) * r_in, sin(a2) * r_in)
+			var pout := Vector2(cos(a2) * r_out, sin(a2) * r_out)
+			var y_in: float = maxf(H.LAKE_WATER_Y + 0.01, H._terrain.ground_h(wx0 + pin.x, wz0 + pin.y) + 0.03)
+			var y_out: float = H._terrain.ground_h(wx0 + pout.x, wz0 + pout.y) + 0.03
+			quad.append([Vector3(pin.x, y_in, pin.y), Vector3(pout.x, y_out, pout.y)])
+		var v0: Vector3 = (quad[0] as Array)[0]
+		var v1: Vector3 = (quad[0] as Array)[1]
+		var v2: Vector3 = (quad[1] as Array)[0]
+		var v3: Vector3 = (quad[1] as Array)[1]
+		for vv in [v0, v1, v2, v2, v1, v3]:
+			sst.set_normal(Vector3.UP)
+			sst.add_vertex(vv)
+	var shore := sst.commit()
+	if shore != null:
+		var smi := MeshInstance3D.new()
+		smi.name = "LakeShore"
+		smi.mesh = shore
+		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var smat := StandardMaterial3D.new()
+		smat.albedo_color = Color(0.24, 0.215, 0.165)
+		smat.roughness = 0.95
+		smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		smi.material_override = smat
+		smi.position = Vector3(H.LAKE_CENTER.x, 0.0, H.LAKE_CENTER.z)
+		H.add_child(smi)
+	print("LAKE_MESH rings=", rings, " segs=", segs, " organic=1 shore_ring=1")
 	# قياسات الحوض: أقصى عمق · مساحة الحوض · نقاط الأرض تحت الماء جوه/بره
 	var deepest := 1e9
 	var basin_cells := 0
