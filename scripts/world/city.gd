@@ -71,8 +71,14 @@ func make_facade_mat(variant: int = 0) -> Material:
 				c = wall_c.darkened(0.18)  # خط ظل بين الأدوار
 			img.set_pixel(x, y, c)
 	var tex := ImageTexture.create_from_image(img)
-	# 27-12 (main ٦:٠٨): السقف كان بياخد ستامب الشبابيك من فوق (triplanar على StandardMaterial3D).
-	# بقى شيدر: NORMAL.y>0.8 ⇒ حصى/زفت بلون المبنى، والباقي شبابيك. مفيش مواد زيادة.
+	# vc248b (A/B): شيدر الواجهة اتشال خالص — StandardMaterial3D عادي بلون السقف، صفر لوبز.
+	# السبب: على Mali-G68 شيدر بلوب تقيل ممكن يخلي الدرايفر يقتل العملية من غير أي خطأ.
+	var sm0 := StandardMaterial3D.new()
+	sm0.albedo_texture = tex
+	sm0.uv1_triplanar = true
+	sm0.uv1_scale = Vector3(0.4, 0.4, 0.4)
+	print("FACADE plain_material=1 shader=off")
+	return sm0
 	var m := ShaderMaterial.new()
 	var sh = load("res://scripts/zone_facade.gdshader")
 	if sh == null:
