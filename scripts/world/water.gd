@@ -72,7 +72,7 @@ func make_water():
 	# يدخل في الأرض بدل ما يبان ملزوق عليها.
 	var sst := SurfaceTool.new()
 	sst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var shore_out := 1.16
+	var shore_out := 1.12
 	var wx0: float = H.LAKE_CENTER.x
 	var wz0: float = H.LAKE_CENTER.z
 	for si in segs:
@@ -84,7 +84,7 @@ func make_water():
 			var r_out: float = _lake_radius(a2) * shore_out
 			var pin := Vector2(cos(a2) * r_in, sin(a2) * r_in)
 			var pout := Vector2(cos(a2) * r_out, sin(a2) * r_out)
-			var y_in: float = maxf(H.LAKE_WATER_Y + 0.01, H._terrain.ground_h(wx0 + pin.x, wz0 + pin.y) + 0.03)
+			var y_in: float = H.LAKE_WATER_Y - 0.06
 			var y_out: float = H._terrain.ground_h(wx0 + pout.x, wz0 + pout.y) + 0.03
 			quad.append([Vector3(pin.x, y_in, pin.y), Vector3(pout.x, y_out, pout.y)])
 		var v0: Vector3 = (quad[0] as Array)[0]

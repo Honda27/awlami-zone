@@ -890,6 +890,10 @@ func _block_slots(sc: float, cx: float, cy: float) -> Array:
 					var bd: float = maxf(5.0, ch - gap)
 					var px: float = ax + cw * (float(gx) + 0.5)
 					var pz: float = az + ch * (float(gz) + 0.5)
+					# 27-12 (main ٠٤:٣٠): مبنى كان واقف على شاطئ البحيرة وبيبان
+					# مستطيل غامق في كادر البحيرة. مفيش خانات جوه الماء أو على الشاطئ.
+					if Vector2(px - H.LAKE_CENTER.x, pz - H.LAKE_CENTER.z).length() < H.LAKE_R * 1.18 + 3.0:
+						continue
 					var hh := 10.0
 					if vi == 0:
 						hh = rng.randf_range(6.0, 16.0)

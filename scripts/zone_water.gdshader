@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
 uniform vec4 deep_color : source_color = vec4(0.010, 0.055, 0.105, 1.0);
-uniform vec4 shallow_color : source_color = vec4(0.045, 0.175, 0.205, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.028, 0.120, 0.150, 1.0);
 uniform vec4 sky_color : source_color = vec4(0.42, 0.55, 0.66, 1.0);
 uniform vec4 foam_color : source_color = vec4(0.82, 0.90, 0.94, 1.0);
 uniform float wave_height = 0.05;
@@ -24,7 +24,7 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 col = mix(deep_color.rgb, shallow_color.rgb, smoothstep(0.35, 1.0, t));
 	col += ripple * 0.010;
-	col = mix(col, sky_color.rgb, fres * 0.32);
+	col = mix(col, sky_color.rgb, fres * 0.20);
 	// رغوة رقيقة عند الشاطئ بس — مفيش شرايط جوه الماء.
 	float foam = smoothstep(0.975, 0.998, t) * (0.55 + 0.45 * ripple);
 	col = mix(col, foam_color.rgb, clamp(foam, 0.0, 1.0) * 0.45);
