@@ -861,10 +861,11 @@ func _update_camera(delta):
 	# (الظاهر ٨٠px راس وكتف بس من ٣٤٦px جسم). المسافة بقت ٦ م.
 	# 22-12 (طلب main ٦:٥٠): نسبة اللاعب من ارتفاع الشاشة لازم تتقاس — الفلاج بيحدد المسافة.
 	# 22-12 (طلب main ٦:٥٠): القياس بالسيلويت — ٦٫٥ م بتدي ٦٦px = ١٦٫٩٪ من ٣٩٠ (الهدف ١٥–١٨٪).
-	var length = (8.2 if cam_len_override < 0.0 else cam_len_override)  # 23-12: 6.5 → 8.2
-	var shoulder = 0.55
+	# AB vc252b: أرقام الكاميرا القديمة (قبل تعديل ٢٧-١٢) — اختبار A/B.
+	var length = (7.5 if cam_len_override < 0.0 else cam_len_override)
+	var shoulder = 0.0
 	var fov = float(FEEL["fov_base"])
-	var height = HEIGHTS[stance] - 0.1
+	var height = 2.6
 	if air != "ground":
 		# 27-12 (قياس CAM_INSIDE count=5 في أول ٢٠ ث): الذراع ١٣ م وقت النزول كانت
 		# بتدخل الكاميرا جوه المباني والشجر. النزول بقى ٧٫٥ م وأوطى (٢٫٦ بدل ٣٫٠).
