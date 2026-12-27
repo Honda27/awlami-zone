@@ -626,6 +626,8 @@ func _make_hero():
 					break
 	add_child(inst)
 	hero = inst
+	inst.set_meta("src_glb", path)
+	_hero_textures_and_gun(inst)
 	# 26-12 (عيب على الجهاز: «الشخصية مش موجودة في المنيو خالص»): كانت مخفية في الوضع
 	# الأفقي (٨٤٤×٣٩٠) بسطر _is_portrait(). بقت ظاهرة في الاتنين — في الأفقي أصغر
 	# ومزحلقة للجنب عشان متغطيش الأزرار.
@@ -651,22 +653,6 @@ func _make_hero():
 		inst.rotation.y = 0.0
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
-	# 28-12 (main): تشخيص لون المنيو — بنطبع مادة كل سطح ومسار التكسترة،
-	# عشان لو التكسترة مش متحمّلة (موف) يبان بالرقم مش بالتخمين.
-	for _dm in inst.find_children("*", "MeshInstance3D", true, false):
-		var _mm: MeshInstance3D = _dm
-		if _mm.mesh == null:
-			continue
-		for _si in _mm.mesh.get_surface_count():
-			var _mt = _mm.mesh.surface_get_material(_si)
-			var _tp := "<none>"
-			var _ac := Color(-1, -1, -1)
-			if _mt is BaseMaterial3D:
-				var _b := _mt as BaseMaterial3D
-				_ac = _b.albedo_color
-				if _b.albedo_texture != null:
-					_tp = _b.albedo_texture.resource_path
-			print("HERO_MAT surf=", _si, " albedo_tex=", _tp, " albedo_color=", _ac)
 	var ap = null
 	for a in inst.find_children("*", "AnimationPlayer", true, false):
 		ap = a
@@ -1629,7 +1615,14 @@ func _menushot() -> void:
 	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1574")
 
 
+var _hero_skel: Skeleton3D = null
+var _hero_hand := -1
+var _hero_gun: Node3D = null
+
 func _process(delta):
+	# 28-12: السلاح على وضع عظمة الإيد اليمين كل فريم (نفس طريقة اللوبي).
+	if _hero_gun != null and _hero_skel != null and _hero_hand >= 0 and is_instance_valid(_hero_gun):
+		_hero_gun.global_transform = _hero_skel.global_transform * _hero_skel.get_bone_global_pose(_hero_hand)
 	t += delta
 	if cam_pivot:
 		cam_pivot.rotation.y = sin(t * 0.18) * 0.12 + 0.10
@@ -2658,3 +2651,111 @@ func _scene_or_runtime(path: String) -> PackedScene:
 	print("RUNTIME_SCENE path=", path)
 	return packed
 
+
+
+# 28-12 (مهند): «الفرعون بنفسجي في المنيو» + «مفيش سلاح في إيده».
+# البنفسجي = مادة بتشاور على تكسترة مش موجودة: المشهد المستورد ناقص الصور.
+# بنعيد قراءة الـglb نفسه وقت التشغيل (GLTFDocument بيجيب الصور جوّاه) وبناخد
+# مواد الأسطح منه. والسلاح بيتربط بعظمة الإيد اليمين بـBoneAttachment3D.
+func _hero_textures_and_gun(inst: Node3D) -> void:
+	var src := String(inst.get_meta("src_glb", ""))
+	var sk: Skeleton3D = null
+	for x in inst.find_children("*", "Skeleton3D", true, false):
+		sk = x
+		break
+	var missing := 0
+	var total := 0
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m == null or m.mesh == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			total += 1
+			var mat = m.get_surface_override_material(si)
+			if mat == null:
+				mat = m.mesh.surface_get_material(si)
+			if not (mat is BaseMaterial3D) or (mat as BaseMaterial3D).albedo_texture == null:
+				missing += 1
+	print("HERO_TEXCHECK missing=", missing, "/", total, " src=", src)
+	if missing > 0 and src != "":
+		var d := GLTFDocument.new()
+		var st := GLTFState.new()
+		if d.append_from_file(ProjectSettings.globalize_path(src), st) == OK:
+			var ref := d.generate_scene(st)
+			if ref != null:
+				var fixed := 0
+				var ref_meshes := ref.find_children("*", "MeshInstance3D", true, false)
+				var my_meshes := inst.find_children("*", "MeshInstance3D", true, false)
+				for i in mini(ref_meshes.size(), my_meshes.size()):
+					var rm := ref_meshes[i] as MeshInstance3D
+					var mm := my_meshes[i] as MeshInstance3D
+					if rm == null or mm == null or rm.mesh == null:
+						continue
+					for si2 in rm.mesh.get_surface_count():
+						var rmat = rm.mesh.surface_get_material(si2)
+						if rmat != null:
+							mm.set_surface_override_material(si2, rmat)
+							fixed += 1
+				print("HERO_TEXFIX applied=", fixed)
+				ref.free()
+	if sk == null:
+		print("HERO_GUN no_skeleton")
+		return
+	var hb := -1
+	for b in sk.get_bone_count():
+		var bn := sk.get_bone_name(b).to_lower()
+		if bn.contains("righthand") or bn.contains("right_hand") or bn.ends_with("r_hand"):
+			hb = b
+			break
+	if hb < 0:
+		print("HERO_GUN no_hand_bone")
+		return
+	var gp := "res://addons-unused/weapons/modern_tactical_carbine.glb"
+	if not FileAccess.file_exists(gp):
+		print("HERO_GUN gun_missing")
+		return
+	var gscene: PackedScene = load(gp)
+	if gscene == null:
+		var gd := GLTFDocument.new()
+		var gs := GLTFState.new()
+		if gd.append_from_file(ProjectSettings.globalize_path(gp), gs) != OK:
+			print("HERO_GUN gun_open_fail")
+			return
+		var gnode := gd.generate_scene(gs)
+		if gnode == null:
+			print("HERO_GUN gun_scene_fail")
+			return
+		var packed := PackedScene.new()
+		packed.pack(gnode)
+		gscene = packed
+	# 28-12: الـBoneAttachment3D مش بيتبع العظمة هنا (السلاح قعد على أصل الموديل
+	# ومقاسه ٠٫١٥ م). نفس حل اللوبي: السلاح عقدة عادية، وموضعه بيتحدّث كل فريم
+	# من وضع العظمة — تحكم كامل في الاتجاه والمقاس.
+	var gun := gscene.instantiate()
+	inst.add_child(gun)
+	_hero_skel = sk
+	_hero_hand = hb
+	_hero_gun = gun
+	var ba := Node3D.new()
+	ba.name = "HandRef"
+	# مقاس السلاح: أطول ضلع ٠٫٧٨ م — طول بندقية حقيقية.
+	var glen := 0.0
+	for gmi in gun.find_children("*", "MeshInstance3D", true, false):
+		var g2 := gmi as MeshInstance3D
+		if g2 != null and g2.mesh != null:
+			var ga: AABB = g2.mesh.get_aabb()
+			glen = maxf(glen, maxf(ga.size.x, maxf(ga.size.y, ga.size.z)))
+	var gk := 1.0 if glen <= 0.001 else (0.78 / glen)
+	gun.scale = Vector3(gk, gk, gk)
+	print("HERO_GUN bone=", sk.get_bone_name(hb), " native_len=", snappedf(glen, 0.001), " scale=", snappedf(gk, 0.001))
+	# 28-12: السلاح بيتركّب على العظمة بس مكانه ممكن يقع جوّه الجسم — بنقيس.
+	var _hp: Vector3 = gun.global_position
+	var _gp2: Vector3 = gun.global_position
+	var _gvis: bool = gun.visible
+	for _g3 in gun.find_children("*", "MeshInstance3D", true, false):
+		if (_g3 as MeshInstance3D).mesh != null:
+			var _a3: AABB = (_g3 as Node3D).global_transform * (_g3 as MeshInstance3D).mesh.get_aabb()
+			print("HERO_GUN_POS hand=", _hp.snapped(Vector3(0.01,0.01,0.01)), " gun=", _gp2.snapped(Vector3(0.01,0.01,0.01)),
+				" aabb_center=", (_a3.position + _a3.size * 0.5).snapped(Vector3(0.01,0.01,0.01)),
+				" size=", _a3.size.snapped(Vector3(0.01,0.01,0.01)), " visible=", _gvis)
+			break
