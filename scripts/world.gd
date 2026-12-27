@@ -149,8 +149,10 @@ func pick_map_variant() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--map="):
 			map_variant = int(a.substr(6)) % MAP_COUNT
+			TerrainField.set_variant(map_variant)
 			return
 	map_variant = int(absi(Net.match_seed)) % MAP_COUNT
+	TerrainField.set_variant(map_variant)
 
 
 func map_report() -> void:

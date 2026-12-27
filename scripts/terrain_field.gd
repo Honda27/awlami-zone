@@ -19,6 +19,44 @@ const TIERS := [
 	[0, 1, 0, 0, 1],
 ]
 
+# 27-12 (main ٣:١٢): كل خريطة ليها أرضها. الجدول الواحد كان بيخلي التلاتة نفس التضاريس.
+# v0 مدينة على سهل شبه مستوي بتلال على الأطراف · v1 قرية في وديان وتلال ·
+# v2 صناعية على سهل ساحلي مستوي. الأرقام: معامل التمويج والحدّة لكل variant.
+const TIERS_V0 := [
+	[1, 0, 0, 0, 1],
+	[0, 0, 0, 0, 1],
+	[0, 0, 0, 0, 0],
+	[1, 0, 0, 0, 0],
+	[2, 1, 0, 0, 1],
+]
+const TIERS_V1 := [
+	[2, 1, 0, 1, 2],
+	[1, 0, 0, 1, 2],
+	[0, 0, 1, 2, 2],
+	[1, 1, 2, 2, 1],
+	[2, 1, 1, 0, 0],
+]
+const TIERS_V2 := [
+	[0, 0, 0, 0, 0],
+	[0, 0, 0, 0, 0],
+	[0, 0, 0, 0, 0],
+	[0, 0, 0, 0, 1],
+	[1, 1, 0, 0, 2],
+]
+
+static var variant := 0
+
+static func set_variant(v: int) -> void:
+	variant = clampi(v, 0, 2)
+
+
+static func _tier_table() -> Array:
+	if variant == 1:
+		return TIERS_V1
+	if variant == 2:
+		return TIERS_V2
+	return TIERS_V0
+
 const RAMP := 0.33           # نسبة الخلية اللي فيها الميل، والباقي مستوي
 
 static var _detail: FastNoiseLite
@@ -49,7 +87,7 @@ static func _init_noise() -> void:
 
 
 static func tier_cell(i: int, j: int) -> int:
-	return TIERS[clampi(j, 0, GRID - 1)][clampi(i, 0, GRID - 1)]
+	return _tier_table()[clampi(j, 0, GRID - 1)][clampi(i, 0, GRID - 1)]
 
 
 static func cell_center(i: int, j: int) -> Vector2:
@@ -85,11 +123,21 @@ static func height(x: float, z: float) -> float:
 	var h := lerpf(lerpf(h00, h10, su), lerpf(h01, h11, su), sv)
 	# تمويج صغير — أقوى على المرتفعات، هادي على الأسطح المستوية
 	var det := _detail.get_noise_2d(x, z)
-	h += det * (0.55 + 1.60 * smoothstep(2.0, 14.0, h))
+	var amp := 1.0
+	if variant == 1:
+		amp = 2.4
+	elif variant == 2:
+		amp = 0.35
+	h += det * amp * (0.55 + 1.60 * smoothstep(2.0, 14.0, h))
 	# حواف صخرية على طبقة الـ20 م
 	if h > 13.0:
 		var r: float = _ridge.get_noise_2d(x, z) * 0.5 + 0.5
-		h += r * r * 6.5 * smoothstep(13.0, 18.0, h)
+		var ramp := 1.0
+		if variant == 1:
+			ramp = 1.9
+		elif variant == 2:
+			ramp = 0.5
+		h += r * r * 6.5 * ramp * smoothstep(13.0, 18.0, h)
 	# الساحل: نزول للمية برة منطقة اللعب
 	var edge := maxf(absf(x), absf(z))
 	if edge > HALF - 6.0:
