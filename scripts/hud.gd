@@ -1,4 +1,5 @@
 extends Control
+const RunLog = preload("res://scripts/run_log.gd")
 
 const SHOW_SQUAD_PANEL := false
 
@@ -339,6 +340,7 @@ func _process(delta):
 		_mt_t = Time.get_ticks_msec()
 	if _mt_t > 0 and _ft - _mt_last >= 1000:
 		_mt_last = _ft
+		RunLog.w("MATCH_TICK t=%d fps=%d" % [int((_ft - _mt_t) / 1000.0), Engine.get_frames_per_second()])
 		print("MATCH_TICK t=", int((_ft - _mt_t) / 1000.0), " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" calls=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
 			" rss_mb=", _rss_mb(), " fps=", Engine.get_frames_per_second(),

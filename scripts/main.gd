@@ -1,5 +1,6 @@
 extends Node3D
 const DiagLog = preload("res://scripts/diag_log.gd")
+const RunLog = preload("res://scripts/run_log.gd")
 var _perf_on := false
 var _perf_last := 0
 # أولامي زون - BY HONDA
@@ -1163,6 +1164,8 @@ func size_hint_x() -> float:
 
 var _bootlog = null
 func _ready():
+	RunLog.boot()
+	call_deferred("_show_prev_log")
 	print("BUILD_TAG ", BuildTag.TAG)
 	_perf_on = DiagLog.query_param("perf") == "1"
 	# 27-12 (main): تشخيص — ?time_scale=8 في رابط الويب. مفيش باراميتر ⇒ اللعبة زي ما هي.
@@ -1174,6 +1177,7 @@ func _ready():
 	# 27-12 (studio): خطوات الفيزيك نسبية مع معامل الوقت
 	Engine.max_physics_steps_per_frame = clampi(int(8 * Engine.time_scale), 8, 32)
 	print("PHYSSTEPS max_steps=", Engine.max_physics_steps_per_frame, " time_scale=", Engine.time_scale)
+	RunLog.w("PHYSSTEPS max_steps=%d time_scale=%.2f" % [Engine.max_physics_steps_per_frame, Engine.time_scale])
 	if OS.get_cmdline_user_args().has("--shots"):
 		_shots_runner()
 	print("NET_ABI arch=", Engine.get_architecture_name(), " fusion_supported=", FusionConfig.supported())
@@ -1543,6 +1547,8 @@ func _gatefire_tick() -> void:
 
 # ٢٧-١٢: أي طلب خروج من النظام (زر رجوع أندرويد / إغلاق النافذة) لازم يطبع سطره.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		RunLog.clean()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		print("QUIT_CALLED from=wm_close_request frame=", Engine.get_process_frames(), " t_ms=", Time.get_ticks_msec())
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -1550,6 +1556,41 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		print("FOCUS_OUT frame=", Engine.get_process_frames())
 
+
+func _show_prev_log() -> void:
+	var txt := RunLog.prev_unclean()
+	if txt == "":
+		return
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(20, 60)
+	panel.size = Vector2(560, 420)
+	layer.add_child(panel)
+	var vb := VBoxContainer.new()
+	panel.add_child(vb)
+	var head := Label.new()
+	head.text = "الجلسة اللي فاتت مقفلتش عادي — اللوج ده"
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(head)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(540, 320)
+	vb.add_child(sc)
+	var te := TextEdit.new()
+	te.text = txt
+	te.editable = false
+	te.custom_minimum_size = Vector2(520, 320)
+	sc.add_child(te)
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	var bc := Button.new()
+	bc.text = "نسخ"
+	bc.pressed.connect(func(): DisplayServer.clipboard_set(txt); bc.text = "اتنسخ")
+	hb.add_child(bc)
+	var bx := Button.new()
+	bx.text = "اقفل"
+	bx.pressed.connect(func(): layer.queue_free())
+	hb.add_child(bx)
 
 func _process(delta):
 	if _perf_on:
