@@ -106,6 +106,7 @@ var world: SubViewport
 var soldier: Node3D = null
 const PLATFORM_TOP := 0.08
 var _hero_is_army := false
+var _hero_ap: AnimationPlayer = null
 var _hero_h := 0.0
 var anim: AnimationPlayer = null
 var overlay: Control = null
@@ -141,6 +142,9 @@ func _daily_gift() -> void:
 
 # ---------- مشهد 3D ----------
 func _build_world() -> void:
+	# 28-12: رجّعنا الـSubViewport. نقل الـ3D للـviewport الرئيسي كان تشخيص غلط:
+	# الجسم مش بيتشكّل عشان أوزان السكين مش عشان الـviewport. الـSubViewport
+	# هو المسار اللي كان بيرندر صح، فبنرجع له ونصلّح السبب الحقيقي.
 	var cont := SubViewportContainer.new()
 	cont.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	cont.stretch = true
@@ -156,36 +160,54 @@ func _build_world() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("0a0c12")
+	e.background_color = Color("1c1108")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("2a3550")
-	e.ambient_light_energy = 0.34
+	e.ambient_light_color = Color("8d8f96")
+	e.ambient_light_energy = 0.55
 	e.fog_enabled = true
-	e.fog_light_color = Color("101828")
-	e.fog_density = 0.02
+	e.fog_light_color = Color("6b5540")
+	e.fog_density = 0.018
 	# 27-12 (مهند: «باهتة»): الإضاءة كانت كلها fill فمفيش لا ظل ولا لمعة.
 	# تون ماب فيلمي + تكثيف التباين بيرجّع الألوان بدل ما تغسل.
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.05
 	e.adjustment_enabled = true
 	e.adjustment_contrast = 1.12
-	e.adjustment_saturation = 1.04
+	e.adjustment_saturation = 0.98
 	we.environment = e
 	world.add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -38, 0)
-	sun.light_energy = 3.4
+	sun.rotation_degrees = Vector3(-13, -34, 0)   # شمس واطية = ظل طويل
+	sun.light_energy = 2.9
 	# 27-12 (مهند رفض الكادر): الشمس كانت دهبي فالجندي بقى أصفر. المفتاح أبيض محايد ~6000K.
-	sun.light_color = Color("fdfcf8")
+	sun.light_color = Color("fff6e8")   # محايد — الغروب في الخلفية مش على الوش
 	sun.shadow_enabled = true
 	world.add_child(sun)
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(-2.2, 2.2, -1.4)
-	rim.light_energy = 3.5
+	rim.light_energy = 2.0
 	rim.light_cull_mask = 1   # الطبقة ١ = الصناديق والخلفية. الجندي على ٢ فمش بيتأثر بالدهبي.
 	rim.omni_range = 9.0
 	rim.light_color = GOLD
 	world.add_child(rim)
+	# 28-12 (مهند): الرمل والمباني يفضلوا دافيين، بس الفرعون لازم يبان بلونه
+	# الحقيقي. مفتاح أبيض محايد على طبقة الشخصية بس (٢) — البيئة مش بتتأثر بيه.
+	var hero_key := OmniLight3D.new()
+	hero_key.position = Vector3(1.1, 2.0, 2.3)
+	hero_key.light_color = Color("ffffff")
+	hero_key.light_energy = 3.4
+	hero_key.omni_range = 7.0
+	hero_key.light_cull_mask = 2
+	world.add_child(hero_key)
+	# 28-12: وملاية تانية باردة من الناحية التانية بتقتل الصفرة على الجسم
+	# وهي مش بتلمس الأرض ولا المباني.
+	var hero_fill := OmniLight3D.new()
+	hero_fill.position = Vector3(-1.6, 1.5, 1.9)
+	hero_fill.light_color = Color("dfe9ff")
+	hero_fill.light_energy = 1.5
+	hero_fill.omni_range = 6.0
+	hero_fill.light_cull_mask = 2
+	world.add_child(hero_fill)
 	var floor_m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(40, 40)
@@ -244,7 +266,7 @@ func _build_world() -> void:
 	world.add_child(fill)
 	var rim2 := OmniLight3D.new()
 	rim2.position = Vector3(-1.6, 2.0, -1.2)
-	rim2.light_energy = 1.6
+	rim2.light_energy = 1.0
 	rim2.light_cull_mask = 1
 	rim2.omni_range = 7.0
 	rim2.light_color = GOLD
@@ -334,8 +356,13 @@ func _build_world() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	world.add_child(cam)
-	cam.position = Vector3(0, 1.58, 5.05)
-	cam.look_at_from_position(cam.position, Vector3(0, 1.0, 0), Vector3.UP)
+	# 27-12: المرجع الحقيقي (PUBG) الجندي ٨٢٫٧٪ من ارتفاع الشاشة. مسافة ٣٫١ م
+	# بزاوية ٤٠° بتدي ٢٫٢٦ م مجال رأسي ≈ ٨١٪ لجسم ١٫٨٤ م.
+	# 28-12 (مهند): الجندي كان كبير زيادة وبره النص. ٣٫٤٥ م بزاوية ٤٠° بتدي
+	# ٢٫٥١ م مجال رأسي ≈ ٨٠٪ لجسم ١٫٨٤ م، وإزاحة ٠٫١٣ م في الكاميرا
+	# والعين الاتنين بتحطه في نص الكادر.
+	cam.position = Vector3(0.13, 1.50, 3.85)
+	cam.look_at_from_position(cam.position, Vector3(0.13, 1.12, 0), Vector3.UP)
 	cam.current = true
 	# 27-12 (main): اللاعب بقى 02_army_soldier_character — هيكل ميكسامو وتكسترات حقيقية.
 	# لو فشل التحميل، بنرجع لـMilitary_Rig زي الأول — مفيش حاجة اتشالت.
@@ -380,6 +407,7 @@ func _build_world() -> void:
 	for x in soldier.find_children("*", "Skeleton3D", true, false):
 		skel0 = x
 		break
+	_skel = skel0
 	for x in soldier.find_children("*", "AnimationPlayer", true, false):
 		anim = x
 		break
@@ -424,12 +452,16 @@ func _build_world() -> void:
 		_make_stand_clip(anim)
 	if anim != null:
 		# 27-12: الجندي الجديد واقف على كليب ميكسامو حقيقي (ضرب النار) بدل تخليق وقفة.
-		for want in ["mx/idle", "mx/fire", "ual/StandArms", "ual/Pistol_Idle_Loop", "ual/Idle_Loop"]:
+		for want in ["Idle", "mx/idle", "mx/fire", "ual/StandArms", "ual/Pistol_Idle_Loop", "ual/Idle_Loop"]:
 			if anim.has_animation(want):
 				anim.play(want)
 				if want.begins_with("ual/"):
 					anim.get_animation(want).loop_mode = Animation.LOOP_LINEAR
 				break
+	# 27-12: الأنيميشن بلاير جوه الـSubViewport مش بيتقدّم لوحده (الجسم واقف على
+	# فريم ٠ = A-pose). بناخد التحكم فيه بإيدينا ونتقدمه كل فريم.
+	if anim != null:
+		anim.callback_mode_process = AnimationPlayer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_attach_weapon()
 	# 27-12: قياس الأداء عند الطلب — مفيش أي تأثير على التشغيل العادي.
 	var _want_perf := false
@@ -606,6 +638,21 @@ func _hero_aabb() -> AABB:
 		return AABB()
 	return AABB(lo, hi - lo)
 
+# 28-12: ارتفاع الهيكل وأوطى عظمة — المرجع الحقيقي لمقاس الشخصية.
+func _skel_span() -> Vector2:
+	var lo := 1.0e9
+	var hi := -1.0e9
+	for x in soldier.find_children("*", "Skeleton3D", true, false):
+		var s3 := x as Skeleton3D
+		for b in s3.get_bone_count():
+			var py: float = (s3.global_transform * s3.get_bone_global_rest(b).origin).y
+			lo = minf(lo, py)
+			hi = maxf(hi, py)
+		break
+	if hi < lo:
+		return Vector2.ZERO
+	return Vector2(lo, hi - lo)
+
 func _fit_hero() -> void:
 	# 27-12: لفة ٣/٤ — الوش للكاميرا والسلاح يقرأ في عرض الكادر مش في عين اللاعب.
 	soldier.rotation_degrees = Vector3(0, 30, 0)
@@ -613,13 +660,25 @@ func _fit_hero() -> void:
 	if b0.size.y <= 0.001:
 		print("LOBBY_DESIGN fit_fail")
 		return
-	var k := 1.84 / b0.size.y
+	# 28-12: الفرعون ميشه مقاسه ٠٫٤ م والهيكل ١٫٧٥ م. التكبير على الميش كان
+	# بيطلّع العظام على ٦ م فوق الكادر (hand_world y=6.3) فالجسم يختفي.
+	# الهيكل هو مرجع المقاس لما الميش يبقى بعيد عنه بالشكل ده.
+	var ref := b0.size.y
+	var sp0 := _skel_span()
+	if sp0.y > 0.5 and (ref < sp0.y * 0.7 or ref > sp0.y * 1.6):
+		ref = sp0.y
+		print("LOBBY_DESIGN fit_ref=skel mesh=", snappedf(b0.size.y, 0.01), " skel=", snappedf(sp0.y, 0.01))
+	var k := 1.84 / ref
 	soldier.scale = soldier.scale * k
 	var b1 := _hero_aabb()
 	# 27-12 (مهند شافها): الرجلين كانت مدفونة. البلاتفورم أسطوانة ارتفاع ٠٫٠٨
 	# ومركزها ٠٫٠٤، يعني سطحها عند ٠٫٠٨ — والجندي كان واقف على ٠٫٠ فالنص تحت السطح.
 	# الرقم كان بيقول feet_y=0.0 والكادر بيقول مدفون: الصح سطح البلاتفورم مش الصفر.
-	soldier.position.y += PLATFORM_TOP - b1.position.y
+	var feet_y := b1.position.y
+	var sp1 := _skel_span()
+	if sp1.y > 0.5:
+		feet_y = minf(feet_y, sp1.x)
+	soldier.position.y += PLATFORM_TOP - feet_y
 	soldier.position.x -= b1.position.x + b1.size.x * 0.5
 	var b2 := _hero_aabb()
 	print("LOBBY_DESIGN fit h0=", snappedf(b0.size.y, 0.01), " k=", snappedf(k, 0.0001),
@@ -676,7 +735,77 @@ func _mount_mixamo(n: Node3D, skel: Skeleton3D, ap: AnimationPlayer, path: Strin
 		" len=", snappedf(a.length, 0.001), " ratio=", snappedf(ratio, 0.01))
 
 func _load_army_hero() -> Node3D:
-	var gp := "res://models/char/new/army_soldier.glb"
+	# 27-12: الجندي اللي بيتباع — soldier_mixamo_rigged.glb (٢٧٨٬٩٦٩ مثلث، ٦٦ عظمة،
+	# العشر كليبات جوّاه). القديم بيفضل بديل لو الملف مش موجود.
+	# 28-12 (السبب الحقيقي للـA-pose): soldier_mixamo_rigged.glb كل الـ١٧١٬٢٧٧ رأس
+	# فيه مربوطين بعظمة واحدة اسمها neutral_bone بوزن ١٫٠ — الميش جسم صلب،
+	# الأنيميشن بيحرّك العظام والميش عمره ما يتبعها. army_soldier.glb أوزانة
+	# صح (لحد ٣٤ عظمة للرأس) فبنستخدمه هو، والكليبات بتتركّب عليه بـretarget.
+	# 28-12 (مهند): الفرعون المصحّح بقى البطل — أوزانه صح (٥٢ عظمة، لحد ٤ أوزان
+	# للرأس) والـ١١ كليب جوّاه. الجندي بيفضل بديل جاهز في نفس الدالة.
+	var gp := "res://models/char/new/pharaoh_fixed.glb"
+	var internal_clips := true
+	var imported := false
+	if internal_clips and ResourceLoader.exists(gp):
+		var ips: PackedScene = load(gp)
+		if ips != null:
+			var inode: Node3D = ips.instantiate()
+			if inode != null:
+				var isk: Skeleton3D = null
+				for x in inode.find_children("*", "Skeleton3D", true, false):
+					isk = x
+					break
+				var iap: AnimationPlayer = null
+				for x in inode.find_children("*", "AnimationPlayer", true, false):
+					iap = x
+					break
+				if isk != null and iap != null and iap.get_animation_list().size() > 0:
+					# 27-12: الكليبات المستوردة loop_mode = NONE، فبعد ٨٫٦ ثانية بتقف
+					# على آخر مفتاح (وضع A). لازم تلف.
+					for an2 in iap.get_animation_list():
+						var a2: Animation = iap.get_animation(an2)
+						# 28-12: الفرعون كليبه Rifle_Idle — الشرط القديم كان بيبدأ بـIdle فمش شامله.
+						if String(an2).contains("Idle") or String(an2).begins_with("Walk") or String(an2).begins_with("Run") or String(an2).begins_with("Crouch") or String(an2).begins_with("Falling") or String(an2).contains("Aiming"):
+							a2.loop_mode = Animation.LOOP_LINEAR
+					_hero_h = 1.8
+					# 27-12: التشغيل والتقديم الاتنين مع الموديل نفسه.
+					var drv = load("res://scripts/anim_driver.gd").new()
+					drv.name = "AnimDriver"
+					drv.ap = iap
+					drv.sk = isk
+					inode.add_child(drv)
+					# 28-12: الفرعون كليباته اسمها Rifle_Idle مش Idle — بنختار أول كليب
+					# فيه Idle، ولو مفيش خالص بنشغّل أول كليب في القايمة.
+					var want0 := ""
+					for an3 in iap.get_animation_list():
+						if String(an3) == "Idle" or String(an3) == "Rifle_Idle":
+							want0 = an3
+							break
+					if want0 == "" and iap.get_animation_list().size() > 0:
+						want0 = iap.get_animation_list()[0]
+					iap.play(want0)
+					_hero_ap = iap
+					# 28-12: الفرعون كان لسه على طبقة ١، يعني ضوء الريم الدهبي بيلمسه
+					# والمفتاح الأبيض بتاع الشخصية مش بيلمسه. بنحطه على ٢ زيه زي الجندي.
+					for mi0 in inode.find_children("*", "MeshInstance3D", true, false):
+						var m0 := mi0 as MeshInstance3D
+						if m0.mesh == null:
+							continue
+						m0.layers = 2
+						for s3 in m0.mesh.get_surface_count():
+							var src3 = m0.mesh.surface_get_material(s3)
+							if src3 is BaseMaterial3D:
+								var b3 := (src3 as BaseMaterial3D).duplicate() as BaseMaterial3D
+								b3.roughness = 0.45
+								b3.metallic = 0.05
+								b3.metallic_specular = 0.65
+								m0.set_surface_override_material(s3, b3)
+					print("LOBBY_DESIGN hero_imported clips=", iap.get_animation_list().size(), " bones=", isk.get_bone_count(), " play=", want0, " layer2=", inode.find_children("*", "MeshInstance3D", true, false).size())
+					return inode
+				print("LOBBY_DESIGN hero_imported_fail skel=", isk != null, " ap=", iap != null)
+	if not FileAccess.file_exists(gp):
+		gp = "res://models/char/new/army_soldier.glb"
+		internal_clips = false
 	if not FileAccess.file_exists(gp):
 		print("LOBBY_DESIGN army_missing")
 		return null
@@ -739,7 +868,35 @@ func _load_army_hero() -> Node3D:
 		n.add_child(ap)
 	ap.root_node = ap.get_path_to(n)
 	var mounted := 0
-	# 27-12: كل كليبات ميكسامو اللي وصلت — البندقية واقف/ماشي/جاري/ضرب نار.
+	# 27-12: الموديل الجديد كليباته جوّاه ومتركّبة على نفس الهيكل — مفيش retarget.
+	if internal_clips and ap.get_animation_list().size() > 0:
+		# 27-12: الكليبات جوّه الملف مساراتها على عقد الـglTF مش على عظام الـSkeleton3D،
+		# فـplay() كان بيشتغل والجسم واقف في A-pose. بنعيد ربط المسارات بالعظام.
+		# 27-12: مسارات الكليب بتتحل نسبة لـroot_node. لو الأنيميشن بلاير مش ابن مباشر
+		# للسكين، ".." بيشاور على غلط فالكليب بيشتغل على ولا حاجة. بنثبته على السكين.
+		ap.root_node = ap.get_path_to(n)
+		var sp := String(n.get_path_to(skel))
+		var names := ap.get_animation_list()
+		var fixed := 0
+		var total := 0
+		for an in names:
+			var a: Animation = ap.get_animation(an).duplicate(true)
+			for t in a.get_track_count():
+				total += 1
+				var nb := _norm_bone(String(a.track_get_path(t).get_concatenated_subnames()))
+				var bi := _bone_by_norm(skel, nb)
+				if bi >= 0:
+					a.track_set_path(t, NodePath(sp + ":" + skel.get_bone_name(bi)))
+					fixed += 1
+			if String(an).begins_with("Idle") or String(an).begins_with("Walk") or String(an).begins_with("Run") or String(an).begins_with("Crouch") or String(an).begins_with("Falling"):
+				a.loop_mode = Animation.LOOP_LINEAR
+			ap.get_animation_library("").add_animation(an, a)
+		print("LOBBY_DESIGN hero_rebind fixed=", fixed, "/", total, " clips=", names.size(),
+			" root=", ap.root_node, " sp=", sp)
+		var rh := _find_hand(skel, "R")
+		print("LOBBY_DESIGN hero_skels=", n.find_children("*", "Skeleton3D", true, false).size(),
+			" right_hand=", (skel.get_bone_name(rh) if rh >= 0 else "NONE"))
+		return n
 	var CLIPS := {
 		"idle": "Rifle_Idle", "walk": "Rifle_Walk", "run": "Rifle_Run",
 		"fire": "Firing_Rifle", "aim": "Rifle_Aiming_Idle", "reload": "Reloading",
@@ -1003,7 +1160,30 @@ func _build_ui() -> void:
 	# ١٠) توست
 	toast = _lab(root, [6, 40, 94, 46], "", 20, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
 
+var _diag_n := 0
 func _process(_d: float) -> void:
+	# 27-12: الأنيميشن بلاير جوه الـSubViewport مش بيتقدّم لوحده. بنتقدّمه هنا
+	# بلا أي شرط — مفيش اعتماد على _hero_is_army ولا على _skel.
+	if anim != null:
+		if anim.callback_mode_process != AnimationPlayer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+			anim.callback_mode_process = AnimationPlayer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if anim.is_playing():
+			anim.advance(_d)
+	_diag_n += 1
+	if _hero_ap != null and is_instance_valid(_hero_ap) and _hero_ap.is_playing():
+		_hero_ap.advance(_d)
+	if true:
+		print("HERO_AP f=", _diag_n, " valid=", is_instance_valid(_hero_ap),
+			" t=", (snappedf(_hero_ap.current_animation_position, 0.01) if is_instance_valid(_hero_ap) else -1.0),
+			" playing=", (_hero_ap.is_playing() if is_instance_valid(_hero_ap) else false))
+	if false and anim != null and _diag_n % 10 == 0:
+		print("HERO_ANIM f=", _diag_n, " cur=", anim.current_animation, " t=", snappedf(anim.current_animation_position, 0.01), " playing=", anim.is_playing())
+	if false:
+		if true:
+			var b := _bone_by_norm(_skel, "LeftArm")
+			print("HERO_DIAG f=", _diag_n, " t=", snappedf(anim.current_animation_position, 0.01),
+				" playing=", anim.is_playing(), " bone=", b,
+				" pose=", (_skel.get_bone_pose_rotation(b) if b >= 0 else Quaternion()))
 	if soldier != null and not _hero_is_army and not _stance_ready:
 		if _skel == null:
 			for x in soldier.find_children("*", "Skeleton3D", true, false):
