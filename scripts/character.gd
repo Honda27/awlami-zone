@@ -717,9 +717,19 @@ func fall_with_chute(_delta: float, move: Vector3):
 	move_and_slide()
 	if air == "chute" and _fall_n % 40 == 0:
 		print("FALLSTEP delta=", snappedf(_delta, 0.001), " dy=", snappedf(global_position.y - _y0, 0.001), " vel_y=", snappedf(velocity.y, 0.1), " fps=", Engine.get_physics_frames())
-	if is_on_floor() or global_position.y <= ground + 0.1:
+	# 27-12 (main): الهبوط كان مربوط بـheight_at، واللي مش دايماً مطابق للكوليدر
+	# الحقيقي (اللاعب وقف على ٠٫٨ م وheight_at قال تحت الصفر ⇒ فضل chute).
+	# بقى: الأرضية الحقيقية من رايكاست لتحت، مع is_on_floor وheight_at كاحتياط.
+	var _real_gap := 99.0
+	var _q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3(0, -3.0, 0))
+	_q.exclude = [get_rid()]
+	var _hit := get_world_3d().direct_space_state.intersect_ray(_q)
+	if not _hit.is_empty():
+		_real_gap = global_position.y - float(_hit["position"].y)
+	if is_on_floor() or _real_gap <= 0.15 or global_position.y <= ground + 0.1:
 		# ٢٤-١٢: قياس زمن الهبوط — بنطبع اللحظة والارتفاع عشان «٧٣ ثانية» تبقى رقم مقيس مش إحساس.
-		print("LANDED at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1), " was=", air, " who=", name)
+		print("LANDED at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1), " was=", air, " who=", name,
+			" height_at=", snappedf(ground, 0.1), " real_gap=", snappedf(_real_gap, 0.01), " floor=", is_on_floor())
 		air = "ground"
 		velocity = Vector3.ZERO
 		chute_mesh.visible = false

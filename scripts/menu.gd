@@ -669,6 +669,12 @@ func _make_hero():
 					nap.root_node = nap.get_path_to(sk.get_parent())
 				ap = nap
 				print("HERO lib_clips=", lib.get_animation_list().size())
+	# 27-12: مكتبة UAL الكاملة (٦١ كليب) — Military_Rig جواه ١٥ بس، والـ.res مش بيتحمّل خالص.
+	if ap != null and ResourceLoader.exists("res://models/char/military/ual_anims.res"):
+		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/military/ual_anims.res")
+		if ulib != null and not ap.has_animation_library("ual"):
+			ap.add_animation_library("ual", ulib)
+			print("HERO_UAL bound clips=", ap.get_animation_list().size())
 	var anim_name := ""
 	if ap != null:
 		# 26-12: «أول كليب فيه idle» كان بيختار 2H_Melee_Idle (واقف بشوكة). الأولوية
@@ -761,6 +767,14 @@ func _make_hero():
 					" rest_deg=", snappedf(_ar, 0.1), " pose_deg=", snappedf(_an, 0.1),
 					" delta_deg=", snappedf(_an - _ar, 0.1), " len_rest=", snappedf(_vr.length(), 0.001),
 					" len_pose=", snappedf(_vn.length(), 0.001))
+				var _ua := skel.find_bone("Bip01 L UpperArm")
+				var _fa := skel.find_bone("Bip01 L Forearm")
+				if _ua >= 0 and _fa >= 0:
+					var _u0: Vector3 = skel.get_bone_global_pose(_ua).origin
+					var _u1: Vector3 = skel.get_bone_global_pose(_fa).origin
+					var _ud := (_u1 - _u0).normalized()
+					print("HERO_ARM2 upperarm_below_deg=", snappedf(-rad_to_deg(asin(clampf(_ud.y, -1.0, 1.0))), 0.1),
+						" clip=", apn.current_animation)
 	# 26-12: مكان الشخصية على الشاشة بالبكسل — عشان تتحط في كادر مقاس مش بالتخمين.
 	var _cam := get_viewport().get_camera_3d()
 	if _cam != null:
@@ -2231,6 +2245,8 @@ const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
 
 func _open_panel(kind: String) -> void:
 	Sfx.flat("ui/tab_switch" if _panel_layer != null else "ui/open")
+	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
+	print("PANEL kind=", kind, " rows=", _panel_rows(kind).size())
 	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
 	print("PANEL kind=", kind, " rows=", _panel_rows(kind).size())
 	# 24-12 (دمج دفعة ١): زرار «الخصوصية» بيفتح الصفحة الحقيقية على المتصفح (HTTP 200 متحقق)

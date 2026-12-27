@@ -42,6 +42,16 @@ func is_authority() -> bool:
 	return mode != "client"
 
 
+
+# 27-12 (main): أسماء طبقة المرحلة ١ اللي `combat.gd` بينادي عليها. إضافة، مش حذف.
+# الحالتين دول بس بيقروا من موجود؛ bodies/queues/local_input/add_bot مش هتتعمل هنا.
+func is_online() -> bool:
+	return online()
+
+var render_tick: int:
+	get:
+		return int(tick)
+
 func online() -> bool:
 	return mode != "offline"
 
