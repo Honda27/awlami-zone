@@ -1,0 +1,195 @@
+name,category,path,bytes,tri,bones,anims,mats
+Adventurer.glb,شخصيات,models/char/quaternius/Adventurer.glb,1944116,10198,62,24,11
+Beach.glb,شخصيات,models/char/quaternius/Beach.glb,1505104,6574,62,24,8
+Casual_2.glb,شخصيات,models/char/quaternius/Casual_2.glb,1430660,5776,62,24,9
+Casual_Hoodie.glb,شخصيات,models/char/quaternius/Casual_Hoodie.glb,470,0,0,0,0
+Farmer.glb,شخصيات,models/char/quaternius/Farmer.glb,1370524,5476,62,24,8
+King.glb,شخصيات,models/char/quaternius/King.glb,2004432,11100,62,24,9
+Punk.glb,شخصيات,models/char/quaternius/Punk.glb,1374172,5500,62,24,9
+Spacesuit.glb,شخصيات,models/char/quaternius/Spacesuit.glb,1944976,10558,62,24,5
+Suit.glb,شخصيات,models/char/quaternius/Suit.glb,1529248,6634,62,24,8
+Swat.glb,شخصيات,models/char/quaternius/Swat.glb,1560900,7752,62,24,4
+Worker.glb,شخصيات,models/char/quaternius/Worker.glb,1344928,5240,62,24,11
+animated_human.glb,شخصيات,models/char/quaternius/animated_human.glb,1480144,15387,80,0,1
+Adventurer_Backpack.glb,ملابس,models/clothing/quaternius/Adventurer/Adventurer_Backpack.glb,210248,1748,62,0,4
+Adventurer_Body.glb,ملابس,models/clothing/quaternius/Adventurer/Adventurer_Body.glb,379496,2916,62,0,4
+Adventurer_Feet.glb,ملابس,models/clothing/quaternius/Adventurer/Adventurer_Feet.glb,84000,480,62,0,2
+Adventurer_Head.glb,ملابس,models/clothing/quaternius/Adventurer/Adventurer_Head.glb,466240,3620,62,0,4
+Adventurer_Legs.glb,ملابس,models/clothing/quaternius/Adventurer/Adventurer_Legs.glb,139232,734,62,0,1
+Animations.glb,ملابس,models/clothing/quaternius/Animations.glb,694808,0,0,24,0
+Beach_Body.glb,ملابس,models/clothing/quaternius/Beach/Beach_Body.glb,358972,2778,62,0,2
+Beach_Feet.glb,ملابس,models/clothing/quaternius/Beach/Beach_Feet.glb,110944,678,62,0,2
+Beach_Head.glb,ملابس,models/clothing/quaternius/Beach/Beach_Head.glb,307308,2288,62,0,5
+Beach_Legs.glb,ملابس,models/clothing/quaternius/Beach/Beach_Legs.glb,129128,830,62,0,3
+Casual2_Body.glb,ملابس,models/clothing/quaternius/Casual_2/Casual2_Body.glb,362068,2806,62,0,2
+Casual2_Feet.glb,ملابس,models/clothing/quaternius/Casual_2/Casual2_Feet.glb,94168,552,62,0,2
+Casual2_Head.glb,ملابس,models/clothing/quaternius/Casual_2/Casual2_Head.glb,235352,1684,62,0,5
+Casual2_Legs.glb,ملابس,models/clothing/quaternius/Casual_2/Casual2_Legs.glb,139460,734,62,0,1
+Casual_Body.glb,ملابس,models/clothing/quaternius/Casual_Hoodie/Casual_Body.glb,390792,3048,62,0,2
+Casual_Feet.glb,ملابس,models/clothing/quaternius/Casual_Hoodie/Casual_Feet.glb,89444,512,62,0,2
+Casual_Head.glb,ملابس,models/clothing/quaternius/Casual_Hoodie/Casual_Head.glb,258436,1888,62,0,4
+Casual_Legs.glb,ملابس,models/clothing/quaternius/Casual_Hoodie/Casual_Legs.glb,119088,758,62,0,2
+Farmer_Body.glb,ملابس,models/clothing/quaternius/Farmer/Farmer_Body.glb,430640,3358,62,0,4
+Farmer_Feet.glb,ملابس,models/clothing/quaternius/Farmer/Farmer_Feet.glb,74344,384,62,0,2
+Farmer_Head.glb,ملابس,models/clothing/quaternius/Farmer/Farmer_Head.glb,129556,816,62,0,5
+Farmer_Legs.glb,ملابس,models/clothing/quaternius/Farmer/Farmer_Legs.glb,137228,918,62,0,1
+Horse_Head.glb,ملابس,models/clothing/quaternius/Horse/Horse_Head.glb,111612,752,62,0,6
+King_Body.glb,ملابس,models/clothing/quaternius/King/King_Body.glb,564556,4770,62,0,5
+King_Feet.glb,ملابس,models/clothing/quaternius/King/King_Feet.glb,98044,624,62,0,1
+King_Head.glb,ملابس,models/clothing/quaternius/King/King_Head.glb,497520,3884,62,0,4
+King_Legs.glb,ملابس,models/clothing/quaternius/King/King_Legs.glb,245556,1822,62,0,3
+Punk_Body.glb,ملابس,models/clothing/quaternius/Punk/Punk_Body.glb,381812,2958,62,0,3
+Punk_Feet.glb,ملابس,models/clothing/quaternius/Punk/Punk_Feet.glb,94164,552,62,0,2
+Punk_Head.glb,ملابس,models/clothing/quaternius/Punk/Punk_Head.glb,183256,1244,62,0,6
+Punk_Legs.glb,ملابس,models/clothing/quaternius/Punk/Punk_Legs.glb,116156,746,62,0,2
+SpaceSuit_Body.glb,ملابس,models/clothing/quaternius/SpaceSuit/SpaceSuit_Body.glb,509380,4022,62,0,4
+SpaceSuit_Feet.glb,ملابس,models/clothing/quaternius/SpaceSuit/SpaceSuit_Feet.glb,96020,576,62,0,2
+SpaceSuit_Head.glb,ملابس,models/clothing/quaternius/SpaceSuit/SpaceSuit_Head.glb,578612,4854,62,0,3
+SpaceSuit_Legs.glb,ملابس,models/clothing/quaternius/SpaceSuit/SpaceSuit_Legs.glb,163480,1106,62,0,4
+Suit_Body.glb,ملابس,models/clothing/quaternius/Suit/Suit_Body.glb,379496,2916,62,0,4
+Suit_Feet.glb,ملابس,models/clothing/quaternius/Suit/Suit_Feet.glb,89740,528,62,0,1
+Suit_Head.glb,ملابس,models/clothing/quaternius/Suit/Suit_Head.glb,321496,2456,62,0,4
+Suit_Legs.glb,ملابس,models/clothing/quaternius/Suit/Suit_Legs.glb,139016,734,62,0,1
+Swat_Body.glb,ملابس,models/clothing/quaternius/Swat/Swat_Body.glb,399316,3106,62,0,3
+Swat_Feet.glb,ملابس,models/clothing/quaternius/Swat/Swat_Feet.glb,92740,560,62,0,1
+Swat_Head.glb,ملابس,models/clothing/quaternius/Swat/Swat_Head.glb,230440,2308,62,0,3
+Swat_Legs.glb,ملابس,models/clothing/quaternius/Swat/Swat_Legs.glb,240096,1778,62,0,2
+Pistol.glb,ملابس,models/clothing/quaternius/Weapons/Pistol.glb,133052,1040,62,0,3
+Sword.glb,ملابس,models/clothing/quaternius/Weapons/Sword.glb,117732,872,62,0,3
+Worker_Body.glb,ملابس,models/clothing/quaternius/Worker/Worker_Body.glb,390520,3018,62,0,4
+Worker_Feet.glb,ملابس,models/clothing/quaternius/Worker/Worker_Feet.glb,83784,464,62,0,2
+Worker_Head.glb,ملابس,models/clothing/quaternius/Worker/Worker_Head.glb,143736,936,62,0,5
+Worker_Legs.glb,ملابس,models/clothing/quaternius/Worker/Worker_Legs.glb,127488,822,62,0,2
+AR_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/AR_1.glb,98500,3004,0,0,4
+AR_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/AR_2.glb,98232,3536,0,0,4
+AR_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/AR_3.glb,104100,3187,0,0,4
+AR_4.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/AR_4.glb,195268,4898,0,0,4
+AR_5.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/AR_5.glb,66012,2274,0,0,4
+AR_6.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/AR_6.glb,105456,4091,0,0,4
+Barrel_AR_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_AR_1.glb,41576,1237,0,0,3
+Barrel_AR_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_AR_3.glb,42724,1241,0,0,4
+Barrel_Grenade_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_Grenade_1.glb,31776,773,0,0,4
+Barrel_Pistol_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_Pistol_1.glb,14260,380,0,0,2
+Barrel_Pistol_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_Pistol_2.glb,22456,609,0,0,3
+Barrel_Single.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_Single.glb,10900,270,0,0,2
+Barrel_Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_Sniper_1.glb,17660,466,0,0,2
+Barrel_Sniper_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Barrel_Sniper_2.glb,14156,412,0,0,1
+Body_AR4.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_AR4.glb,36940,994,0,0,4
+Body_AR_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_AR_1.glb,13684,326,0,0,3
+Body_AR_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_AR_3.glb,25880,705,0,0,4
+Body_AR_5.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_AR_5.glb,21492,446,0,0,4
+Body_AR_6.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_AR_6.glb,29292,858,0,0,4
+Body_Crossbow_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Crossbow_1.glb,50960,1172,0,0,4
+Body_Crossbow_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Crossbow_2.glb,57648,1406,0,0,4
+Body_Front_Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Front_Sniper_1.glb,38872,951,0,0,4
+Body_Front_Sniper_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Front_Sniper_3.glb,26852,628,0,0,4
+Body_Grenade_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Grenade_1.glb,15332,398,0,0,3
+Body_Grenade_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Grenade_2.glb,22440,502,0,0,3
+Body_Grenade_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Grenade_3.glb,39356,1070,0,0,4
+Body_Pistol_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Pistol_1.glb,9180,208,0,0,2
+Body_Pistol_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Pistol_2.glb,12852,302,0,0,3
+Body_Pistol_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Pistol_3.glb,470,0,0,0,0
+Body_SMG_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_SMG_1.glb,21016,590,0,0,3
+Body_SMG_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_SMG_2.glb,470,0,0,0,0
+Body_Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Sniper_1.glb,21828,620,0,0,3
+Body_Sniper_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Sniper_2.glb,31236,792,0,0,4
+Body_Sniper_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Body_Sniper_3.glb,22480,544,0,0,3
+Crossbow_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Crossbow_1.glb,109612,2922,0,0,4
+Crossbow_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Crossbow_2.glb,72872,1974,0,0,4
+Cylinder_Pistol_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Cylinder_Pistol_1.glb,24644,746,0,0,2
+Grenade.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grenade.glb,31904,884,0,0,4
+Grenade_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grenade_1.glb,70832,1979,0,0,4
+Grenade_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grenade_2.glb,85696,2814,0,0,4
+Grenade_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grenade_3.glb,96460,3334,0,0,4
+Grip_AR_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_AR_1.glb,29420,893,0,0,3
+Grip_AR_6.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_AR_6.glb,60976,2535,0,0,4
+Grip_Grenade_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Grenade_1.glb,14928,372,0,0,2
+Grip_Grenade_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Grenade_2.glb,40568,1414,0,0,3
+Grip_Grenade_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Grenade_3.glb,40232,1584,0,0,2
+Grip_Pistol_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Pistol_1.glb,30644,1014,0,0,3
+Grip_Pistol_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Pistol_2.glb,19608,490,0,0,3
+Grip_SMG_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_SMG_1.glb,31544,1114,0,0,2
+Grip_Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Sniper_1.glb,42112,1742,0,0,2
+Grip_Sniper_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Grip_Sniper_2.glb,469,0,0,0,0
+Handguard_Pistol_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Handguard_Pistol_3.glb,10244,288,0,0,2
+Magazine_AR.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Magazine_AR.glb,10324,284,0,0,1
+Magazine_SMG_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Magazine_SMG_1.glb,9184,232,0,0,1
+Magazine_Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Magazine_Sniper_1.glb,8680,232,0,0,1
+Pistol_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Pistol_1.glb,71524,2348,0,0,4
+Pistol_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Pistol_2.glb,55712,1689,0,0,4
+Pistol_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Pistol_3.glb,88464,2614,0,0,4
+SMG_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/SMG_1.glb,83956,2702,0,0,4
+SMG_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/SMG_2.glb,91088,2816,0,0,4
+Scope_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Scope_1.glb,29752,844,0,0,4
+Scope_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Scope_2.glb,32252,972,0,0,4
+Sight_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Sight_1.glb,15732,328,0,0,3
+Sight_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Sight_2.glb,9988,200,0,0,2
+Sight_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Sight_3.glb,11652,216,0,0,3
+Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Sniper_1.glb,125128,4257,0,0,4
+Sniper_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Sniper_2.glb,84024,2526,0,0,4
+Sniper_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Sniper_3.glb,143004,4898,0,0,4
+Stock_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_2.glb,39448,1174,0,0,4
+Stock_AR_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_AR_1.glb,25568,548,0,0,4
+Stock_AR_4.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_AR_4.glb,18932,672,0,0,2
+Stock_AR_6.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_AR_6.glb,10788,300,0,0,2
+Stock_Grenade_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_Grenade_1.glb,20844,436,0,0,4
+Stock_Grenade_2.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_Grenade_2.glb,14892,450,0,0,2
+Stock_Pistol_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_Pistol_3.glb,21416,526,0,0,3
+Stock_SMG_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_SMG_1.glb,21648,496,0,0,4
+Stock_Sniper_1.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_Sniper_1.glb,13760,340,0,0,3
+Stock_Sniper_3.glb,أسلحة SciFi,models/guns/quaternius/SciFiModularGuns/Stock_Sniper_3.glb,20640,652,0,0,2
+AssaultRifle2_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle2_1.glb,133980,1930,0,0,3
+AssaultRifle2_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle2_2.glb,122992,1795,0,0,3
+AssaultRifle2_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle2_3.glb,112948,1614,0,0,3
+AssaultRifle2_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle2_4.glb,94660,1372,0,0,3
+AssaultRifle_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle_1.glb,68168,1254,0,0,4
+AssaultRifle_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle_2.glb,74028,1304,0,0,5
+AssaultRifle_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle_3.glb,69336,1218,0,0,5
+AssaultRifle_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle_4.glb,78616,1388,0,0,5
+AssaultRifle_5.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/AssaultRifle_5.glb,71736,1304,0,0,3
+Bayonet.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Bayonet.glb,17448,240,0,0,4
+Bayonet_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Bayonet_2.glb,469,0,0,0,0
+Bipod.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Bipod.glb,27300,476,0,0,2
+Bullpup_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Bullpup_1.glb,141252,2778,0,0,3
+Bullpup_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Bullpup_2.glb,129980,2532,0,0,3
+Bullpup_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Bullpup_3.glb,122812,2386,0,0,4
+Flashlight.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Flashlight.glb,10636,156,0,0,2
+Grip.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Grip.glb,44388,796,0,0,1
+Pistol_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Pistol_1.glb,60144,1040,0,0,5
+Pistol_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Pistol_2.glb,67684,1200,0,0,4
+Pistol_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Pistol_3.glb,79648,1442,0,0,4
+Pistol_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Pistol_4.glb,71888,1320,0,0,3
+Pistol_5.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Pistol_5.glb,53776,968,0,0,3
+Pistol_6.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Pistol_6.glb,96000,1878,0,0,3
+Revolver_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Revolver_1.glb,58204,1046,0,0,3
+Revolver_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Revolver_2.glb,70360,1252,0,0,4
+Revolver_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Revolver_3.glb,79988,1434,0,0,4
+Revolver_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Revolver_4.glb,53812,966,0,0,3
+Revolver_5.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Revolver_5.glb,73808,1334,0,0,3
+Scope_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Scope_1.glb,25104,412,0,0,3
+Scope_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Scope_2.glb,28488,468,0,0,3
+Scope_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Scope_3.glb,26112,428,0,0,3
+Shotgun_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Shotgun_1.glb,70432,1270,0,0,4
+Shotgun_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Shotgun_2.glb,43684,746,0,0,5
+Shotgun_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Shotgun_3.glb,55352,978,0,0,4
+Shotgun_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Shotgun_4.glb,40440,668,0,0,5
+Shotgun_SawedOff.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Shotgun_SawedOff.glb,55864,956,0,0,5
+Shotgun_ShortStock.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Shotgun_ShortStock.glb,86348,1612,0,0,4
+Silencer_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Silencer_1.glb,14708,248,0,0,1
+Silencer_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Silencer_2.glb,34300,608,0,0,1
+Silencer_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Silencer_3.glb,40300,832,0,0,1
+Silencer_Short.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Silencer_Short.glb,14960,248,0,0,1
+Silencer_long.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Silencer_long.glb,14956,248,0,0,1
+SniperRifle_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SniperRifle_1.glb,76652,1382,0,0,5
+SniperRifle_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SniperRifle_2.glb,97260,1732,0,0,5
+SniperRifle_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SniperRifle_3.glb,95356,1722,0,0,5
+SniperRifle_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SniperRifle_4.glb,74692,1344,0,0,5
+SniperRifle_5.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SniperRifle_5.glb,95200,1688,0,0,6
+SniperRifle_6.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SniperRifle_6.glb,76652,1370,0,0,5
+Stock.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Stock.glb,10512,170,0,0,1
+SubmachineGun_1.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SubmachineGun_1.glb,61436,1164,0,0,4
+SubmachineGun_2.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SubmachineGun_2.glb,70976,1374,0,0,4
+SubmachineGun_3.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SubmachineGun_3.glb,83140,1566,0,0,4
+SubmachineGun_4.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SubmachineGun_4.glb,55048,1024,0,0,4
+SubmachineGun_5.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/SubmachineGun_5.glb,76264,1440,0,0,4
+Tripod.glb,أسلحة Ultimate,models/guns/quaternius/UltimateGuns/Tripod.glb,36396,648,0,0,2
