@@ -416,6 +416,11 @@ func make_streets() -> void:
 	# 27-12 (main ٢:٤٢): v1 قرية — طرق ترابية مش أسفلت. نفس الميش، تكستشر تراب ولون بني.
 	if int(H.map_variant) == 1:
 		_asph_path = "res://textures/terrain/Ground037_color.jpg"
+	# 28-12 (main ٩:٠٤): البلدة المصرية — الشارع ترابي فاتح. variant بيطلع ١ أو ٢ عشوائي،
+	# وvariant=1 (القرية) بياخد Ground037 الزيتوني (152,147,88) → الشارع بيبقى أخضر.
+	# تكسترة الحجر الرملي (متوسط 146,133,104) × (1.25,1.29,1.33) = (183,172,138).
+	if not OS.get_cmdline_user_args().has("--caravanserai"):
+		_asph_path = "res://textures/desert/large_sandstone_blocks_01.jpg"
 	var asph_tex: Texture2D = load(_asph_path)
 	if asph_tex == null:
 		var ai := Image.load_from_file(ProjectSettings.globalize_path(_asph_path))
@@ -436,6 +441,8 @@ func make_streets() -> void:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
 			m.albedo_color = Color(1.0, 0.72, 0.55)
+		if not OS.get_cmdline_user_args().has("--caravanserai"):
+			m.albedo_color = Color(1.25, 1.29, 1.33)
 		print("STREETS_TEX asphalt=ok variant=", H.map_variant)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
