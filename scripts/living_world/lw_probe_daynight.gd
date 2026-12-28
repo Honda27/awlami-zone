@@ -9,6 +9,19 @@ const Weather = preload("res://scripts/living_world/lw_weather.gd")
 const Life = preload("res://scripts/living_world/lw_npc_life.gd")
 const WorldAudio = preload("res://scripts/living_world/lw_audio.gd")
 const SHOT_DIR := "/workspace/shots"
+
+func _dump_stars(tag: String) -> void:
+	if _dn == null or _dn.sky3d == null or _dn.sky3d.sky == null or _dn.sky3d.sky.sky_material == null:
+		print("LW_STARS ", tag, " no_material")
+		return
+	var sm := _dn.sky3d.sky.sky_material as ShaderMaterial
+	print("LW_STARS ", tag,
+		" starfield=", sm.get_shader_parameter("starfield_enabled"),
+		" starmap=", sm.get_shader_parameter("starmap_enabled"),
+		" star_color=", sm.get_shader_parameter("star_field_color"),
+		" scint=", sm.get_shader_parameter("star_scintillation"),
+		" moon_en=", sm.get_shader_parameter("moon_enabled"),
+		" moon_size=", sm.get_shader_parameter("moon_size"))
 const HOURS := [5.5, 12.0, 22.0]
 const TAGS := ["dawn", "noon", "night"]
 
@@ -240,11 +253,33 @@ func _shot(tag: String, hour: float) -> void:
 	var img: Image = vp.get_texture().get_image()
 	var path := SHOT_DIR + "/lw_daynight_" + tag + ".png"
 	var err := img.save_png(path)
+	if tag == "night":
+		_dump_stars(tag)
+		var sd2 = _dn.sky3d.sun
+		var md2 = _dn.sky3d.moon
+		print("LW_ATM tint=", _dn.sky3d.sky.atm_night_tint, " exposure=", _dn.sky3d.sky.exposure, " tonemap=", _dn.sky3d.sky.tonemap_level,
+			" turbidity=", _dn.sky3d.sky.atm_turbidity, " shader=", _dn.sky3d.sky.sky_material.shader.resource_path)
+		print("LW_LIGHTS sun_vis=", sd2.visible, " sun_e=", sd2.light_energy, " sun_dir_y=", snappedf(-sd2.global_transform.basis.z.y, 0.01),
+			" moon_vis=", md2.visible, " moon_e=", md2.light_energy, " moon_dir_y=", snappedf(-md2.global_transform.basis.z.y, 0.01))
 	var sun_e := -1.0
 	var moon_e := -1.0
 	if _dn.sky3d != null:
 		sun_e = (_dn.sky3d.sun as DirectionalLight3D).light_energy
 		moon_e = (_dn.sky3d.moon as DirectionalLight3D).light_energy
+	if tag == "night":
+		var w := img.get_width()
+		var hh := img.get_height()
+		var bright := 0
+		var mx := 0
+		for yy in range(0, int(hh * 0.45), 2):
+			for xx in range(0, w, 2):
+				var c := img.get_pixel(xx, yy)
+				var lum := int(c.r * 255.0 * 0.299 + c.g * 255.0 * 0.587 + c.b * 255.0 * 0.114)
+				if lum > mx:
+					mx = lum
+				if lum > 120:
+					bright += 1
+		print("LW_NIGHT_SKY pixels_sampled=", int(w / 2) * int(hh * 0.45 / 2), " bright=", bright, " max_lum=", mx)
 	print("LWSHOT tag=", tag, " hour=", hour, " sun_e=", snappedf(sun_e, 0.01), " moon_e=", snappedf(moon_e, 0.01),
 		" is_day=", _dn.sky3d.is_day(), " px=", img.get_width(), "x", img.get_height(),
 		" err=", err, " path=", path)

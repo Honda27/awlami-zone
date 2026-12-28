@@ -25,6 +25,7 @@ var old_sky_mat = null  # سما اللعبة القديمة — محفوظة ك
 var old_sky_path := ""
 var minutes_per_day := 20.0
 var start_hour := 17.25
+var frames_synced := 0
 var _reported := false
 var _last_report_ms := 0
 
@@ -122,7 +123,11 @@ func build() -> void:
 		var tex_noise: Texture2D = load("res://addons/sky_3d/assets/textures/noise.jpg")
 		sm_star.set_shader_parameter("starfield_enabled", true)
 		sm_star.set_shader_parameter("starmap_enabled", true)
-		if tex_star != null:
+		var gen_star := _make_star_texture(1024, 512)
+		if gen_star != null:
+			sm_star.set_shader_parameter("star_field_texture", gen_star)
+			print("LW_STARS_TEX generated=", gen_star.get_width(), "x", gen_star.get_height())
+		elif tex_star != null:
 			sm_star.set_shader_parameter("star_field_texture", tex_star)
 		if tex_map != null:
 			sm_star.set_shader_parameter("starmap_texture", tex_map)
@@ -131,6 +136,8 @@ func build() -> void:
 		print("LW_DAYNIGHT stars tex_star=", tex_star != null, " tex_map=", tex_map != null, " tex_noise=", tex_noise != null)
 	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
 	_configure_shadows()
+	_enforce_sky_lights()
+	_make_star_dome()
 
 	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
 	if sky3d.tod != null:
@@ -138,7 +145,8 @@ func build() -> void:
 		sky3d.tod.latitude = deg_to_rad(LAT_DEG)
 		sky3d.tod.longitude = deg_to_rad(LON_DEG)
 		sky3d.tod.utc = UTC_OFFSET
-		sky3d.tod.current_time = start_hour
+		var _args := OS.get_cmdline_user_args()
+		sky3d.tod.current_time = 22.0 if _args.has("--lwnight") else (12.0 if _args.has("--lwday") else start_hour)
 		sky3d.tod.resume()
 	# Godot بيرسم بـgl_compatibility هنا، وشيدر Sky3D الرئيسي بيطلب quarter_res subpass
 	# (Forward+/Mobile بس). SkyDome بيختار نسخة Compat لما مشهد السما يتبني؛ بنضمنها هنا
@@ -172,9 +180,82 @@ func _find_world_env(tree: SceneTree) -> WorldEnvironment:
 	return null
 
 
+# Godot بيبني LIGHT0 (اللي شيدر السما بيقرا منه) من أول ضوء اتجاهي شغّال.
+# بالليل Sky3D بيخلي طاقة الشمس ٠٫٠٠ فمش بيدخل، والقمر هو اللي بيبقى LIGHT0 —
+# وساعتها السما بترسم نهار (٧٦٪ من بكسلاتها لمعانها فوق ١٢٠ الساعة ١٠ بالليل).
+# الحل: الشمس تفضل LIGHT0 بطاقة صغيرة جدًا غير مرئية، والقمر يبقى إضاءة مشهد بس.
+func _enforce_sky_lights() -> void:
+	if sky3d == null:
+		return
+	# نسختنا من شيدر السما: نفس الأصل بمعامل ليل مصحّح (النجوم ما كانتش بتظهر بالليل).
+	var want := load("res://scripts/living_world/shaders/lw_sky_compat.gdshader") as Shader
+	if want == null:
+		return
+	if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var em := env.sky.sky_material as ShaderMaterial
+		if em.shader != want:
+			em.shader = want
+			print("LW_SKY_SHADER env=true")
+		if sky3d.sky != null and sky3d.sky.sky_material is ShaderMaterial:
+			var dm := sky3d.sky.sky_material as ShaderMaterial
+			if dm != em:
+				var copied := 0
+				for u in want.get_shader_uniform_list():
+					var nm2: String = u.get("name", "")
+					if nm2 == "":
+						continue
+					var val = dm.get_shader_parameter(nm2)
+					if val != null:
+						em.set_shader_parameter(nm2, val)
+						copied += 1
+				if frames_synced < 2:
+					frames_synced += 1
+					print("LW_SKY_SYNC params=", copied, " star_tex=", (em.get_shader_parameter("star_field_texture") != null))
+	if env != null:
+		var is_day_now: bool = sky3d.is_day() if sky3d != null else true
+		if sky3d.sky != null and not is_day_now and sky3d.sky_contribution > 0.09:
+			sky3d.sky_contribution = 0.08
+			print("LW_SKY_CONTRIB night=0.08")
+		var want_exp := 1.0 if is_day_now else 0.11
+		if absf(env.tonemap_exposure - want_exp) > 0.01:
+			env.tonemap_exposure = want_exp
+			print("LW_NIGHT_EXPOSURE=", want_exp)
+		if env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			print("LW_AMB_SRC forced=COLOR")
+		var want_amb := 0.55 if is_day_now else 0.06
+		if OS.get_cmdline_user_args().has("--lwblackout"):
+			want_amb = 0.0
+			if sky3d.sky != null:
+				sky3d.sky.moon_light_energy = 0.0
+			if sky3d.sun != null:
+				(sky3d.sun as DirectionalLight3D).light_energy = 0.0
+		if absf(env.ambient_light_energy - want_amb) > 0.01:
+			env.ambient_light_energy = want_amb
+			print("LW_AMBIENT day=", is_day_now, " energy=", want_amb)
+	if sky3d.sky != null and sky3d.sky.sky_material != null:
+		var sml := sky3d.sky.sky_material as ShaderMaterial
+		if sml.shader != want:
+			sml.shader = want
+			print("LW_SKY_SHADER dome=true")
+	if sky3d.sun != null and sky3d.sun is DirectionalLight3D:
+		var sl := sky3d.sun as DirectionalLight3D
+		sl.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
+		if sl.light_energy < 0.001:
+			sl.light_energy = 0.001
+	if sky3d.moon != null and sky3d.moon is DirectionalLight3D:
+		var ml := sky3d.moon as DirectionalLight3D
+		ml.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		if ml.light_energy > 0.12:
+			ml.light_energy = 0.12
+			print("LW_MOON_DIM energy=0.12")
+
+
 func tick(_delta: float) -> void:
 	if sky3d == null:
 		return
+	_enforce_sky_lights()
+	_update_star_dome()
 	if not _reported:
 		_reported = true
 		_report("first")
@@ -228,3 +309,104 @@ func _configure_shadows() -> void:
 		dl.shadow_normal_bias = 1.0
 		dl.shadow_blur = 1.0
 		print("LW_SHADOW light=", nm, " on=", dl.shadow_enabled, " max_dist=", dl.directional_shadow_max_distance)
+
+
+# خريطة نجوم مولّدة: نجوم بحجم ١–٢ بكسل وسطوع متغيّر + شريط درب التبانة الخافت.
+func _make_star_texture(w: int, h: int) -> ImageTexture:
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.0, 0.0, 0.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 424242
+	for i in 2400:
+		var x := rng.randi_range(0, w - 1)
+		var y := rng.randi_range(0, h - 1)
+		var b := rng.randf_range(0.35, 1.0)
+		img.set_pixel(x, y, Color(b, b, minf(1.0, b * 1.06)))
+		if rng.randf() < 0.12:
+			for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+				img.set_pixel(clampi(x + d.x, 0, w - 1), clampi(y + d.y, 0, h - 1), Color(b * 0.55, b * 0.55, b * 0.6))
+	for i in 9000:
+		var bx := rng.randi_range(0, w - 1)
+		var band := int(h * 0.5 + sin(float(bx) / float(w) * TAU) * float(h) * 0.13 + rng.randfn(0.0, float(h) * 0.05))
+		var v := rng.randf_range(0.04, 0.13)
+		img.set_pixel(bx, clampi(band, 0, h - 1), Color(v, v, v * 1.1))
+	return ImageTexture.create_from_image(img)
+
+
+# قبة نجوم خاصة بينا — Sky3D بيضيف النجوم قبل معامل نفاذية الجو فبتختفي.
+var star_dome: MultiMeshInstance3D = null
+var star_mat: StandardMaterial3D = null
+
+
+func _make_star_dome() -> void:
+	if star_dome != null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777001
+	var quad := QuadMesh.new()
+	quad.size = Vector2(11.0, 11.0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1, 1, 1, 1)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.no_depth_test = true
+	mat.disable_receive_shadows = true
+	mat.disable_fog = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _make_star_sprite(32)
+	mat.vertex_color_use_as_albedo = true
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = quad
+	var count := 2500
+	mm.instance_count = count
+	var r := 1500.0
+	for i in count:
+		var y := rng.randf_range(0.03, 1.0)
+		var ang := rng.randf() * TAU
+		var rad := sqrt(maxf(0.0, 1.0 - y * y))
+		var dir := Vector3(cos(ang) * rad, y, sin(ang) * rad).normalized()
+		var b := rng.randf_range(0.45, 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis(), dir * r))
+		mm.set_instance_color(i, Color(b, b, minf(1.0, b * 1.08)))
+	star_dome = MultiMeshInstance3D.new()
+	star_dome.name = "LW_StarField"
+	(star_dome as MultiMeshInstance3D).multimesh = mm
+	star_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	star_dome.extra_cull_margin = 16384.0
+	star_dome.visible = false
+	if W != null:
+		W.add_child(star_dome)
+	print("LW_STAR_FIELD built count=", count, " radius=", r)
+
+
+func _update_star_dome() -> void:
+	if star_dome == null:
+		return
+	var is_day_now: bool = sky3d.is_day() if sky3d != null else true
+	var sun_alt := 0.0
+	if sky3d != null and sky3d.sky != null:
+		sun_alt = sky3d.sky.sun_altitude
+	var want_vis := (not is_day_now) and sun_alt < deg_to_rad(-4.0)
+	if star_dome.visible != want_vis:
+		star_dome.visible = want_vis
+		print("LW_STAR_FIELD visible=", want_vis)
+	var cam: Camera3D = null
+	if W != null and W.is_inside_tree():
+		cam = W.get_viewport().get_camera_3d()
+	if cam != null:
+		star_dome.global_position = cam.global_position
+
+
+func _make_star_sprite(size: int) -> ImageTexture:
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := float(size - 1) * 0.5
+	for y in size:
+		for x in size:
+			var d := Vector2(float(x) - c, float(y) - c).length() / c
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			a = a * a
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	return ImageTexture.create_from_image(img)

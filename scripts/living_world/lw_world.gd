@@ -88,7 +88,12 @@ func _maybe_shot() -> void:
 		var spot := street_origin + street_dir * 9.0
 		spot.y = _ground_y(spot.x, spot.z)
 		var best_dir := street_dir
-		if close_mode:
+		if OS.get_cmdline_user_args().has("--lwtown"):
+			spot = street_origin + street_dir * 9.0
+			spot.y = _ground_y(spot.x, spot.z)
+			best_dir = street_dir
+			print("LW_TOWN_ANCHOR x=", spot.x, " z=", spot.z, " y=", spot.y, " dir=", best_dir)
+		elif close_mode:
 			var rd := _road_anchor("شارع الشهداء")
 			if rd.size() >= 5:
 				spot = Vector3(rd[0], rd[1], rd[2])
@@ -173,8 +178,20 @@ func _maybe_shot() -> void:
 		_shot_cam = Camera3D.new()
 		_shot_cam.name = "LW_ShotCam"
 		_shot_vp.add_child(_shot_cam)
+		if OS.get_cmdline_user_args().has("--lwface") and life != null and life.hero_nodes.size() > 0:
+			var hf: Node3D = life.hero_nodes[0]["node"]
+			if hf != null and is_instance_valid(hf):
+				var hp := hf.global_position
+				var fdir := Vector3(0.0, 0.0, 1.0).rotated(Vector3.UP, hf.rotation.y)
+				cam_pos = hp + fdir * 1.4 + Vector3(0.0, 1.55, 0.0)
+				look_pos = hp + Vector3(0.0, 1.55, 0.0)
+				print("LW_FACE_CAM cam=", cam_pos, " hero=", hp)
 		_shot_cam.global_position = cam_pos
-		_shot_cam.look_at(look_pos)
+		if OS.get_cmdline_user_args().has("--lwsky"):
+			_shot_cam.look_at(cam_pos + Vector3(0.0, 26.0, 0.0) + best_dir * 6.0)
+			print("LW_SKY shot=up")
+		else:
+			_shot_cam.look_at(look_pos)
 		_shot_cam.fov = 55.0
 		_shot_cam.current = true
 		print("LW_SHOT_CAM cam=", cam_pos, " look=", look_pos, " spot=", spot, " dir=", best_dir)
@@ -230,6 +247,10 @@ func _maybe_shot() -> void:
 			if cl != null and cl.visible:
 				cl.visible = false
 				_hud_hidden.append(cl)
+		# المدنيين الإجرائيين (MultiMesh) مش مستوى للكادر القريب — بنخفيهم وقت اللقط بس.
+		if close_mode and life != null and life.civ_mm != null:
+			life.civ_mm.visible = false
+			print("LW_HIDE_CIV shot_only=true")
 		_shot_stage = 1
 		return
 	if _shot_stage == 1:
@@ -242,11 +263,76 @@ func _maybe_shot() -> void:
 	else:
 		img = get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("/workspace/shots")
-	var path := "/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else "/workspace/shots/lw_heroes.png"
+	var path := "/workspace/shots/lw_face.png" if OS.get_cmdline_user_args().has("--lwface") else ("/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else ("/workspace/shots/lw_sky.png" if OS.get_cmdline_user_args().has("--lwsky") else "/workspace/shots/lw_heroes.png"))
 	var err := img.save_png(path)
 	var hour := -1.0
 	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:
 		hour = dn.sky3d.tod.current_time
+	if dn != null and dn.sky3d != null and dn.sky3d.sky != null and dn.sky3d.sky.sky_material != null:
+		var sm5 := dn.sky3d.sky.sky_material as ShaderMaterial
+		print("LW_STARS starfield=", sm5.get_shader_parameter("starfield_enabled"),
+			" starmap=", sm5.get_shader_parameter("starmap_enabled"),
+			" star_color=", sm5.get_shader_parameter("star_field_color"),
+			" scint=", sm5.get_shader_parameter("star_scintillation"),
+			" moon_en=", sm5.get_shader_parameter("moon_enabled"),
+			" moon_size=", sm5.get_shader_parameter("moon_size"))
+	if OS.get_cmdline_user_args().has("--lwnight"):
+		var w2 := img.get_width()
+		var h2 := img.get_height()
+		var bright2 := 0
+		var mx2 := 0
+		for yy in range(0, int(h2 * 0.45), 2):
+			for xx in range(0, w2, 2):
+				var c2 := img.get_pixel(xx, yy)
+				var lum2 := int(c2.r * 255.0 * 0.299 + c2.g * 255.0 * 0.587 + c2.b * 255.0 * 0.114)
+				if lum2 > mx2:
+					mx2 = lum2
+				if lum2 > 120:
+					bright2 += 1
+		var gb := 0.0
+		var gn := 0
+		for yy2 in range(int(h2 * 0.75), h2, 2):
+			for xx2 in range(0, w2, 2):
+				var c3 := img.get_pixel(xx2, yy2)
+				gb += c3.r * 255.0 * 0.299 + c3.g * 255.0 * 0.587 + c3.b * 255.0 * 0.114
+				gn += 1
+		print("LW_GROUND_LUM mean=", snappedf(gb / float(maxi(gn, 1)), 0.1))
+		print("LW_NIGHT_SKY scene=game pixels=", int(w2 / 2) * int(h2 * 0.45 / 2), " bright=", bright2, " max_lum=", mx2,
+			" bg_mode=", (dn.env.background_mode if dn != null and dn.env != null else -1))
+	if dn != null and dn.env != null and dn.env.sky != null and dn.env.sky.sky_material is ShaderMaterial:
+		var am := dn.env.sky.sky_material as ShaderMaterial
+		print("LW_ACTIVE_SHADER env=", (am.shader.resource_path if am.shader != null else "null"))
+	if dn != null and dn.env != null and dn.env.sky != null and dn.env.sky.sky_material is ShaderMaterial:
+		var m9 := dn.env.sky.sky_material as ShaderMaterial
+		var t9 = m9.get_shader_parameter("star_field_texture")
+		print("LW_STAR_TEX set=", t9 != null, " path=", (t9.resource_path if t9 != null else "none"),
+			" starfield=", m9.get_shader_parameter("starfield_enabled"), " starmap=", m9.get_shader_parameter("starmap_enabled"))
+	if dn != null and dn.star_dome != null:
+		print("LW_STARDOME_STATE vis=", dn.star_dome.is_visible_in_tree(), " pos=", dn.star_dome.global_position, " alpha=", dn.star_mat.albedo_color.a if dn.star_mat != null else -1.0)
+	if life != null and life.hero_nodes.size() > 0:
+		var hn9: Node3D = life.hero_nodes[0]["node"]
+		if hn9 != null and is_instance_valid(hn9):
+			var k9 := 0
+			for mi9 in hn9.find_children("*", "MeshInstance3D", true, false):
+				var m9b := mi9 as MeshInstance3D
+				if m9b.mesh == null:
+					continue
+				for si in m9b.mesh.get_surface_count():
+					var mat9 = m9b.mesh.surface_get_material(si)
+					var has_tex := false
+					var mat_name := "none"
+					if mat9 is StandardMaterial3D:
+						has_tex = (mat9 as StandardMaterial3D).albedo_texture != null
+						mat_name = (mat9 as StandardMaterial3D).resource_name
+					elif mat9 is ShaderMaterial:
+						mat_name = "shader"
+					print("LW_HERO_MAT mi=", m9b.name, " surf=", si, " mat=", mat_name, " tex=", has_tex)
+					k9 += 1
+					if k9 > 8:
+						break
+				if k9 > 8:
+					break
+			print("LW_HERO_MAT checked=", k9)
 	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
 		" hour=", snappedf(hour, 0.01), " weather=", (wx.state if wx != null else "clear"),
 		" heroes=", (life.hero_count if life != null else 0),
