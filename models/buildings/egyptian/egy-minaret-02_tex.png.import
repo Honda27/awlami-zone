@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/egy-minaret-02_tex.png-d91e30da9a77374c9099fe
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

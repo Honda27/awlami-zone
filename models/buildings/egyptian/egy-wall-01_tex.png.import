@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/egy-wall-01_tex.png-6c41095acd04e778f6311705d
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

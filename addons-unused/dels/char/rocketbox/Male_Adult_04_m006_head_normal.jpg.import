@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/Male_Adult_04_m006_head_normal.jpg-195780d72f
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

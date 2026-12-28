@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/egy-ruin-01_tex.png-c6ca8898664cb227769f3759b
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
