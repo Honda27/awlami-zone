@@ -88,7 +88,12 @@ func _maybe_shot() -> void:
 		var spot := street_origin + street_dir * 9.0
 		spot.y = _ground_y(spot.x, spot.z)
 		var best_dir := street_dir
-		if close_mode:
+		if OS.get_cmdline_user_args().has("--lwtown"):
+			spot = street_origin + street_dir * 9.0
+			spot.y = _ground_y(spot.x, spot.z)
+			best_dir = street_dir
+			print("LW_TOWN_ANCHOR x=", spot.x, " z=", spot.z, " y=", spot.y, " dir=", best_dir)
+		elif close_mode:
 			var rd := _road_anchor("شارع الشهداء")
 			if rd.size() >= 5:
 				spot = Vector3(rd[0], rd[1], rd[2])
@@ -173,6 +178,14 @@ func _maybe_shot() -> void:
 		_shot_cam = Camera3D.new()
 		_shot_cam.name = "LW_ShotCam"
 		_shot_vp.add_child(_shot_cam)
+		if OS.get_cmdline_user_args().has("--lwface") and life != null and life.hero_nodes.size() > 0:
+			var hf: Node3D = life.hero_nodes[0]["node"]
+			if hf != null and is_instance_valid(hf):
+				var hp := hf.global_position
+				var fdir := Vector3(0.0, 0.0, 1.0).rotated(Vector3.UP, hf.rotation.y)
+				cam_pos = hp + fdir * 1.4 + Vector3(0.0, 1.55, 0.0)
+				look_pos = hp + Vector3(0.0, 1.55, 0.0)
+				print("LW_FACE_CAM cam=", cam_pos, " hero=", hp)
 		_shot_cam.global_position = cam_pos
 		if OS.get_cmdline_user_args().has("--lwsky"):
 			_shot_cam.look_at(cam_pos + Vector3(0.0, 26.0, 0.0) + best_dir * 6.0)
@@ -250,7 +263,7 @@ func _maybe_shot() -> void:
 	else:
 		img = get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("/workspace/shots")
-	var path := "/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else ("/workspace/shots/lw_sky.png" if OS.get_cmdline_user_args().has("--lwsky") else "/workspace/shots/lw_heroes.png")
+	var path := "/workspace/shots/lw_face.png" if OS.get_cmdline_user_args().has("--lwface") else ("/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else ("/workspace/shots/lw_sky.png" if OS.get_cmdline_user_args().has("--lwsky") else "/workspace/shots/lw_heroes.png"))
 	var err := img.save_png(path)
 	var hour := -1.0
 	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:

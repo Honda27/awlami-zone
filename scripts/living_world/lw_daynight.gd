@@ -145,7 +145,8 @@ func build() -> void:
 		sky3d.tod.latitude = deg_to_rad(LAT_DEG)
 		sky3d.tod.longitude = deg_to_rad(LON_DEG)
 		sky3d.tod.utc = UTC_OFFSET
-		sky3d.tod.current_time = 22.0 if OS.get_cmdline_user_args().has("--lwnight") else start_hour
+		var _args := OS.get_cmdline_user_args()
+		sky3d.tod.current_time = 22.0 if _args.has("--lwnight") else (12.0 if _args.has("--lwday") else start_hour)
 		sky3d.tod.resume()
 	# Godot بيرسم بـgl_compatibility هنا، وشيدر Sky3D الرئيسي بيطلب quarter_res subpass
 	# (Forward+/Mobile بس). SkyDome بيختار نسخة Compat لما مشهد السما يتبني؛ بنضمنها هنا
