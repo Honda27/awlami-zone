@@ -125,6 +125,7 @@ func build() -> void:
 			sm_star.set_shader_parameter("noise_tex", tex_noise)
 		print("LW_DAYNIGHT stars tex_star=", tex_star != null, " tex_map=", tex_map != null, " tex_noise=", tex_noise != null)
 	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
+	_configure_shadows()
 
 	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
 	if sky3d.tod != null:
@@ -201,3 +202,24 @@ func set_hour(h: float) -> void:
 	if sky3d != null and sky3d.tod != null:
 		sky3d.tod.current_time = clampf(h, 0.0, 23.99)
 		_report("set_hour")
+
+
+# الشمس والقمر في Sky3D بيتولدوا في _ready بتاعه — يعني بعد add_child.
+# من غير ظل الشمس على الأرض الشارع بيبان مسطّح، فبنفعّل الظل صراحةً على الاتنين.
+func _configure_shadows() -> void:
+	for pair in [["sun", sky3d.sun], ["moon", sky3d.moon]]:
+		var nm: String = pair[0]
+		var l = pair[1]
+		if l == null or not (l is DirectionalLight3D):
+			continue
+		var dl := l as DirectionalLight3D
+		dl.shadow_enabled = true
+		dl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		dl.directional_shadow_max_distance = 180.0
+		dl.directional_shadow_split_1 = 0.10
+		dl.directional_shadow_split_2 = 0.25
+		dl.directional_shadow_split_3 = 0.55
+		dl.shadow_bias = 0.03
+		dl.shadow_normal_bias = 1.0
+		dl.shadow_blur = 1.0
+		print("LW_SHADOW light=", nm, " on=", dl.shadow_enabled, " max_dist=", dl.directional_shadow_max_distance)

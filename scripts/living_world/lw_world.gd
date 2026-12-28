@@ -84,8 +84,9 @@ func _maybe_shot() -> void:
 			centre = H.game.player.global_position
 		elif life != null and life.center != Vector3.ZERO:
 			centre = life.center
-		var spot := Vector3(STREET_X, _street_y(STREET_X, 0.0), 0.0)
-		var best_dir := Vector3(0, 0, 1).normalized()
+		var spot := street_origin + street_dir * 9.0
+		spot.y = _ground_y(spot.x, spot.z)
+		var best_dir := street_dir
 		var best_free := -1.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 777
@@ -126,8 +127,8 @@ func _maybe_shot() -> void:
 			return
 		# الكادر: الكاميرا بين المباني على ٨ م، والحيوانات والآدميين قدامها
 		var side := Vector3(-best_dir.z, 0.0, best_dir.x)
-		var cam_pos: Vector3 = spot - best_dir * 6.2 + side * 0.7
-		cam_pos.y = _ground_y(cam_pos.x, cam_pos.z) + 1.75
+		var cam_pos: Vector3 = spot - best_dir * 6.5
+		cam_pos.y = _ground_y_near(cam_pos.x, cam_pos.z, spot.y) + 1.75
 		var look_pos: Vector3 = spot
 		look_pos.y = _ground_y(spot.x, spot.z) + 0.95
 		if life != null:
@@ -166,6 +167,24 @@ func _maybe_shot() -> void:
 		_shot_cam.fov = 55.0
 		_shot_cam.current = true
 		print("LW_SHOT_CAM cam=", cam_pos, " look=", look_pos, " spot=", spot, " dir=", best_dir)
+		var sp3 := get_viewport().world_3d.direct_space_state
+		var gh := sp3.intersect_ray(PhysicsRayQueryParameters3D.create(cam_pos + Vector3(0, -0.2, 0), cam_pos + Vector3(0, -5.0, 0)))
+		if gh.size() > 0:
+			var col = gh["collider"]
+			print("LW_GROUND_HIT node=", (col.name if col != null else "?"), " path=", (col.get_path() if col != null else "?"), " y=", snappedf((gh["position"] as Vector3).y, 0.01))
+			if col != null:
+				print("LW_GROUND_PARENT chain=", (col.get_parent().name if col.get_parent() != null else "?"), "/", col.get_parent().get_parent().name if col.get_parent() != null and col.get_parent().get_parent() != null else "?")
+			if col != null and col is Node3D:
+				for mi in (col as Node3D).find_children("*", "MeshInstance3D", true, false):
+					var m3 := mi as MeshInstance3D
+					if m3.mesh == null or m3.mesh.get_surface_count() == 0:
+						continue
+					var mat := m3.mesh.surface_get_material(0)
+					if mat is StandardMaterial3D:
+						print("LW_GROUND_MAT mi=", m3.name, " albedo=", (mat as StandardMaterial3D).albedo_color, " tex=", ((mat as StandardMaterial3D).albedo_texture.resource_path if (mat as StandardMaterial3D).albedo_texture != null else "none"))
+					elif mat is ShaderMaterial:
+						print("LW_GROUND_MAT mi=", m3.name, " shader=", (mat as ShaderMaterial).shader.resource_path if (mat as ShaderMaterial).shader != null else "null")
+					break
 		_hud_hidden = []
 		for nd in get_tree().root.find_children("*", "CanvasLayer", true, false):
 			var cl := nd as CanvasLayer
@@ -243,6 +262,14 @@ func _scan_street() -> void:
 			street_origin = c[0]
 			street_dir = dir
 	print("LW_STREET_SCAN origin=", street_origin, " dir=", street_dir, " clear=", best_d)
+
+
+func _ground_y_near(x: float, z: float, near_y: float) -> float:
+	var space := get_viewport().world_3d.direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, near_y + 2.5, z), Vector3(x, near_y - 6.0, z)))
+	if hit.size() > 0:
+		return (hit["position"] as Vector3).y
+	return near_y
 
 
 func _ground_y(x: float, z: float) -> float:
