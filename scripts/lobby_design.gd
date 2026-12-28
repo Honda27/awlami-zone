@@ -474,7 +474,10 @@ func _build_world() -> void:
 			var src_rest := {}
 			var sdoc := GLTFDocument.new()
 			var sst := GLTFState.new()
-			if sdoc.append_from_file(ProjectSettings.globalize_path("res://models/char/military/soldier_animated_v1.glb"), sst) == OK:
+			# ٢٩-١٢ (main ١:٠٤): الملف مش موجود في الريبو — بنحمي التحميل عشان مايتطبعش
+			# خطأ محرك. مش بنغيّر المسار لـsoldier.glb لأن ده هيكل تاني وممكن يخرّب الريتارجت.
+			var _src_ok: bool = FileAccess.file_exists("res://models/char/military/soldier_animated_v1.glb")
+			if _src_ok and sdoc.append_from_file(ProjectSettings.globalize_path("res://models/char/military/soldier_animated_v1.glb"), sst) == OK:
 				var sscn = sdoc.generate_scene(sst)
 				for sk2 in sscn.find_children("*", "Skeleton3D", true, false):
 					var s3: Skeleton3D = sk2

@@ -669,16 +669,43 @@ func _pixprobe() -> void:
 	cam.near = 0.1
 	cam.far = 900.0
 	cam.position = Vector3(378.2, float(H.game.height_at(378.2, -73.8)) + 1.6, -73.8)
+	var _gmd: ShaderMaterial = H.mats["ground"] as ShaderMaterial
+	if _gmd != null:
+		print("PIXPROBE mat_id=", _gmd.get_instance_id(), " road_on=", _gmd.get_shader_parameter("road_on"),
+			" mask=", _gmd.get_shader_parameter("road_mask") != null)
+	for _tn in H.find_children("*", "MeshInstance3D", true, false):
+		var _tmi := _tn as MeshInstance3D
+		if _tmi.material_override == H.mats["ground"]:
+			print("PIXPROBE terrain_uses_mat id=", (_tmi.material_override as Material).get_instance_id())
+			break
+	if OS.get_cmdline_user_args().has("--noroad"):
+		var _gm2: ShaderMaterial = H.mats["ground"] as ShaderMaterial
+		if _gm2 != null:
+			_gm2.set_shader_parameter("road_on", 0.0)
+			print("PIXPROBE road_on=0")
+	if OS.get_cmdline_user_args().has("--pixroad"):
+		cam.position = Vector3(-40.0, float(H.game.height_at(-40.0, -660.0)) + 1.6, -660.0)
+	if OS.get_cmdline_user_args().has("--pixsand"):
+		cam.position = Vector3(-430.0, float(H.game.height_at(-430.0, -480.0)) + 1.6, -480.0)
 	vp.add_child(cam)
 	H.add_child(vp)
 	cam.look_at(Vector3(430.0, float(H.game.height_at(430.0, -40.0)) + 0.2, -40.0), Vector3.UP)
+	if OS.get_cmdline_user_args().has("--pixroad"):
+		cam.look_at(Vector3(120.0, float(H.game.height_at(120.0, -666.0)) + 1.0, -666.0), Vector3.UP)
+	if OS.get_cmdline_user_args().has("--pixsand"):
+		cam.look_at(Vector3(-380.0, float(H.game.height_at(-380.0, -560.0)) + 1.0, -560.0), Vector3.UP)
 	cam.current = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for _k in 2:
 		await H.game.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img: Image = vp.get_texture().get_image()
-	img.save_png("/workspace/shots/pixprobe.png")
+	if OS.get_cmdline_user_args().has("--pixroad"):
+		img.save_png("/workspace/shots/road_on.png" if not OS.get_cmdline_user_args().has("--noroad") else "/workspace/shots/road_off.png")
+	elif OS.get_cmdline_user_args().has("--pixsand"):
+		img.save_png("/workspace/shots/pixprobe_sand.png")
+	else:
+		img.save_png("/workspace/shots/pixprobe.png")
 	# متوسط الثلث السفلي (الأرض) + شريط ٤٠ بكسل فوق الحد السفلي
 	var n := 0
 	var sum := Vector3.ZERO

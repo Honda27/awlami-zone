@@ -27,6 +27,11 @@ uniform vec3 tint_sand : source_color = vec3(0.72, 0.70, 0.56);
 // ٢٨-١٢ (main ٣:٢٢): تكستشر الرمل متوسطه (146,133,104) — غامق؛ محتاج مكسب.
 uniform float sand_gain = 1.0;
 uniform float force_sand = 0.0;
+// ٢٩-١٢ (main ١:٠٥): قناع الشوارع — splat على التضاريس، صفر هندسة زيادة.
+uniform sampler2D road_mask : filter_linear_mipmap, repeat_disable;
+uniform vec4 road_rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float road_on = 0.0;
+uniform float road_strength = 0.85;
 uniform float normal_strength = 1.0;
 uniform float detail_amount : hint_range(0.0, 1.0) = 0.16;
 uniform float macro_amount : hint_range(0.0, 1.0) = 0.55;
@@ -149,6 +154,17 @@ void fragment() {
 	// درجة ترابية دافية: نقلل الأزرق ونرجّح الأخضر-البني
 	albedo *= vec3(1.00, 0.995, 0.97);
 
+	// الشوارع: نقرا القناع بإحداثيات العالم، ونمكس أسفلت غامق دافي مكان الشارع
+	if (road_on > 0.5) {
+		vec2 ruv = (wpos.xz - road_rect.xy) / road_rect.zw;
+		if (ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0) {
+			float rm = texture(road_mask, ruv).r;
+			float rk = smoothstep(0.30, 0.70, rm) * road_strength;
+			vec3 asph = mix(albedo, vec3(0.30, 0.28, 0.26), 0.72);
+			asph *= mix(0.85, 1.15, det2.g);
+			albedo = mix(albedo, asph, rk);
+		}
+	}
 	ALBEDO = mix(albedo, vec3(1.0, 0.0, 1.0), debug_mag);
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_strength;

@@ -212,6 +212,10 @@ func place_sketchfab_buildings() -> void:
 	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
 		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(163.0, 0.0, 152.0)]]
 	for d in defs:
+		# ٢٩-١٢ (main ١:٠٤): الملفين مش موجودين في الريبو — بنتخطاهم بهدوء بدل خطأ محرك.
+		if not FileAccess.file_exists(str(d[0])):
+			print("SKB absent ", d[0])
+			continue
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
 		if doc.append_from_file(d[0], st) != OK:

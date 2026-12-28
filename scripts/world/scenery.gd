@@ -2292,6 +2292,42 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 	var paving_m2 := 0.0
 	var z_end: float = org_z + span_z
 	var x_end: float = org_x + span_x
+	# ٢٩-١٢ (main ١:٠٥): قناع الشوارع — بيتولّد من شبكة الشوارع نفسها (col_x/row_z) ويتحط
+	# كـsplat على شيدر التضاريس: صفر draw calls وصفر z-fighting (مفيش هندسة فوق الأرض).
+	var _mask_n := 1024
+	var _mask := Image.create(_mask_n, _mask_n, false, Image.FORMAT_L8)
+	_mask.fill(Color(0, 0, 0))
+	var _streets := 0
+	for i in nblk + 1:
+		var _w: float = float(col_st[mini(i, col_st.size() - 1)])
+		var _cx: float = (org_x + float(col_x[i])) if i < nblk else (org_x + span_x)
+		var _u: float = (_cx - org_x) / span_x * float(_mask_n)
+		var _uw: float = _w / span_x * float(_mask_n)
+		var _u0: int = clampi(int(_u - _uw), 0, _mask_n - 1)
+		var _u1: int = clampi(int(_u + _uw), 0, _mask_n - 1)
+		for _mx in range(_u0, _u1 + 1):
+			for _my in _mask_n:
+				_mask.set_pixel(_mx, _my, Color(1, 1, 1))
+		_streets += 1
+	for j in nblk + 1:
+		var _h2: float = float(row_h[mini(j, row_h.size() - 1)])
+		var _cz: float = (org_z + float(row_z[j])) if j < nblk else (org_z + span_z)
+		var _v: float = (_cz - org_z) / span_z * float(_mask_n)
+		var _vh: float = _h2 / span_z * float(_mask_n)
+		var _v0: int = clampi(int(_v - _vh), 0, _mask_n - 1)
+		var _v1: int = clampi(int(_v + _vh), 0, _mask_n - 1)
+		for _my2 in range(_v0, _v1 + 1):
+			for _mx2 in _mask_n:
+				_mask.set_pixel(_mx2, _my2, Color(1, 1, 1))
+		_streets += 1
+	var _mtex := ImageTexture.create_from_image(_mask)
+	var _gm: ShaderMaterial = H.mats["ground"] as ShaderMaterial
+	if _gm != null:
+		_gm.set_shader_parameter("road_mask", _mtex)
+		_gm.set_shader_parameter("road_rect", Vector4(org_x, org_z, span_x, span_z))
+		_gm.set_shader_parameter("road_on", 1.0)
+	print("ROADMASK streets=", _streets, " res=", _mask_n, " span=", snappedf(span_x, 0.1), "x", snappedf(span_z, 0.1),
+		" org=", snappedf(org_x, 0.1), ",", snappedf(org_z, 0.1))
 	for i in nblk + 1:
 		var w: float = float(col_st[i])
 		var x1: float = (org_x + float(col_x[i])) if i < nblk else (org_x + span_x)
@@ -2500,6 +2536,7 @@ func make_zones() -> void:
 		H.get_tree().process_frame.connect(_sun_shadow_tick)
 	make_boulders()
 	make_vegetation()
+	make_road_mask()
 
 
 # settings.gd:83 بيحط ٤٠/٩٠/١٦٠ حسب الجودة — فبنثبّت ٦٠ كل فريم بعد ما الجودة تتطبق.
@@ -4013,3 +4050,75 @@ func make_vegetation() -> void:
 	_zone_mm("Palms_Oasis", palm_c, oasis)
 	print("VEG palms_belt=", belt.size(), " palms_canal=", bank.size(), " cactus_sand=", des.size(),
 		" palms_oasis=", oasis.size(), " ms=", Time.get_ticks_msec() - t0)
+
+# ٢٩-١٢ (main ١:٠٦): قناع الشوارع والمسارات على كامل الخريطة — شوارع البلدة من شبكتها
+# + ممرات ترابية بين أحياء كل منطقة (من data/districts.json). بيتحط كـsplat على شيدر
+# التضاريس: صفر draw calls، صفر z-fighting.
+func make_road_mask() -> void:
+	var n := 1024
+	var lim := 1000.0
+	var img := Image.create(n, n, false, Image.FORMAT_L8)
+	img.fill(Color(0, 0, 0))
+	var d := FileAccess.open("res://data/districts.json", FileAccess.READ)
+	if d == null:
+		print("ROADMASK no districts.json")
+		return
+	var doc = JSON.parse_string(d.get_as_text())
+	d.close()
+	if doc == null or not (doc is Dictionary):
+		print("ROADMASK parse_failed")
+		return
+	var ds: Array = (doc as Dictionary).get("districts", [])
+	var by_zone: Dictionary = {}
+	for _x in ds:
+		var xd: Dictionary = _x as Dictionary
+		var zid := str(xd.get("zone", ""))
+		if not by_zone.has(zid):
+			by_zone[zid] = []
+		(by_zone[zid] as Array).append(xd)
+	var w_m := 7.0
+	var px_per_m: float = float(n) / (lim * 2.0)
+	var half_px: int = maxi(2, int(w_m * 0.5 * px_per_m))
+	var paths := 0
+	for zid in by_zone.keys():
+		var arr: Array = by_zone[zid]
+		for i in range(1, arr.size()):
+			var a: Dictionary = arr[i - 1] as Dictionary
+			var b: Dictionary = arr[i] as Dictionary
+			_draw_line(img, n, lim, float(a["cx"]), float(a["cz"]), float(b["cx"]), float(b["cz"]), half_px)
+			paths += 1
+	# وصل كل منطقة بأقرب حي في البلدة (عشان الخريطة متبقاش جزر)
+	var town: Array = by_zone.get("town", [])
+	if not town.is_empty():
+		var t0: Dictionary = town[0] as Dictionary
+		for zid2 in by_zone.keys():
+			if zid2 == "town":
+				continue
+			var arr2: Array = by_zone[zid2]
+			if arr2.is_empty():
+				continue
+			var a2: Dictionary = arr2[0] as Dictionary
+			_draw_line(img, n, lim, float(a2["cx"]), float(a2["cz"]), float(t0["cx"]), float(t0["cz"]), half_px)
+			paths += 1
+	var gm: ShaderMaterial = H.mats["ground"] as ShaderMaterial
+	if gm != null:
+		gm.set_shader_parameter("road_mask", ImageTexture.create_from_image(img))
+		gm.set_shader_parameter("road_rect", Vector4(-lim, -lim, lim * 2.0, lim * 2.0))
+		gm.set_shader_parameter("road_on", 1.0)
+	print("ROADMASK paths=", paths, " zones=", by_zone.size(), " width_m=", w_m, " res=", n, " covers=+-", lim)
+
+
+func _draw_line(img: Image, n: int, lim: float, x0: float, z0: float, x1: float, z1: float, half_px: int) -> void:
+	var steps: int = maxi(int(Vector2(x1 - x0, z1 - z0).length() * float(n) / (lim * 2.0)), 2)
+	for s in steps + 1:
+		var t: float = float(s) / float(steps)
+		var wx: float = lerpf(x0, x1, t)
+		var wz: float = lerpf(z0, z1, t)
+		var px: int = int((wx + lim) / (lim * 2.0) * float(n))
+		var pz: int = int((wz + lim) / (lim * 2.0) * float(n))
+		for dy in range(-half_px, half_px + 1):
+			for dx in range(-half_px, half_px + 1):
+				var qx: int = px + dx
+				var qz: int = pz + dy
+				if qx >= 0 and qx < n and qz >= 0 and qz < n:
+					img.set_pixel(qx, qz, Color(1, 1, 1))
