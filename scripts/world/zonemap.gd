@@ -133,8 +133,10 @@ func make_zone_ground(center: Vector3, base: Color) -> void:
 	print("ZONEGROUND water_y=", snappedf(water_y, 0.1), " min_y=", snappedf(min_y, 0.2))
 	# 24-12: التدرّج كان بيضرب التكستشر في رقم صغير ⇒ الأرض سودا (luminance 0.068).
 	# بقى التدرّج تفتيح/تعتيم حول ١٫٠ والأساس اللوني في albedo_color.
-	var c_grass := Color(0.92, 1.0, 0.86)
-	var c_dirt := Color(1.0, 0.96, 0.84)
+	# 28-12 (main): أرض البلدة كانت خضرا (vertex color أخضر + albedo زيتي).
+	# صحرا مصر: تفتيح/تعتيم حول رملي دافي، مفيش أي مكوّن أخضر.
+	var c_grass := Color(1.0, 0.94, 0.80)
+	var c_dirt := Color(1.0, 0.88, 0.68)
 	for iz in n:
 		for ix in n:
 			var px := x0 + ix * step
@@ -166,7 +168,7 @@ func make_zone_ground(center: Vector3, base: Color) -> void:
 	mi.mesh = mesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
-	mat.albedo_color = Color(0.34, 0.40, 0.26)
+	mat.albedo_color = Color(0.72, 0.60, 0.42)
 	mat.vertex_color_use_as_albedo = true
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true

@@ -3399,7 +3399,7 @@ func server_pickup(id: int, who):
 		var _n2 = item.get("node", null)
 		if _n2 == null or not is_instance_valid(_n2):
 			continue
-		if item["id"] == id and _n2.position.distance_to(who.global_position) < 4.0:
+		if item["id"] == id and _loot_pos(_n2).distance_to(who.global_position) < 4.0:
 			if Net.online():
 				Net.took.rpc(id, fighters.find(who))
 			apply_pickup(id, who)

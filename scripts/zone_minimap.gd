@@ -322,7 +322,9 @@ func draw_map(c: Control) -> void:
 				elif it0.has("node") and it0["node"] != null and is_instance_valid(it0["node"]):
 					# ٢٦-١٢ (كراش signal 11 — آخر سطر قبل الكراش كان MM_LOOT):
 					# `!= null` مش بيكفي في Godot 4: العقدة المحررة مش null، ولمسها بيقع.
-					_p0 = it0["node"].position
+					# 28-12 (main): العقدة تحت أب مش في الأصل ⇒ .position محلي؛ المقارنة عالمية.
+					var _nd: Node3D = it0["node"] as Node3D
+					_p0 = _nd.global_position if _nd.is_inside_tree() else _nd.position
 				else:
 					continue
 			else:
@@ -348,12 +350,15 @@ func draw_map(c: Control) -> void:
 		if _gme0 == null and game != null and game.get("player") != null:
 			_gme0 = game.player
 		if _gme0 != null and _gme0 is Node3D:
-			_pp = (_gme0 as Node3D).position
+			_pp = (_gme0 as Node3D).global_position
 			_have_p = true
 		var _drawn: int = 0
+		var _dmin := 1e9
 		var _cand: Array = []
 		for g1 in _groups:
 			var _gp: Vector3 = g1[0]
+			if _have_p:
+				_dmin = minf(_dmin, _gp.distance_to(_pp))
 			if _have_p and _gp.distance_to(_pp) > 15.0:
 				continue
 			var _gq: Vector2 = mid + Vector2(_gp.x, _gp.z) * k
@@ -376,7 +381,8 @@ func draw_map(c: Control) -> void:
 				var _cp2 := Vector2(_clip.position.x + (_key2 as Vector2i).x * 4.0 + 2.0, _clip.position.y + (_key2 as Vector2i).y * 4.0 + 2.0)
 				_drawn += 1
 				c.draw_rect(Rect2(_cp2 - Vector2(2, 2), Vector2(4, 4)), Color(1.0, 0.85, 0.25, 0.55))
-		print("MM_LOOT raw=", _raw, " clustered=", _groups.size(), " in15m=", _cand.size(), " drawn=", _drawn)
+		print("MM_LOOT raw=", _raw, " clustered=", _groups.size(), " in15m=", _cand.size(), " drawn=", _drawn,
+			" nearest_m=", snappedf(_dmin, 0.1) if _have_p else -1.0, " player=", _pp)
 	if false:
 		for it in game.loot:
 			var lp: Vector3 = Vector3.ZERO

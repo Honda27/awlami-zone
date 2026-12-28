@@ -1491,7 +1491,7 @@ func _draw():
 	var _g: float = 8.0 / _hsc
 	var _mx: float = _mg()
 	var _info_bottom: float = _info_panel.position.y + _info_panel.size.y
-	var _outside: bool = Vector2(p.position.x, p.position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground"
+	var _outside: bool = Vector2(p.global_position.x, p.global_position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground"
 	if OS.get_cmdline_user_args().has("--hudwarn"):
 		_outside = true
 	var _dps_b: int = int(1.0 + float(game.zone_stage) * 2.0)
@@ -1515,7 +1515,7 @@ func _draw():
 	_circle_rect = zr
 	_panel(zr, 0.66, 10)
 	_row_right(zr.position.x + zr.size.x - 14.0, zr.position.y + zr.size.y * 0.5, zparts)
-	if (Vector2(p.position.x, p.position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground") or OS.get_cmdline_user_args().has("--warnforce"):
+	if (Vector2(p.global_position.x, p.global_position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground") or OS.get_cmdline_user_args().has("--warnforce"):
 		var dps := int(1.0 + float(game.zone_stage) * 2.0)
 		# 22-12 (عيب مظاهر مقيس): التحذير كان أحمر على رمل بيج — مش مقروء، وبيركب على
 		# اللوحة العلوية. بقى على لوحة داكنة ونص فاتح، وتحت شريط الدائرة على طول.
@@ -1996,7 +1996,7 @@ func _draw_map(p):
 		_arc_clip(mid + game.zone_center * k, game.zone_radius * k, Color(0.3, 0.6, 1.0), 2.0, mrect)
 	if game.zone_stage + 1 < game.RADII.size() and game.RADII[game.zone_stage + 1] < game.HALF:
 		_arc_clip(mid + game.next_center * k, game.RADII[game.zone_stage + 1] * k, Color.WHITE, 1.0, mrect)
-	var me = mid + Vector2(p.position.x, p.position.z) * k
+	var me = mid + Vector2(p.global_position.x, p.global_position.z) * k
 	# 23-12 (main ١١:٠٠): العلامة كانت بتتقص على حد الخريطة (نص المثلث بره المستطيل) —
 	# الحصر بقى بمسافة ٩ بكسل جوه الحد عشان العلامة تبان كاملة.
 	me = me.clamp(origin + Vector2(9, 9), origin + Vector2(span - 9, span - 9))
