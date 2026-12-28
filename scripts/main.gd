@@ -970,6 +970,45 @@ func _glb_node(path: String) -> Node3D:
 	return doc.generate_scene(st) as Node3D
 
 
+func _botshot() -> void:
+	# ٢٨-١٢ (main ١١:٠٣): لقطة قريبة من بوت مصري — نشوف الأنيميشن.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _w := 0
+	while _w < 3000 and player != null and (not player.is_on_floor() or String(player.get("air")) != "ground"):
+		await get_tree().process_frame
+		_w += 1
+	var _bt = null
+	var _bd := 1e9
+	for _f in fighters:
+		if _f == null or not is_instance_valid(_f) or _f == player or _f.dead:
+			continue
+		var _d: float = _f.global_position.distance_to(player.global_position)
+		if _d < _bd:
+			_bd = _d
+			_bt = _f
+	if _bt == null:
+		print("BOTSHOT no_bot")
+		get_tree().quit()
+		return
+	var _bp: Vector3 = _bt.global_position
+	var _dir: Vector3 = (player.global_position - _bp)
+	_dir.y = 0.0
+	if _dir.length() < 0.1:
+		_dir = Vector3(1, 0, 0)
+	_dir = _dir.normalized()
+	player.global_position = _bp + _dir * 6.0
+	player.global_position.y = float(height_at(player.global_position.x, player.global_position.z)) + 0.4
+	player.look_at(Vector3(_bp.x, player.global_position.y, _bp.z), Vector3.UP)
+	print("BOTSHOT bot=", (_bt as Node).name, " pos=", _bp, " dist=", snappedf(_bd, 0.1))
+	for _i2 in 8:
+		await get_tree().process_frame
+	await _shots3_grab("bot")
+	await get_tree().process_frame
+	get_tree().quit()
+
+
 func _shots10() -> void:
 	# ٢٨-١٢ (main ١٠:٢٨): ١٠ لقطات في ١٠ ثواني — بدل فيديو مستحيل على رندر ١ إطار/ث.
 	var _t0 := Time.get_ticks_msec()
@@ -1918,7 +1957,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1958,6 +1997,8 @@ func _ready():
 		_botmove.call_deferred()
 	if OS.get_cmdline_user_args().has("--shots10"):
 		_shots10.call_deferred()
+	if OS.get_cmdline_user_args().has("--botshot"):
+		_botshot.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):

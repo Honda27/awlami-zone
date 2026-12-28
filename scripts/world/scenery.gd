@@ -1258,6 +1258,54 @@ func _egy_scan(roots: Array) -> void:
 				stack.append(c)
 
 
+func _egy_warm_texture(tex: Texture2D) -> ImageTexture:
+	# ٢٨-١٢ (main ١١:٠١): أبيض ناعم ⇒ أوكر · أحمر ⇒ طوب. من نسخة الاستوديو.
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img == null:
+		return null
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	var w := img.get_width()
+	var h := img.get_height()
+	if w <= 0 or h <= 0:
+		return null
+	var red_n := 0
+	var white_n := 0
+	var smp := 0
+	for y in range(0, h, 4):
+		for x in range(0, w, 4):
+			var c := img.get_pixel(x, y)
+			smp += 1
+			if c.r > 0.26 and c.r > c.g * 1.35 and c.r > c.b * 1.45:
+				red_n += 1
+			elif c.r > 0.74 and c.g > 0.72 and c.b > 0.68:
+				white_n += 1
+	if smp == 0:
+		return null
+	var red_pct := float(red_n) / float(smp)
+	var white_pct := float(white_n) / float(smp)
+	if red_pct < 0.02 and white_pct < 0.06:
+		return null
+	var brick := Color(0.72, 0.52, 0.38)
+	var ochre := Color(0.86, 0.72, 0.55)
+	var fixed := 0
+	for y in h:
+		for x in w:
+			var c2 := img.get_pixel(x, y)
+			if c2.r > 0.26 and c2.r > c2.g * 1.35 and c2.r > c2.b * 1.45:
+				var lum: float = clampf(c2.get_luminance() / 0.55, 0.35, 1.4)
+				img.set_pixel(x, y, Color(brick.r * lum, brick.g * lum, brick.b * lum, c2.a))
+				fixed += 1
+			elif c2.r > 0.74 and c2.g > 0.72 and c2.b > 0.68:
+				img.set_pixel(x, y, Color(ochre.r * c2.r, ochre.g * c2.g, ochre.b * c2.b, c2.a))
+				fixed += 1
+	print("EGY_WARM_PX red_pct=", snappedf(red_pct, 0.01), " white_pct=", snappedf(white_pct, 0.01), " fixed=", fixed)
+	return ImageTexture.create_from_image(img)
+
+
 func make_egypt_town() -> void:
 	var t0 := Time.get_ticks_msec()
 	# ٢٨-١٢ (main ٩:٥٥): كيت ٢٠٢٦ — ١٩ أصل في جدول واحد. ده الربط الوحيد بين «أنهي أصل» و«فين».
@@ -1510,6 +1558,15 @@ func make_egypt_town() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "EgyTown_" + nm6
 		mmi.multimesh = mm
+		# ٢٨-١٢ (main ١١:٠١): سقف أحمر ⇒ طوب، أبيض ⇒ أوكر.
+		var _mtw: Material = merged.surface_get_material(0)
+		if _mtw is BaseMaterial3D and (_mtw as BaseMaterial3D).albedo_texture != null:
+			var _m2 := (_mtw as BaseMaterial3D).duplicate() as BaseMaterial3D
+			var _warm2 := _egy_warm_texture(_m2.albedo_texture)
+			if _warm2 != null:
+				_m2.albedo_texture = _warm2
+			mmi.material_override = _m2
+			print("EGY_WARM model=", nm6)
 		if _mt is Material:
 			mmi.material_override = _mt as Material
 		H.add_child(mmi)
@@ -1577,6 +1634,14 @@ func make_egypt_town() -> void:
 		_gmi2.name = "EgyMark_" + str(_madded)
 		_gmi2.multimesh = _gmm
 		var _gmt: Material = (_gmis[0] as MeshInstance3D).get_active_material(0)
+		# ٢٨-١٢ (main ١١:٠٧): المعالم كانت بتعدّي من غير إعادة الألوان — سقفها فضل أحمر.
+		if _gmt is BaseMaterial3D and (_gmt as BaseMaterial3D).albedo_texture != null:
+			var _gw := (_gmt as BaseMaterial3D).duplicate() as BaseMaterial3D
+			var _gw2 := _egy_warm_texture(_gw.albedo_texture)
+			if _gw2 != null:
+				_gw.albedo_texture = _gw2
+				_gmt = _gw
+				print("EGY_WARM_MARK i=", _madded)
 		if _gmt != null:
 			_gmi2.material_override = _gmt
 		H.add_child(_gmi2)
