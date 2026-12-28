@@ -970,6 +970,57 @@ func _glb_node(path: String) -> Node3D:
 	return doc.generate_scene(st) as Node3D
 
 
+func _botanim() -> void:
+	# ٢٨-١٢ (main ١١:١٥): البوتات بتتحرك بالأنيميشن ولا T-pose؟ موضع عظمة في لحظتين.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _wd := 0
+	while _wd < 4000 and match_time < 25.0:
+		await get_tree().process_frame
+		_wd += 1
+	var _probe: Dictionary = {}
+	for _f in fighters:
+		if _f == null or not is_instance_valid(_f) or _f == player:
+			continue
+		var _rig = _f.get("rig")
+		if _rig == null:
+			continue
+		var _sk = _rig.get("skel")
+		if _sk == null or not (_sk is Skeleton3D):
+			continue
+		var _mn: String = str(_rig.get("model_path_override"))
+		if _probe.has(_mn):
+			continue
+		var _bi2: int = -1
+		for _cand in ["mixamorig:RightHand", "mixamorig_RightHand", "RightHand", "mixamorig:LeftHand"]:
+			_bi2 = (_sk as Skeleton3D).find_bone(_cand)
+			if _bi2 >= 0:
+				break
+		if _bi2 < 0 and (_sk as Skeleton3D).get_bone_count() > 10:
+			_bi2 = 10
+		if _bi2 < 0:
+			continue
+		var _w0: Vector3 = (_sk as Skeleton3D).get_bone_global_pose(_bi2).origin  # محلي للهيكل — يعزل الأنيميشن عن الحركة
+		_probe[_mn] = {"skel": _sk, "bone": _bi2, "p0": _w0}
+	var _t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - _t1 < 5000:
+		await get_tree().process_frame
+	for _k in _probe.keys():
+		var _e3: Dictionary = _probe[_k]
+		var _sk2: Skeleton3D = _e3["skel"]
+		if not is_instance_valid(_sk2):
+			print("BOT_ANIM model=", _k, " skel=gone")
+			continue
+		var _w1: Vector3 = _sk2.get_bone_global_pose(int(_e3["bone"])).origin
+		print("BOT_ANIM model=", _k, " bone=", _sk2.get_bone_name(int(_e3["bone"])),
+			" t0=", (_e3["p0"] as Vector3).snapped(Vector3(0.01, 0.01, 0.01)),
+			" t5=", _w1.snapped(Vector3(0.01, 0.01, 0.01)),
+			" moved_m=", snappedf(_w1.distance_to(_e3["p0"] as Vector3), 0.001))
+	print("BOT_ANIM models=", _probe.size(), " t=", snappedf(match_time, 0.1))
+	get_tree().quit()
+
+
 func _botshot() -> void:
 	# ٢٨-١٢ (main ١١:٠٣): لقطة قريبة من بوت مصري — نشوف الأنيميشن.
 	var _t0 := Time.get_ticks_msec()
@@ -1957,7 +2008,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1999,6 +2050,8 @@ func _ready():
 		_shots10.call_deferred()
 	if OS.get_cmdline_user_args().has("--botshot"):
 		_botshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--botanim"):
+		_botanim.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):

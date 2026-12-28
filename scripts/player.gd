@@ -1088,6 +1088,19 @@ func _update_camera(delta):
 			# تحديث اللاعب في الفريم، فتصحيح لحظي واحد بيسيب فريم متأخر تحت الأرض.
 			arm.position.y += (_floor_y - _cp.y)
 			cam.global_position = Vector3(_cp.x, _floor_y, _cp.z)
+	# ٢٨-١٢ (main ١١:١٤): ضمان أخير — لو الكاميرا لسه جوّه جيومتري، نسحبها لنقطة التقاطع.
+	if cam != null and is_instance_valid(cam):
+		var _hp3: Vector3 = global_position + Vector3(0, height + 0.2, 0)
+		var _cp3: Vector3 = cam.global_position
+		var _dd3: float = _hp3.distance_to(_cp3)
+		if _dd3 > 0.3:
+			var _q4 := PhysicsRayQueryParameters3D.create(_hp3, _cp3, 1, [get_rid()])
+			var _h4: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q4)
+			if _h4.has("position"):
+				var _hit: Vector3 = _h4["position"]
+				var _nd: Vector3 = (_cp3 - _hp3).normalized()
+				cam.global_position = _hit - _nd * 0.25
+				_cam_blocked_frames += 1
 	# ٩) انتقال FOV زمني ١٥٠ مللي (المرجع) مش معامل مربوط بالفريم
 	cam.fov = lerp(cam.fov, fov, min(1.0, delta * 1000.0 / maxf(float(FEEL["fov_transition_ms"]), 1.0)))
 	# 22-12: الفوهة بترجع لتحت بعد الطلقة (كان الارتداد بيتراكم للأبد والتصويب بيفضل فوق الهدف)
