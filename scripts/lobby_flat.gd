@@ -39,7 +39,7 @@ func _make_viewport() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.35, 0.30, 0.24)
-	env.ambient_light_energy = 1.6
+	env.ambient_light_energy = 2.1
 	we.environment = env
 	_vp.add_child(we)
 	var key := DirectionalLight3D.new()
@@ -54,11 +54,18 @@ func _make_viewport() -> void:
 	_vp.add_child(rim)
 	# ٢٩-١٢ (main ٠٠:٣٥): إضاءة اللوبي كانت غامقة على الشخصية — ضوء أمامي فوق ناحية الكاميرا.
 	var face := OmniLight3D.new()
-	face.position = Vector3(0.55, 2.20, 1.55)
-	face.light_energy = 1.35
-	face.omni_range = 7.0
+	face.position = Vector3(0.90, 2.60, 3.30)
+	face.light_energy = 1.5
+	face.omni_range = 9.0
 	face.light_color = Color(1.0, 0.95, 0.88)
 	_vp.add_child(face)
+	# ٢٩-١٢ (main ٠٠:٣٨): ضوء ملء من الجنب التاني يمسح الظلال الغامقة على الصدر والوش
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-1.10, 2.30, 3.10)
+	fill.light_energy = 1.30
+	fill.omni_range = 9.0
+	fill.light_color = Color(0.92, 0.94, 1.0)
+	_vp.add_child(fill)
 	_cam = Camera3D.new()
 	_cam.position = Vector3(0, 1.15, 3.2)
 	# ٢٩-١٢ (main ٠٠:٣٣): كادر قرّيب للراس عشان نحكم على الوش/الكاب
@@ -94,8 +101,9 @@ func _load_char() -> void:
 	for ay in OS.get_cmdline_user_args():
 		var sy := String(ay)
 		if sy.begins_with("--lobbyyaw="): base_yaw = deg_to_rad(float(sy.substr(11)))
-	var cands := ["res://models/char/roster/Awlamy_Nour.glb", "res://models/char/roster/Awlamy_Hassan.glb",
-		"res://models/char/roster/Awlamy_Aqab.glb", "res://models/char/roster/Awlamy_Durriya.glb",
+	# ٢٩-١٢ (main ٠٠:٣٩): نور وشّه مغطّى بغطاء في v11 — نبدأ بدرية لحد ما يتصلح
+	var cands := ["res://models/char/roster/Awlamy_Durriya.glb", "res://models/char/roster/Awlamy_Hassan.glb",
+		"res://models/char/roster/Awlamy_Aqab.glb", "res://models/char/roster/Awlamy_Nour.glb",
 		"res://models/char/pharaoh.glb"]
 	# ٢٩-١٢: اختيار شخصية بكادر معيّن (لأخذ كادر لكل واحد من الأربعة)
 	for a in OS.get_cmdline_user_args():
@@ -143,7 +151,7 @@ func _load_char() -> void:
 			box = b2 if first else box.merge(b2)
 			first = false
 		# ٢٩-١٢: موديلات roster بتتقاس صح على مقياس ~١٫٤٥ مع نزول ٠٫٦ م (اتأكد بالكادر)
-		var forced := 1.45
+		var forced := 1.62
 		var yoff := -0.80
 		for a in OS.get_cmdline_user_args():
 			var sa := String(a)
