@@ -85,10 +85,43 @@ func _glb_mesh(path: String) -> Array:
 		return []
 	var mis: Array = inst.find_children("*", "MeshInstance3D", true, false)
 	var out: Array = []
-	if not mis.is_empty():
+	if mis.is_empty():
+		inst.queue_free()
+		return out
+	if mis.size() == 1:
 		var mi := mis[0] as MeshInstance3D
 		if mi.mesh != null:
 			out = [mi.mesh, _share_material(mi.get_active_material(0))]
+		inst.queue_free()
+		return out
+	# ٢٩-١٢: الموديل اللي فيه أكتر من ميش (البرميل: حديدة + خشب + خشب) كان بيتاخد
+	# أول ميش بس ⇒ برميل أسود من غير جسم خشب. بندمج كل الأسطح بموادها.
+	var am := ArrayMesh.new()
+	for _mi3 in mis:
+		var _m3 := _mi3 as MeshInstance3D
+		if _m3 == null or _m3.mesh == null:
+			continue
+		var _xf: Transform3D = _m3.transform
+		for _s3 in _m3.mesh.get_surface_count():
+			var _arr: Array = _m3.mesh.surface_get_arrays(_s3)
+			var _vf: PackedVector3Array = _arr[Mesh.ARRAY_VERTEX]
+			for _vi in _vf.size():
+				_vf[_vi] = _xf * _vf[_vi]
+			_arr[Mesh.ARRAY_VERTEX] = _vf
+			if _arr[Mesh.ARRAY_NORMAL] != null:
+				var _nf: PackedVector3Array = _arr[Mesh.ARRAY_NORMAL]
+				for _ni in _nf.size():
+					_nf[_ni] = (_xf.basis * _nf[_ni]).normalized()
+				_arr[Mesh.ARRAY_NORMAL] = _nf
+			var _mat: Material = _m3.get_active_material(_s3)
+			if _mat == null:
+				_mat = _m3.mesh.surface_get_material(_s3)
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arr)
+			am.surface_set_material(am.get_surface_count() - 1, _share_material(_mat))
+	if am.get_surface_count() == 0:
+		inst.queue_free()
+		return []
+	out = [am, null]
 	inst.queue_free()
 	return out
 
@@ -212,7 +245,10 @@ func make_street_props() -> void:
 			var _xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(_sc, _sc, _sc)),
 				Vector3(_kx, _y, _kz))
 			var _rad: float = maxf(_sz3.x, _sz3.z) * 0.5 * _sc * 1.18
-			var _gc := Vector2i(int(floor(_kx / 2.0)), int(floor(_kz / 2.0)))
+			# ٢٩-١٢: الخلية كانت ٢ م والفصح ±١ خلية، ونصف قطر السجادة ١٫٥ م
+			# ⇒ الجار على ٣ م كان بيتفوّت والبروب بيتداخل (min_edge_gap = -1.17 م).
+			# ٦ م = أكبر من (أكبر نصف قطر × ٢) بفرق أمان.
+			var _gc := Vector2i(int(floor(_kx / 6.0)), int(floor(_kz / 6.0)))
 			var _hit := false
 			for _dx in range(-1, 2):
 				for _dz in range(-1, 2):

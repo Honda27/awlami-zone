@@ -2623,6 +2623,33 @@ func _screensize() -> void:
 			print("SCREEN i=", i, " px_h=", snappedf(px, 1), " dist=", snappedf(cam.global_position.distance_to(f.global_position), 1),
 				" aabb=", snappedf(_aabb_h(f.rig), 0.01), " model=", String(f.rig.get("model_path_override")).get_file(),
 				" air=", f.air, " is_player=", (f == player))
+	# ٢٩-١٢ (main): ترتيب الميشات بمساحة الشاشة — اللي فوق هو العملاق، بالاسم.
+	var _tops: Array = []
+	for _mi in find_children("*", "MeshInstance3D", true, false):
+		var m2 := _mi as MeshInstance3D
+		if m2 == null or m2.mesh == null or not m2.is_visible_in_tree():
+			continue
+		var ab2: AABB = m2.get_aabb()
+		var mn2 := Vector2(1e9, 1e9)
+		var mx2 := Vector2(-1e9, -1e9)
+		for k2 in 8:
+			var c2 := ab2.position + Vector3(ab2.size.x * float(k2 & 1), ab2.size.y * float((k2 >> 1) & 1), ab2.size.z * float((k2 >> 2) & 1))
+			var sp2: Vector2 = cam.unproject_position(m2.global_transform * c2)
+			mn2 = Vector2(minf(mn2.x, sp2.x), minf(mn2.y, sp2.y))
+			mx2 = Vector2(maxf(mx2.x, sp2.x), maxf(mx2.y, sp2.y))
+		var area: float = maxf(0.0, (mx2.x - mn2.x)) * maxf(0.0, (mx2.y - mn2.y))
+		var owner_name := "?"
+		var n2: Node = m2
+		while n2 != null:
+			if n2 is CharacterBody3D:
+				owner_name = String(n2.get_script().resource_path).get_file() if n2.get_script() != null else "?"
+				break
+			n2 = n2.get_parent()
+		_tops.append([area, m2.name, m2.get_path(), owner_name, m2.mesh.get_surface_count()])
+	_tops.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+	for _j in mini(5, _tops.size()):
+		var t3: Array = _tops[_j]
+		print("TOP%d area_px2=%d mesh=%s owner=%s surf=%d path=%s" % [_j + 1, int(t3[0]), t3[1], t3[3], t3[4], t3[2]])
 	_shots3_grab("screen")
 	get_tree().quit()
 
