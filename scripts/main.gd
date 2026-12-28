@@ -2935,6 +2935,8 @@ func _scatter_loot():
 		_lootshot_arm()
 	if OS.get_cmdline_user_args().has("--faceshot"):
 		_faceshot_arm()
+	if OS.get_cmdline_user_args().has("--flameshot"):
+		_flameshot_arm()
 	if OS.get_cmdline_user_args().has("--fireshot"):
 		_fireshot_arm()
 	if OS.get_cmdline_user_args().has("--whatshit"):
@@ -2947,6 +2949,10 @@ func _scatter_loot():
 		_whatsmm_arm()
 	if OS.get_cmdline_user_args().has("--near5"):
 		_near5_arm()
+	if OS.get_cmdline_user_args().has("--worldscan"):
+		_worldscan_arm()
+	if OS.get_cmdline_user_args().has("--pixel"):
+		_pixel_arm()
 
 
 # 28-12: أي مجسم كبير في وش اللاعب — بيدوّر على الحيطة البنية.
@@ -3016,6 +3022,17 @@ func _whatsmm_arm() -> void:
 			print("WHATS_MM name=", String((nd as Node).name), " mesh=", mmi.multimesh.mesh.resource_path,
 				" n=", mmi.multimesh.instance_count, " biggest=", snappedf(worst, 0.01), " at=", worst_p,
 				" dist=", snappedf(worst_p.distance_to(pp), 0.1))
+		# كل نسخة قريبة وواضحة، مش الأكبر بس
+		for i2 in mmi.multimesh.instance_count:
+			var xf2: Transform3D = mmi.multimesh.get_instance_transform(i2)
+			var wp2: Vector3 = mmi.global_transform * xf2.origin
+			var d2: float = wp2.distance_to(pp)
+			if d2 > 22.0:
+				continue
+			var sz2: Vector3 = (xf2.basis * mab.size).abs()
+			if maxf(sz2.x, maxf(sz2.y, sz2.z)) < 1.5:
+				continue
+			print("MMI node=", String((nd as Node).name), " i=", i2, " wp=", wp2, " dist=", snappedf(d2, 0.1), " size=", sz2)
 
 
 # 28-12: كل نود في نطاق ٥ م من اللاعب بأبعاده.
@@ -3048,15 +3065,102 @@ func _near5_arm() -> void:
 	print("NEAR5 count=", n)
 
 
+# 28-12: instances العالم (World_59/World_60) القريبة من اللاعب — الحيطة البنية.
+func _worldscan_arm() -> void:
+	if player == null:
+		get_tree().create_timer(0.4).timeout.connect(_worldscan_arm)
+		return
+	var pp: Vector3 = player.global_position
+	var fw: Vector3 = -player.global_transform.basis.z
+	fw.y = 0.0
+	fw = fw.normalized()
+	print("WORLDSCAN player=", pp)
+	for nm in ["World_59", "World_60"]:
+		var nd := get_node_or_null("World/" + nm)
+		if nd == null or not (nd is MultiMeshInstance3D):
+			print("WORLDSCAN missing ", nm)
+			continue
+		var mmi := nd as MultiMeshInstance3D
+		if mmi.multimesh == null or mmi.multimesh.mesh == null:
+			continue
+		var mab: AABB = mmi.multimesh.mesh.get_aabb()
+		print("WORLDSCAN ", nm, " n=", mmi.multimesh.instance_count, " mesh_aabb=", mab.size)
+		var k := 0
+		for i in mmi.multimesh.instance_count:
+			var xf: Transform3D = mmi.multimesh.get_instance_transform(i)
+			var wp: Vector3 = mmi.global_transform * xf.origin
+			var d: float = wp.distance_to(pp)
+			if d > 30.0:
+				continue
+			var rel: Vector3 = wp - pp
+			rel.y = 0.0
+			if rel.dot(fw) < -2.0:
+				continue
+			k += 1
+			if k > 12:
+				continue
+			var sz: Vector3 = (xf.basis * mab.size).abs()
+			print("WORLDSCAN_I ", nm, " i=", i, " wp=", wp, " dist=", snappedf(d, 0.1), " size=", sz, " basis_scale=", xf.basis.get_scale())
+
+
+# 28-12: مين اللي بيرسم البكسل ده — بيسقط AABB كل مجسم على الشاشة ويشوف مين بيغطيه.
+func _pixel_arm() -> void:
+	if player == null or player.air != "ground":
+		get_tree().create_timer(0.4).timeout.connect(_pixel_arm)
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var px := Vector2(200, 395)
+	var hits := []
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var nd = stack.pop_back()
+		for c in nd.get_children():
+			stack.append(c)
+		if not (nd is VisualInstance3D) or not (nd is Node3D):
+			continue
+		var vi := nd as VisualInstance3D
+		var ab: AABB = vi.get_aabb()
+		var xf: Transform3D = (nd as Node3D).global_transform
+		var mn := Vector2(1e9, 1e9)
+		var mx := Vector2(-1e9, -1e9)
+		var behind := 0
+		for k in 8:
+			var corner: Vector3 = ab.position + Vector3(ab.size.x * (k & 1), ab.size.y * ((k >> 1) & 1), ab.size.z * ((k >> 2) & 1))
+			var wp: Vector3 = xf * corner
+			if cam.is_position_behind(wp):
+				behind += 1
+				continue
+			var sp: Vector2 = cam.unproject_position(wp)
+			mn = Vector2(minf(mn.x, sp.x), minf(mn.y, sp.y))
+			mx = Vector2(maxf(mx.x, sp.x), maxf(mx.y, sp.y))
+		if behind == 8:
+			continue
+		var rect := Rect2(mn, mx - mn)
+		if not rect.has_point(px):
+			continue
+		var d: float = cam.global_position.distance_to(xf * ab.get_center())
+		var ninst := -1
+		if nd is MultiMeshInstance3D and (nd as MultiMeshInstance3D).multimesh != null:
+			ninst = (nd as MultiMeshInstance3D).multimesh.instance_count
+		hits.append([rect.get_area(), String((nd as Node).name), str((nd as Node).get_path()), d, ab.size, nd.get_class(), ninst])
+	hits.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	print("PIXEL px=", px, " hits=", hits.size())
+	for i in hits.size():
+		var h = hits[i]
+		print("PIXEL_HIT name=", h[1], " path=", h[2], " dist=", snappedf(h[3], 0.1), " aabb=", h[4], " area=", snappedf(h[0], 1.0), " cls=", h[5], " n=", h[6])
+
+
 # 28-12: طلقة واحدة والزمن يبطأ جدًا — الكادر بيتجمد والوميض بيفضل ظاهر.
 func _freezefire_arm() -> void:
 	if player == null or player.air != "ground":
 		get_tree().create_timer(0.4).timeout.connect(_freezefire_arm)
 		return
 	player.want_fire = true
-	await get_tree().create_timer(0.35).timeout
-	Engine.time_scale = 0.02
-	print("FREEZEFIRE time_scale=", Engine.time_scale, " t=", snappedf(match_time, 0.1))
+	# 28-12: تجميد الزمن كان بيبوّظ الكاميرا (بتبعد ٢٠ متر). بنمسك الوميض بدل ما نجمّد اللعبة.
+	player.set("_flash_hold_ms", 1500.0)
+	print("FREEZEFIRE time_scale=", Engine.time_scale, " hold_ms=1500 t=", snappedf(match_time, 0.1))
 
 
 # 28-12: إيه اللي واقف في وش اللاعب — اسم النود ومكانها ومقاسها.
@@ -3100,6 +3204,44 @@ func _fireshot_arm() -> void:
 
 
 # 28-12: كاميرا قصيرة قدام اللاعب — لقطة ملامح وسلاح.
+# 28-12: لقطة الوميض — كاميرا قريبة من الماسورة، طلقة واحدة، والوميض ممسوك ٣ ثواني.
+var _fl_stage := 0
+func _flameshot_arm() -> void:
+	if player == null or player.air != "ground":
+		get_tree().create_timer(0.4).timeout.connect(_flameshot_arm)
+		return
+	if _fl_stage == 0:
+		# نستنى الباراشوت يتشال الأول
+		_fl_stage = 1
+		get_tree().create_timer(3.0).timeout.connect(_flameshot_arm)
+		return
+	if _fl_stage == 2:
+		return
+	_fl_stage = 2
+	var cam0 := get_viewport().get_camera_3d()
+	var dir := Vector3.FORWARD
+	if cam0 != null:
+		dir = player.global_position - cam0.global_position
+		dir.y = 0.0
+		if dir.length() < 0.01:
+			dir = Vector3.FORWARD
+		dir = dir.normalized()
+	var mzp: Vector3 = player.global_position + Vector3(0, 1.5, 0)
+	var rg = player.get("rig")
+	if rg != null and rg.get("muzzle") != null:
+		mzp = rg.muzzle.global_position
+	var c := Camera3D.new()
+	c.fov = 45.0
+	c.near = 0.05
+	add_child(c)
+	c.global_position = mzp + dir * 1.9 + Vector3(0, 1.05, 0)
+	c.look_at(mzp, Vector3.UP)
+	c.current = true
+	player.set("_flash_hold_ms", 3000.0)
+	player.want_fire = true
+	print("FLAMESHOT cam=", c.global_position, " muzzle=", mzp, " t=", snappedf(match_time, 0.1))
+
+
 func _faceshot_arm() -> void:
 	if player == null or player.air != "ground":
 		get_tree().create_timer(0.4).timeout.connect(_faceshot_arm)
@@ -3136,7 +3278,7 @@ func _lootshot_arm() -> void:
 		f3.y = 0.0
 		if f3.length() < 0.01:
 			f3 = -cm3.global_transform.basis.z
-		sp = player.global_position + f3.normalized() * 1.8
+		sp = player.global_position + f3.normalized() * 0.9
 	sp.y = height_at(sp.x, sp.z) + 0.02
 	_add_loot("ar", sp)
 	for _it in loot.duplicate():
@@ -3149,9 +3291,11 @@ func _lootshot_arm() -> void:
 	print("LOOTSHOT placed=", sp, " player=", player.global_position,
 		" dist=", snappedf(sp.distance_to(player.global_position), 0.01), " t=", snappedf(match_time, 0.1))
 	if OS.get_cmdline_user_args().has("--lootopen"):
+		var _lid: int = int(loot[loot.size() - 1]["id"]) if loot.size() > 0 else -1
 		get_tree().create_timer(3.0).timeout.connect(func():
 			if player != null:
-				pickup_near(player)
+				print("LOOTOPEN auth=", Net.is_authority(), " reach=", (loot_in_reach(player.global_position) != null), " id=", _lid)
+				apply_pickup(_lid, player)
 				print("LOOTOPEN t=", snappedf(match_time, 0.1), " loot_left=", loot.size(), " weapon=", player.weapon))
 
 

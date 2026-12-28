@@ -2369,10 +2369,19 @@ func _process(delta: float):
 		print("ANIM t=%.1f clip=%s" % [_el, anim.current_animation])
 	if model_path_override != "":
 		_override_state_clip()
-	if muzzle != null and is_instance_valid(muzzle) and skel != null and _muzzle_bone >= 0:
+	# 28-12: الماسورة بتتحسب من السلاح نفسه (المقبض + اتجاه الماسورة × طولها) — مش من الإيد + تخمين.
+	if muzzle != null and is_instance_valid(muzzle) and gun != null and real_gun:
+		if not _axes_cached:
+			_gun_axes_local(gun)
+		if _axes_cached:
+			var gw: Vector3 = gun.global_transform * _gun_grip_local(gun)
+			var bw: Vector3 = (gun.global_transform.basis * _barrel_local).normalized()
+			muzzle.global_position = gw + bw * _barrel_len
+	elif muzzle != null and is_instance_valid(muzzle) and skel != null and _muzzle_bone >= 0:
 		var mxf := skel.global_transform * skel.get_bone_global_pose(_muzzle_bone)
-		var fwd2: Vector3 = -skel.global_transform.basis.z
-		muzzle.global_position = mxf.origin + fwd2.normalized() * 0.45
+		var fwd2: Vector3 = skel.global_transform.basis.z
+		# البندقية في موديل الفرعون مرفوعة لفوق — الوميض يتزحزح مع ماسورتها مش يفضل عند البطن.
+		muzzle.global_position = mxf.origin + fwd2.normalized() * 0.18 + Vector3(0, 0.85, 0)
 	_mem_tick()
 	var _t0 := Time.get_ticks_usec()
 	_rig_frame(delta)
@@ -3455,6 +3464,7 @@ func _sync_gun_kind() -> void:
 	if want == gun_kind:
 		return
 	gun_kind = want
+	_axes_cached = false
 	for c in gun.get_children():
 		c.queue_free()
 	_gun_grip_cached = false
@@ -3564,6 +3574,7 @@ func _fist_centroid_world() -> Vector3:
 
 # 24-12: محاور السلاح في مساحة الموديل — من الفيرتكسات، مرة واحدة لكل نوع.
 var _barrel_local := Vector3(0, 0, 1)
+var _barrel_len := 0.6
 var _gun_up_local := Vector3(0, 1, 0)
 var _axes_cached := false
 func _gun_axes_local(root: Node3D) -> void:
@@ -3585,6 +3596,7 @@ func _gun_axes_local(root: Node3D) -> void:
 				if pw.z > best_z:
 					best_z = pw.z
 					muzzle = pw
+	_barrel_len = (muzzle - grip).length()
 	_barrel_local = (muzzle - grip).normalized()
 	if _barrel_local.length() < 0.1:
 		_barrel_local = Vector3(0, 0, 1)

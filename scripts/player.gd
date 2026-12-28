@@ -67,6 +67,8 @@ const FEEL := {
 }
 var _feel_printed := {}
 var _muzzle_light: OmniLight3D = null
+# 28-12: هارنس اللقطة بس — --freezefire بيمسك الوميض ١٫٥ ثانية علشان يبان في صورة.
+var _flash_hold_ms := 0.0
 var _muzzle_flash_t := 0.0
 var _shake_amp := 0.0
 var _shake_t := 0.0
@@ -838,6 +840,37 @@ func _feel_muzzle() -> void:
 	if _muzzle_light != null and is_instance_valid(_muzzle_light):
 		_muzzle_light.global_position = mz.global_position
 		_muzzle_light.light_energy = 4.0
+	# 28-12 (مهند): الوميض كان ضوء بس — مش باين في صورة. بقى كرة صغيرة مشعة عند الماسورة.
+	var host2: Node = game if game != null else get_parent()
+	if host2 != null:
+		var fl := MeshInstance3D.new()
+		var sm2 := SphereMesh.new()
+		sm2.radius = 0.065
+		sm2.height = 0.13
+		fl.mesh = sm2
+		var fm := StandardMaterial3D.new()
+		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fm.albedo_color = Color(1.0, 0.62, 0.14)
+		fm.emission_enabled = true
+		fm.emission = Color(1.0, 0.50, 0.06)
+		fm.emission_energy_multiplier = 7.0
+		fl.material_override = fm
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		host2.add_child(fl)
+		fl.global_position = mz.global_position
+		var _hold_s := maxf(0.05, _flash_hold_ms / 1000.0)
+		get_tree().create_timer(_hold_s, true).timeout.connect(fl.queue_free)
+	var _c3: Camera3D = get_viewport().get_camera_3d()
+	var _cpos := Vector3.ZERO
+	var _sp := Vector2.ZERO
+	var _bh := false
+	if _c3 != null:
+		_cpos = _c3.global_position
+		_sp = _c3.unproject_position(mz.global_position)
+		_bh = _c3.is_position_behind(mz.global_position)
+	print("MUZZLE_FLASH pos=", mz.global_position, " energy=", (_muzzle_light.light_energy if _muzzle_light != null else -1.0), " ms=", FEEL["muzzle_flash_ms"],
+		" | plr=", global_position, " cam=", _cpos, " dm=", (mz.global_position - _cpos).length(), " dp=", (mz.global_position - global_position).length(),
+		" | screen=", _sp, " behind=", _bh, " vp=", get_viewport().get_visible_rect().size)
 	_muzzle_flash_t = float(FEEL["muzzle_flash_ms"]) / 1000.0
 	_flash_until_ms = GameClock.until(_muzzle_flash_t)
 	_m_flash_start = int(_gt)
