@@ -408,7 +408,12 @@ func make_zone_map() -> void:
 	var key := "desert"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--map="):
-			key = a.substr(6)
+			# ٢٨-١٢ (main ٥:٤١): `--map=0` (رقم الفاريانت) كان بيتاخد كـkey للخريطة
+			# ⇒ "ZONEMAP no_spec key=0" ⇒ الخريطة الحقيقية ما بتحمّلش والصناديق البيضا
+			# بتطلع كبديل صامت. الأرقام مش مفاتيح — المفتاح اسم زي "desert".
+			var _mv2 := a.substr(6)
+			if not _mv2.is_valid_int():
+				key = _mv2
 	if H.game != null and H.game.get("map_key") != null:
 		key = String(H.game.map_key)
 	var MS = load("res://scripts/zone_maps.gd")

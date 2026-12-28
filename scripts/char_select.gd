@@ -12,8 +12,7 @@ const SCAN_DIRS := [
 	"res://models/char/quaternius/",
 	"res://models/char/new/",
 ]
-const SKIP := ["soldier_anim", "Military_Static", "Military_Walk", "soldier_mixamo_rigged",
-	"monster", "animated_human", "pharaoh", "army_soldier"]
+const SKIP := ["military_static", "military_walk", "soldier_anim"]
 
 var roster: Array = []      # {name, path, kind, locked, tex}
 var sel := 0
@@ -34,6 +33,12 @@ var desc_lbl: Label = null
 var count_lbl: Label = null
 
 
+# 28-12 (مهند): الشاشة كانت مقطوعة عن المنيو وعن الماتش. بقت شاشة حقيقية في النص.
+signal confirmed(path: String)
+signal closed
+var as_overlay := false
+
+
 func _ready() -> void:
 	_build_world()
 	_scan_roster()
@@ -41,6 +46,60 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_select(0)
 	_build_thumbs()
+	# 28-12 (مهند): الاختيار لازم يوصل للريج في الماتش — بنكتبه في Settings،
+	# و main.gd بيقراه في rig.rb_avatar وقت بناء اللاعب.
+	if OS.get_cmdline_user_args().has("--autoconfirm"):
+		await get_tree().create_timer(1.0).timeout
+		_confirm_choice()
+
+
+const CONFIRM_RECT := Rect2(202, 800, 152, 42)
+const BACK_RECT := Rect2(36, 800, 150, 42)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var pt: Vector2 = (event as InputEventMouseButton).position
+		if CONFIRM_RECT.has_point(pt):
+			_confirm_choice()
+		elif BACK_RECT.has_point(pt):
+			_go_back()
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		var pt2: Vector2 = (event as InputEventScreenTouch).position
+		if CONFIRM_RECT.has_point(pt2):
+			_confirm_choice()
+		elif BACK_RECT.has_point(pt2):
+			_go_back()
+
+
+func _confirm_choice() -> void:
+	if roster.is_empty():
+		return
+	var it: Dictionary = roster[sel]
+	var p2 := String(it["path"])
+	if p2 == "":
+		print("CHARSELECT_CONFIRM locked name=", it["name"])
+		return
+	var id := p2.get_file().get_basename()
+	Settings.character_id = id
+	Settings.character_path = p2
+	Settings.save_cfg()
+	Engine.set_meta("awlamy_start_match", true)
+	print("META_SET after=", Engine.get_meta("awlamy_start_match", false))
+	print("CHARSELECT_CONFIRM id=", id, " path=", p2, " saved=", Settings.character_id, " start_match=true")
+	if as_overlay:
+		confirmed.emit(p2)
+		queue_free()
+	else:
+		_go_back()
+
+
+func _go_back() -> void:
+	if as_overlay:
+		closed.emit()
+		queue_free()
+		return
+	get_tree().change_scene_to_file("res://main.tscn")
 
 
 func _build_world() -> void:
@@ -196,11 +255,15 @@ func _scan_roster() -> void:
 					roster.append({"name": _pretty(base), "path": d + f, "kind": kind, "locked": false, "tex": null})
 			f = da.get_next()
 	# الفرعون أول واحد
-	roster.insert(0, {"name": "الفرعون", "path": "res://models/char/new/pharaoh_fixed.glb", "kind": "أسطوري · مصر القديمة", "locked": false, "tex": null})
+	roster.insert(0, {"name": "الفرعون", "path": "res://models/char/new/rb-pharaoh-rifle.glb", "kind": "أسطوري · مصر القديمة", "locked": false, "tex": null})
 	# كروت مقفولة — بتظهر بقفل واسم، مش بلوك رمادي
 	roster.append({"name": "البوليس", "path": "", "kind": "بوليس", "locked": true, "tex": null})
 	roster.append({"name": "رجل الأعمال", "path": "", "kind": "بزنس", "locked": true, "tex": null})
 	roster.append({"name": "القناص", "path": "", "kind": "خاص", "locked": true, "tex": null})
+	var _nm: Array = []
+	for _r in roster:
+		_nm.append(String(_r["name"]) + ("(مقفول)" if bool(_r["locked"]) else ""))
+	print("ROSTER n=", roster.size(), " playable=", roster.filter(func(x): return String(x["path"]) != "").size(), " names=", _nm)
 
 
 func _pretty(b: String) -> String:
@@ -423,6 +486,8 @@ func _select(i: int) -> void:
 	if String(it["path"]).findn("pharaoh") >= 0:
 		_apply_bronze_skin(hero)
 	hero.rotation_degrees = Vector3(0, 0, 0)
+	# 28-12 (main): كل مقطع في الموديل بيتلف — مش اللي بنشغّله بس.
+	preload("res://scripts/rig.gd").force_loop_all(hero, String(it["name"]))
 	for x in hero.find_children("*", "AnimationPlayer", true, false):
 		hero_ap = x
 		break

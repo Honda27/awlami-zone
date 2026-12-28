@@ -203,6 +203,36 @@ func _build_from_override(p: String) -> void:
 
 
 # 28-12 (مهند): كل كليب في أي موديل بيتحمّل بيتلف، ما عدا الموت.
+# 28-12 (مهند): دالة عامة — كل AnimationPlayer تحت أي عقدة، وكل مقطع بيتلف.
+static func force_loop_all(root: Node, label: String = "") -> int:
+	var fixed := 0
+	if root == null:
+		return 0
+	var aps: Array = []
+	if root is AnimationPlayer:
+		aps.append(root)
+	for x in root.find_children("*", "AnimationPlayer", true, false):
+		aps.append(x)
+	for ap in aps:
+		if ap == null or not (ap is AnimationPlayer):
+			continue
+		var n := 0
+		for c in ap.get_animation_list():
+			var an: Animation = ap.get_animation(c)
+			if an == null:
+				continue
+			if String(c).to_lower().contains("death"):
+				an.loop_mode = Animation.LOOP_NONE
+			else:
+				an.loop_mode = Animation.LOOP_LINEAR
+				n += 1
+		print("LOOPFIX name=", label, " clips=", ap.get_animation_list().size(), " looped=", n)
+		fixed += 1
+	if fixed == 0:
+		print("LOOPFIX name=", label, " clips=0 looped=0 NO_ANIMATIONPLAYER")
+	return fixed
+
+
 func _force_loop(ap: AnimationPlayer) -> void:
 	if ap == null:
 		return

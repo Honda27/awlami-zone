@@ -65,6 +65,8 @@ func _ready():
 			_chesttest.call_deferred()
 		if a == "--missiontest":
 			_missiontest.call_deferred()
+		if a == "--csopen":
+			_csopen.call_deferred()
 	_audio_menu_start.call_deferred()
 	Net.changed.connect(_audio_lobby_changed)
 	_make_font()
@@ -490,46 +492,59 @@ func _crown_mesh() -> ArrayMesh:
 
 
 func _make_trees():
-	# 28-12 (مهند): الشجر المكعّب اتشال بالكامل — كان أول حاجة بتقول «مش جاهز».
-	# بدله: كثبان رملية في المقدمة + صخور متفرقة بأحجام مختلفة + ظلالها.
+	leaf_mat = _leaf_material()
+	bark_mat = _bark_material()
+	var crown = _crown_mesh()
+	var blob_mat = _blob_material()
+	var trunk = CylinderMesh.new()
+	trunk.top_radius = 0.10
+	trunk.bottom_radius = 0.30
+	trunk.height = 7.8
+	trunk.radial_segments = 8
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 8080
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.42, 0.34, 0.26)
-	rock_mat.roughness = 0.95
-	rock_mat.metallic = 0.0
-	var dune_mat := StandardMaterial3D.new()
-	dune_mat.albedo_color = Color(0.72, 0.60, 0.42)
-	dune_mat.roughness = 1.0
-	# كثبان: كرات مسطّحة كبيرة على مسافات مختلفة — بتكسر خط الأفق.
-	for i in 9:
-		var ang = -PI * 0.95 + i * 0.22 + rng.randf_range(-0.05, 0.05)
-		var dist = rng.randf_range(26.0, 55.0)
-		var dm := SphereMesh.new()
-		dm.radius = rng.randf_range(7.0, 16.0)
-		dm.height = dm.radius * rng.randf_range(0.20, 0.34)
-		dm.radial_segments = 24
-		dm.rings = 12
-		var dn := MeshInstance3D.new()
-		dn.mesh = dm
-		dn.material_override = dune_mat
-		dn.position = Vector3(cos(ang) * dist, -dm.height * 0.35, sin(ang) * dist - 4.0)
-		dn.rotation.y = rng.randf() * TAU
-		add_child(dn)
-	# صخور: مكعبات مشطوفة بأحجام متفرقة، قريبة وبعيدة.
-	for i in 22:
-		var ang = rng.randf_range(-PI * 1.05, -PI * 0.05)
-		var dist = rng.randf_range(6.0, 34.0)
-		var s2 = rng.randf_range(0.25, 1.6)
-		var rm := BoxMesh.new()
-		rm.size = Vector3(s2 * rng.randf_range(0.8, 1.6), s2 * rng.randf_range(0.5, 1.1), s2 * rng.randf_range(0.8, 1.5))
-		var rn := MeshInstance3D.new()
-		rn.mesh = rm
-		rn.material_override = rock_mat
-		rn.position = Vector3(cos(ang) * dist, rm.size.y * 0.35, sin(ang) * dist - 4.0)
-		rn.rotation = Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
-		add_child(rn)
-	print("MENU_SCENERY dunes=9 rocks=22 trees=0")
+	for i in 14:
+		var ang = -PI * 0.85 + i * 0.13 + rng.randf_range(-0.04, 0.04)
+		var dist = rng.randf_range(20.0, 42.0)
+		var base = Vector3(cos(ang) * dist, 0, sin(ang) * dist - 4.0)
+		var s = rng.randf_range(0.60, 1.25)
+		var tw = rng.randf_range(0.13, 0.26)
+		var bw = rng.randf_range(0.52, 0.82)
+		var th = rng.randf_range(2.7, 3.7)
+		var tk = CylinderMesh.new()
+		tk.top_radius = tw
+		tk.bottom_radius = bw
+		tk.height = th
+		tk.radial_segments = 9
+		var lean = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.07))
+		var rot = lean * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
+		var t1 = MeshInstance3D.new()
+		t1.mesh = tk
+		t1.material_override = bark_mat
+		t1.transform = Transform3D(rot, base + Vector3(0, th * 0.5 * s, 0))
+		add_child(t1)
+		var t2 = MeshInstance3D.new()
+		t2.mesh = crown
+		t2.material_override = leaf_mat
+		t2.transform = Transform3D(rot, base)
+		add_child(t2)
+		var bq = PlaneMesh.new()
+		bq.size = Vector2(11.0 * s, 8.6 * s)
+		var bm = MeshInstance3D.new()
+		bm.mesh = bq
+		bm.material_override = blob_mat
+		bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bm.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), base + Vector3(0, 0.035, 0))
+		add_child(bm)
+		var bq2 = PlaneMesh.new()
+		bq2.size = Vector2(4.2 * s, 4.2 * s)
+		var bm2 = MeshInstance3D.new()
+		bm2.mesh = bq2
+		bm2.material_override = _blob_material(0.55)
+		bm2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bm2.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), base + Vector3(0, 0.03, 0))
+		add_child(bm2)
+
 
 func _make_lights():
 	var key = DirectionalLight3D.new()
@@ -639,11 +654,7 @@ func _make_hero():
 	# 28-12 (main): العمودي هو الأساس. العرضي بياخد نفس قيم العمودي في x/z
 	# وبس pos.y بيتظبط على سطح البيدستال — من غير أي تجارب كاميرا.
 	if _portrait:
-		# 28-12 (main): العمودي بقى ثابت مقيس من vc288 اللي كان صح: scale 4.0
-		# وبعدها ظبط القدمان على ٠٫٨٨ (فوق صف الأزرار) — من غير حلقة تكبير
-		# لأن قياس العظام بيغلط قبل أول فريم مرسوم.
-		inst.scale = Vector3(4.0, 4.0, 4.0)
-		_fit_hero_feet(inst, 0.88)
+		_fit_hero_to_screen(inst, 0.60, 0.90)
 	else:
 		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
 		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
@@ -1151,7 +1162,7 @@ func _make_ui():
 	# تبقى سودا فاضية لآخر الجلسة — مفيش كود أوضة ولا شاشة انتظار ولا زرار رجوع.
 	# القرار: الزرار بيتشال، ومكانه لافتة «قريب» مش قابلة للضغط لحد ما الأوضة تتعمل.
 	var actions = [
-		["ابدأ المباراة", func(): Net.start_match(), true],
+		["ابدأ المباراة", func(): _goto_char_select(), true],
 	]
 	for a in actions:
 		var b = Button.new()
@@ -1494,6 +1505,40 @@ func _on_press(action: Callable):
 			var tw2 := create_tween()
 			tw2.tween_property(fade, "color:a", 0.0, 0.2)
 	)
+
+
+# 28-12 (مهند): «ابدأ المباراة» كانت بتروح على الماتش مباشرة — شاشة الاختيار كانت مقطوعة.
+# 28-12 (مهند): الترتيب الصح: منيو ← اختيار الشخصية ← ماتش.
+func _goto_char_select() -> void:
+	if ResourceLoader.exists("res://char_select.tscn"):
+		print("MENU_GOTO char_select")
+		get_tree().change_scene_to_file("res://char_select.tscn")
+	else:
+		print("MENU_GOTO char_select missing — بنكمل على الماتش")
+		Net.start_match()
+
+
+func _open_char_select() -> void:
+	var ps: PackedScene = load("res://char_select.tscn")
+	var cs: Node = null
+	if ps != null:
+		cs = ps.instantiate()
+	if cs == null:
+		print("CHARSELECT_OPEN failed — بنكمل على الماتش")
+		Net.start_match()
+		return
+	cs.set("as_overlay", true)
+	if cs.has_signal("confirmed"):
+		cs.connect("confirmed", func(_p): Net.start_match())
+	if cs.has_signal("closed"):
+		cs.connect("closed", func(): print("CHARSELECT_CLOSED"))
+	add_child(cs)
+	print("CHARSELECT_OPEN overlay=true parent=", name)
+
+
+func _csopen() -> void:
+	await get_tree().create_timer(2.0).timeout
+	_goto_char_select()
 
 
 # 23-12: كادر الواجهة — بيصوّر الشاشة الرئيسية ويخرج.
@@ -2980,21 +3025,3 @@ func _drawn_frame() -> void:
 		await get_tree().process_frame
 	else:
 		await RenderingServer.frame_post_draw
-
-# 28-12: ظبط موضع الهيرو رأسيًا بس — القدمان على نسبة محددة من ارتفاع الشاشة.
-func _fit_hero_feet(inst: Node3D, foot_target: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null:
-		return
-	for step_i in range(1, 5):
-		var frac: float = _hero_bone_frac(inst, cam)
-		if frac < 0.0:
-			print("HERO_FEET no_bones")
-			return
-		var d: float = foot_target - _last_foot_frac
-		print("HERO_FEET step=", step_i, " frac=", snappedf(frac, 0.001), " foot_frac=", snappedf(_last_foot_frac, 0.001), " d=", snappedf(d, 0.001))
-		if absf(d) <= 0.02:
-			break
-		var body_m: float = 1.84 * inst.scale.y
-		var m_per_frac: float = body_m / maxf(frac, 0.01)
-		inst.position.y -= d * m_per_frac

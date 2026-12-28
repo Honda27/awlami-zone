@@ -950,12 +950,35 @@ func _audit() -> void:
 
 # 27-12 (main): باراميترات التشغيل مش بتوصل في الويب — OS.get_cmdline_user_args() بتقرا
 # سطر الأوامر بس، وبناء الويب بيتشغّل من URL. بنقرا ?name=1 كمان.
+# 28-12 (main): بوّابة أعلام التشخيص — نسخة تطوير بس.
+func _debug_allowed() -> bool:
+	if OS.is_debug_build() or OS.has_feature("editor"):
+		return true
+	return OS.get_cmdline_user_args().has("--allowdebug")
+
+
+func _dbg_val(n: String) -> String:
+	if not OS.has_feature("web") or not _debug_allowed():
+		return ""
+	var d: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('debug')", true)
+	if d == null:
+		return ""
+	for part in str(d).split(","):
+		var kv := part.split("=")
+		if kv.size() >= 1 and String(kv[0]) == n:
+			return String(kv[1]) if kv.size() > 1 else "1"
+	return ""
+
+
 func _dbg_flag(n: String) -> bool:
 	if OS.get_cmdline_user_args().has("--" + n):
 		return true
 	if OS.has_feature("web"):
 		var v: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('%s')" % n, true)
 		if v != null and str(v) != "" and str(v) != "0":
+			return true
+		var dv := _dbg_val(n)
+		if dv != "" and dv != "0":
 			return true
 	return false
 
@@ -1273,6 +1296,13 @@ func _ready():
 	# القياس بقى جوّه _closeshot بعد ما الموضع يتثبت.
 		return
 	if not Net.started:
+		# 28-12 (مهند): شاشة الاختيار بتحط العلامة دي قبل ما ترجع للمشهد ⇒ الماتش يبدأ على طول.
+		if Engine.get_meta("awlamy_start_match", false):
+			Engine.set_meta("awlamy_start_match", false)
+			print("AUTO_START from char_select")
+			# مؤجّل: reload_current_scene مش مسموح وهو جوه _ready
+			Net.start_match.call_deferred()
+			return
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
@@ -2759,6 +2789,10 @@ func _spawn_fighters():
 	# من غير السطر ده الكلاينت بيعمل بوت بدل اللاعب المحلي (player بيفضل null).
 	if Net.mode == "online":
 		humans = [me]
+	var _bd_bots := _dbg_val("bots")
+	if _bd_bots != "":
+		bot_count = maxi(0, int(_bd_bots))
+		print("DEBUG_FLAGS bots=", bot_count, " botnear=", _dbg_val("botnear"), " loot=", _dbg_val("loot"), " ground=", _dbg_flag("ground"))
 	for i in max(humans.size(), bot_count + 1):
 		var human = i < humans.size()
 		var f = Player.new() if human and humans[i] == me else Bot.new()
@@ -2784,7 +2818,7 @@ func _spawn_fighters():
 			f.position = plane.position + Vector3(-42.0, -2.0, 0)
 			# ٢٤-١٢: راية قياس بس — تحط اللاعب على الأرض فورًا عشان نقدر نصوّر الشوارع
 			# من مستوى الأرض من غير ما نستنى النزول (الفيزيك في بيئة القياس بطيء).
-			if OS.get_cmdline_user_args().has("--onground"):
+			if OS.get_cmdline_user_args().has("--onground") or _dbg_flag("ground"):
 				# نحط اللاعب على أول نقطة شارع حقيقية عشان الكادر يبان فيه شارع.
 				var gp: Vector3 = random_ground_point(Vector2.ZERO, HALF * 0.6)
 				var _rf := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
@@ -2925,7 +2959,7 @@ func _scatter_loot():
 			var added := loot.size() > before
 			var pick := false
 			if added:
-				pick = loot_in_reach(_loot_pos(loot[loot.size() - 1]["node"])) != null
+				pick = loot_in_reach(loot[loot.size() - 1]["node"].position) != null
 			if t != "" and has_mm and added and pick:
 				ok += 1
 			print("ITEM ", k, " title=", t, " render=", has_mm, " spawn=", added, " pickup=", pick)
@@ -3234,8 +3268,8 @@ func _flameshot_arm() -> void:
 	c.fov = 45.0
 	c.near = 0.05
 	add_child(c)
-	c.global_position = mzp + dir * 1.9 + Vector3(0, 1.05, 0)
-	c.look_at(mzp, Vector3.UP)
+	c.global_position = mzp + dir * 2.7 + Vector3(0, 0.45, 0)
+	c.look_at(mzp - Vector3(0, 0.45, 0), Vector3.UP)
 	c.current = true
 	player.set("_flash_hold_ms", 3000.0)
 	player.want_fire = true
@@ -3320,8 +3354,7 @@ func loot_title(kind: String) -> String:
 	return Player.WEAPONS[kind]["title"]
 
 
-# 28-12 (الاستوديو): العقدة بتترسم تحت أب مش في الأصل، فـ.position (محلي) بيتقارن
-# بموضع اللاعب العالمي ⇒ المسافة غلط والزرار مش بينوّر جنب الصندوق. الحل: global_position.
+# 28-12 (الاستوديو): العقدة تحت أب مش في الأصل ⇒ .position محلي؛ المقارنة بموضع عالمي.
 func _loot_pos(n: Node3D) -> Vector3:
 	return n.global_position if n.is_inside_tree() else n.position
 

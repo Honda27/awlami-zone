@@ -75,6 +75,16 @@ func run(g):
 	await _step("city_facades", _city_facades)
 	await _step("make_water", H._water.make_water)
 	await _step("make_borders", H._scenery.make_borders)
+	# 28-12 (main): دوال الصحرا كانت مكتوبة في scenery.gd بس **محدش بينادي عليها**،
+	# فالأرض فضلت نجيل أخضر في اللايف. النداء هنا هو اللي بيخليها تشتغل.
+	await _step("desert_relief", H._scenery.make_desert_relief)
+	await _step("ground_tune", H._scenery.tune_ground)
+	await _step("palms", H._scenery.make_palms)
+	await _step("minarets", H._scenery.make_minarets)
+	await _step("balconies", H._scenery.make_balconies)
+	await _step("city_tint", H._scenery.make_city_tint)
+	await _step("facade_details", H._scenery.make_facade_details)
+	await _step("foreground_props", H._scenery.make_foreground_props)
 	await _step("make_outfits", H._scenery.make_outfits)
 	await _step("make_trees", H._nature.make_trees)
 	# ٢٧-١٢ (main ٨:٣٤): بروكسي ظل الشجر ميش زيادة — الشجر نفسه بيـcast shadow.

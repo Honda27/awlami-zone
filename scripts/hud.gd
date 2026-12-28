@@ -1077,7 +1077,9 @@ func _draw():
 		draw_rect(Rect2(Vector2.ZERO, dsize), Color(0, 0, 0, 0.30))
 		# 23-12 (main ١١:٤٧، عيب RTL): «ترتيبك #٨» كانت بتتقري مقلوبة — الرقم والعلامة
 		# بيتبدلوا في السياق العربي. بقت «ترتيبك ٨» من غير علامة #.
-		var title = "الفوز ليك!" if game.won else "خلصت اللعبة — ترتيبك %d" % game.place
+		# 28-12 (مهند): الترتيب لازم يبان «من كام» — مش رقم لوحده.
+		var _tot: int = maxi(1, game.fighters.size())
+		var title = ("الفوز ليك! — الأول من %d" % _tot) if game.won else ("خلصت اللعبة — ترتيبك %d من %d" % [game.place, _tot])
 		var secs := int(game.match_time)
 		# 23-12 (main ١١:٥٨): «قتلت ٠» كانت بتترسم نقطة عربية بتتقري «٠٠» مع النقطة اللي
 		# جنبها. القاعدة المسجلة: الصفر المنفرد يترسم شرطة. اتطبقت هنا على القتل والزمن.
@@ -1133,7 +1135,7 @@ func _draw():
 				draw_rect(_end_play_rect, Color(0.16, 0.55, 0.28, 0.96), true)
 				draw_rect(_end_exit_rect, Color(0.58, 0.20, 0.20, 0.96), true)
 			_text(_end_play_rect.get_center() + Vector2(0, 8), "لعب تاني", 26, Color.WHITE, true)
-			_text(_end_exit_rect.get_center() + Vector2(0, 8), "خروج", 26, Color.WHITE, true)
+			_text(_end_exit_rect.get_center() + Vector2(0, 8), "القائمة الرئيسية", 22, Color.WHITE, true)
 			if OS.get_cmdline_user_args().has("--huddbg"):
 				print("ENDBTN play=", _end_play_rect, " exit=", _end_exit_rect, " min_side=", snappedf(minf(_end_play_rect.size.x, _end_play_rect.size.y), 0.1))
 		else:
@@ -1758,7 +1760,7 @@ func _draw():
 	if p.air == "ground" and not p.dead:
 		var item = game.loot_in_reach(p.global_position)
 		if item != null:
-			_text(Vector2(mid.x, mid.y + 70), ("دوس «خد»: " if touch else "F: ") + game.loot_title(item["kind"]), 26, Color.WHITE, true)
+			_text(Vector2(mid.x, mid.y + 70), "افتح «" + game.loot_title(item["kind"]) + "»", 26, Color.WHITE, true)
 
 	if touch and not game.over and not p.dead:
 		# سكريم خفيف ورا كلستر الأزرار اليمين: الشجرة أو الحيطة اللي وراها ما تاكلش القراية
@@ -1784,6 +1786,9 @@ func _draw():
 			var lbl: String = b[3]
 			if b[0] == "jump" and p != null and p.air == "plane":
 				lbl = "انزل"
+			# 28-12 (مهند): لما يكون في صندوق في المتناول، زرار الالتقاط بيتسمى «افتح».
+			if b[0] == "pickup" and p != null and not p.dead and game != null and game.loot_in_reach(p.global_position) != null:
+				lbl = "افتح"
 			var lw: float = _text_size(lbl, 24).x
 			var lfs: float = clampf(24.0 * (btn_r(b) * 2.0 * 0.86) / maxf(lw, 1.0), 12.0, 24.0)
 			_text(at + Vector2(0, lfs * 0.33), lbl, lfs, Color.WHITE, true, 2.4)
