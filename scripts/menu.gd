@@ -724,7 +724,7 @@ func _make_hero():
 	inst.scale = Vector3(_sc, _sc, _sc)
 	print("HERO_HEIGHT_M native=", snappedf(_nh, 0.001), " scale=", snappedf(_sc, 0.001), " height_m=", snappedf(_nh * _sc, 0.01))
 	inst.position = Vector3(-1.15, 0.51, 1.25)
-	inst.rotation.y = 0.21  # ٢٨-١٢ (main ٩:٢١): ١٢° شمال — البندقية كانت بتقطع وشه
+	inst.rotation.y = 0.21  # ٢٨-١٢ (main ٩:٢٥): ١٢° — والبندقية تحت مستوى الوش بالكاميرا
 	# ٢٦-١٢ (عيب مهند: «دهبي بلا تكستشر»): كان فيه material_override دهبي على كل الميش
 	# فطمس تكستشر الـglb. اتشال — الموديل بيرجع لمواده الأصلية. القياس تحت بيعدّ
 	# الميش اللي مادته فيها تكستشر فعلي، ومش بيقول «متكستشر» إلا برقم.
@@ -1053,8 +1053,8 @@ func _make_camera():
 	add_child(cam_pivot)
 	cam = Camera3D.new()
 	cam.fov = 60.0
-	cam.position = Vector3(-1.15, 0.62, 10.4)  # ٢٨-١٢: بعد شوية عشان فراغ حوالين الفرعون
-	cam.rotation_degrees = Vector3(8.0, 0.0, 0)
+	cam.position = Vector3(-1.15, 0.90, 11.6)  # ٢٨-١٢: بعد شوية عشان فراغ حوالين الفرعون
+	cam.rotation_degrees = Vector3(10.0, 0.0, 0)
 	cam_pivot.add_child(cam)
 	cam.current = true
 
