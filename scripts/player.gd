@@ -2,6 +2,7 @@ extends "res://scripts/character.gd"
 
 # 22-12: مسافة الكاميرا للقياس (--camdist=N). -1 = الافتراضي ٦ م.
 static var cam_len_override := -1.0
+var _cam_wall_hits := 0
 # 23-12 (طلب main ٤:١٠): وضع القياس — الكاميرا تتثبت على الترانسفورم النهائي
 # بدون lerp. سبب الضوضاء: cam_follow.position وarm.position وspring_length كلهم
 # بيتبعوا بتدريج، فكل لقطة بتتصوّر والكاميرا في نقطة مختلفة من مسارها (فرق وسط
@@ -1046,8 +1047,15 @@ func _update_camera(delta):
 		# 28-12: الحد الأدنى للمسافة بقى من طول اللاعب نفسه — الكاميرا عمرها ما تدخل الجسم.
 		var _min_len: float = 1.6 * _hscale
 		if _want < _min_len:
-			_want = _min_len
-			cam_h += 0.25 * _hscale
+			# 28-12 (مهند): الحد الأدنى ١٫٦ م كان بيرجّع الكاميرا جوّه الحيطة لما الحيطة
+			# على ٠٫٤ م — أول كادر بعد النزول كان حيطة حمرا. المسافة الآمنة بتتنفذ زي ما هي،
+			# والكاميرا بتطلع فوق الكتف بدل ما تتزحزح لورا في الطوب.
+			_want = maxf(_want, 0.30)
+			cam_h += (1.6 * _hscale - _want) * 0.45
+			_cam_wall_hits += 1
+			if _cam_wall_hits == 1 or _cam_wall_hits % 60 == 0:
+				print("CAM_WALL clear_m=", snappedf(clear_len, 0.01), " len=", snappedf(_want, 0.01),
+					" lift=", snappedf(cam_h, 0.01), " hits=", _cam_wall_hits)
 		length = _want
 		_cam_blocked_frames += 1
 	if cam_snap:

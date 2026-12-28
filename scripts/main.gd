@@ -1111,6 +1111,29 @@ func _play60() -> void:
 
 
 func _shots3() -> void:
+	# ٢٨-١٢ (main ٩:١٢): لقطة عمودية للبلدة — main هيختار نقط الإنزال من الصورة.
+	if OS.get_cmdline_user_args().has("--topdown"):
+		var _td := Camera3D.new()
+		_td.projection = Camera3D.PROJECTION_ORTHOGONAL
+		_td.size = 520.0
+		_td.far = 1400.0
+		_td.near = 0.05
+		_td.cull_mask = 0xFFFFF & ~(1 << 19)
+		add_child(_td)
+		_td.global_position = Vector3(0.0, 300.0, 0.0)
+		_td.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		_td.current = true
+		print("TOPDOWN size=", _td.size, " pos=", _td.global_position)
+		if world != null and "zone_landing_sites" in world:
+			var _i4 := 0
+			for _e4 in (world.zone_landing_sites as Array):
+				var _p4: Vector3 = _e4["pos"] if _e4 is Dictionary else (_e4 as Vector3)
+				print("SITES i=", _i4, " pos=", snappedf(_p4.x, 0.1), ",", snappedf(_p4.z, 0.1))
+				_i4 += 1
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await _shots3_grab("a")
+		return
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 60000:
 		await get_tree().process_frame
