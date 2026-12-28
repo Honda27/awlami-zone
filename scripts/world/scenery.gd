@@ -714,6 +714,9 @@ func make_palms() -> void:
 		# ٢٨-١٢ (main ٥:٣٠): نخل على مرتفعات بعيدة كان بيبان ككتل معلّقة في السما — أرض منخفضة بس.
 		if float(H.game.height_at(px, pz)) > 8.0:
 			continue
+		# 28-12 (main): نخلة واقفة على نقطة الهبوط بتملي الكادر. بنستثني دايرة ١٥ م حوالين اللاعب.
+		if H.game.player != null and Vector2(px - H.game.player.global_position.x, pz - H.game.player.global_position.z).length() < 15.0:
+			continue
 		spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.42, 0.33, 0.22)
