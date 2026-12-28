@@ -276,7 +276,7 @@ func make_street_props() -> void:
 					break
 			if _hit:
 				continue
-			_plist.append([Vector3(_kx, _y, _kz), _rad])
+			_plist.append([Vector3(_kx, _y, _kz), _rad, str((kinds[_pick] as Dictionary)["n"])])
 			if not _grid.has(_gc):
 				_grid[_gc] = []
 			(_grid[_gc] as Array).append(_plist.size() - 1)
@@ -305,6 +305,23 @@ func make_street_props() -> void:
 		if not _bk.is_empty():
 			_cnt += "%s=%d " % [names[_kj], _bk.size()]
 	print("PROP_KINDS ", _cnt)
+	# ٢٩-١٢ (main): أقرب ٥ بروب للاعب + الكثافة لكل ١٠٠ م²
+	var _pp2 = H.game.player
+	if _pp2 != null:
+		var _near: Array = []
+		for _e in _plist:
+			var _p3: Vector3 = (_e as Array)[0]
+			_near.append([Vector2(_p3.x - _pp2.global_position.x, _p3.z - _pp2.global_position.z).length(),
+				str((_e as Array)[2]), _p3])
+		_near.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+		for _j2 in mini(5, _near.size()):
+			var _n2: Array = _near[_j2]
+			var _pv: Vector3 = _n2[2]
+			print("PROP_NEAR #", _j2 + 1, " kind=", _n2[1], " d_m=", snappedf(float(_n2[0]), 0.01),
+				" at=", snappedf(_pv.x, 0.1), ",", snappedf(_pv.z, 0.1))
+	var _area_m2: float = pow(H.game.HALF * 2.0, 2)
+	print("PROP_DENSITY n=", _plist.size(), " map_km2=", snappedf(_area_m2 / 1000000.0, 2),
+		" per_100m2=", snappedf(float(_plist.size()) / (_area_m2 / 100.0), 0.001))
 	print("PROP_SPACING n=", _plist.size(), " min_center_m=", snappedf(_mind, 0.01),
 		" pairs_lt_050=", _pairs05, " min_edge_gap_m=", snappedf(_mingap, 0.01))
 	print("MEM phase=street_props_after_meshes mb=", _rss_mb(), " drss=", _rss_mb() - _rss0,

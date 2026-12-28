@@ -401,9 +401,7 @@ func _verify_clips() -> bool:
 func build(uniform: Color):
 	# ٢٨-١٢ (main ١٠:٥٦): البوتات بتاخد موديل مصري قبل أي override.
 	var _pb3 := get_parent()
-	# ٢٩-١٢ (main): الـoverride ده للبوتات بس. كان بيشتغل على ريج اللاعب كمان
-	# فاللاعب كان بيترسم بموديل بوت مصري بدل الشخصية المختارة.
-	if _pb3 != null and "target" in _pb3 and _pb3.has_method("setup_bot"):
+	if _pb3 != null and "target" in _pb3:
 		var _bi2: int = int(abs(hash(str(_pb3.name) + str(_pb3.get_instance_id())))) % EGY_BOTS.size()
 		model_path_override = EGY_BOTS[_bi2]
 		print("BOT_EGY model=", model_path_override)

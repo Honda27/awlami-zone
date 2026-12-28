@@ -32,6 +32,15 @@ const SKIN_NORM := "res://models/char/new/pharaoh_fixed_Image_2.png"
 var cam: Camera3D = null
 var ui: Control = null
 var ui_scale := 1.0
+var ui_w := 390.0
+var hero_path := ""
+var blob: Sprite3D
+var sand_mi: MeshInstance3D
+var hero_skel: Skeleton3D
+var hero_head_bone := -1
+var hero_base_yaw := 0.0
+var hero_spin_start := 0.0
+var disc_mi: MeshInstance3D
 var thumbs_done := 0
 var cards: Array = []
 var name_lbl: Label = null
@@ -62,6 +71,13 @@ func _ready() -> void:
 
 const CONFIRM_RECT := Rect2(202, 800, 152, 42)
 const BACK_RECT := Rect2(36, 800, 150, 42)
+
+
+# 29-12 (main): الشخصية بتلف على المحور Y بس — حيّة من غير كليب Idle
+# اللي كان بيلف الجسم عشوائي ويبوّظ اتجاه الوش.
+func _process(delta: float) -> void:
+	if is_instance_valid(hero):
+		hero.rotation_degrees.y += delta * 20.0
 
 
 func _input(event: InputEvent) -> void:
@@ -165,6 +181,7 @@ func _build_world() -> void:
 	# 29-12 (main): الأرض كانت بتتكرر بشكل باين — تكسير التكرار بزيادة مقياس النويز.
 	sand.material_override = smat
 	add_child(sand)
+	sand_mi = sand
 	# صخور — صحرا، مش شجر
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261228
@@ -194,12 +211,34 @@ func _build_world() -> void:
 	cyl.bottom_radius = 1.42
 	cyl.height = 0.08
 	disc.mesh = cyl
-	disc.position = Vector3(0, 0.04, 0)
+	disc.position = Vector3(0, 0.04, -0.35)
 	var dmat := StandardMaterial3D.new()
 	dmat.albedo_color = Color("6b5b43")
 	dmat.roughness = 0.85
 	disc.material_override = dmat
 	add_child(disc)
+	disc_mi = disc
+	# 29-12 (main): بلوب ظل تلامس تحت الرجلين — إحساس إنه واقف على الأرض.
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0.62))
+	gr.set_color(1, Color(0, 0, 0, 0.0))
+	gt.gradient = gr
+	blob = Sprite3D.new()
+	blob.texture = gt
+	blob.pixel_size = 0.01
+	blob.scale = Vector3(2.05, 2.05, 2.05)
+	# 29-12: سطح المنصة عند y=0.08 — البلوب كان مدفون تحته فمكنش بيبان.
+	blob.position = Vector3(0, 0.095, 0)
+	blob.rotation_degrees = Vector3(-90, 0, 0)
+	blob.shaded = false
+	blob.transparent = true
+	add_child(blob)
 	var shad := MeshInstance3D.new()
 	var shm2 := CylinderMesh.new()
 	shm2.top_radius = 1.02
@@ -242,8 +281,10 @@ func _build_world() -> void:
 	add_child(hf)
 	cam = Camera3D.new()
 	cam.fov = 40.0
-	cam.position = Vector3(0, 1.85, 6.4)
-	cam.look_at_from_position(cam.position, Vector3(0, 1.62, 0), Vector3.UP)
+	# 29-12 (main): ربع الشاشة كان سما فاضية — الكاميرا بقت مايلة لتحت شوية.
+	# 29-12 (main): كاميرا أعلى وبميل ١٥٫٥° لتحت — الأفق بيطلع فوق الهيدر فالسما تختفي.
+	cam.position = Vector3(0, 2.50, 6.0)
+	cam.look_at_from_position(cam.position, Vector3(0, 0.84, 0), Vector3.UP)
 	cam.current = true
 	add_child(cam)
 
@@ -399,53 +440,36 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	ui = Control.new()
-	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(ui)
 	var vw := float(get_viewport().get_visible_rect().size.x)
 	var vh := float(get_viewport().get_visible_rect().size.y)
-	# 29-12 (main): الكروت كانت بتتقطع تحت — المقياس كان من العرض بس.
-	ui_scale = maxf(0.4, minf(vw / 390.0, vh / 844.0))
+	# 29-12 (main): الشاشة أفقية — بنصمم على ارتفاع ثابت وعرض متغيّر، فالكادر بيتستغل كله.
+	ui_scale = maxf(0.4, vh / 844.0)
+	ui_w = vw / ui_scale
 	ui.scale = Vector2(ui_scale, ui_scale)
-	ui.position = Vector2((vw - 390.0 * ui_scale) * 0.5, 0)
-	ui.size = Vector2(390, 844)
+	ui.position = Vector2.ZERO
+	ui.size = Vector2(ui_w, 844)
 	# هيدر
-	_panel(ui, Rect2(0, 0, 390, 92), Color(0.063, 0.071, 0.086, 0.93))
-	_line(ui, Vector2(0, 92), Vector2(390, 92), Color(GOLD.r, GOLD.g, GOLD.b, 0.75), 2)
-	_lbl(ui, Rect2(0, 14, 390, 34), "اختيار الشخصية", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	# شريحة اللاعبين — فاتحة ومقروءة
-	# 29-12 (main): صندوق فاضي بشرطة «—» شكله عطل — ميتعرضش خالص.
+	_panel(ui, Rect2(0, 0, ui_w, 84), Color(0.063, 0.071, 0.086, 0.93))
+	_line(ui, Vector2(0, 84), Vector2(ui_w, 84), Color(GOLD.r, GOLD.g, GOLD.b, 0.75), 2)
+	_lbl(ui, Rect2(0, 12, ui_w, 42), "اختيار الشخصية", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	var pop := _population_text()
 	if pop.strip_edges() != "" and pop != "—":
-		var c1 := _panel(ui, Rect2(16, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
-		_lbl(ui, Rect2(26, 58, 116, 22), pop, 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	var c2 := _panel(ui, Rect2(246, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
-	# 29-12 (main): الرقم بيتقرا من الروستر نفسه، مش نص ثابت.
-	_lbl(ui, Rect2(246, 58, 128, 22), _avail_text(), 12, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+		_lbl(ui, Rect2(28, 50, 300, 26), pop, 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_lbl(ui, Rect2(ui_w - 380, 50, 352, 26), _avail_text(), 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
 	_build_cards()
-	# لوحة الاسم — نزلت لـ604 عشان الجسم يبان كامل من غطاء الراس للقدمين
-	_panel(ui, Rect2(84, 636, 222, 70), PANEL)
-	_line(ui, Vector2(84, 636), Vector2(306, 636), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 2)
-	name_lbl = _lbl(ui, Rect2(84, 638, 222, 32), "الفرعون", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	kind_lbl = _lbl(ui, Rect2(84, 670, 222, 26), "أسطوري · مصر القديمة", 13, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
-	# الشرائح — أكبر وفيهم شريط امتلاء
-	var stats := [["سرعة", 0.78], ["درع", 0.92], ["دقة", 0.85]]
-	var x0 := 195.0 - (3.0 * 112.0) / 2.0
-	for i in stats.size():
-		var x: float = x0 + i * 112.0
-		_panel(ui, Rect2(x, 722, 104, 44), Color(0.10, 0.11, 0.13, 0.9))
-		_lbl(ui, Rect2(x + 8, 731, 88, 18), String(stats[i][0]), 13, GREY, HORIZONTAL_ALIGNMENT_RIGHT)
-		var bar_bg := _panel(ui, Rect2(x + 8, 754, 88, 10), Color(0.20, 0.22, 0.26, 1.0))
-		var fill := _panel(ui, Rect2(x + 8, 754, 88.0 * float(stats[i][1]), 10), GOLD)
-		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# الفراغ اللي تحت — وصف + عدد الشخصيات المتاحة
-	_panel(ui, Rect2(0, 770, 390, 26), Color(0.04, 0.05, 0.06, 0.88))
-	desc_lbl = _lbl(ui, Rect2(8, 772, 374, 22), "حارس الصحراء: أسرع على الرمل ودرعه بيقلل الضرر ١٢٪", 13, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	count_lbl = desc_lbl
-	# أزرار
-	var okb := _panel(ui, Rect2(202, 800, 152, 42), GOLD)
-	_lbl(ui, Rect2(202, 800, 152, 42), "تأكيد", 23, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
-	var bkb := _panel(ui, Rect2(36, 800, 150, 42), Color(0.15, 0.16, 0.19, 0.95))
-	_lbl(ui, Rect2(36, 800, 150, 42), "رجوع", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	# لوحة الاسم والأزرار — على الشمال، بعيد عن البطل
+	# 29-12 (main): اللوحة بقت تحت البطل مباشرة عشان العين تربطه بالاسم.
+	var lw := 360.0
+	var lx := ui_w * 0.5 - lw * 0.5
+	_panel(ui, Rect2(lx, 626, lw, 82), PANEL)
+	_line(ui, Vector2(lx, 626), Vector2(lx + lw, 626), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3)
+	name_lbl = _lbl(ui, Rect2(lx, 630, lw, 44), "—", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	kind_lbl = _lbl(ui, Rect2(lx, 672, lw, 30), "", 18, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	var okb := _panel(ui, Rect2(42, 626, 200, 66), GOLD)
+	_lbl(ui, Rect2(42, 626, 200, 66), "تأكيد", 28, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
+	var bkb := _panel(ui, Rect2(252, 626, 200, 66), Color(0.15, 0.16, 0.19, 0.95))
+	_lbl(ui, Rect2(252, 626, 200, 66), "رجوع", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _panel(parent: Control, r: Rect2, col: Color) -> Panel:
@@ -520,33 +544,153 @@ func _skin_score(img: Image) -> int:
 	return n
 
 
+# 29-12 (main): نفس اختبار بكسلات الوش اللي في الكروت، بس على البطل — رقم مش تخمين.
+func _skin_box(img: Image, cx: int, cy: int, r: int) -> int:
+	if img == null:
+		return 0
+	var n := 0
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in range(max(0, cy - r), min(h, cy + r)):
+		for x in range(max(0, cx - r), min(w, cx + r)):
+			var c := img.get_pixel(x, y)
+			if c.r > 0.25 and c.r < 0.95 and c.r > c.g + 0.04 and c.g > c.b - 0.02 and c.a > 0.5:
+				n += 1
+	return n
+
+
+# 29-12 (main): بدل تخمين زاوية، بنقيس لفّة الراس من عظمة الراس نفسها
+# وبنلف الجسم بعكسها، فيبقى الوش على الكاميرا في نفس اللحظة.
+# 29-12 (main): الأول بنجرّب ٤ زوايا للجسم كله ونعدّ بكسلات الوش في كل واحدة
+# (والرمل والمنصة مخفيين عشان لونهم الرملي ميتحسبش جلد)، وبعدها التتبّع بيمشي
+# من الزاوية الرابحة — مش من صفر.
+func _pick_hero_angle() -> void:
+	if hero == null:
+		return
+	var sk: Skeleton3D = null
+	for x in hero.find_children("*", "Skeleton3D", true, false):
+		sk = x
+		break
+	if sk == null:
+		print("HERO_PICK no skeleton")
+		return
+	for b in sk.get_bone_count():
+		var bn2 := sk.get_bone_name(b).to_lower()
+		if hero_head_bone < 0 and (bn2.contains("hips") or bn2.contains("pelvis") or bn2.contains("root")):
+			hero_head_bone = b
+	if hero_head_bone < 0:
+		for b in sk.get_bone_count():
+			if sk.get_bone_name(b).to_lower().contains("head"):
+				hero_head_bone = b
+				break
+	hero_skel = sk
+	if hero_head_bone < 0:
+		print("HERO_PICK no head bone")
+		return
+	var was_sand := sand_mi != null and sand_mi.visible
+	var was_disc := disc_mi != null and disc_mi.visible
+	var was_blob := blob != null and blob.visible
+	if sand_mi != null:
+		sand_mi.visible = false
+	if disc_mi != null:
+		disc_mi.visible = false
+	if blob != null:
+		blob.visible = false
+	var best := -1
+	var best_base := 0.0
+	var scores: Array = []
+	for ang in [0.0, 90.0, 180.0, 270.0]:
+		if not is_instance_valid(hero) or not is_instance_valid(hero_skel):
+			return
+		hero.rotation_degrees = Vector3(0, ang, 0)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var sc := _skin_band(img)
+		scores.append(int(sc))
+		if sc > best:
+			best = sc
+			best_base = ang
+	if sand_mi != null:
+		sand_mi.visible = was_sand
+	if disc_mi != null:
+		disc_mi.visible = was_disc
+	if blob != null:
+		blob.visible = was_blob
+	hero_base_yaw = best_base
+	hero.rotation_degrees = Vector3(0, best_base, 0)
+	print("HERO_PICK base=", best_base, " scores=", scores, " head=", hero_skel.get_bone_name(hero_head_bone))
+	_track_hero_facing()
+
+
+func _track_hero_facing() -> void:
+	if not is_instance_valid(hero) or not is_instance_valid(hero_skel) or hero_head_bone < 0:
+		return
+	var hb: Basis = hero_skel.global_transform.basis * hero_skel.get_bone_global_pose(hero_head_bone).basis
+	var fwd: Vector3 = hb.z
+	var yaw_deg := rad_to_deg(atan2(fwd.x, fwd.z))
+	hero.rotation_degrees = Vector3(0, hero_base_yaw - yaw_deg, 0)
+
+
+# فلتر جلد صارم في مربع حوالين الراس.
+func _skin_strict(img: Image, cx: int, cy: int, r: int) -> int:
+	if img == null:
+		return 0
+	var n := 0
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in range(max(0, cy - r), min(h, cy + r)):
+		for x in range(max(0, cx - r), min(w, cx + r)):
+			var c := img.get_pixel(x, y)
+			if c.r > 0.22 and c.r < 0.74 and (c.r - c.g) > 0.09 and (c.g - c.b) > -0.02 and c.a > 0.5:
+				n += 1
+	return n
+
+
+# فلتر جلد صارم: بيستثني الرمل (فاتح) والسما (فاتح جدًا).
+# الشريط الأوسط بس — الكروت واللوحة بره النطاق.
+func _skin_band(img: Image) -> int:
+	if img == null:
+		return 0
+	var n := 0
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in range(int(h * 0.20), int(h * 0.70)):
+		for x in range(int(w * 0.38), int(w * 0.62)):
+			var c := img.get_pixel(x, y)
+			if c.r > 0.22 and c.r < 0.74 and (c.r - c.g) > 0.09 and (c.g - c.b) > -0.02 and c.a > 0.5:
+				n += 1
+	return n
+
+
 func _build_cards() -> void:
 	for c in cards:
 		if is_instance_valid(c):
 			c.queue_free()
 	cards.clear()
-	var left := 0
-	var right := 0
+	# 29-12 (main): شبكة ٢×٢ على اليمين، كروت كبيرة.
+	var cw := 240.0
+	var ch := 250.0
+	var gap := 22.0
+	var gx := ui_w - 48.0 - (cw * 2.0 + gap)
+	var gy := 210.0
 	for i in roster.size():
-		var x := 8.0 if (i % 2 == 0) else 314.0
-		var idx := left if (i % 2 == 0) else right
-		if i % 2 == 0:
-			left += 1
-		else:
-			right += 1
-		var y := 106.0 + idx * 92.0
-		if y > 106.0 + 3 * 92.0 + 4.0:
+		var col := i % 2
+		var row := int(i / 2)
+		var x := gx + col * (cw + gap)
+		var y := gy + row * (ch + gap)
+		if y + ch > 844.0 - 20.0:
 			continue
-		var card := _make_card(x, y, i)
-		cards.append(card)
+		cards.append(_make_card(x, y, i, cw, ch))
 
 
-func _make_card(x: float, y: float, i: int) -> Control:
+func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 	var it: Dictionary = roster[i]
+	var k := cw / 68.0
 	var is_sel := i == sel
 	var c := Control.new()
 	c.position = Vector2(x, y)
-	c.size = Vector2(68, 84)
+	c.size = Vector2(cw, ch)
 	c.clip_contents = true
 	ui.add_child(c)
 	var bg := StyleBoxFlat.new()
@@ -561,28 +705,28 @@ func _make_card(x: float, y: float, i: int) -> Control:
 	bg.border_width_bottom = 2 if is_sel else 1
 	bg.border_color = GOLD if is_sel else Color(0.27, 0.29, 0.33)
 	var p := Panel.new()
-	p.size = Vector2(68, 84)
+	p.size = Vector2(cw, ch)
 	p.add_theme_stylebox_override("panel", bg)
 	c.add_child(p)
 	# 28-12 (مهند): صور الموديلات طلعت بيضا (التكسترات مش بتتحمّل في الـSubViewport)
 	# فبقى سيلويت دهبي مسطّح — أنضف من ٢٢ كارت أبيض.
 	var sil := Color(0.74, 0.58, 0.22, 0.95) if not bool(it["locked"]) else Color(0.35, 0.37, 0.41, 1.0)
 	var head := Panel.new()
-	head.position = Vector2(26, 8)
-	head.size = Vector2(16, 16)
+	head.position = Vector2(26 * k, 8 * k)
+	head.size = Vector2(16 * k, 16 * k)
 	var hs := StyleBoxFlat.new()
 	hs.bg_color = sil
-	hs.corner_radius_top_left = 8
-	hs.corner_radius_top_right = 8
-	hs.corner_radius_bottom_left = 8
-	hs.corner_radius_bottom_right = 8
+	hs.corner_radius_top_left = int(8 * k)
+	hs.corner_radius_top_right = int(8 * k)
+	hs.corner_radius_bottom_left = int(8 * k)
+	hs.corner_radius_bottom_right = int(8 * k)
 	head.add_theme_stylebox_override("panel", hs)
 	var has_shot = it.get("tex") != null and not bool(it["locked"])
 	if not has_shot:
 		c.add_child(head)
 	var body := Panel.new()
-	body.position = Vector2(20, 27)
-	body.size = Vector2(28, 32)
+	body.position = Vector2(20 * k, 27 * k)
+	body.size = Vector2(28 * k, 32 * k)
 	var bs := StyleBoxFlat.new()
 	bs.bg_color = sil
 	bs.corner_radius_top_left = 10
@@ -600,16 +744,16 @@ func _make_card(x: float, y: float, i: int) -> Control:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.texture = shot
-		tr.position = Vector2(3, 3)
-		tr.size = Vector2(62, 60)
+		tr.position = Vector2(3 * k, 3 * k)
+		tr.size = Vector2(cw - 6 * k, ch - 26 * k)
 		tr.clip_contents = true
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(tr)
-	var nm := _lbl(c, Rect2(0, 64, 68, 16), String(it["name"]).substr(0, 12), 10,
+	var nm := _lbl(c, Rect2(0, ch - 22 * k, cw, 20 * k), String(it["name"]).substr(0, 12), int(10 * k),
 		Color.WHITE if is_sel else GREY, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.clip_text = true
 	if bool(it["locked"]):
-		var lk := _lbl(c, Rect2(34, 34, 30, 24), "🔒", 15, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+		var lk := _lbl(c, Rect2(34 * k, 34 * k, 30 * k, 24 * k), "🔒", int(15 * k), Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 		lk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return c
 
@@ -660,8 +804,13 @@ func _select(i: int) -> void:
 		var k := 1.84 / h
 		hero.scale = hero.scale * k
 	hero.position = Vector3(0, 0.08, 0)
+	hero_path = String(it["path"])
 	for mi0 in hero.find_children("*", "MeshInstance3D", true, false):
 		(mi0 as MeshInstance3D).layers = 2
+		# 29-12 (main): ظل الشمس بيتشال عن البطل — البلوب هو اللي بيرسم التلامس.
+		(mi0 as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if blob != null:
+		blob.position = Vector3(hero.position.x, 0.095, hero.position.z)
 	if String(it["path"]).findn("pharaoh") >= 0 and not String(it["path"]).begins_with("res://models/char/new/rb-"):
 		_apply_bronze_skin(hero)
 	# 29-12: السطر ده كان بيصفّر اللفة الـ١٨٠ ويرجّع ضهر الشخصية للكاميرا.
@@ -675,7 +824,14 @@ func _select(i: int) -> void:
 			if hero_ap.has_animation(an):
 				hero_ap.play(an)
 				hero_ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+				hero_ap.play(an)
+				# 29-12 (main): كليب الـIdle بيلف الجسم مع الوقت، فالبطل كان بيقف
+				# بضهره في لحظات. بنثبّته على نفس فريم الكروت (٠٫٣ ث) فالوضع ثابت.
+				hero_ap.seek(0.3, true)
+				hero_ap.pause()
 				break
+	hero.rotation_degrees = Vector3(0, _facing_for(hero_path), 0)
+	hero_spin_start = hero.rotation_degrees.y
 	_build_cards()
 
 
