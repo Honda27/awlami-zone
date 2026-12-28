@@ -5,16 +5,20 @@ extends SceneTree
 # التشغيل: xvfb-run -a godot --path . --rendering-driver opengl3 --script scripts/living_world/lw_probe_daynight.gd
 
 const DayNight = preload("res://scripts/living_world/lw_daynight.gd")
+const Weather = preload("res://scripts/living_world/lw_weather.gd")
 const SHOT_DIR := "/workspace/shots"
 const HOURS := [5.5, 12.0, 22.0]
 const TAGS := ["dawn", "noon", "night"]
 
 var _host: Node3D
 var _dn
+var _wx
 var _cam: Camera3D
 var _frames := 0
 var _step := 0
 var _wait := 0
+var _rain_done := false
+var _rain_shot := false
 
 
 func _initialize() -> void:
@@ -79,20 +83,37 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 1:
 		_dn.build()
+		_wx = Weather.new(_host)
+		_wx.build(_dn.env)
 		return false
-	if _step >= HOURS.size():
-		print("LWPROBE done frames=", _frames)
-		return true
-	if _wait == 0:
-		_dn.set_hour(HOURS[_step])
+	# المرحلة ١: ثلاث ساعات (فجر/ضهر/ليل)
+	if _step < HOURS.size():
+		if _wait == 0:
+			_dn.set_hour(HOURS[_step])
+			_wait = 1
+			return false
+		_wait += 1
+		if _wait >= 4:
+			_shot(TAGS[_step], HOURS[_step])
+			_step += 1
+			_wait = 0
+		return false
+	# المرحلة ٢: مطر — كادر رابع
+	if not _rain_done:
+		_rain_done = true
+		_dn.set_hour(14.0)
+		_wx.set_state("rain")
 		_wait = 1
 		return false
-	_wait += 1
-	if _wait >= 4:
-		_shot(TAGS[_step], HOURS[_step])
-		_step += 1
-		_wait = 0
-	return false
+	if _wait < 6:
+		_wait += 1
+		return false
+	if not _rain_shot:
+		_rain_shot = true
+		_shot("rain", 14.0)
+		return false
+	print("LWPROBE done frames=", _frames)
+	return true
 
 
 func _shot(tag: String, hour: float) -> void:

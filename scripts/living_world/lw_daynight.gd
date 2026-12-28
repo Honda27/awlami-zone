@@ -83,6 +83,22 @@ func build() -> void:
 	if sky3d.sky != null and not sky3d.sky.is_scene_built:
 		sky3d.sky.environment = env
 		sky3d.sky._build_scene()
+	# نسيج النجوم والسحاب بيتظبط لما السيتتر يتنادى — والقيم الافتراضية مش بتستدعي نفسها،
+	# فبنمرّرها للشيدر صراحةً عشان الليل يبقى فيه نجوم مش تدرّج فاضي.
+	if sky3d.sky != null and sky3d.sky.sky_material != null:
+		var sm_star := sky3d.sky.sky_material as ShaderMaterial
+		var tex_star: Texture2D = load("res://addons/sky_3d/assets/thirdparty/textures/milkyway/StarField.jpg")
+		var tex_map: Texture2D = load("res://addons/sky_3d/assets/thirdparty/textures/milkyway/Milkyway.jpg")
+		var tex_noise: Texture2D = load("res://addons/sky_3d/assets/textures/noise.jpg")
+		sm_star.set_shader_parameter("starfield_enabled", true)
+		sm_star.set_shader_parameter("starmap_enabled", true)
+		if tex_star != null:
+			sm_star.set_shader_parameter("star_field_texture", tex_star)
+		if tex_map != null:
+			sm_star.set_shader_parameter("starmap_texture", tex_map)
+		if tex_noise != null:
+			sm_star.set_shader_parameter("noise_tex", tex_noise)
+		print("LW_DAYNIGHT stars tex_star=", tex_star != null, " tex_map=", tex_map != null, " tex_noise=", tex_noise != null)
 	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
 
 	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
