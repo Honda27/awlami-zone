@@ -3855,88 +3855,6 @@ func _make_plane_body():
 
 # ---------- اللاعبين واللوت ----------
 
-# ٢٨-١٢ (main ١١:١١): قياس توزيع النقط — بيوت + لوت + بوتات لكل نقطة إنزال.
-func _site_stats(tag: String) -> void:
-	if world == null:
-		print("SITE_STATS tag=", tag, " world=null")
-		return
-	var _sites: Array = world.zone_landing_sites
-	if _sites.is_empty():
-		print("SITE_STATS tag=", tag, " n=0 no_sites")
-		return
-	var _bots: Array = []
-	for _c in get_children():
-		if _c is Bot:
-			_bots.append((_c as Node3D).global_position)
-	for _i in _sites.size():
-		var _p: Vector3 = (_sites[_i] as Dictionary)["pos"]
-		var _near := 9999.0
-		var _w30 := 0
-		var _w60 := 0
-		for _hs in house_spots:
-			var _h2: Vector3 = _hs as Vector3
-			var _d2: float = Vector2(_p.x - _h2.x, _p.z - _h2.z).length()
-			_near = minf(_near, _d2)
-			if _d2 <= 30.0:
-				_w30 += 1
-			if _d2 <= 60.0:
-				_w60 += 1
-		var _l15 := 0
-		var _l30 := 0
-		for _it in loot:
-			var _n3 = _it.get("node", null)
-			if _n3 == null or not is_instance_valid(_n3):
-				continue
-			var _lp2: Vector3 = (_n3 as Node3D).global_position
-			var _dl: float = Vector2(_p.x - _lp2.x, _p.z - _lp2.z).length()
-			if _dl <= 15.0:
-				_l15 += 1
-			if _dl <= 30.0:
-				_l30 += 1
-		var _b60 := 0
-		for _bp in _bots:
-			var _bv: Vector3 = _bp as Vector3
-			if Vector2(_p.x - _bv.x, _p.z - _bv.z).length() <= 60.0:
-				_b60 += 1
-		print("SITE_STATS tag=", tag, " i=", _i + 1, " nearest_house_m=", snappedf(_near, 0.1),
-			" within30_house_count=", _w30, " within60_house_count=", _w60,
-			" loot_in_15m=", _l15, " loot_in_30m=", _l30, " bots_in_60m=", _b60)
-
-
-# ٢٨-١٢ (main ١١:١١): ٢٧ بوت على ٣٢٤ م = بوت كل ٣٩٠٠ م² — اللاعب يقعد دقيقة وميلاقيش حد.
-# ٦٥٪ من البوتات بقت جوّه ٥٥ م من نقطة إنزال، والباقي على البلدة كلها.
-func _rebalance_bots() -> void:
-	var _moved := 0
-	var _core := 0
-	for _c in get_children():
-		if not (_c is Bot):
-			continue
-		var _b := _c as Node3D
-		var _bpos: Vector3
-		var _in_core := false
-		if randf() < 0.65 and world != null and not (world.zone_landing_sites as Array).is_empty():
-			var _sl: Array = world.zone_landing_sites
-			var _sp: Vector3 = (_sl[randi() % _sl.size()] as Dictionary)["pos"]
-			var _ang := randf() * TAU
-			var _rr := sqrt(randf()) * 55.0
-			_bpos = Vector3(clampf(_sp.x + cos(_ang) * _rr, -HALF + 5.0, HALF - 5.0), 0.0,
-				clampf(_sp.z + sin(_ang) * _rr, -HALF + 5.0, HALF - 5.0))
-			_in_core = true
-		else:
-			_bpos = random_ground_point(Vector2.ZERO, HALF * 1.2)
-		_b.position.x = _bpos.x
-		_b.position.z = _bpos.z
-		_b.position.y = height_at(_bpos.x, _bpos.z) + randf_range(60.0, 170.0)
-		_moved += 1
-		if _in_core:
-			_core += 1
-	var _ns := 0
-	if world != null:
-		_ns = (world.zone_landing_sites as Array).size()
-	print("BOTS_REBALANCE moved=", _moved, " core=", _core, " core_share=", snappedf(float(_core) / maxf(1.0, float(_moved)), 0.01),
-		" radius_m=55 sites=", _ns)
-
-
 func _spawn_fighters():
 	# 24-12: _process كان بيتقفل في مسار المنيو (set_process(false)) وما بيترجعش —
 	# فعدّاد الأنيميشن والتايمرات ما كانوش بيشتغلوا في الماتش.
@@ -4119,18 +4037,6 @@ func _scatter_loot():
 			_add_loot(kinds.pick_random(), s + Vector3(-2.5 + i * 2.5, 0, 1.0))
 	for i in 45:
 		_add_loot(kinds.pick_random(), random_ground_point(Vector2.ZERO, HALF * 1.2))
-	# ٢٨-١٢ (main ١١:١١): كل نقطة إنزال تاخد ٨ صناديق جوّه ١٢ م — يعني ≥٣ في ١٥ م مضمون.
-	if world != null:
-		for _sp4 in world.zone_landing_sites:
-			var _pv4: Vector3 = (_sp4 as Dictionary)["pos"]
-			for _k4 in 8:
-				var _a4 := randf() * TAU
-				var _r4 := sqrt(randf()) * 12.0
-				_add_loot(kinds.pick_random(), _pv4 + Vector3(cos(_a4) * _r4, 0.0, sin(_a4) * _r4))
-	# ٢٨-١٢ (main ١١:١١): القياس بعد ما اللوت اتحط، بعدين إعادة توزيع البوتات، بعدين القياس تاني.
-	_site_stats("BEFORE")
-	_rebalance_bots()
-	_site_stats("AFTER")
 	# 23-12 (#23): تدقيق الدفعة الأولى — كل نوع: الاسم + الرندر + الإضافة + الالتقاط
 	if OS.get_cmdline_user_args().has("--items"):
 		var batch := ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant",
