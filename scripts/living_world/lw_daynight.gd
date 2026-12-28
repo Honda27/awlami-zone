@@ -1,0 +1,133 @@
+extends RefCounted
+# AWLAMY LIVING WORLD — DAY_NIGHT_SYSTEM
+# وحدة الوقت والنهار/الليل. ملك طبقة الحياة؛ مش بتلمس تضاريس ولا مياه ولا مباني.
+#
+# المصدر: Sky3D (github.com/TokisanGames/Sky3D) — MIT — مثبّت في addons/sky_3d.
+# الطريقة: Sky3D بياخد Environment بتاع اللعبة وبيحط شمسه وقمره وسماسته.
+# شمس اللعبة القديمة (جروب "sun") بتتقفل بالطفي مش بالحذف (قاعدة ١: مفيش حذف).
+#
+# الوقت: دقيقة اللعبة = minutes_per_day دقيقة حقيقية (افتراضي ٢٠) — يعني يوم كامل في ٢٠ دقيقة.
+
+const SKY3D_PATH := "res://addons/sky_3d/src/Sky3D.gd"
+const SKY_SHADER := "res://addons/sky_3d/shaders/SkyMaterial.gdshader"
+
+# القاهرة — إحداثيات المنطقة المصرية اللي اللعبة بتبني عليها.
+const LAT_DEG := 30.0444
+const LON_DEG := 31.2357
+const UTC_OFFSET := 2.0
+
+var W = null          # منسّق طبقة الحياة
+var sky3d = null      # عقدة Sky3D
+var env = null        # Environment بتاع اللعبة (نفس اللي main.gd عمله)
+var old_sun = null    # شمس اللعبة القديمة — بتتقفل مش بتتشال
+var minutes_per_day := 20.0
+var start_hour := 17.25
+var _reported := false
+var _last_report_ms := 0
+
+
+func _init(host) -> void:
+	W = host
+
+
+func build() -> void:
+	var tree: SceneTree = W.get_tree()
+	if tree == null:
+		tree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		print("LW_DAYNIGHT FAIL no_tree")
+		return
+	var we: WorldEnvironment = _find_world_env(tree)
+	if we == null or we.environment == null:
+		print("LW_DAYNIGHT FAIL no_world_environment")
+		return
+	env = we.environment
+
+	# شمس اللعبة القديمة: تقفيل بالطفي، ومحفوظة في السجل عشان نرجعها لو اتقفل العلم.
+	var suns := tree.get_nodes_in_group("sun")
+	if suns.size() > 0:
+		old_sun = suns[0]
+		if old_sun is DirectionalLight3D:
+			(old_sun as DirectionalLight3D).light_energy = 0.0
+			(old_sun as DirectionalLight3D).visible = false
+	print("LW_DAYNIGHT old_sun_off n=", suns.size())
+
+	var script: Script = load(SKY3D_PATH)
+	if script == null:
+		print("LW_DAYNIGHT FAIL sky3d_script_missing path=", SKY3D_PATH)
+		return
+	sky3d = script.new()
+	sky3d.name = "LW_Sky3D"
+	sky3d.environment = env
+	sky3d.game_time_enabled = true
+	sky3d.editor_time_enabled = false
+	sky3d.sky_enabled = true
+	sky3d.sun_enabled = true
+	sky3d.moon_enabled = true
+	sky3d.stars_enabled = true
+	sky3d.clouds_enabled = true
+	sky3d.fog_enabled = false
+	W.add_child(sky3d)
+
+	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
+	if sky3d.tod != null:
+		sky3d.tod.minutes_per_day = minutes_per_day
+		sky3d.tod.latitude = deg_to_rad(LAT_DEG)
+		sky3d.tod.longitude = deg_to_rad(LON_DEG)
+		sky3d.tod.utc = UTC_OFFSET
+		sky3d.tod.current_time = start_hour
+		sky3d.tod.resume()
+	var mat_ok := false
+	if env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var sm := env.sky.sky_material as ShaderMaterial
+		mat_ok = sm.shader != null and String(sm.shader.resource_path) == SKY_SHADER
+	print("LW_DAYNIGHT build sky3d=", sky3d != null, " tod=", sky3d.tod != null,
+		" sun=", sky3d.sun != null, " moon=", sky3d.moon != null, " dome=", sky3d.sky != null,
+		" sky_shader_ok=", mat_ok, " env_same=", we.environment == env,
+		" minutes_per_day=", minutes_per_day, " start_hour=", start_hour)
+
+
+func _find_world_env(tree: SceneTree) -> WorldEnvironment:
+	var root: Window = tree.root
+	for n in root.find_children("*", "WorldEnvironment", true, false):
+		var we := n as WorldEnvironment
+		if we != null and we.environment != null:
+			return we
+	return null
+
+
+func tick(_delta: float) -> void:
+	if sky3d == null:
+		return
+	if not _reported:
+		_reported = true
+		_report("first")
+	var now := Time.get_ticks_msec()
+	if now - _last_report_ms >= 5000:
+		_last_report_ms = now
+		_report("tick")
+
+
+func _report(tag: String) -> void:
+	var hour := -1.0
+	if sky3d != null and sky3d.tod != null:
+		hour = sky3d.tod.current_time
+	var sun_e := -1.0
+	var moon_e := -1.0
+	if sky3d != null and sky3d.sun != null:
+		sun_e = (sky3d.sun as DirectionalLight3D).light_energy
+	if sky3d != null and sky3d.moon != null:
+		moon_e = (sky3d.moon as DirectionalLight3D).light_energy
+	var amb := -1.0
+	if env != null:
+		amb = env.ambient_light_energy
+	print("LW_TIME tag=", tag, " hour=", snappedf(hour, 0.01), " sun_e=", snappedf(sun_e, 0.01),
+		" moon_e=", snappedf(moon_e, 0.01), " ambient=", snappedf(amb, 0.01),
+		" is_day=", (sky3d != null and sky3d.is_day()))
+
+
+# للسجلات والاختبار: تثبيت الوقت فورًا (الساعة بالكسور، 17.5 = 5:30 م).
+func set_hour(h: float) -> void:
+	if sky3d != null and sky3d.tod != null:
+		sky3d.tod.current_time = clampf(h, 0.0, 23.99)
+		_report("set_hour")

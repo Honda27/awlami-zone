@@ -1,0 +1,23 @@
+{
+  "database": "AWLAMY LIVING WORLD — ASSET_DATABASE",
+  "updated": "2026-12-28",
+  "note": "كل أصل في طبقة الحياة يتسجل هنا: المصدر، الرخصة، الرخصة من صفحة الأصل، الحجم، والحالة. القياس يحكم: mem_parsed مش حجم الملف.",
+  "assets": [
+    {
+      "asset": "sky3d",
+      "kind": "addon",
+      "provides": "DAY_NIGHT_SYSTEM (شمس/قمر/نجوم/غلاف جوي)",
+      "source": "https://github.com/TokisanGames/Sky3D",
+      "version": "2.2-dev (main, 2026-12-28)",
+      "license": "MIT",
+      "license_file": "addons/sky_3d/LICENSE.txt",
+      "third_party": "addons/sky_3d/assets/thirdparty (نص الرخصة جوه كل مجلد)",
+      "installed_path": "addons/sky_3d",
+      "disk_bytes": 12275721,
+      "zip_bytes": 12275721,
+      "godot": "4.4 (يدعم gl_compatibility — shaders/SkyMaterial-Compat.gdshader)",
+      "status": "مثبّت — في انتظار الاستيراد: نسيج الأصول جوه الإضافة لم يُستورد (Godot scan thread aborted عند 1333 مورد)",
+      "measured": {"classes_registered": 6, "scripts": 7, "shaders": 4}
+    }
+  ]
+}

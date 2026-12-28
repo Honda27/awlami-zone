@@ -31,4 +31,8 @@ func tick(delta):
 		_gb = 600000
 	H._grass.grass_step(_gb)
 	H.perf_us += Time.get_ticks_usec() - _t0
+	# ٢٨-١٢ (living world): نبضة طبقة الحياة — بتتنفّذ بس لو الخطوة اتبنت بالعلم --lw.
+	var _lw = H.get_meta("lw", null)
+	if _lw != null:
+		_lw.tick(delta)
 	H.perf_frames += 1
