@@ -2659,6 +2659,14 @@ func _check_mode_fields() -> void:
 
 
 func _process(delta):
+	# 29-12: أي لاعب بره الحاجز بيترجع جوه — الحافة ±(HALF-45).
+	if player != null and not player.dead:
+		var _lim: float = HALF - 47.0
+		var _pp: Vector3 = player.global_position
+		if absf(_pp.x) > _lim or absf(_pp.z) > _lim:
+			var _np := Vector3(clampf(_pp.x, -_lim, _lim), _pp.y, clampf(_pp.z, -_lim, _lim))
+			player.global_position = _np
+			print("BORDER_CLAMP from=%.0f,%.0f to=%.0f,%.0f" % [_pp.x, _pp.z, _np.x, _np.z])
 	if player != null and not player.dead:
 		if not _dist_started:
 			_dist_started = true
@@ -3353,6 +3361,9 @@ func snap_to_road(p: Vector3) -> Vector3:
 	var _bd2: float = 1e9
 	for _e3 in (world.zone_landing_sites as Array):
 		var _pp: Vector3 = _e3["pos"] if _e3 is Dictionary else (_e3 as Vector3)
+		# 29-12: نقطة إنزال بره الحاجز مرفوضة (±(HALF-45)).
+		if absf(_pp.x) > HALF - 45.0 or absf(_pp.z) > HALF - 45.0:
+			continue
 		var _dd2: float = Vector2(_pp.x - p.x, _pp.z - p.z).length()
 		if _dd2 < _bd2:
 			_bd2 = _dd2
@@ -3368,6 +3379,8 @@ func snap_to_road(p: Vector3) -> Vector3:
 		elif _e7 is Vector3:
 			_pp7 = _e7 as Vector3
 		if _pp7 == Vector3.ZERO:
+			continue
+		if absf(_pp7.x) > HALF - 45.0 or absf(_pp7.z) > HALF - 45.0:
 			continue
 		_pp7.y = height_at(_pp7.x, _pp7.z) + 0.2
 		var _cl7: float = _clearance(_pp7)
@@ -4091,7 +4104,9 @@ func _spawn_fighters():
 		Sfx.music_stop()
 		Sfx.announce("countdown")
 	plane = Node3D.new()
-	plane.position = Vector3(-HALF - 20.0, 165.0, randf_range(-60.0, 60.0))
+	# 29-12: الطيارة كانت بتقلع من بره الحاجز (±655) فاللاعب بينزل بره المربع.
+	var _plane_x: float = -(HALF - 140.0)
+	plane.position = Vector3(_plane_x, 165.0, randf_range(-60.0, 60.0))
 	_make_plane_body()
 	add_child(plane)
 	for _pm in plane.find_children("*", "MeshInstance3D", true, false):
