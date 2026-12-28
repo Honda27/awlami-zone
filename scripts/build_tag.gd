@@ -2,4 +2,4 @@ extends RefCounted
 # مولَّد آليًا بواسطة tools/make_build_tag.sh — متعدّلوش بإيد.
 # الشكل: BUILD_TAG vc<versionCode> <commit> <وقت البناء>
 class_name BuildTag
-const TAG := "vc288 03e9c0c 2026-12-28T02:43"
+const TAG := "vc289 6f21663 2026-12-28T02:59"

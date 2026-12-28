@@ -849,7 +849,7 @@ func map_shot() -> void:
 	sv.add_child(cam)
 	for i in 15:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	# 27-12 (main ٥:٣٦): كادر من جوّه المدينة على ارتفاع عين اللاعب — شارع ومباني قريب.
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 72.0
@@ -861,7 +861,7 @@ func map_shot() -> void:
 	cam.look_at(Vector3(-4.0, ey - 0.7, -80.0), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var imgs := sv.get_texture().get_image()
 	if imgs != null:
 		var ps := "/workspace/shots/map_%d_street.png" % map_variant
@@ -917,7 +917,7 @@ func map_shot() -> void:
 	cam.look_at(Vector3(-40.0, gy - 0.4, -760.0), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var imgg := sv.get_texture().get_image()
 	if imgg != null:
 		var pg := "/workspace/shots/map_%d_ground.png" % map_variant
@@ -930,7 +930,7 @@ func map_shot() -> void:
 	cam.far = 4000.0
 	for i in 8:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := sv.get_texture().get_image()
 	if img != null:
 		var path := "/workspace/shots/map_%d.png" % map_variant
@@ -942,7 +942,7 @@ func map_shot() -> void:
 	cam.position = Vector3(0.0, 150.0, 0.0)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img2 := sv.get_texture().get_image()
 	if img2 != null:
 		var path2 := "/workspace/shots/map_%d_150.png" % map_variant
@@ -954,7 +954,7 @@ func map_shot() -> void:
 	cam.position = Vector3(0.0, 60.0, 0.0)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img3 := sv.get_texture().get_image()
 	if img3 != null:
 		var path3 := "/workspace/shots/map_%d_60.png" % map_variant
@@ -966,7 +966,7 @@ func map_shot() -> void:
 	cam.position = Vector3(0.0, 900.0, 0.0)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var imgw := sv.get_texture().get_image()
 	if imgw != null:
 		var pw := "/workspace/shots/map_%d_wide.png" % map_variant
@@ -982,7 +982,7 @@ func map_shot() -> void:
 	cam.look_at(Vector3(-757.0, 1100.0, 8740.0), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var imgh := sv.get_texture().get_image()
 	if imgh != null:
 		var ph := "/workspace/shots/map_%d_horizon.png" % map_variant
@@ -1029,7 +1029,7 @@ func map_shot() -> void:
 	cam.position = Vector3(LAKE_CENTER.x, 90.0, LAKE_CENTER.z)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img4 := sv.get_texture().get_image()
 	if img4 != null:
 		var path4 := "/workspace/shots/map_%d_lake.png" % map_variant
@@ -1044,7 +1044,7 @@ func map_shot() -> void:
 	cam.look_at(Vector3(LAKE_CENTER.x - 3.0, 0.2, LAKE_CENTER.z + LAKE_R * 0.55), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img5 := sv.get_texture().get_image()
 	if img5 != null:
 		var path5 := "/workspace/shots/map_%d_lake_low.png" % map_variant
@@ -1053,3 +1053,13 @@ func map_shot() -> void:
 	sv.queue_free()
 	if we != null and we.environment != null:
 		we.environment.fog_enabled = fog_was
+
+
+# 28-12: فريم مرسوم فعليًا لو فيه شاشة، وفريم عادي في الـheadless.
+# من غيرها أي await على frame_post_draw بيقف للأبد في الـheadless (مفيش رسم = مفيش إشارة)
+# والتحميل كله بيتجمّد عند ٣-٤٪ معالج.
+func _drawn_frame() -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw

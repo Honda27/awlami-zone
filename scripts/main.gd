@@ -320,7 +320,7 @@ func _closeshot() -> void:
 		print("CARSHOT pos=", _vp, " cam=", _c.global_position, " dist=", snappedf(_c.global_position.distance_to(_vp), 0.01), " meshes=", _nmesh, " current=", _c.current)
 		for _i in 6:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		await _drawn_frame()
 		var _img: Image = get_viewport().get_texture().get_image()
 		_img.save_png("/workspace/shots/car.png")
 		print("CARSHOT saved /workspace/shots/car.png size=", _img.get_size())
@@ -471,14 +471,14 @@ func _closeshot() -> void:
 			var _iters0: int = 4 if OS.get_cmdline_user_args().has("--pixloop") else 1
 			if OS.get_cmdline_user_args().has("--gunprobe"):
 				# 24-12: مقارنة مسار الربط اليدوي بمسار العظمة على فريمين متتاليين.
-				await RenderingServer.frame_post_draw
+				await _drawn_frame()
 				var _bx3: Transform3D = _hs2.global_transform * _hs2.get_bone_global_pose(_hb2)
 				var _g0: Transform3D = rg.gun.global_transform
 				var _loc3: Transform3D = _bx3.affine_inverse() * _g0
 				print("PROBE attach gun_origin=", _g0.origin, " bone_origin=", _bx3.origin, " gun_scale=", _g0.basis.get_scale())
 				rg._gun_local_fixed = _loc3
 				rg._gun_fixed_on = true
-				await RenderingServer.frame_post_draw
+				await _drawn_frame()
 				var _bx4: Transform3D = _hs2.global_transform * _hs2.get_bone_global_pose(_hb2)
 				var _g1: Transform3D = rg.gun.global_transform
 				print("PROBE fixed gun_origin=", _g1.origin, " bone_origin=", _bx4.origin, " gun_scale=", _g1.basis.get_scale(), " origin_diff_cm=", snappedf(_g1.origin.distance_to(_g0.origin) * 100.0, 0.1), " bone_moved_cm=", snappedf(_bx4.origin.distance_to(_bx3.origin) * 100.0, 0.1))
@@ -520,7 +520,7 @@ func _closeshot() -> void:
 				_df = maxf(_df, maxf(maxf(absf(_rb.z.x - _lb.z.x), absf(_rb.z.y - _lb.z.y)), absf(_rb.z.z - _lb.z.z)))
 				print("LOCALREBUILD maxdiff=", snappedf(_df, 0.0001))
 				for _k in 3:
-					await RenderingServer.frame_post_draw
+					await _drawn_frame()
 				var _dl2: float = await _pixalign(rg, c3, _hs2, _hb2, _spx, 1, "FIXEDCHK")
 				print("FIXEDCHK abs390=", snappedf(_dl2, 0.1))
 			if OS.get_cmdline_user_args().has("--gunsweep"):
@@ -546,7 +546,7 @@ func _closeshot() -> void:
 			env_node.char_fill.light_energy = float(_s[3])
 			for _i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			await _drawn_frame()
 			var _im2 := get_viewport().get_texture().get_image()
 			_im2.save_png("/workspace/shots/ls_" + str(_s[0]) + ".png")
 			print("LSSAVED ", _s[0], " sun=", _s[1], " fill=", _s[2], " cf=", _s[3])
@@ -617,7 +617,7 @@ func _closeshot() -> void:
 			" objs_in_frame=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 			" prims=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 			" vram_mb=", snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 1))
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/close.png")
 	print("CLOSE saved ", img.get_size())
@@ -634,7 +634,7 @@ func _pixalign(rg, c3: Camera3D, hs2: Skeleton3D, hb2: int, spx: float, iters: i
 	var last := 99999.0
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	for it in iters:
-		await RenderingServer.frame_post_draw
+		await _drawn_frame()
 		var wr: Vector3 = (hs2.global_transform * hs2.get_bone_global_pose(hb2)).origin
 		var ts := Vector3.ZERO
 		var tn := 0
@@ -864,7 +864,7 @@ func _hudshot() -> void:
 	var _nf := 4 if OS.get_cmdline_user_args().has("--fastshot") else 18
 	for i in _nf:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/hud390.png")
 	# 24-12 (main ٦:٣٦): «المستطيل الأخضر في الملعب» — نطبع أقرب ميش لنقطة الشاشة
@@ -904,7 +904,7 @@ func _hudshot() -> void:
 	player.global_position += Vector3(fwd.x, 0.0, fwd.z).normalized() * 5.0
 	for i in 20:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img2 := get_viewport().get_texture().get_image()
 	img2.save_png("/workspace/shots/hud390_walk.png")
 	print("HUDSHOT walk saved ", img2.get_size())
@@ -1199,7 +1199,7 @@ func _endshot() -> void:
 	_finish(true, 1)
 	for i in 20:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	if img != null:
 		img.save_png("/workspace/shots/end390.png")
@@ -2707,6 +2707,10 @@ func _spawn_fighters():
 	# 24-12: _process كان بيتقفل في مسار المنيو (set_process(false)) وما بيترجعش —
 	# فعدّاد الأنيميشن والتايمرات ما كانوش بيشتغلوا في الماتش.
 	set_process(true)
+	# 27-12: في وضع online البوتات مش بتتحرك محليًا — السيرفر هو اللي بيحرّك اللاعبين،
+	# والجسر (net/game_bridge.gd) بيعمل الشخصيات البعيدة من الـsnapshot. الأوفلاين زي ما هو.
+	if Net.mode == "online":
+		bot_count = 0
 	# 22-12: قرار مهند — اللاعب العسكري اللابس درع (soldier.glb: ١١٬٤٥٦ مثلث · ٤٩ عظمة · السلاح على mixamorig_RightHand).
 	# Male_Casual وMakeHuman فاضلين في المشروع زي ما هما؛ الشغل عليهم متوقف لحد ما يبقى في هدوم.
 	preload("res://scripts/rig.gd").force_human = true
@@ -2731,6 +2735,10 @@ func _spawn_fighters():
 	var colors = [Color(0.45, 0.36, 0.22), Color(0.22, 0.24, 0.32), Color(0.35, 0.18, 0.15), Color(0.25, 0.25, 0.25)]
 	var me = multiplayer.get_unique_id()
 	var humans = Net.roster if Net.online() else [me]
+	# 27-12: في وضع online قائمة اللاعبين عند طبقة net/ مش عند Net.roster —
+	# من غير السطر ده الكلاينت بيعمل بوت بدل اللاعب المحلي (player بيفضل null).
+	if Net.mode == "online":
+		humans = [me]
 	for i in max(humans.size(), bot_count + 1):
 		var human = i < humans.size()
 		var f = Player.new() if human and humans[i] == me else Bot.new()
@@ -3776,7 +3784,7 @@ func _asm_shot() -> void:
 		camx.look_at(Vector3(cc2.x, origin.y + b.size.y * 0.42, origin.z))
 		await get_tree().process_frame
 		camx.make_current()
-		await RenderingServer.frame_post_draw
+		await _drawn_frame()
 		print("ASM camcheck current=", get_viewport().get_camera_3d() == camx, " cam=", camx.global_position.snapped(Vector3(0.1,0.1,0.1)), " target=", cc2.snapped(Vector3(0.1,0.1,0.1)))
 		var im := get_viewport().get_texture().get_image()
 		im.save_png("/workspace/shots/asm4_%s.png" % key)
@@ -3808,13 +3816,13 @@ func _shots_runner() -> void:
 	var _dir := "/workspace/shots"
 	DirAccess.make_dir_recursive_absolute(_dir)
 	await get_tree().create_timer(3.0).timeout
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(_dir + "/gate_1_menu.png")
 	print("SHOT menu saved ", img.get_size())
 	# ٥ ثواني بعد بدء الماتش = السقوط الحر
 	await get_tree().create_timer(5.0).timeout
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img2 := get_viewport().get_texture().get_image()
 	img2.save_png(_dir + "/gate_2_falling.png")
 	print("SHOT falling saved ", img2.get_size())
@@ -3824,9 +3832,19 @@ func _shots_runner() -> void:
 		await get_tree().create_timer(1.0).timeout
 		if player != null and absf(player.velocity.y) < 0.6:
 			break
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img3 := get_viewport().get_texture().get_image()
 	img3.save_png(_dir + "/gate_3_ground.png")
 	print("SHOT ground saved ", img3.get_size())
 	print("SHOTS_DONE dir=", _dir)
 
+
+
+# 28-12: فريم مرسوم فعليًا لو فيه شاشة، وفريم عادي في الـheadless.
+# من غيرها أي await على frame_post_draw بيقف للأبد في الـheadless (مفيش رسم = مفيش إشارة)
+# والتحميل كله بيتجمّد عند ٣-٤٪ معالج.
+func _drawn_frame() -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw

@@ -1701,8 +1701,10 @@ func _splash_finish() -> void:
 	# 24-12 (main 9:09): «شاشة شبه فاضية» بعد السبلاش — السبب إن السبلاش كان بيتشال
 	# قبل ما أول فريم من المشهد يرسم. بنستنى فريمين مرسومين فعليًا قبل الشيل.
 	var _th := Time.get_ticks_msec()
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	# 28-12: في الـheadless مفيش فريمات بتترسم، فـframe_post_draw ما بيوصلش أبدًا —
+	# السبلاش ما بيتشالش والتحميل بيقف. بنستنى فريم عادي في الحالة دي.
+	await _drawn_frame()
+	await _drawn_frame()
 	print("SPLASH waited_for_first_frames=", Time.get_ticks_msec() - _th, "ms")
 	_splash_done = true
 	# 26-12: قبل ما السبلاش يتشال، نصلّح خط أي ليبل فيه حرف مش موجود في خطه.
@@ -2977,3 +2979,14 @@ func _hero_head_px(inst: Node3D, cam: Camera3D) -> float:
 			var p: Vector3 = sk.global_transform * sk.get_bone_global_pose(bi).origin
 			return cam.unproject_position(p).y / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 	return 1.0
+
+
+
+# 28-12: فريم مرسوم فعليًا لو فيه شاشة، وفريم عادي في الـheadless.
+# من غيرها أي await على frame_post_draw بيقف للأبد في الـheadless (مفيش رسم = مفيش إشارة)
+# والتحميل كله بيتجمّد عند ٣-٤٪ معالج.
+func _drawn_frame() -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw

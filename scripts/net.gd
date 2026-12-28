@@ -20,6 +20,8 @@ var countdown = 30.0
 var _countdown_until_ms := 0
 var _last_send_ms := 0
 var last_hit = {}
+# 27-12: طبقة net/ (المراحل 0 و1). مفيش أي تحميل ولا تشغيل في وضع الأوفلاين.
+var net_layer = null
 # ---------- 27-12: الحالة اللي Combat بيقرا منها ----------
 # كل جسم على الشبكة: id -> Node3D (لاعب أو بوت). Combat بيستخدمها كأهداف للطلقات.
 var bodies := {}
@@ -44,12 +46,20 @@ func _ready():
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--client="):
 			open("client", a.substr(9))
+	# 27-12: مدخل طبقة net/ للاختبار المتعدد — وضع online بس.
+	if "--online-server" in OS.get_cmdline_user_args():
+		open("online", "", "server")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--online-client="):
+			open("online", a.substr(16), "client")
 
 
 const GameClock = preload("res://scripts/game_clock.gd")
 
 
 func is_authority() -> bool:
+	if mode == "online":
+		return net_layer != null and net_layer.is_server()
 	return mode != "client"
 
 
@@ -79,7 +89,10 @@ func _say(text: String):
 	changed.emit()
 
 
-func open(as_mode: String, ip: String = ""):
+func open(as_mode: String, ip: String = "", role: String = ""):
+	if as_mode == "online":
+		_open_online(role, ip)
+		return
 	# 22-12: العنوان مش مكتوب في الكود — لو اللاعب مدخلش عنوان، بناخده من الملف اللي على النت
 	if as_mode == "client" and ip.strip_edges() == "":
 		ip = NetConfig.server_url()
@@ -105,7 +118,32 @@ func open(as_mode: String, ip: String = ""):
 	_say("بيتصل..." if mode == "client" else "السيرفر شغال على بورت %d" % PORT)
 
 
+# 27-12: طبقة net/ — مشروع المرحلة 0 كطبقة لوحده. مفيش لمس للـmultiplayer هنا:
+# الطبقة هي اللي بتملك الاتصال في وضع online، و Net.leave() بيقفلها.
+func _open_online(role: String, ip: String) -> void:
+	leave()
+	if role == "client" and ip.strip_edges() == "":
+		ip = NetConfig.server_url()
+		if ip.strip_edges() == "":
+			_say("العنوان لسه بيجي من النت — جرّب تاني بعد شوية")
+			return
+	var script: GDScript = load("res://net/net_layer.gd")
+	if script == null:
+		_say("طبقة net/ مش موجودة")
+		return
+	net_layer = script.new()
+	net_layer.name = "NetLayer"
+	add_child(net_layer)
+	mode = "online"
+	net_layer.start(role, ip)
+	_say("طبقة net/ شغالة — %s" % role)
+
+
 func leave():
+	if net_layer != null:
+		net_layer.stop()
+		net_layer.queue_free()
+		net_layer = null
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -169,6 +207,10 @@ func _sync_bodies() -> void:
 
 
 func start_match():
+	# 27-12: في وضع online المباراة بتبدأ محليًا (طبقة net/ هي اللي بتحمل اللاعبين).
+	if mode == "online":
+		begin(randi(), [multiplayer.get_unique_id()])
+		return
 	if not multiplayer.is_server() or started:
 		# 27-12: الرفض كان صامت — القائمة بتفيد لأسود وتقفل، والمستخدم مش عارف ليه.
 		print("MATCH_START rejected is_server=", multiplayer.is_server(), " started=", started, " mode=", mode)
