@@ -2803,7 +2803,9 @@ func _spawn_fighters():
 			f.yaw = -PI / 2.0
 			f.pitch = -0.12
 		else:
-			f.position = random_ground_point(Vector2.ZERO, HALF * 1.2) + Vector3(0, randf_range(60.0, 170.0), 0)
+			# 28-12 (main): البوتات كانت بتترمي على HALF*1.2 = ٣٠٠ م والزون ٢٤٠ م ⇒
+			# بتولد بره الدائرة وتموت بالحرق في أول ١٨ ثانية من غير قاتل (DEATH by=?).
+			f.position = random_ground_point(Vector2.ZERO, HALF * 0.78) + Vector3(0, randf_range(60.0, 170.0), 0)
 			# 24-12 (main ١:٥٦): البوتات على الموديل البشري المرجّح (عليه UAL) — blocky بقى خيار بـ--blockybots
 			var _bidx: int = -1
 			if OS.get_cmdline_user_args().has("--blockybots"):
