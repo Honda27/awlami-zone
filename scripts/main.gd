@@ -788,6 +788,8 @@ func _dmgdbg() -> void:
 
 
 func _match60() -> void:
+	# 28-12: headless كان مقفول على ~٥٠ إطار/ث فـ١٨٠ ثانية محتاجة ٣ دقايق حقيقية.
+	Engine.max_fps = 0
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 90000:
 		await get_tree().process_frame
@@ -1953,6 +1955,8 @@ var _f60_crate := Vector3.ZERO
 var _f60_snap := -1
 var _f60_started := false
 var _m60_next := 0.0
+var _said_ten := false
+var _said_five := false
 
 
 # 28-12: قياس منحنى الأحياء — كل ٣٠ ثانية من زمن الماتش.
@@ -1960,11 +1964,17 @@ func _match60_tick() -> void:
 	if player == null:
 		return
 	var _t := float(match_time)
+	if _m60_next == 0.0:
+		# 28-12: القياس محتاج الماتش يكمل لـ١٨٠ ثانية. لو اللاعب مات الماتش بيقف
+		# عنده، فبنخليه صخرة في وضع القياس بس.
+		player.hp = 5000.0
+		player.max_hp = 5000.0
+		player.downed = false
 	if _t < _m60_next:
 		return
 	_m60_next += 30.0
 	print("MATCH60 t=", snappedf(_t, 0.1), " alive=", alive_count(), " fighters=", fighters.size(),
-		" player_dead=", player.dead, " player_hp=", snappedf(player.hp, 0.1))
+		" fps=", Engine.get_frames_per_second(), " player_dead=", player.dead, " player_hp=", snappedf(player.hp, 0.1))
 var _f60_place_n := 0
 var _f60_aimdbg := false
 
@@ -2175,6 +2185,14 @@ func on_death(victim, attacker):
 	var alive = alive_count()
 	if alive == 2 and player and not player.dead:
 		Sfx.announce("final-two")
+	# 28-12 (main): معلّق مصري — فاضل عشرة / فاضل خمسة. كل واحد مرة واحدة.
+	if player and not player.dead:
+		if alive == 10 and not _said_ten:
+			_said_ten = true
+			Sfx.announce("ten-left")
+		elif alive == 5 and not _said_five:
+			_said_five = true
+			Sfx.announce("five-left")
 	if player and victim == player:
 		Sfx.chute_air(false)
 		Sfx.enter_scene("death")
@@ -2423,8 +2441,7 @@ func height_at(x: float, z: float) -> float:
 func snap_to_road(p: Vector3) -> Vector3:
 	if world == null or not ("street_roads" in world):
 		return p
-	# 28-12 (main ٧:٥٢): بوابة صارمة. مفيش fallback. لو البلدة مش جاهزة أو النقط فاضية
-	# → error + مركز البلدة (0,0). اللاعب ميظهرش في الصحرا تاني.
+	# 28-12 (main ٧:٥٢): بوابة صارمة — مفيش fallback. نقط الإنزال جوه البلدة أو المركز.
 	var _sites_n: int = 0
 	if "zone_landing_sites" in world:
 		_sites_n = (world.zone_landing_sites as Array).size()
@@ -2432,8 +2449,7 @@ func snap_to_road(p: Vector3) -> Vector3:
 	if _sites_n == 0 or not _ready:
 		push_error("SPAWN_BEFORE_TOWN sites=%d town_ready=%s" % [_sites_n, str(_ready)])
 		print("SPAWN_OK pos=0.0,0.0 sites=", _sites_n, " town_ready=", _ready, " fallback=center")
-		var _c0 := Vector3(0.0, height_at(0.0, 0.0) + 0.2, 0.0)
-		return _c0
+		return Vector3(0.0, height_at(0.0, 0.0) + 0.2, 0.0)
 	var _bs: Vector3 = Vector3.INF
 	var _bd2: float = 1e9
 	for _e3 in (world.zone_landing_sites as Array):
@@ -2446,6 +2462,54 @@ func snap_to_road(p: Vector3) -> Vector3:
 	print("SPAWN_OK pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " sites=", _sites_n,
 		" town_ready=", _ready, " nearest_house_m=", snappedf(_clearance(_bs), 0.1))
 	return _bs
+	var best := Vector3.INF
+	var bd := 1e9
+	for e in (world.street_roads as Array):
+		var pts = e[0]
+		for q in pts:
+			var dx: float = (q as Vector2).x - p.x
+			var dz: float = (q as Vector2).y - p.z
+			var d2: float = dx * dx + dz * dz
+			if d2 < bd:
+				bd = d2
+				best = Vector3((q as Vector2).x, 0.0, (q as Vector2).y)
+	if bd > 60.0 * 60.0:
+		print("SNAP_ROAD far dist=", snappedf(sqrt(bd), 0.1))
+		return p
+	# 24-12: ٠.٦ كان بيسيب اللاعب ينزل من فوق ويزحف. الأسفلت على +0.12، فاللاعب على +0.2.
+	# 24-12: نقطة الهبوط لازم تبقى جوّه الدائرة الآمنة — كان اللاعب بيبدأ برّه.
+	var _c3 = zone_center
+	var _cc3 := Vector2(_c3.x, _c3.y) if _c3 is Vector2 else Vector2(_c3.x, _c3.z)
+	var _d3: float = Vector2(best.x - _cc3.x, best.z - _cc3.y).length()
+	var _max3: float = maxf(8.0, float(zone_radius) - 15.0)
+	if _d3 > _max3:
+		var _k3: float = _max3 / maxf(_d3, 0.001)
+		best.x = _cc3.x + (best.x - _cc3.x) * _k3
+		best.z = _cc3.y + (best.z - _cc3.y) * _k3
+		print("SNAP_ZONECLAMP from_dist=", snappedf(_d3, 0.1), " to_dist=", snappedf(_max3, 0.1), " radius=", snappedf(float(zone_radius), 0.1))
+	# 24-12 (عيب في الكادر): اللاعب كان بينزل في حارة ضيقة والحيطة على نص متر من الكاميرا.
+	# بنختار من نقاط الطريق القريبة أبعد نقطة عن أقرب مبنى (≥ ٦ م).
+	if house_spots.size() > 0:
+		var _best2 := best
+		var _clear := _clearance(best)
+		if _clear < 12.0:
+			for e2 in (world.street_roads as Array):
+				for q2 in (e2[0] as Array):
+					var cand := Vector3((q2 as Vector2).x, 0.0, (q2 as Vector2).y)
+					if cand.distance_to(best) > 45.0:
+						continue
+					var cc := _clearance(cand)
+					if cc > _clear:
+						_clear = cc
+						_best2 = cand
+			if _best2 != best:
+				print("SPAWN_CLEAR from=", snappedf(_clearance(best), 0.1), " to=", snappedf(_clear, 0.1))
+				best = _best2
+		print("SPAWN_CLEAR m=", snappedf(_clearance(best), 0.1), " target=12 houses=", house_spots.size(),
+			" city=", (world.building_spots as Array).size() if world != null else 0)
+	best.y = height_at(best.x, best.z) + 0.2
+	print("SNAP_ROAD dist=", snappedf(sqrt(bd), 0.1), " to=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
+	return best
 
 
 func _clearance(p: Vector3) -> float:

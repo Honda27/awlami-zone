@@ -67,7 +67,9 @@ var rig
 var shape_node
 var capsule
 var sound
+# 28-12 (main): صحة البوت ١٣٠ — اللاعب لسه ١٠٠ (بيتحدد في setup_player).
 var hp = 100.0
+var max_hp = 100.0
 var armor = 0.0
 # 22-12: دروع وخوذ بثلاث درجات — كل درجة نسبة تقليل مختلفة
 var armor_lvl := 0
@@ -600,7 +602,7 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 					_dmg *= 0.4
 				# 28-12 (main): البوت ضد البوت نص الضرر — البوتات تعيش دقيقة قبل ما تموت.
 				if game != null and self != game.player and victim != game.player:
-					_dmg *= 0.5
+					_dmg *= 0.35
 				victim.take_damage(_dmg * (2.0 if head else 1.0), self, false, head)
 			else:
 				Net.hit.rpc_id(1, game.fighters.find(victim), head)
@@ -699,12 +701,14 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		downed = false
 		collision_layer = 0
 		chute_mesh.visible = false
-		var _kname: String = "?"
-		var _kd: float = -1.0
-		if attacker != null and is_instance_valid(attacker) and attacker is Node3D:
-			_kname = String((attacker as Node).name)
-			_kd = global_position.distance_to((attacker as Node3D).global_position)
-		print("DEATH who=", name, " me=", (self == game.player), " by=", _kname, " dist_m=", snappedf(_kd, 0.1), " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.1))
+		# 28-12: قياس موت — مين قتل مين، من أي مسافة، وفي أي ثانية.
+		var _dn := "none"
+		if attacker != null:
+			_dn = str(attacker.name)
+		var _dm := -1.0
+		if attacker != null and attacker is Node3D:
+			_dm = (attacker as Node3D).global_position.distance_to(global_position)
+		print("DEATH who=", name, " by=", _dn, " dist_m=", snappedf(_dm, 0.1), " t=", snappedf(float(Time.get_ticks_msec()) / 1000.0, 0.1))
 		game.on_death(self, attacker)
 
 

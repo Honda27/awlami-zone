@@ -13,6 +13,10 @@ var skill = 1.0
 func setup_bot(owner_game, uniform: Color, blocky_idx: int = -1):
 	setup(owner_game, uniform, blocky_idx)
 	skill = randf_range(0.7, 1.4)
+	# 28-12 (main): صحة البوت ١٣٠ اتجربت ورجعت ١٠٠ — الرن بقى أبطأ من الهدف
+	# عند t=60 (٢٩ حي بدل ٢٤–٢٧). الانسحاب لوحده كفاية.
+	hp = 100.0
+	max_hp = 100.0
 	_engage_at = 35.0 + randf_range(0.0, 12.0)
 	air = "chute"
 	# ٢٤-١٢: البوتات كانت بتتحط على ارتفاع الطيارة (١٦٥م) وتهبط ببراشوت ٩ م/ث = ~١٨ ثانية،
@@ -148,6 +152,10 @@ func _think():
 		start_reload()
 	if hp < 45.0:
 		heal()
+	# 28-12 (main): تحت ٣٠٪ البوت بينسحب وبيستخدم ضمادة — مش بيكمل قتال لحد الموت.
+	if hp < max_hp * 0.30:
+		_flee_and_heal()
+		return
 	if reserve[weapon] < 10:
 		reserve[weapon] += 30
 	# 28-12 (main): بره ٧٥٪ من الدايرة البوت بيجري ناحية النص — مش بيقاتل.
@@ -221,6 +229,32 @@ func _grace() -> bool:
 
 # 28-12 (main): فترة الاستكشاف — مفيش اشتباك قبل ٤٥ ثانية، وكل بوت بيدخل
 # في وقت مختلف (٤٥–٦٥) عشان الموت ما يبقاش دفعة واحدة.
+# 28-12 (main): انسحاب — يبعد عن أقرب عدو وضمادة.
+func _flee_and_heal() -> void:
+	target = null
+	heal()
+	var away := Vector3.ZERO
+	var nd := 1e9
+	for o in game.fighters:
+		if o == self or o.dead:
+			continue
+		var d: float = o.global_position.distance_to(global_position)
+		if d < nd:
+			nd = d
+			away = global_position - o.global_position
+	if nd < 1e8:
+		away.y = 0.0
+		if away.length() < 0.1:
+			away = Vector3.FORWARD
+		goal = global_position + away.normalized() * 35.0
+		goal.y = game.height_at(goal.x, goal.z)
+	else:
+		goal = game.random_ground_point(global_position, 30.0)
+	if not get_meta("fled", false):
+		set_meta("fled", true)
+		print("BOT_FLEE who=", name, " hp=", snappedf(hp, 1.0), " t=", snappedf(float(game.match_time), 0.1))
+
+
 func _quiet() -> bool:
 	return game != null and float(game.match_time) < _engage_at
 
