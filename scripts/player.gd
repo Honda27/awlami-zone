@@ -58,7 +58,7 @@ const FEEL := {
 	"step_crouch_ms": 256.0,
 	"accel": 28.0,
 	"decel": 70.0,
-	"fov_base": 75.0,
+	"fov_base": 70.0,
 	"fov_sprint": 82.0,
 	"fov_ads": 55.0,
 	"fov_transition_ms": 100.0,
@@ -134,7 +134,7 @@ func setup_player(owner_game):
 	arm = SpringArm3D.new()
 	arm.collision_mask = 1
 	arm.margin = 0.2
-	arm.spring_length = 4.6
+	arm.spring_length = 4.0
 	cam_follow.add_child(arm)
 	mouse_sense = BASE_SENSE * float(Settings.sense)
 	cam = Camera3D.new()
@@ -926,10 +926,12 @@ func _update_camera(delta):
 	# (الظاهر ٨٠px راس وكتف بس من ٣٤٦px جسم). المسافة بقت ٦ م.
 	# 22-12 (طلب main ٦:٥٠): نسبة اللاعب من ارتفاع الشاشة لازم تتقاس — الفلاج بيحدد المسافة.
 	# 22-12 (طلب main ٦:٥٠): القياس بالسيلويت — ٦٫٥ م بتدي ٦٦px = ١٦٫٩٪ من ٣٩٠ (الهدف ١٥–١٨٪).
-	var length = (8.2 if cam_len_override < 0.0 else cam_len_override) * _hscale  # 23-12: 6.5 → 8.2
+	# 28-12 (مهند): الكاميرا كانت قريبة أوي واللاعب واخد نص الشاشة.
+	# ستاندرد TPS: ٤ م ورا، ١٫٥ م فوق الأرض، fov 70، وإزاحة ٠٫٥ يمين.
+	var length = (4.0 if cam_len_override < 0.0 else cam_len_override) * _hscale
 	var shoulder = 0.55 * _hscale
 	var fov = float(FEEL["fov_base"])
-	var height = (HEIGHTS[stance] - 0.1) * _hscale
+	var height = 1.8 * _hscale
 	if air != "ground":
 		# 27-12 (قياس CAM_INSIDE count=5 في أول ٢٠ ث): الذراع ١٣ م وقت النزول كانت
 		# بتدخل الكاميرا جوه المباني والشجر. النزول بقى ٧٫٥ م وأوطى (٢٫٦ بدل ٣٫٠).

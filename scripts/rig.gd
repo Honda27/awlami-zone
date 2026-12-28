@@ -18,6 +18,8 @@ const CLIP_DEATH := "quat/Death01"
 const REQUIRED_CLIPS := [CLIP_IDLE, CLIP_WALK, CLIP_RUN]
 const OPTIONAL_CLIPS := [CLIP_JUMP, CLIP_DEATH]
 const MODEL_PATH = "res://models/soldier.glb"
+var human_override := ""
+var _muzzle_bone := -1
 const RETARGETED = "res://models/anim/retargeted.res"
 const SKIN_TEX = "res://models/soldier_vanguard_vanguard_diffuse_tga.jpg"
 const DETAIL_RANGE = 60.0
@@ -99,6 +101,7 @@ static var _roster_next := 0
 # التفعيل: --rb=Male_Adult_01 (أو أي اسم موجود في المجلد).
 const RB_DIR := "res://models/char/rocketbox/"
 static var rb_avatar := ""
+static var model_path_override := ""
 static var force_human := true
 static var force_military := true  # 23-12 (main ١٢:٢٦): اللعبة بقت على الموديل العسكري — كان مدني
 var human := false
@@ -122,6 +125,210 @@ func _ready():
 	if anim and anim.has_animation(CLIP_IDLE):
 		anim.play(CLIP_IDLE, 0.0)
 		anim.seek(0.2, true)
+	_audit_meshes("ready")
+	_audit_later()
+
+
+# 28-12 (مهند): جرد الميشات — مين حاطط الجسم الأخير ومن فين جه.
+# 28-12: مسار واحد للموديل المختار — مفيش Rocketbox ولا human في نفس الريج.
+func _build_from_override(p: String) -> void:
+	var res = load(p)
+	if res == null:
+		print("OVERRIDE_FAIL load path=", p)
+		return
+	var node = res.instantiate()
+	if node == null:
+		print("OVERRIDE_FAIL instantiate path=", p)
+		return
+	# 28-12: الموديل واخد +Z قدام واللاعب بيمشي على -Z ⇒ يلف ١٨٠.
+	node.rotation.y = PI
+	add_child(node)
+	var meshes: Array = node.find_children("*", "MeshInstance3D", true, false)
+	for mi in meshes:
+		(mi as MeshInstance3D).visible = true
+	# مقياس من عظام الهيكل (مش من AABB الميش المسنّن)
+	var sk2: Skeleton3D = null
+	for x in node.find_children("*", "Skeleton3D", true, false):
+		sk2 = x
+		break
+	var h := 0.0
+	if sk2 != null:
+		var lo := 1.0e9
+		var hi := -1.0e9
+		for b in sk2.get_bone_count():
+			var py: float = (sk2.global_transform * sk2.get_bone_global_pose(b).origin).y
+			lo = minf(lo, py)
+			hi = maxf(hi, py)
+		h = hi - lo
+	if h > 0.2:
+		var k2 := TARGET_HEIGHT / h
+		node.scale = node.scale * k2
+		print("OVERRIDE_SCALE skel_h=", snappedf(h, 0.01), " k=", snappedf(k2, 0.0001))
+	skel = sk2
+	anim = null
+	for x2 in node.find_children("*", "AnimationPlayer", true, false):
+		anim = x2
+		break
+	if anim != null:
+		var lst: PackedStringArray = anim.get_animation_list()
+		print("OVERRIDE_CLIPS n=", lst.size(), " names=", lst)
+		# 28-12: أي موديل بنحمّله كليباته بتيجي من غير loop ⇒ بتخلص وبتقف ويرجع bind pose.
+		# الدالة دي عامة على أي موديل، مش على الفرعون بس.
+		_force_loop(anim)
+		var start := "Idle_Carry"
+		if not anim.has_animation(start):
+			start = "Rifle_Idle"
+		if not anim.has_animation(start):
+			start = String(lst[0]) if lst.size() > 0 else ""
+		if start != "":
+			anim.play(start, 0.0)
+			print("OVERRIDE_PLAY clip=", start, " loop=", anim.get_animation(start).loop_mode)
+	else:
+		print("OVERRIDE_CLIPS n=0 NO_ANIMATIONPLAYER")
+	# 28-12: ماسورة السلاح — البندقية جزء من الميش، فالماسورة = عظمة اليد اليمين + قدّام.
+	if sk2 != null:
+		for b2 in sk2.get_bone_count():
+			var bn := String(sk2.get_bone_name(b2)).to_lower()
+			if bn.contains("righthand") or bn.contains("r hand"):
+				_muzzle_bone = b2
+				break
+	if _muzzle_bone >= 0:
+		muzzle = Marker3D.new()
+		muzzle.name = "Muzzle"
+		add_child(muzzle)
+		print("MUZZLE bone=", sk2.get_bone_name(_muzzle_bone), " idx=", _muzzle_bone)
+	print("OVERRIDE_OK path=", p, " meshes=", meshes.size())
+	_apply_bronze(meshes)
+	_audit_visible("override")
+
+
+# 28-12 (مهند): كل كليب في أي موديل بيتحمّل بيتلف، ما عدا الموت.
+func _force_loop(ap: AnimationPlayer) -> void:
+	if ap == null:
+		return
+	var n := 0
+	for c in ap.get_animation_list():
+		var an: Animation = ap.get_animation(c)
+		if an == null:
+			continue
+		if String(c).to_lower().contains("death"):
+			an.loop_mode = Animation.LOOP_NONE
+		else:
+			an.loop_mode = Animation.LOOP_LINEAR
+			n += 1
+	print("LOOPFIX clips=", ap.get_animation_list().size(), " looped=", n)
+
+
+# 28-12: شيدر البرونز على ميش اللاعب — نفس شيدر شاشة الشخصيات.
+func _apply_bronze(meshes: Array) -> void:
+	var sh_path := "res://shaders/skin_bronze.gdshader"
+	if not ResourceLoader.exists(sh_path):
+		print("BRONZE no_shader")
+		return
+	var base_tex: Texture2D = null
+	var norm_tex: Texture2D = null
+	var orm_tex: Texture2D = null
+	for mi in meshes:
+		var mm = (mi as MeshInstance3D).mesh
+		if mm == null or mm.get_surface_count() == 0:
+			continue
+		var mat := mm.surface_get_material(0) as StandardMaterial3D
+		if mat == null:
+			continue
+		if base_tex == null:
+			base_tex = mat.albedo_texture
+		if norm_tex == null:
+			norm_tex = mat.normal_texture
+		if orm_tex == null:
+			orm_tex = mat.metallic_texture
+	if base_tex == null:
+		print("BRONZE no_base_tex")
+		return
+	var sh := ShaderMaterial.new()
+	sh.shader = load(sh_path)
+	sh.set_shader_parameter("base_tex", base_tex)
+	if norm_tex != null:
+		sh.set_shader_parameter("norm_tex", norm_tex)
+	else:
+		sh.set_shader_parameter("use_normal", false)
+	if orm_tex != null:
+		sh.set_shader_parameter("orm_tex", orm_tex)
+	else:
+		sh.set_shader_parameter("use_orm", false)
+	for mi in meshes:
+		(mi as MeshInstance3D).material_override = sh
+	print("BRONZE applied meshes=", meshes.size())
+
+
+# 28-12: جدول الحالة للموديل المختار — طيران/سقوط/أرض/مشي/جري.
+func _override_state_clip() -> void:
+	if anim == null:
+		return
+	var body = get_parent()
+	var spd := 0.0
+	var air := "ground"
+	if body != null:
+		var v = body.get("velocity")
+		if v is Vector3:
+			spd = Vector2((v as Vector3).x, (v as Vector3).z).length()
+		var a = body.get("air")
+		if a != null:
+			air = String(a)
+	# 28-12 (مهند): Idle_Carry هي وضعية الوقوف — البندقية عند الصدر.
+	# Rifle_Aiming_Idle ممنوعة (بترفع الإيد فوق الراس).
+	var want := "Idle_Carry"
+	if not anim.has_animation(want):
+		want = "Rifle_Idle"
+	if air != "ground":
+		want = "Falling_Idle"
+	elif spd > 3.0:
+		want = "Rifle_Run"
+	elif spd > 0.3:
+		want = "Rifle_Walk"
+	if not anim.has_animation(want):
+		return
+	if anim.assigned_animation != want:
+		anim.play(want, 0.18)
+		print("ANIMSET to=", want, " air=", air, " speed=", snappedf(spd, 0.1))
+
+
+func _audit_visible(tag: String) -> void:
+	var vis := 0
+	var tot := 0
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		tot += 1
+		if (mi as MeshInstance3D).is_visible_in_tree():
+			vis += 1
+	print("RIGVISIBLE tag=", tag, " visible=", vis, " total=", tot)
+
+
+func _audit_meshes(tag: String) -> void:
+	var all := find_children("*", "MeshInstance3D", true, false)
+	print("RIGAUDIT tag=", tag, " count=", all.size(), " override=", model_path_override)
+	for mi in all:
+		var m := (mi as MeshInstance3D)
+		var mp := ""
+		if m.mesh != null:
+			mp = m.mesh.resource_path
+			if mp == "":
+				mp = "<runtime:" + m.mesh.get_class() + ">"
+		var sk := ""
+		var par: Node = m.get_parent()
+		while par != null:
+			if par is Skeleton3D:
+				sk = (par as Skeleton3D).name
+				break
+			par = par.get_parent()
+		print("RIGAUDIT_MESH tag=", tag, " path=", str(m.get_path()), " mesh=", mp,
+			" vis=", m.is_visible_in_tree(), " skel=", sk, " layers=", m.layers)
+
+
+func _audit_later() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_audit_meshes("after_frames")
+	if anim != null:
+		print("RIGAUDIT_CLIPS tag=after_frames playing=", anim.current_animation, " list=", anim.get_animation_list().size())
 
 
 # فحص صارخ: أي اسم كليب إجباري مش موجود في الأصل → خطأ ظاهر في اللوج + فشل
@@ -152,6 +359,11 @@ func _verify_clips() -> bool:
 
 func build(uniform: Color):
 	print("RIG_BUILD name=", name, " blocky=", blocky, " force_human=", force_human, " parent=", get_parent().name if get_parent() != null else "?")
+	# 28-12 (مهند): واحد بس. لو في موديل مختار، بنبنيه لوحده وبنسيب _build_human خالص.
+	if model_path_override != "" and ResourceLoader.exists(model_path_override):
+		print("RIG_CHOICE_USED path=", model_path_override)
+		_build_from_override(model_path_override)
+		return
 	if blocky >= 0:
 		_build_blocky()
 		return
@@ -2146,7 +2358,21 @@ func _mem_tick() -> void:
 	_mem_next_ms = now + 5000
 	print("MEMT t_ms=", now, " static_mb=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576), " os_static_mb=", int(OS.get_static_memory_usage() / 1048576), " objects=", int(Performance.get_monitor(Performance.OBJECT_COUNT)), " rnd_objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)), " vid_mb=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), " tex_mb=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576))
 
+var _anim_t0 := -1
+
+
 func _process(delta: float):
+	if _anim_t0 < 0:
+		_anim_t0 = Time.get_ticks_msec()
+	var _el := (Time.get_ticks_msec() - _anim_t0) / 1000.0
+	if _el <= 5.0 and anim != null:
+		print("ANIM t=%.1f clip=%s" % [_el, anim.current_animation])
+	if model_path_override != "":
+		_override_state_clip()
+	if muzzle != null and is_instance_valid(muzzle) and skel != null and _muzzle_bone >= 0:
+		var mxf := skel.global_transform * skel.get_bone_global_pose(_muzzle_bone)
+		var fwd2: Vector3 = -skel.global_transform.basis.z
+		muzzle.global_position = mxf.origin + fwd2.normalized() * 0.45
 	_mem_tick()
 	var _t0 := Time.get_ticks_usec()
 	_rig_frame(delta)
@@ -2550,13 +2776,16 @@ func _build_human():
 	# 26-12 (قرار مهند: «حط كل حاجة قوية عندنا»): الروستر كله بيتوزع على المقاتلين —
 	# ٨ KayKit + ١٢ Rocketbox = ٢٠ شكل. كل ريـج بياخد التالي في القائمة (ثابت لكل مقاتل).
 	var path := HUMAN_KAYKIT if force_military else HUMAN_CASUAL
+	if human_override != "":
+		path = human_override
 	if force_military:
 		path = ROSTER[_roster_next % ROSTER.size()]
 		_roster_next += 1
 	# 23-12 (main ٥:٠١): أفاتار Rocketbox. الـFBX مش بيتستورد في وضع headless،
 	# فبنقراه بـGLTFDocument مباشرة من نسخة GLB (اتحوّل بـFBX2glTF) — من غير أي
 	# اعتماد على مرحلة الاستيراد.
-	if rb_avatar != "" and not force_military:
+	# 28-12: فرع Rocketbox كان بياخد الأولوية على الشخصية المختارة.
+	if rb_avatar != "" and not force_military and human_override == "":
 		var rbglb := RB_DIR + rb_avatar + ".glb"
 		var rbm := _load_gltf_direct(rbglb)
 		if rbm != null:

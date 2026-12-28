@@ -406,10 +406,10 @@ func make_desert_relief() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8821
 	var dune_mat := StandardMaterial3D.new()
-	var dtex = load("res://textures/terrain/Ground037_color.jpg")
+	var dtex = load("res://textures/desert/large_sandstone_blocks_01.jpg")  # ٢٨-١٢ (main ٣:٤٢): Ground037 الزيتي اتشال
 	if dtex != null:
 		dune_mat.albedo_texture = dtex
-	dune_mat.albedo_color = Color(0.86, 0.76, 0.55)
+	dune_mat.albedo_color = Color(1.0, 0.93, 0.78)
 	dune_mat.roughness = 1.0
 	dune_mat.uv1_triplanar = true
 	dune_mat.uv1_scale = Vector3(0.04, 0.04, 0.04)
@@ -487,6 +487,7 @@ func tune_ground() -> void:
 		g.set_shader_parameter("scale_dirt", 0.12)
 		g.set_shader_parameter("detail_amount", 0.34)
 		g.set_shader_parameter("macro_amount", 0.10)
+		g.set_shader_parameter("sand_gain", 1.45)
 		print("GROUND_DESERT tint_sand=0.99,0.92,0.76 tile_sand_m=", snappedf(1.0 / 0.16, 0.01),
 			" tile_dirt_m=", snappedf(1.0 / 0.12, 0.01), " detail=", 0.34)
 	# ٣) المدينة كانت أبيض/رمادي. تلوين رمل مصري على خامات الحيطان والأسطح (نفس المراجع).
@@ -608,3 +609,455 @@ func make_near_dressing() -> void:
 	nd3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(nd3)
 	print("NEAR_DRESS pebbles=", rocks, " dry_bushes=", bushes, " tire_tracks=", tracks, " ring=15-340m")
+
+
+func make_minarets() -> void:
+	# ٢٨-١٢ (main ٣:٤٢ بند ٢): مآذن إجرائية — جسم أسطواني + شرفة + قبة + هلال.
+	# ٥ مآذن على حرف المدينة، ارتفاعات ١٦–٢٤ م.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3391
+	var plaster := StandardMaterial3D.new()
+	plaster.albedo_color = Color(0.93, 0.84, 0.66)
+	plaster.roughness = 0.92
+	var dome_m := StandardMaterial3D.new()
+	dome_m.albedo_color = Color(0.36, 0.42, 0.34)
+	dome_m.roughness = 0.55
+	dome_m.metallic = 0.25
+	var made := 0
+	var heights: Array = []
+	for i in 5:
+		var ang: float = TAU * float(i) / 5.0 + 0.35
+		var rad: float = rng.randf_range(120.0, 168.0)
+		var px: float = cos(ang) * rad
+		var pz: float = sin(ang) * rad
+		if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(px, pz), 4.0):
+			rad += 18.0
+			px = cos(ang) * rad
+			pz = sin(ang) * rad
+		var base_y: float = float(H.game.height_at(px, pz))
+		var hgt: float = rng.randf_range(16.0, 24.0)
+		var shaft := MeshInstance3D.new()
+		shaft.name = "Minaret_%d" % i
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.75
+		cyl.bottom_radius = 1.05
+		cyl.height = hgt
+		cyl.radial_segments = 12
+		shaft.mesh = cyl
+		shaft.material_override = plaster
+		shaft.position = Vector3(px, base_y + hgt * 0.5, pz)
+		H.add_child(shaft)
+		var balc := MeshInstance3D.new()
+		var bcyl := CylinderMesh.new()
+		bcyl.top_radius = 1.45
+		bcyl.bottom_radius = 1.35
+		bcyl.height = 0.55
+		bcyl.radial_segments = 12
+		balc.mesh = bcyl
+		balc.material_override = plaster
+		balc.position = Vector3(px, base_y + hgt * 0.78, pz)
+		H.add_child(balc)
+		var dome := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 1.5
+		sph.height = 2.6
+		sph.is_hemisphere = true
+		sph.radial_segments = 14
+		sph.rings = 6
+		dome.mesh = sph
+		dome.material_override = dome_m
+		dome.position = Vector3(px, base_y + hgt, pz)
+		H.add_child(dome)
+		var cres := MeshInstance3D.new()
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.22
+		tor.outer_radius = 0.42
+		tor.rings = 12
+		tor.ring_segments = 6
+		cres.mesh = tor
+		cres.material_override = dome_m
+		cres.position = Vector3(px, base_y + hgt + 2.95, pz)
+		cres.rotation = Vector3(0.0, 0.0, PI * 0.5)
+		H.add_child(cres)
+		made += 1
+		heights.append(hgt)
+	print("MINARETS n=", made, " h=", snappedf(heights.min(), 0.1), "-", snappedf(heights.max(), 0.1), " ring=120-186m")
+
+
+func make_palms() -> void:
+	# ٢٨-١٢ (main ٣:٤٢ بند ٣): نخل بلدي إجرائي — جذع أسطواني مايل + ١٠ سعفات مسطحة.
+	# جذع MultiMesh واحد + سعفات MultiMesh واحد = نداءين.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6604
+	var spots: Array = []
+	var tries := 0
+	while spots.size() < 72 and tries < 9000:
+		tries += 1
+		var ang: float = rng.randf() * TAU
+		var rad: float = 26.0 + sqrt(rng.randf()) * 210.0
+		var px: float = cos(ang) * rad
+		var pz: float = sin(ang) * rad
+		if H.game._near_house(Vector3(px, 0.0, pz), 9.0):
+			continue
+		if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(px, pz), 2.5):
+			continue
+		spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.42, 0.33, 0.22)
+	trunk_mat.roughness = 1.0
+	trunk_mat.uv1_triplanar = true
+	trunk_mat.uv1_scale = Vector3(2.0, 0.35, 2.0)
+	var leaf_mat := StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color(0.30, 0.42, 0.20)
+	leaf_mat.roughness = 0.9
+	leaf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tmm := MultiMesh.new()
+	tmm.transform_format = MultiMesh.TRANSFORM_3D
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.22
+	trunk.bottom_radius = 0.34
+	trunk.height = 8.5
+	trunk.radial_segments = 8
+	tmm.mesh = trunk
+	tmm.instance_count = spots.size()
+	var fronds_per := 10
+	var lmm := MultiMesh.new()
+	lmm.transform_format = MultiMesh.TRANSFORM_3D
+	var frond := PlaneMesh.new()
+	frond.size = Vector2(0.85, 3.6)
+	frond.subdivide_width = 1
+	frond.subdivide_depth = 3
+	lmm.mesh = frond
+	lmm.instance_count = spots.size() * fronds_per
+	var li := 0
+	for i in spots.size():
+		var base: Vector3 = spots[i]
+		var tilt: float = rng.randf_range(0.03, 0.16)
+		var yaw: float = rng.randf() * TAU
+		var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
+		tmm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), base + Vector3(0.0, 4.25, 0.0)))
+		var top: Vector3 = base + bs * Vector3(0.0, 8.5, 0.0)
+		for f in fronds_per:
+			var fa: float = TAU * float(f) / float(fronds_per) + rng.randf_range(-0.12, 0.12)
+			var droop: float = rng.randf_range(0.35, 0.85)
+			var fb := Basis(Vector3.UP, fa) * Basis(Vector3.RIGHT, -PI * 0.5 + droop)
+			var fpos: Vector3 = top + Basis(Vector3.UP, fa) * Vector3(1.7, 0.0, 0.0)
+			lmm.set_instance_transform(li, Transform3D(fb, fpos))
+			li += 1
+	var tn := MultiMeshInstance3D.new()
+	tn.name = "palm_trunks"
+	tn.multimesh = tmm
+	tn.material_override = trunk_mat
+	H.add_child(tn)
+	var ln := MultiMeshInstance3D.new()
+	ln.name = "palm_fronds"
+	ln.multimesh = lmm
+	ln.material_override = leaf_mat
+	ln.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(ln)
+	print("PALMS n=", spots.size(), " fronds=", li, " ring=26-236m trunk_h=8.5m")
+
+
+func make_balconies() -> void:
+	# ٢٨-١٢ (main ٣:٤٢ بند ٢): مباني المدينة موديلات GLB مفردة (مش MultiMesh) — البلكون
+	# والقبو بيتحطوا على تحويل المبنى نفسه. كل ٣ مباني بلكون، و٤٥٪ منهم قبو على المدخل.
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.90, 0.80, 0.62)
+	bmat.roughness = 0.9
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(0.30, 0.24, 0.18)
+	dmat.roughness = 1.0
+	var boxes: Array = []
+	var arches: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9182
+	var k := 0
+	# مباني المدينة MultiMesh اسمها citychunk (MESHCATS citychunk=61) — مش ميش مفرد.
+	for mmi in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var mname := String(mmi.name).to_lower()
+		if not (mname.contains("city") or mname.contains("chunk")):
+			continue
+		var mm0: MultiMesh = (mmi as MultiMeshInstance3D).multimesh
+		if mm0 == null:
+			continue
+		for ii in mini(mm0.instance_count, 60):
+			var pos: Vector3 = (mmi as MultiMeshInstance3D).global_transform * mm0.get_instance_transform(ii).origin
+			if Vector2(pos.x, pos.z).length() > 210.0:
+				continue
+			k += 1
+			if k % 3 != 0:
+				continue
+			var front: Vector3 = Basis(Vector3.UP, rng.randf() * TAU) * Vector3(1.0, 0.0, 0.0)
+			boxes.append(pos + front * 3.2 + Vector3(0.0, rng.randf_range(2.8, 3.6), 0.0))
+			if rng.randf() < 0.45:
+				arches.append(pos + front * 3.4 + Vector3(0.0, 1.5, 0.0))
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3(1.6, 0.35, 0.9)
+	var bmm := MultiMesh.new()
+	bmm.transform_format = MultiMesh.TRANSFORM_3D
+	bmm.mesh = bmesh
+	bmm.instance_count = boxes.size()
+	for i in boxes.size():
+		bmm.set_instance_transform(i, Transform3D(Basis.IDENTITY, boxes[i]))
+	var bn := MultiMeshInstance3D.new()
+	bn.name = "balconies"
+	bn.multimesh = bmm
+	bn.material_override = bmat
+	H.add_child(bn)
+	var amesh := BoxMesh.new()
+	amesh.size = Vector3(1.7, 2.6, 0.5)
+	var amm := MultiMesh.new()
+	amm.transform_format = MultiMesh.TRANSFORM_3D
+	amm.mesh = amesh
+	amm.instance_count = arches.size()
+	for i in arches.size():
+		amm.set_instance_transform(i, Transform3D(Basis.IDENTITY, arches[i]))
+	var an := MultiMeshInstance3D.new()
+	an.name = "door_vaults"
+	an.multimesh = amm
+	an.material_override = dmat
+	H.add_child(an)
+	print("BALCONIES n=", boxes.size(), " door_vaults=", arches.size(), " buildings_scanned=", k)
+
+
+func make_city_tint() -> void:
+	# ٢٨-١٢ (main ٣:٥٥): التلوين المرة اللي فاتت استبدل خامة الـCityChunk بخامة جديدة
+	# فالشبابيك طلعت خضرا والمباني غامقة. التصحيح: نفس خامة الواجهة الأصلية + `alb`
+	# بتاعها (الشبابيك) + لون حيطة رملي فاتح + مطفي (SPECULAR 0.04).
+	var fsh = load("res://scripts/zone_facade.gdshader")
+	var wall_tex = load("res://textures/wall_plaster.png")
+	var warm := Color(0.97, 0.88, 0.72)
+	var sets := 0
+	var insts := 0
+	var colors_fixed := 0
+	for mmi in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var low := String(mmi.name).to_lower()
+		if not (low.contains("city") or low.contains("chunk") or low.contains("wall") or low.contains("roof")):
+			continue
+		var mi3 := mmi as MultiMeshInstance3D
+		var mm3: MultiMesh = mi3.multimesh
+		if mm3 == null:
+			continue
+		if fsh != null:
+			var fm := ShaderMaterial.new()
+			fm.shader = fsh
+			if wall_tex != null:
+				fm.set_shader_parameter("alb", wall_tex)
+			fm.set_shader_parameter("tile_scale", 0.4)
+			fm.set_shader_parameter("tint_mul", Color(0.72, 0.54, 0.34))  # ٢٨-١٢: ألبيو الواجهة فاتح أوي
+			mi3.material_override = fm
+		sets += 1
+		insts += mm3.instance_count
+		# ألوان الإنستانس كانت خضرا (وراثة من الأرض) — بنلوّنها رملي فاتح
+		if mm3.use_colors:
+			for i in mm3.instance_count:
+				var v: float = 0.92 + 0.10 * float((i * 37) % 7) / 6.0
+				mm3.set_instance_color(i, Color(warm.r * v, warm.g * v, warm.b * v))
+				colors_fixed += 1
+	# ميشات مفردة (أرصفة/شوارع): نسخة من الأصل مع لون فاتح ومطفي
+	var cache2 := {}
+	var singles := 0
+	var skip_words := ["dune", "desertrock", "palm", "minaret", "balcon", "pebble", "track",
+		"loot", "house", "grass", "bush", "rock", "vault", "demo", "water", "terrain", "fg_"]
+	for mi in H.find_children("*", "MeshInstance3D", true, false):
+		var mnode := mi as MeshInstance3D
+		var low2 := String(mnode.name).to_lower()
+		var skip := false
+		for w in skip_words:
+			if low2.contains(w):
+				skip = true
+				break
+		if skip:
+			continue
+		if Vector2(mnode.global_position.x, mnode.global_position.z).length() > 265.0:
+			continue
+		var src2: Material = mnode.material_override
+		if src2 == null and mnode.mesh != null and mnode.mesh.get_surface_count() > 0:
+			src2 = mnode.mesh.surface_get_material(0)
+		if src2 == null or not (src2 is StandardMaterial3D):
+			continue
+		var st2 := src2 as StandardMaterial3D
+		var key2 := st2.get_instance_id()
+		var dup2: StandardMaterial3D = cache2.get(key2)
+		if dup2 == null:
+			dup2 = st2.duplicate() as StandardMaterial3D
+			dup2.albedo_color = Color(0.97, 0.88, 0.72)
+			dup2.metallic = 0.0
+			dup2.metallic_specular = 0.0
+			dup2.roughness = 1.0
+			dup2.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			cache2[key2] = dup2
+		mnode.material_override = dup2
+		singles += 1
+	var untinted: Array = []
+	for nd in H.find_children("*", "GeometryInstance3D", true, false):
+		var g3 := nd as GeometryInstance3D
+		if g3.material_override != null:
+			continue
+		if Vector2(g3.global_position.x, g3.global_position.z).length() > 265.0:
+			continue
+		if untinted.size() < 14:
+			var cls := "?"
+			if g3 is MeshInstance3D:
+				var mmx: Mesh = (g3 as MeshInstance3D).mesh
+				if mmx != null and mmx.get_surface_count() > 0:
+					var mt = mmx.surface_get_material(0)
+					cls = "none" if mt == null else String(mt.get_class())
+			untinted.append(String(g3.name) + "/" + cls)
+	print("CITY_UNTINTED n_sample=", untinted.size(), " ", untinted)
+	print("CITY_TINT sets=", sets, " instances=", insts, " colors_fixed=", colors_fixed,
+		" singles=", singles, " facade=zone_facade.gdshader alb=wall_plaster.png specular=0.04")
+
+
+func make_facade_details() -> void:
+	# ٢٨-١٢ (main ٣:٥٥): تفاصيل بتخلي المبنى يبان مسكون — خزان مياه على السطح
+	# ومكيف صندوق على الحيطة، على نفس نقاط البلكونات.
+	var tank_mat := StandardMaterial3D.new()
+	tank_mat.albedo_color = Color(0.16, 0.16, 0.17)
+	tank_mat.roughness = 0.6
+	var ac_mat := StandardMaterial3D.new()
+	ac_mat.albedo_color = Color(0.82, 0.82, 0.80)
+	ac_mat.roughness = 0.8
+	var balc: Node = H.get_node_or_null("balconies")
+	var pts: Array = []
+	if balc != null:
+		var bmm: MultiMesh = (balc as MultiMeshInstance3D).multimesh
+		if bmm != null:
+			for i in bmm.instance_count:
+				pts.append(bmm.get_instance_transform(i).origin)
+	var tanks: Array = []
+	var acs: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4471
+	for p in pts:
+		var base: Vector3 = p
+		tanks.append(base + Vector3(rng.randf_range(-1.0, 1.0), 5.2, rng.randf_range(-1.0, 1.0)))
+		acs.append(base + Vector3(rng.randf_range(-0.6, 0.6), -1.4, rng.randf_range(-0.6, 0.6)))
+	var tcyl := CylinderMesh.new()
+	tcyl.top_radius = 0.55
+	tcyl.bottom_radius = 0.55
+	tcyl.height = 1.1
+	tcyl.radial_segments = 10
+	var tmm := MultiMesh.new()
+	tmm.transform_format = MultiMesh.TRANSFORM_3D
+	tmm.mesh = tcyl
+	tmm.instance_count = tanks.size()
+	for i in tanks.size():
+		tmm.set_instance_transform(i, Transform3D(Basis.IDENTITY, tanks[i]))
+	var tn := MultiMeshInstance3D.new()
+	tn.name = "roof_tanks"
+	tn.multimesh = tmm
+	tn.material_override = tank_mat
+	H.add_child(tn)
+	var abox := BoxMesh.new()
+	abox.size = Vector3(0.9, 0.55, 0.45)
+	var amm := MultiMesh.new()
+	amm.transform_format = MultiMesh.TRANSFORM_3D
+	amm.mesh = abox
+	amm.instance_count = acs.size()
+	for i in acs.size():
+		amm.set_instance_transform(i, Transform3D(Basis.IDENTITY, acs[i]))
+	var an := MultiMeshInstance3D.new()
+	an.name = "ac_units"
+	an.multimesh = amm
+	an.material_override = ac_mat
+	H.add_child(an)
+	print("FACADE_DETAIL tanks=", tanks.size(), " ac_units=", acs.size())
+
+
+func make_foreground_props() -> void:
+	# ٢٨-١٢ (main ٣:٥٥): المقدمة كانت ٥٥٪ رمل فاضي. أثر إنساني قريب من الكاميرا
+	# (z ٢٦٠–٣٤٠): سور مكسور، هيكل عربية محروقة، وحجارة كبيرة.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7311
+	var wall_mat := StandardMaterial3D.new()
+	# ٢٨-١٢ (main ٤:١٥): البلوكات كانت كراتين فاضية — تكستشر طوب + triplanar.
+	var btex = load("res://textures/wall_brick.png")
+	if btex != null:
+		wall_mat.albedo_texture = btex
+	wall_mat.albedo_color = Color(0.74, 0.58, 0.40)
+	wall_mat.roughness = 1.0
+	wall_mat.uv1_triplanar = true
+	wall_mat.uv1_world_triplanar = true
+	wall_mat.uv1_scale = Vector3(0.55, 0.55, 0.55)
+	var burnt := StandardMaterial3D.new()
+	burnt.albedo_color = Color(0.13, 0.11, 0.10)
+	burnt.roughness = 0.85
+	# سور مكسور: ١٤ بلوك بأطوال مختلفة على خط واحد
+	var wall := MultiMesh.new()
+	wall.transform_format = MultiMesh.TRANSFORM_3D
+	var wbox := BoxMesh.new()
+	wbox.size = Vector3(1.5, 1.45, 0.35)
+	wall.mesh = wbox
+	var wpos: Array = []
+	# ٢٨-١٢: السور كان في نص خط النظر وبيسد المدينة — اتنقل على الشمال وعلى الأرض.
+	# ٢٨-١٢ (main ٤:٢٠): ٩ بلوكات على خط واحد = سور. بقوا ٥ متفرقين.
+	var wall_x := [-11.0, -6.4, -1.2, 4.6, 9.8]
+	for i in wall_x.size():
+		var wx: float = float(wall_x[i]) + rng.randf_range(-0.9, 0.9)
+		var wz: float = 313.0 + rng.randf_range(-3.2, 3.2)
+		wpos.append(Vector3(wx, float(H.game.height_at(wx, wz)) + 0.42, wz))  # ٠٫٣ م مدفون
+	wall.instance_count = wpos.size()
+	for i in wpos.size():
+		# زوايا وميل مختلف لكل بلوك — مش صف متساوي
+		var bb := Basis(Vector3.UP, rng.randf_range(-0.18, 0.18))
+		bb = bb * Basis(Vector3.RIGHT, rng.randf_range(-0.06, 0.06))
+		bb = bb * Basis(Vector3.FORWARD, rng.randf_range(-0.05, 0.05))
+		bb = bb.scaled(Vector3(1.0, rng.randf_range(0.78, 1.15), 1.0))
+		wall.set_instance_transform(i, Transform3D(bb, wpos[i]))
+	var wn := MultiMeshInstance3D.new()
+	wn.name = "fg_broken_wall"
+	wn.multimesh = wall
+	wn.material_override = wall_mat
+	wn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	H.add_child(wn)
+	# هيكل عربية محروقة: ٥ بلوكات (بدن + كابوت + صندوق + عجلتين)
+	var car := MultiMesh.new()
+	car.transform_format = MultiMesh.TRANSFORM_3D
+	var cbox := BoxMesh.new()
+	cbox.size = Vector3(4.1, 1.05, 1.85)
+	car.mesh = cbox
+	var cbase := Vector3(7.5, float(H.game.height_at(7.5, 308.0)) + 0.55, 308.0)
+	var cparts: Array = [
+		[Vector3(0.0, 0.0, 0.0), Vector3(1.0, 1.0, 1.0)],
+		[Vector3(-1.55, 0.30, 0.0), Vector3(0.42, 0.55, 0.95)],
+		[Vector3(1.75, -0.10, 0.0), Vector3(0.32, 0.75, 0.98)],
+		[Vector3(-1.1, -0.55, 1.0), Vector3(0.30, 0.55, 0.30)],
+		[Vector3(1.2, -0.55, -1.0), Vector3(0.30, 0.55, 0.30)]
+	]
+	car.instance_count = cparts.size()
+	var cyaw: Basis = Basis(Vector3.UP, 0.6)
+	for i in cparts.size():
+		var off: Vector3 = cparts[i][0]
+		var sc: Vector3 = cparts[i][1]
+		car.set_instance_transform(i, Transform3D(cyaw * Basis.IDENTITY.scaled(sc), cbase + cyaw * (off * 0.85)))
+	var cn := MultiMeshInstance3D.new()
+	cn.name = "fg_burnt_car"
+	cn.multimesh = car
+	cn.material_override = burnt
+	H.add_child(cn)
+	# حجارة كبيرة قريبة
+	var peb := SphereMesh.new()
+	peb.radius = 0.5
+	peb.height = 0.9
+	peb.radial_segments = 8
+	peb.rings = 4
+	var stones := MultiMesh.new()
+	stones.transform_format = MultiMesh.TRANSFORM_3D
+	stones.mesh = peb
+	var spos: Array = []
+	var ssc: Array = []
+	for i in 90:
+		var px: float = rng.randf_range(-22.0, 22.0)
+		var pz: float = rng.randf_range(300.0, 331.0)
+		spos.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
+		ssc.append(rng.randf_range(0.18, 0.62))
+	stones.instance_count = spos.size()
+	for i in spos.size():
+		var s5: float = ssc[i]
+		stones.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s5, s5 * 0.8, s5)), (spos[i] as Vector3) - Vector3(0.0, s5 * 0.25, 0.0)))
+	var sn := MultiMeshInstance3D.new()
+	sn.name = "fg_big_stones"
+	sn.multimesh = stones
+	H.add_child(sn)
+	print("FG_PROPS wall_blocks=", wpos.size(), " car_parts=", cparts.size(), " stones=", spos.size(), " ring_z=258-344m")
