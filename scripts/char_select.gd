@@ -19,6 +19,10 @@ var roster: Array = []      # {name, path, kind, locked, tex}
 var sel := 0
 var hero: Node3D = null
 var hero_ap: AnimationPlayer = null
+const SKIN_SHADER := preload("res://shaders/skin_bronze.gdshader")
+const SKIN_BASE := "res://models/char/new/pharaoh_fixed_Image_0.png"
+const SKIN_NORM := "res://models/char/new/pharaoh_fixed_Image_2.png"
+
 var cam: Camera3D = null
 var ui: Control = null
 var ui_scale := 1.0
@@ -46,25 +50,27 @@ func _build_world() -> void:
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
 	sm.sky_top_color = Color("3f6ea8")
-	sm.sky_horizon_color = Color("d9c49a")
-	sm.ground_horizon_color = Color("c9ad7f")
-	sm.ground_bottom_color = Color("8a6f4a")
+	sm.sky_horizon_color = Color("e9d6ae")
+	sm.ground_horizon_color = Color("6b563a")
+	sm.ground_bottom_color = Color("463724")
 	sm.sun_angle_max = 18.0
 	sky.sky_material = sm
 	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.9
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.62, 0.66, 0.72)
+	e.ambient_light_energy = 0.55
 	e.fog_enabled = true
 	e.fog_light_color = Color("d8c39c")
-	e.fog_density = 0.004
+	e.fog_density = 0.0016
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.0
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, -40, 0)
-	sun.light_color = Color("fff2dc")
-	sun.light_energy = 2.2
+	sun.light_color = Color("ffffff")
+	sun.light_energy = 3.0
+	sun.directional_shadow_max_distance = 40.0
 	sun.shadow_enabled = true
 	add_child(sun)
 	# رمل
@@ -73,8 +79,18 @@ func _build_world() -> void:
 	pm.size = Vector2(160, 160)
 	sand.mesh = pm
 	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color("c2a578")
+	smat.albedo_color = Color("a98a5c")
 	smat.roughness = 0.95
+	var nt := NoiseTexture2D.new()
+	var fnl := FastNoiseLite.new()
+	fnl.frequency = 0.045
+	fnl.fractal_octaves = 3
+	nt.noise = fnl
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	smat.albedo_texture = nt
+	smat.uv1_scale = Vector3(26, 26, 1)
 	sand.material_override = smat
 	add_child(sand)
 	# صخور — صحرا، مش شجر
@@ -98,16 +114,56 @@ func _build_world() -> void:
 	# منصة صغيرة — مش بيدستال عملاق
 	var disc := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 1.25
-	cyl.bottom_radius = 1.32
+	cyl.top_radius = 1.35
+	cyl.bottom_radius = 1.42
 	cyl.height = 0.08
 	disc.mesh = cyl
 	disc.position = Vector3(0, 0.04, 0)
 	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color("8d7a5c")
+	dmat.albedo_color = Color("6a5a42")
 	dmat.roughness = 0.85
 	disc.material_override = dmat
 	add_child(disc)
+	var shad := MeshInstance3D.new()
+	var shm2 := CylinderMesh.new()
+	shm2.top_radius = 1.02
+	shm2.bottom_radius = 1.18
+	shm2.height = 0.008
+	shad.mesh = shm2
+	shad.position = Vector3(0, 0.055, 0)
+	var sg := Gradient.new()
+	sg.set_color(0, Color(0, 0, 0, 0.60))
+	sg.set_color(1, Color(0, 0, 0, 0.0))
+	var sgt := GradientTexture2D.new()
+	sgt.gradient = sg
+	sgt.fill = GradientTexture2D.FILL_RADIAL
+	sgt.fill_from = Vector2(0.5, 0.5)
+	sgt.fill_to = Vector2(1.0, 0.5)
+	sgt.width = 256
+	sgt.height = 256
+	var shmat := StandardMaterial3D.new()
+	shmat.albedo_texture = sgt
+	shmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shad.material_override = shmat
+	add_child(shad)
+	# 28-12 (مهند): الجسم كان بيقرا بنفسجي من إضاءة السما الدافية. مفتاح أبيض محايد
+	# على طبقة الشخصية بس (٢) + ملاية باردة، والبيئة تفضل دافية.
+	var hk := OmniLight3D.new()
+	hk.position = Vector3(1.1, 2.2, 2.4)
+	hk.light_color = Color("ffffff")
+	hk.light_energy = 3.4
+	hk.omni_range = 8.0
+	hk.light_cull_mask = 2
+	add_child(hk)
+	var hf := OmniLight3D.new()
+	hf.position = Vector3(-1.8, 1.6, 1.9)
+	hf.light_color = Color("dfe9ff")
+	hf.light_energy = 1.4
+	hf.omni_range = 7.0
+	hf.light_cull_mask = 2
+	add_child(hf)
 	cam = Camera3D.new()
 	cam.fov = 40.0
 	cam.position = Vector3(0, 1.30, 5.6)
@@ -177,29 +233,29 @@ func _build_ui() -> void:
 	_lbl(ui, Rect2(252, 58, 116, 22), "المجموعة ٤ / ٦", 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
 	_build_cards()
 	# لوحة الاسم — نزلت لـ604 عشان الجسم يبان كامل من غطاء الراس للقدمين
-	_panel(ui, Rect2(84, 604, 222, 80), PANEL)
-	_line(ui, Vector2(84, 604), Vector2(306, 604), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 2)
-	name_lbl = _lbl(ui, Rect2(84, 610, 222, 34), "الفرعون", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	kind_lbl = _lbl(ui, Rect2(84, 644, 222, 30), "أسطوري · مصر القديمة", 13, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	_panel(ui, Rect2(84, 636, 222, 70), PANEL)
+	_line(ui, Vector2(84, 636), Vector2(306, 636), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 2)
+	name_lbl = _lbl(ui, Rect2(84, 638, 222, 32), "الفرعون", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	kind_lbl = _lbl(ui, Rect2(84, 670, 222, 26), "أسطوري · مصر القديمة", 13, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
 	# الشرائح — أكبر وفيهم شريط امتلاء
 	var stats := [["سرعة", 0.78], ["درع", 0.92], ["دقة", 0.85]]
 	var x0 := 195.0 - (3.0 * 112.0) / 2.0
 	for i in stats.size():
 		var x: float = x0 + i * 112.0
-		_panel(ui, Rect2(x, 684, 104, 50), Color(0.10, 0.11, 0.13, 0.9))
-		_lbl(ui, Rect2(x + 8, 686, 88, 20), String(stats[i][0]), 13, GREY, HORIZONTAL_ALIGNMENT_RIGHT)
-		var bar_bg := _panel(ui, Rect2(x + 8, 714, 88, 10), Color(0.20, 0.22, 0.26, 1.0))
-		var fill := _panel(ui, Rect2(x + 8, 714, 88.0 * float(stats[i][1]), 10), GOLD)
+		_panel(ui, Rect2(x, 722, 104, 44), Color(0.10, 0.11, 0.13, 0.9))
+		_lbl(ui, Rect2(x + 8, 731, 88, 18), String(stats[i][0]), 13, GREY, HORIZONTAL_ALIGNMENT_RIGHT)
+		var bar_bg := _panel(ui, Rect2(x + 8, 754, 88, 10), Color(0.20, 0.22, 0.26, 1.0))
+		var fill := _panel(ui, Rect2(x + 8, 754, 88.0 * float(stats[i][1]), 10), GOLD)
 		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# الفراغ اللي تحت — وصف + عدد الشخصيات المتاحة
-	_panel(ui, Rect2(0, 742, 390, 34), Color(0.05, 0.06, 0.07, 0.75))
-	desc_lbl = _lbl(ui, Rect2(16, 756, 358, 18), "حارس الصحراء — يتحرك أسرع على الرمل ودرعه بيقلل الضرر ١٢٪", 11, Color(0.80, 0.83, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
-	count_lbl = _lbl(ui, Rect2(16, 740, 358, 18), "١٩ شخصية متاحة", 12, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	_panel(ui, Rect2(0, 770, 390, 26), Color(0.04, 0.05, 0.06, 0.88))
+	desc_lbl = _lbl(ui, Rect2(8, 772, 374, 22), "حارس الصحراء: أسرع على الرمل ودرعه بيقلل الضرر ١٢٪", 13, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	count_lbl = desc_lbl
 	# أزرار
-	var okb := _panel(ui, Rect2(202, 784, 152, 50), GOLD)
-	_lbl(ui, Rect2(202, 784, 152, 50), "تأكيد", 23, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
-	var bkb := _panel(ui, Rect2(36, 784, 150, 50), Color(0.15, 0.16, 0.19, 0.95))
-	_lbl(ui, Rect2(36, 784, 150, 50), "رجوع", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var okb := _panel(ui, Rect2(202, 800, 152, 42), GOLD)
+	_lbl(ui, Rect2(202, 800, 152, 42), "تأكيد", 23, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
+	var bkb := _panel(ui, Rect2(36, 800, 150, 42), Color(0.15, 0.16, 0.19, 0.95))
+	_lbl(ui, Rect2(36, 800, 150, 42), "رجوع", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _panel(parent: Control, r: Rect2, col: Color) -> Panel:
@@ -285,20 +341,37 @@ func _make_card(x: float, y: float, i: int) -> Control:
 	p.size = Vector2(68, 84)
 	p.add_theme_stylebox_override("panel", bg)
 	c.add_child(p)
-	var tr := TextureRect.new()
-	tr.position = Vector2(4, 4)
-	tr.size = Vector2(60, 58)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.texture = it["tex"]
-	c.add_child(tr)
+	# 28-12 (مهند): صور الموديلات طلعت بيضا (التكسترات مش بتتحمّل في الـSubViewport)
+	# فبقى سيلويت دهبي مسطّح — أنضف من ٢٢ كارت أبيض.
+	var sil := Color(0.74, 0.58, 0.22, 0.95) if not bool(it["locked"]) else Color(0.35, 0.37, 0.41, 1.0)
+	var head := Panel.new()
+	head.position = Vector2(26, 8)
+	head.size = Vector2(16, 16)
+	var hs := StyleBoxFlat.new()
+	hs.bg_color = sil
+	hs.corner_radius_top_left = 8
+	hs.corner_radius_top_right = 8
+	hs.corner_radius_bottom_left = 8
+	hs.corner_radius_bottom_right = 8
+	head.add_theme_stylebox_override("panel", hs)
+	c.add_child(head)
+	var body := Panel.new()
+	body.position = Vector2(20, 27)
+	body.size = Vector2(28, 32)
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = sil
+	bs.corner_radius_top_left = 10
+	bs.corner_radius_top_right = 10
+	bs.corner_radius_bottom_left = 4
+	bs.corner_radius_bottom_right = 4
+	body.add_theme_stylebox_override("panel", bs)
+	c.add_child(body)
 	var nm := _lbl(c, Rect2(0, 64, 68, 16), String(it["name"]).substr(0, 12), 10,
 		Color.WHITE if is_sel else GREY, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.clip_text = true
 	if bool(it["locked"]):
-		var lk := _lbl(c, Rect2(0, 4, 68, 58), "🔒", 22, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		var lk := _lbl(c, Rect2(34, 34, 30, 24), "🔒", 15, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 		lk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tr.modulate = Color(0.25, 0.26, 0.3, 1.0)
 	return c
 
 
@@ -345,6 +418,10 @@ func _select(i: int) -> void:
 		var k := 1.84 / h
 		hero.scale = hero.scale * k
 	hero.position = Vector3(0, 0.08, 0)
+	for mi0 in hero.find_children("*", "MeshInstance3D", true, false):
+		(mi0 as MeshInstance3D).layers = 2
+	if String(it["path"]).findn("pharaoh") >= 0:
+		_apply_bronze_skin(hero)
 	hero.rotation_degrees = Vector3(0, 0, 0)
 	for x in hero.find_children("*", "AnimationPlayer", true, false):
 		hero_ap = x
@@ -356,6 +433,47 @@ func _select(i: int) -> void:
 				hero_ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
 				break
 	_build_cards()
+
+
+# 28-12: جلد الفرعون نفسه أزرق في تكستشر الموديل (Image_0، البكسل (56,58,107)).
+# الشيدر ده بيعيد تلوين البكسلات الزرقاء بس لبرونز بنفس السطوع، والدهبي/الأبيض/الأحمر زي ما هما.
+func _apply_bronze_skin(n: Node) -> void:
+	var base_tex: Texture2D = null
+	var norm_tex: Texture2D = null
+	var orm_tex: Texture2D = null
+	var meshes := n.find_children("*", "MeshInstance3D", true, false)
+	for mi in meshes:
+		var mm := (mi as MeshInstance3D).mesh
+		if mm == null or mm.get_surface_count() == 0:
+			continue
+		var mat := mm.surface_get_material(0) as StandardMaterial3D
+		if mat == null:
+			continue
+		if base_tex == null:
+			base_tex = mat.albedo_texture
+		if norm_tex == null:
+			norm_tex = mat.normal_texture
+		if orm_tex == null:
+			orm_tex = mat.metallic_texture
+			if orm_tex == null:
+				orm_tex = mat.roughness_texture
+	if base_tex == null:
+		print("SKIN_SHADER skipped: no base texture")
+		return
+	var sh := ShaderMaterial.new()
+	sh.shader = SKIN_SHADER
+	sh.set_shader_parameter("base_tex", base_tex)
+	if norm_tex != null:
+		sh.set_shader_parameter("norm_tex", norm_tex)
+	else:
+		sh.set_shader_parameter("use_normal", false)
+	if orm_tex != null:
+		sh.set_shader_parameter("orm_tex", orm_tex)
+	else:
+		sh.set_shader_parameter("use_orm", false)
+	for mi in meshes:
+		(mi as MeshInstance3D).material_override = sh
+	print("SKIN_SHADER applied meshes=%d base=%s norm=%s orm=%s" % [meshes.size(), base_tex != null, norm_tex != null, orm_tex != null])
 
 
 # ---------- صور حقيقية لكل شخصية ----------

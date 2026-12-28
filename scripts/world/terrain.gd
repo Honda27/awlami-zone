@@ -38,16 +38,18 @@ func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: fl
 	var slope: float = Vector2(hx, hz).length() / (2.0 * step)
 	# ٢٧-١٢ (main ٥:٣٦ بند ٣): حد العشب/الرمل كان smoothstep على ١٫٥ م ارتفاع ⇒ خط
 	# مستقيم حاد. بنموّج عتبة الرمل بنويز طوله ~١٨ م وبنوسّع المدى لـ٦ م ⇒ تداخل ٥–١٥ م.
+	# ٢٨-١٢ (main ٣:٠٦): الأرض كانت نجيلة خضرا. أولامي زون صحراء مصرية:
+	# رمل هو الأساس، صخر على المنحدرات والمرتفعات، بقع تراب فاتح، ونبات جاف قليل.
 	var edge_n: float = (H.Field.macro(x * 3.1, z * 3.1) - 0.5) * 2.0
-	var w_sand: float = smoothstep(2.4, -3.6, h + edge_n * 4.5)
+	var w_sand: float = clampf(0.74 + edge_n * 0.30, 0.30, 1.0)
 	var w_rock: float = clampf(smoothstep(0.22, 0.50, slope) + smoothstep(17.0, 20.5, h) * 0.95, 0.0, 1.0)
 	var m: float = H.Field.macro(x, z)
 	# ٢٧-١٢ (main ٥:٣٦ بند ٢): العشب كان لون واحد. بنضيف بقع تراب على مقياس ~١٦٠ م
 	# (نويز تاني) ⇒ ٢–٣ درجات لون مختلفة على الخريطة بدل سجادة.
 	var broad: float = (H.Field.macro(x * 0.35 + 400.0, z * 0.35 - 220.0) - 0.5) * 2.0
-	var w_dirt: float = maxf(smoothstep(0.20, 0.44, slope) * (1.0 - w_rock), smoothstep(0.74, 0.94, m) * 0.28)
-	w_dirt = clampf(w_dirt + maxf(0.0, broad) * 0.20 * (1.0 - w_rock - w_sand), 0.0, 1.0)
-	var w_grass: float = maxf(0.0, 1.0 - w_sand - w_rock - w_dirt)
+	var w_dirt: float = maxf(smoothstep(0.18, 0.40, slope) * (1.0 - w_rock), smoothstep(0.62, 0.90, m) * 0.45)
+	w_dirt = clampf(w_dirt + maxf(0.0, broad) * 0.30 * (1.0 - w_rock - w_sand), 0.0, 1.0)
+	var w_grass: float = maxf(0.0, 1.0 - w_sand - w_rock - w_dirt) * 0.18
 	var sum: float = w_grass + w_dirt + w_rock + w_sand + 1e-4
 	return Color(w_grass / sum, w_dirt / sum, w_rock / sum, 1.0 + (m - 0.5) * 0.36 + broad * 0.10)
 

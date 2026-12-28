@@ -48,6 +48,7 @@ void fragment() {
 }
 """
 var H = null
+var _shadow_cut := 0
 
 
 func _init(host) -> void:
@@ -371,9 +372,9 @@ func make_bushes():
 	# 27-12 (main ٢:٤٢): الأرض البيضا بين البلوكات — نبات خفيف أوسع. v2 صناعية بتفضل جافة.
 	var _bush_target := 200
 	if int(H.map_variant) == 0:
-		_bush_target = 420
+		_bush_target = 90  # ٢٨-١٢: صحراء
 	elif int(H.map_variant) == 1:
-		_bush_target = 520
+		_bush_target = 110
 	while spots.size() < _bush_target and tries < 9000:
 		tries += 1
 		var p = H.game.random_ground_point(Vector2.ZERO, H.HALF * 1.25)
@@ -390,7 +391,7 @@ func make_bushes():
 		var s = rng.randf_range(0.8, 1.5)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
 		var tint = rng.randf_range(0.75, 1.05)
-		mm.set_instance_color(i, Color(tint * 0.6, tint * 0.9, tint * 0.45))
+		mm.set_instance_color(i, Color(tint * 0.96, tint * 0.82, tint * 0.50))
 	var node = MultiMeshInstance3D.new()
 	node.name = "nature_mm1"
 	node.multimesh = mm
@@ -742,7 +743,12 @@ func chunk_multimeshes() -> void:
 			n2.name = nm + "_c" + str((key2 as Vector2i).x) + "_" + str((key2 as Vector2i).y)
 			n2.multimesh = mm
 			n2.material_override = mmi.material_override
-			n2.cast_shadow = mmi.cast_shadow
+			# ٢٧-١٢ (main ١١:٢٢): الظل بيتحسب لكل شانك على حدة — الشانكات البعيدة
+			# (أبعد من ١٠٠ م من مركز الخريطة) مش محتاجة تبعت ظل لماب الظل.
+			var _cd: float = Vector2(float((key2 as Vector2i).x) * cell, float((key2 as Vector2i).y) * cell).length()
+			n2.cast_shadow = mmi.cast_shadow if _cd <= 100.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if _cd > 100.0:
+				_shadow_cut += 1
 			n2.visibility_range_end = vis
 			n2.visibility_range_end_margin = 12.0
 			H.add_child(n2)
@@ -751,7 +757,7 @@ func chunk_multimeshes() -> void:
 		_chunk_names.append(nm)
 		hidden += 1
 		groups += 1
-	print("NATURE_CHUNKS cell_m=", int(cell), " sources=", groups, " nodes=", made, " hidden=", hidden, " names=", _chunk_names)
+	print("NATURE_CHUNKS cell_m=", int(cell), " sources=", groups, " nodes=", made, " hidden=", hidden, " shadow_cut=", _shadow_cut, " names=", _chunk_names)
 
 
 func make_block_green():
@@ -795,7 +801,7 @@ func make_block_green():
 				var s2 = rng.randf_range(0.7, 1.4)
 				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s2), bush_spots[i]))
 				var tint = rng.randf_range(0.7, 1.0)
-				mm.set_instance_color(i, Color(tint * 0.6, tint * 0.9, tint * 0.45))
+				mm.set_instance_color(i, Color(tint * 0.96, tint * 0.82, tint * 0.50))
 			var nd = MultiMeshInstance3D.new()
 			nd.name = "block_bushes"
 			nd.multimesh = mm
@@ -825,13 +831,13 @@ func make_outskirts():
 	var vi_o: int = int(H.map_variant)
 	var inner: float = 236.0
 	var outer: float = 330.0
-	var n_bush := 420
+	var n_bush := 120  # ٢٨-١٢: صحراء — شجيرات جافة قليلة مش غابة
 	var n_rock := 150
 	if vi_o == 1:
-		n_bush = 560
+		n_bush = 150
 		n_rock = 120
 	elif vi_o == 2:
-		n_bush = 90
+		n_bush = 70
 		n_rock = 260
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 8800 + vi_o * 29
@@ -865,7 +871,7 @@ func make_outskirts():
 				var s2 = rng.randf_range(0.9, 2.0)
 				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s2), bush_spots[i]))
 				var tint = rng.randf_range(0.6, 0.95)
-				mm.set_instance_color(i, Color(tint * 0.6, tint * 0.9, tint * 0.45))
+				mm.set_instance_color(i, Color(tint * 0.96, tint * 0.82, tint * 0.50))
 			var nd = MultiMeshInstance3D.new()
 			nd.name = "outskirt_bushes"
 			nd.multimesh = mm

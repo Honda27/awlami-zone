@@ -170,8 +170,10 @@ func place_sketchfab_buildings() -> void:
 		return
 	# ٢٧-١٢ (main ٩:٣٣): بلوك تجاري منفصل على طرف المدينة — مبنى زجاجي طبيعي الحجم
 	# وسط بيوت ٨×٦×٣ بيبان غلط. البيوت السكنية في النص، ده على الحرف.
-	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
-		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(163.0, 0.0, 152.0)]]
+	# ٢٨-١٢: الموديلين بوحدات مش متر — المكتب ٥٧×٦٩ وحدة والطوب ٧١٠×٨٣٧ وحدة.
+	# بنحجّم كل واحد لعرض حقيقي بالمتر ونحط قاعدته على الأرض.
+	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0), 30.0],
+		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(196.0, 0.0, 140.0), 26.0]]
 	for d in defs:
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
@@ -183,11 +185,86 @@ func place_sketchfab_buildings() -> void:
 			print("SKB scene_null ", d[0])
 			continue
 		var p: Vector3 = d[1]
-		(n as Node3D).position = Vector3(p.x, float(H.game.height_at(p.x, p.z)), p.z)
+		var target_w: float = d[2]
+		var bb := AABB()
+		var first := true
+		for mi1 in n.find_children("*", "MeshInstance3D", true, false):
+			var m1: Mesh = (mi1 as MeshInstance3D).mesh
+			if m1 == null:
+				continue
+			var a1: AABB = (mi1 as MeshInstance3D).global_transform * m1.get_aabb()
+			bb = a1 if first else bb.merge(a1)
+			first = false
+		var k: float = target_w / maxf(bb.size.x, 0.001)
+		(n as Node3D).scale = Vector3.ONE * k
+		var ybase: float = float(H.game.height_at(p.x, p.z)) - bb.position.y * k
+		(n as Node3D).position = Vector3(p.x, ybase, p.z)
 		H.add_child(n)
 		var tf := 0
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			var mm = (mi as MeshInstance3D).mesh
 			if mm != null:
 				tf += int(mm.get_faces().size() / 3)
-		print("SKB placed=", d[0].get_base_dir().get_file(), " faces=", tf, " at=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1))
+		print("SKB placed=", d[0].get_base_dir().get_file(), " faces=", tf, " raw_w=", snappedf(bb.size.x, 1.0), " scale=", snappedf(k, 0.001), " out_w=", snappedf(bb.size.x * k, 1.0), " h=", snappedf(bb.size.y * k, 1.0), " at=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1))
+
+func _crate(pos: Vector3, col: Color, size: float, name: String) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	var bm := BoxMesh.new()
+	bm.size = Vector3(size, size * 0.8, size)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.55
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 0.6
+	mi.material_override = m
+	mi.position = Vector3(pos.x, float(H.game.height_at(pos.x, pos.z)) + size * 0.4, pos.z)
+	H.add_child(mi)
+	var beam := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.06
+	cm.bottom_radius = 0.42
+	cm.height = 3.2
+	cm.radial_segments = 8
+	beam.mesh = cm
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(col.r, col.g, col.b, 0.22)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.emission_enabled = true
+	bmat.emission = col
+	bmat.emission_energy_multiplier = 0.8
+	beam.material_override = bmat
+	beam.position = mi.position + Vector3(0.0, 1.7, 0.0)
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(beam)
+
+
+func make_world_loot() -> void:
+	# ٢٨-١٢ (main ٢:٥٤): لوت موزّع على الخريطة كلها — صناديق مكعبة ٠٫٩ م بإضاءة
+	# باينة من ٢٠ م، مش ألواح مسطحة.
+	var cols := [Color(0.35, 0.21, 0.035), Color(0.105, 0.315, 0.140), Color(0.07, 0.193, 0.35), Color(0.35, 0.07, 0.07)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var n := 0
+	var step := 42.0
+	var lim := 240.0
+	var x := -lim
+	while x <= lim:
+		var z := -lim
+		while z <= lim:
+			var px: float = x + rng.randf_range(-12.0, 12.0)
+			var pz: float = z + rng.randf_range(-12.0, 12.0)
+			var keep: bool = rng.randf() < 0.55
+			var far_house: bool = Vector2(px, pz).length() > 18.0
+			var on_road: bool = false
+			if H._roads.has_method("footprint_hits_road"):
+				on_road = H._roads.footprint_hits_road(Vector2(px, pz), 3.0)
+			if keep and far_house and not on_road:
+				var col: Color = cols[n % cols.size()]
+				_crate(Vector3(px, 0.0, pz), col, 0.9, "LootCrate_%d" % n)
+				n += 1
+			z += step
+		x += step
+	print("WORLD_LOOT crates=", n, " step=", step, " limit=", lim)

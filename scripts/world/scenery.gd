@@ -113,14 +113,14 @@ func make_far_mountains() -> void:
 					var hh: float = (vv as Vector3).y
 					# ٢٧-١٢ (main ٥:١٤): الألوان مقيسة من البكسل مش مخمّنة —
 					# العشب المرسوم في اللقطة (129,162,53) ⇒ ٠٫٥١,٠٫٦٤,٠٫٢١.
-					var c := Color(0.51, 0.64, 0.21)          # سهل ساحلي = نفس العشب المرسوم
+					var c := Color(0.79, 0.69, 0.50)          # ٢٨-١٢ (main ٣:٢٢): السهل كان عشب أخضر (0.51,0.64,0.21) — بقى رمل
 					# ٢٧-١٢ (main ٥:٣٠): البحر في الـDEM عند ٠ بالظبط، والسهل كمان بيوصل ٠،
 					# فالعتبة لوحدها مش كفاية. الشريط البحري في الـDEM كله عند z<0 (الساحل
 					# جنوب المدينة) — ٢٨ نقطة بحر عند z>0 مقابل ٣ عند z<0 في مسح ٢٥٦×٢٥٦.
 					if hh < 1.0 and (vv as Vector3).z < -600.0:
 						c = Color(0.13, 0.30, 0.38)           # بحر (الشبكة البعيدة بترسم مكان الميّة)
 					else:
-						c = c.lerp(Color(0.42, 0.45, 0.28), clampf((hh - 8.0) / 260.0, 0.0, 1.0))
+						c = c.lerp(Color(0.68, 0.58, 0.42), clampf((hh - 8.0) / 260.0, 0.0, 1.0))
 						c = c.lerp(Color(0.52, 0.48, 0.38), clampf((hh - 300.0) / 500.0, 0.0, 1.0))
 						c = c.lerp(Color(0.66, 0.63, 0.56), clampf((hh - 800.0) / 500.0, 0.0, 1.0))
 						c = c.lerp(Color(0.80, 0.81, 0.80), clampf((hh - 1300.0) / 400.0, 0.0, 1.0))
@@ -321,6 +321,24 @@ func make_outfits():
 	print("OUTFITS placed=", n)
 
 
+func _add_lods(n: Node3D) -> void:
+	# ٢٧-١٢ (main ٩:٣٤): LOD حقيقي للشجرة من الأصل الكامل نفسه — مش تشطيب بيأكل
+	# الورق. بنعيد بناء كل ميش عبر ImporterMesh ونولّد LODs، والرندر بيختار
+	# المستوى بالمسافة: قريب = الأصل الكامل، بعيد = مستوى أخف.
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null or m.get_surface_count() == 0:
+			continue
+		var im := ImporterMesh.new()
+		for si in m.get_surface_count():
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(si), [], {}, m.surface_get_material(si))
+		im.generate_lods(20.0, 0.6, [])
+		var mm := im.get_mesh()
+		(mi as MeshInstance3D).mesh = mm
+		if String(mi.name).contains("quiver"):
+			print("TREELOD mesh=", mi.name, " faces=", int(mm.get_faces().size() / 3), " lods_generated=", im.get_surface_lod_count(0))
+
+
 func _glb_scene(path: String) -> Node3D:
 	if not FileAccess.file_exists(path):
 		return null
@@ -328,7 +346,10 @@ func _glb_scene(path: String) -> Node3D:
 	var st := GLTFState.new()
 	if doc.append_from_file(path, st) != OK:
 		return null
-	return doc.generate_scene(st) as Node3D
+	var nd := doc.generate_scene(st) as Node3D
+	if nd != null and OS.get_cmdline_user_args().has("--treelod"):
+		_add_lods(nd)
+	return nd
 
 
 func place_ph_models():
@@ -349,6 +370,8 @@ func place_ph_models():
 				tpl = ps0.instantiate() as Node3D
 		if tpl == null:
 			tpl = _glb_scene(d["path"])
+		if tpl != null and OS.get_cmdline_user_args().has("--treelod"):
+			_add_lods(tpl)
 		if tpl == null:
 			print("PH_MISSING ", d["path"])
 			continue
@@ -376,3 +399,212 @@ func place_ph_models():
 
 # 23-12: خريطة الزون من zone_maps (3dassets) بدل/جنب البناء القديم.
 # آمنة: لو فشلت، H.zone_map_ok يفضل false والبناء القديم يكمل زي ما هو.
+
+func make_desert_relief() -> void:
+	# ٢٨-١٢ (main ٣:٢٢): صحراء مسطحة ميتة. كثبان وصخور متفرقة في الحلقة الخارجية
+	# (بره المدينة) — ليها كوليزن، بارتفاعات مختلفة، ومش صفوف.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8821
+	var dune_mat := StandardMaterial3D.new()
+	var dtex = load("res://textures/terrain/Ground037_color.jpg")
+	if dtex != null:
+		dune_mat.albedo_texture = dtex
+	dune_mat.albedo_color = Color(0.86, 0.76, 0.55)
+	dune_mat.roughness = 1.0
+	dune_mat.uv1_triplanar = true
+	dune_mat.uv1_scale = Vector3(0.04, 0.04, 0.04)
+	var dunes := 0
+	var dune_min := 999.0
+	var dune_max := 0.0
+	for i in 46:
+		var ang: float = rng.randf() * TAU
+		var rad: float = rng.randf_range(300.0, 480.0)
+		var px: float = cos(ang) * rad
+		var pz: float = sin(ang) * rad
+		var hgt: float = rng.randf_range(6.0, 18.0)
+		var wid: float = rng.randf_range(60.0, 150.0)
+		var mi := MeshInstance3D.new()
+		mi.name = "Dune_%d" % i
+		var sm := SphereMesh.new()
+		sm.radius = wid * 0.5
+		sm.height = hgt
+		sm.radial_segments = 18
+		sm.rings = 8
+		sm.is_hemisphere = true
+		mi.mesh = sm
+		mi.material_override = dune_mat
+		mi.scale = Vector3(1.0, 1.0, rng.randf_range(0.5, 1.4))
+		mi.rotation.y = rng.randf() * TAU
+		mi.position = Vector3(px, float(H.game.height_at(px, pz)) - 0.3, pz)
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = sm.create_convex_shape()
+		sb.add_child(cs)
+		mi.add_child(sb)
+		H.add_child(mi)
+		dunes += 1
+		dune_min = minf(dune_min, hgt)
+		dune_max = maxf(dune_max, hgt)
+	var rock_src = H._nature.rock_mesh()
+	var rocks := 0
+	var rmin := 999.0
+	var rmax := 0.0
+	if rock_src != null:
+		for i in 70:
+			var ang2: float = rng.randf() * TAU
+			var rad2: float = rng.randf_range(260.0, 470.0)
+			var px2: float = cos(ang2) * rad2
+			var pz2: float = sin(ang2) * rad2
+			var sc: float = rng.randf_range(0.8, 4.5)
+			var rmi := MeshInstance3D.new()
+			rmi.name = "DesertRock_%d" % i
+			rmi.mesh = rock_src
+			rmi.scale = Vector3.ONE * sc
+			rmi.rotation.y = rng.randf() * TAU
+			rmi.position = Vector3(px2, float(H.game.height_at(px2, pz2)) - 0.4 * sc, pz2)
+			var rsb := StaticBody3D.new()
+			var rcs := CollisionShape3D.new()
+			rcs.shape = rock_src.create_convex_shape()
+			rsb.add_child(rcs)
+			rmi.add_child(rsb)
+			H.add_child(rmi)
+			rocks += 1
+			rmin = minf(rmin, sc)
+			rmax = maxf(rmax, sc)
+	print("DESERT dunes=", dunes, " dune_h=", snappedf(dune_min, 0.1), "-", snappedf(dune_max, 0.1), " rocks=", rocks, " rock_scale=", snappedf(rmin, 0.1), "-", snappedf(rmax, 0.1), " ring=260-480m")
+
+
+func tune_ground() -> void:
+	# ٢٨-١٢ (main ٣:٢٢ بند ١): الأرض كانت أخضر-زيتي مش رمل. الرمل المصري بيج دافي.
+	# الخامات في materials.gd (الاستوديو) — هنا بنظبط بارامترات الشيدر بس، بدون لمس ملفهم.
+	# والتايل اتكبّر: ٠٫٥٠ ⇒ ٢ م (تكرار باين)؛ بقى ٠٫١٦ ⇒ ٦٫٢٥ م.
+	var g = H.mats.get("ground")
+	if g != null:
+		g.set_shader_parameter("tint_sand", Color(0.99, 0.92, 0.76))
+		g.set_shader_parameter("tint_dirt", Color(0.92, 0.82, 0.62))
+		g.set_shader_parameter("tint_grass", Color(0.86, 0.80, 0.60))
+		g.set_shader_parameter("scale_sand", 0.16)
+		g.set_shader_parameter("scale_dirt", 0.12)
+		g.set_shader_parameter("detail_amount", 0.34)
+		g.set_shader_parameter("macro_amount", 0.10)
+		print("GROUND_DESERT tint_sand=0.99,0.92,0.76 tile_sand_m=", snappedf(1.0 / 0.16, 0.01),
+			" tile_dirt_m=", snappedf(1.0 / 0.12, 0.01), " detail=", 0.34)
+	# ٣) المدينة كانت أبيض/رمادي. تلوين رمل مصري على خامات الحيطان والأسطح (نفس المراجع).
+	var warm := {
+		"wall": Color(0.96, 0.85, 0.65), "wall_b": Color(0.86, 0.71, 0.53),
+		"wall_c": Color(0.90, 0.77, 0.58), "roof": Color(0.82, 0.73, 0.60),
+		"roof_tile": Color(0.74, 0.61, 0.47), "concrete": Color(0.92, 0.81, 0.63),
+		"plinth": Color(0.78, 0.68, 0.53), "trim": Color(0.96, 0.90, 0.76)
+	}
+	var tinted := 0
+	for k in warm.keys():
+		if H.mats.has(k) and H.mats[k] is StandardMaterial3D:
+			(H.mats[k] as StandardMaterial3D).albedo_color = warm[k]
+			tinted += 1
+	print("CITY_SAND mats_tinted=", tinted)
+
+
+func make_near_dressing() -> void:
+	# ٢٨-١٢ (main ٣:٢٢ بند ٤): ٦٠٪ من كادر مستوى العين أرض فاضية متكررة.
+	# حصى بأحجام مختلفة + شجيرات جافة + آثار عربيات — كل نوع MultiMesh = نداء واحد.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5517
+	# حصى منخفض البولي: rock_mesh الكامل ٥٤ ألف مثلث × ٤٢٠ = ٢٢ مليون مثلث ⇒ الفريمات
+	# وقعت من ~٦٠ لـ٣ في الثانية في الرن. بنبني حصاة ٦٤ مثلث بدلها.
+	var peb := SphereMesh.new()
+	peb.radius = 0.5
+	peb.height = 0.9
+	peb.radial_segments = 8
+	peb.rings = 4
+	var rock_src: Mesh = peb
+	var rocks := 0
+	if rock_src != null:
+		var spots: Array = []
+		var scls: Array = []
+		var tries := 0
+		while spots.size() < 900 and tries < 16000:
+			tries += 1
+			var ang: float = rng.randf() * TAU
+			var rad: float = 20.0 + sqrt(rng.randf()) * 320.0
+			var px: float = cos(ang) * rad
+			var pz: float = sin(ang) * rad
+			if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(px, pz), 1.6):
+				continue
+			spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
+			scls.append(rng.randf_range(0.15, 0.90))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = rock_src
+		mm.instance_count = spots.size()
+		for i in spots.size():
+			var sc: float = scls[i]
+			var bs := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.75, sc))
+			mm.set_instance_transform(i, Transform3D(bs, (spots[i] as Vector3) - Vector3(0.0, sc * 0.25, 0.0)))
+		var nd := MultiMeshInstance3D.new()
+		nd.name = "near_pebbles"
+		nd.multimesh = mm
+		nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(nd)
+		rocks = spots.size()
+	# شجيرات جافة قريبة (لون قش، مش أخضر)
+	var bm = H._nature.bush_mesh()
+	var bushes := 0
+	if bm != null:
+		var bspots: Array = []
+		var bt := 0
+		while bspots.size() < 260 and bt < 9000:
+			bt += 1
+			var a2: float = rng.randf() * TAU
+			var r2: float = 15.0 + sqrt(rng.randf()) * 320.0
+			var bx: float = cos(a2) * r2
+			var bz: float = sin(a2) * r2
+			if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(bx, bz), 1.4):
+				continue
+			bspots.append(Vector3(bx, float(H.game.height_at(bx, bz)), bz))
+		var mm2 := MultiMesh.new()
+		mm2.transform_format = MultiMesh.TRANSFORM_3D
+		mm2.use_colors = true
+		mm2.mesh = bm
+		mm2.instance_count = bspots.size()
+		for i in bspots.size():
+			var s4: float = rng.randf_range(0.7, 1.6)
+			mm2.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s4), bspots[i]))
+			var t4: float = rng.randf_range(0.85, 1.10)
+			mm2.set_instance_color(i, Color(t4 * 0.96, t4 * 0.82, t4 * 0.50))
+		var nd2 := MultiMeshInstance3D.new()
+		nd2.name = "near_dry_bushes"
+		nd2.multimesh = mm2
+		nd2.material_override = H.mats["leaf"]
+		nd2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(nd2)
+		bushes = bspots.size()
+	# آثار عربيات في الرمل: زوج خطوط غامقة رفيعة على مسارات مستقيمة
+	var tmat := StandardMaterial3D.new()
+	tmat.albedo_color = Color(0.52, 0.44, 0.30)
+	tmat.roughness = 1.0
+	var box := BoxMesh.new()
+	box.size = Vector3(0.34, 0.03, 9.0)
+	var tracks := 0
+	var tmm := MultiMesh.new()
+	tmm.transform_format = MultiMesh.TRANSFORM_3D
+	tmm.mesh = box
+	tmm.instance_count = 48
+	for i in 12:
+		var a3: float = rng.randf() * TAU
+		var r3: float = 14.0 + rng.randf() * 70.0
+		var cx: float = cos(a3) * r3
+		var cz: float = sin(a3) * r3
+		var dir: float = rng.randf() * TAU
+		for side in 2:
+			var off := Vector3(cos(dir + PI * 0.5) * 0.9 * float(side * 2 - 1), 0.0, sin(dir + PI * 0.5) * 0.9 * float(side * 2 - 1))
+			var pos := Vector3(cx, float(H.game.height_at(cx, cz)) + 0.05, cz) + off
+			tmm.set_instance_transform(tracks, Transform3D(Basis(Vector3.UP, dir), pos))
+			tracks += 1
+	tmm.instance_count = tracks
+	var nd3 := MultiMeshInstance3D.new()
+	nd3.name = "tire_tracks"
+	nd3.multimesh = tmm
+	nd3.material_override = tmat
+	nd3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(nd3)
+	print("NEAR_DRESS pebbles=", rocks, " dry_bushes=", bushes, " tire_tracks=", tracks, " ring=15-340m")
