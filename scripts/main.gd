@@ -2423,85 +2423,29 @@ func height_at(x: float, z: float) -> float:
 func snap_to_road(p: Vector3) -> Vector3:
 	if world == null or not ("street_roads" in world):
 		return p
-	# 28-12 (main ٧:٤٢): نقط الإنزال بقت جوه البلدة (H.zone_landing_sites). لو موجودة
-	# بننزل على أقربها للاعب، ومش بنروح ندور على «أفصل مكان» تاني.
-	if "zone_landing_sites" in world and (world.zone_landing_sites as Array).size() > 0:
-		var _bs: Vector3 = Vector3.INF
-		var _bd2: float = 1e9
-		for _e3 in (world.zone_landing_sites as Array):
-			var _pp: Vector3 = _e3["pos"] if _e3 is Dictionary else (_e3 as Vector3)
-			var _dd2: float = Vector2(_pp.x - p.x, _pp.z - p.z).length()
-			if _dd2 < _bd2:
-				_bd2 = _dd2
-				_bs = _pp
-		_bs.y = height_at(_bs.x, _bs.z) + 0.2
-		var _nm2: float = _clearance(_bs)
-		print("SPAWN_LANDING pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " nearest_house_m=", snappedf(_nm2, 0.1), " sites=", (world.zone_landing_sites as Array).size())
-		return _bs
-	var best := Vector3.INF
-	var bd := 1e9
-	for e in (world.street_roads as Array):
-		var pts = e[0]
-		for q in pts:
-			var dx: float = (q as Vector2).x - p.x
-			var dz: float = (q as Vector2).y - p.z
-			var d2: float = dx * dx + dz * dz
-			if d2 < bd:
-				bd = d2
-				best = Vector3((q as Vector2).x, 0.0, (q as Vector2).y)
-	if bd > 60.0 * 60.0:
-		print("SNAP_ROAD far dist=", snappedf(sqrt(bd), 0.1))
-		return p
-	# 24-12: ٠.٦ كان بيسيب اللاعب ينزل من فوق ويزحف. الأسفلت على +0.12، فاللاعب على +0.2.
-	# 24-12: نقطة الهبوط لازم تبقى جوّه الدائرة الآمنة — كان اللاعب بيبدأ برّه.
-	var _c3 = zone_center
-	var _cc3 := Vector2(_c3.x, _c3.y) if _c3 is Vector2 else Vector2(_c3.x, _c3.z)
-	var _d3: float = Vector2(best.x - _cc3.x, best.z - _cc3.y).length()
-	var _max3: float = maxf(8.0, float(zone_radius) - 15.0)
-	if _d3 > _max3:
-		var _k3: float = _max3 / maxf(_d3, 0.001)
-		best.x = _cc3.x + (best.x - _cc3.x) * _k3
-		best.z = _cc3.y + (best.z - _cc3.y) * _k3
-		print("SNAP_ZONECLAMP from_dist=", snappedf(_d3, 0.1), " to_dist=", snappedf(_max3, 0.1), " radius=", snappedf(float(zone_radius), 0.1))
-	# 24-12 (عيب في الكادر): اللاعب كان بينزل في حارة ضيقة والحيطة على نص متر من الكاميرا.
-	# بنختار من نقاط الطريق القريبة أبعد نقطة عن أقرب مبنى (≥ ٦ م).
-	# 28-12 (main ٧:٣٩): الكود القديم كان بيدوّر على **أفصل** نقطة (clearance ≥ ١٢ م)
-	# فكان بينزل اللاعب في الصحرا. الجديد بيدوّر على **أكثف** نقطة: أقرب عدد مبانٍ
-	# في دايرة ٦٠ م، بشرط مسافة فاضية ٢.٥ م بس عشان ينزل ويقف.
-	if house_spots.size() > 0:
-		var _best2 := best
-		var _bestscore := -1.0
-		var _cands: Array = [best]
-		for e2 in (world.street_roads as Array):
-			for q2 in (e2[0] as Array):
-				var cand := Vector3((q2 as Vector2).x, 0.0, (q2 as Vector2).y)
-				if cand.distance_to(best) > 60.0:
-					continue
-				_cands.append(cand)
-		for cand2 in _cands:
-			var cc := _clearance(cand2)
-			if cc < 2.5:
-				continue
-			var n60 := 0
-			for h in house_spots:
-				var hp: Vector3 = h if h is Vector3 else Vector3((h as Vector2).x, 0.0, (h as Vector2).y)
-				if Vector2(hp.x - cand2.x, hp.z - cand2.z).length() <= 60.0:
-					n60 += 1
-			var sc := float(n60)
-			if sc > _bestscore:
-				_bestscore = sc
-				_best2 = cand2
-		best = _best2
-		var _n60 := 0
-		for h2 in house_spots:
-			var hp2: Vector3 = h2 if h2 is Vector3 else Vector3((h2 as Vector2).x, 0.0, (h2 as Vector2).y)
-			if Vector2(hp2.x - best.x, hp2.z - best.z).length() <= 60.0:
-				_n60 += 1
-		print("SPAWN_BETWEEN nearest_m=", snappedf(_clearance(best), 0.1), " within60=", _n60,
-			" houses=", house_spots.size(), " pos=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
-	best.y = height_at(best.x, best.z) + 0.2
-	print("SNAP_ROAD dist=", snappedf(sqrt(bd), 0.1), " to=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
-	return best
+	# 28-12 (main ٧:٥٢): بوابة صارمة. مفيش fallback. لو البلدة مش جاهزة أو النقط فاضية
+	# → error + مركز البلدة (0,0). اللاعب ميظهرش في الصحرا تاني.
+	var _sites_n: int = 0
+	if "zone_landing_sites" in world:
+		_sites_n = (world.zone_landing_sites as Array).size()
+	var _ready: bool = world.has_meta("town_ready")
+	if _sites_n == 0 or not _ready:
+		push_error("SPAWN_BEFORE_TOWN sites=%d town_ready=%s" % [_sites_n, str(_ready)])
+		print("SPAWN_OK pos=0.0,0.0 sites=", _sites_n, " town_ready=", _ready, " fallback=center")
+		var _c0 := Vector3(0.0, height_at(0.0, 0.0) + 0.2, 0.0)
+		return _c0
+	var _bs: Vector3 = Vector3.INF
+	var _bd2: float = 1e9
+	for _e3 in (world.zone_landing_sites as Array):
+		var _pp: Vector3 = _e3["pos"] if _e3 is Dictionary else (_e3 as Vector3)
+		var _dd2: float = Vector2(_pp.x - p.x, _pp.z - p.z).length()
+		if _dd2 < _bd2:
+			_bd2 = _dd2
+			_bs = _pp
+	_bs.y = height_at(_bs.x, _bs.z) + 0.2
+	print("SPAWN_OK pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " sites=", _sites_n,
+		" town_ready=", _ready, " nearest_house_m=", snappedf(_clearance(_bs), 0.1))
+	return _bs
 
 
 func _clearance(p: Vector3) -> float:

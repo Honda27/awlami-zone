@@ -1515,6 +1515,8 @@ func make_egypt_town() -> void:
 	if not _sites.is_empty():
 		H.zone_landing_sites = _sites
 	print("EGY_SITES n=", _sites.size(), " town_center=0,0 span=", span)
+	H.set_meta("town_ready", true)
+	print("TOWN_READY sites=", _sites.size())
 
 
 func _merge_node_mesh(n: Node3D) -> ArrayMesh:
