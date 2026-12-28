@@ -105,11 +105,11 @@ func make_materials():
 	tm.set_shader_parameter("force_sand", 1.0 if OS.get_cmdline_user_args().has("--egypt") else 0.0)
 	tm.set_shader_parameter("tint_grass", Color(0.86, 0.94, 0.74))
 	# ٢٨-١٢ (main ٨:٤١): الرمل جوه البلدة طلع رمادي (193,190,181) — تنت رمل أدفأ.
-	tm.set_shader_parameter("tint_sand", Color(0.92, 0.89, 0.42))
+	tm.set_shader_parameter("tint_sand", Color(0.95, 0.94, 0.93))
 	# 27-12: التراب والصخر كانوا على بلاطة ٧٫٧ م و١١٫٨ م ⇒ «عجينة». بقوا ٢٫٨٦ م و٢٫٠ م.
 	tm.set_shader_parameter("dirt_alb", TexL.tex("res://textures/terrain/Ground037_color.jpg"))
 	tm.set_shader_parameter("rock_alb", TexL.tex("res://textures/terrain/Rock030_color.jpg"))
-	tm.set_shader_parameter("sand_alb", TexL.tex("res://textures/desert/large_sandstone_blocks_01.jpg"))
+	tm.set_shader_parameter("sand_alb", TexL.tex("res://textures/terrain/Gravel023_color.jpg"))
 	tm.set_shader_parameter("dirt_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))
 	tm.set_shader_parameter("rock_nrm", TexL.tex("res://textures/terrain/Rock030_normal.jpg"))
 	tm.set_shader_parameter("sand_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))

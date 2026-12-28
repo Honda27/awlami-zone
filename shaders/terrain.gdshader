@@ -147,7 +147,7 @@ void fragment() {
 	float lum = dot(albedo, vec3(0.299, 0.587, 0.114));
 	albedo = mix(vec3(lum), albedo, 0.55) * 1.18;
 	// درجة ترابية دافية: نقلل الأزرق ونرجّح الأخضر-البني
-	albedo *= vec3(1.02, 1.00, 0.88);
+	albedo *= vec3(1.00, 0.995, 0.97);
 
 	ALBEDO = mix(albedo, vec3(1.0, 0.0, 1.0), debug_mag);
 	NORMAL_MAP = nrm;

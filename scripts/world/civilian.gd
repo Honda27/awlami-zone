@@ -1,0 +1,29 @@
+extends Node3D
+# ٢٨-١٢ (main ١٨:٣٣): مدني حي — نفس ريج البوتات (Female_Adult_05) بأنيميشن المشي،
+# بيمشي على شريط طريق، صفر كوليدر، وأبطأ من اللاعب.
+
+var speed := 1.15          # م/ث — مشي بشري هادي (اللاعب ٤٫٥+)
+var origin := Vector3.ZERO
+var dir := Vector3.RIGHT
+var span := 40.0           # نصف طول المسار اللي بيروح وييجي فيه
+var ap: AnimationPlayer = null
+var _t := 0.0
+var _phase := 0.0
+
+
+func _ready() -> void:
+	_phase = randf() * 6.2831
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	var w: float = speed / maxf(span, 1.0)
+	var d: float = sin(_t * w * 6.2831 + _phase) * span * 0.5
+	position = origin + dir * d
+	# بيلفّ في اتجاه مشيه (ماشي رايح ولا راجع)
+	var fwd: float = cos(_t * w * 6.2831 + _phase)
+	if absf(fwd) > 0.05:
+		var yaw: float = atan2(dir.x * signf(fwd), dir.z * signf(fwd))
+		rotation.y = lerp_angle(rotation.y, yaw, 0.12)
+	if ap != null and not ap.is_playing():
+		ap.play("walk")
