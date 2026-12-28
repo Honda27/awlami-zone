@@ -16,6 +16,8 @@ var weapon_skin := "default"
 var plane_skin := "mint"
 var chute_skin := "default"
 var character_id := "Male_Adult_01"
+# 28-12: مسار موديل اللاعب المختار من الاستوديو (فاضي = الافتراضي في main.gd)
+var character_path := ""
 # 23-12 (بند ٢٥): وضع اللعب — سولو/دوز/سكواد، بيتحفظ وبيتطبّق على عدد البوتات
 var mode := "solo"
 
@@ -47,6 +49,7 @@ func load_cfg() -> void:
 	plane_skin = str(c.get_value("game", "plane_skin", plane_skin))
 	chute_skin = str(c.get_value("game", "chute_skin", chute_skin))
 	character_id = str(c.get_value("game", "character_id", character_id))
+	character_path = str(c.get_value("game", "character_path", character_path))
 	mode = str(c.get_value("game", "mode", mode))
 	print("SETTINGS loaded quality=", quality, " volume=", volume, " sense=", sense, " touch=", touch_scale)
 
@@ -63,6 +66,7 @@ func save_cfg() -> void:
 	c.set_value("game", "plane_skin", plane_skin)
 	c.set_value("game", "chute_skin", chute_skin)
 	c.set_value("game", "character_id", character_id)
+	c.set_value("game", "character_path", character_path)
 	c.set_value("game", "mode", mode)
 	c.save(PATH)
 	print("SETTINGS saved quality=", quality, " volume=", volume, " sense=", sense, " touch=", touch_scale)
