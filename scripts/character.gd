@@ -594,7 +594,9 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 			" is_char=", (hit != null and hit["collider"].has_method("take_damage")),
 			" end=", (hit["position"] if hit else from + dir * 500.0),
 			" recoil_deg=", snappedf(recoil_deg, 0.01), " spread_deg=", snappedf(rad_to_deg(spread), 0.01),
-			" aim_err_deg=", snappedf(rad_to_deg((target_point - from).angle_to(dir)), 0.01))
+			" aim_err_deg=", snappedf(rad_to_deg((target_point - from).angle_to(dir)), 0.01),
+			" pitch_deg=", snappedf(rad_to_deg(atan2(dir.y, Vector2(dir.x, dir.z).length()) - atan2((target_point - from).y, Vector2((target_point - from).x, (target_point - from).z).length())), 0.01),
+			" yaw_deg=", snappedf(rad_to_deg(Vector2(dir.x, dir.z).angle_to(Vector2((target_point - from).x, (target_point - from).z))), 0.01))
 	var end = from + dir * 200.0
 	if hit:
 		end = hit["position"]

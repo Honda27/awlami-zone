@@ -927,19 +927,26 @@ func _combattest() -> void:
 	var _hits := 0
 	var _t_end := Time.get_ticks_msec() + 3000
 	var _shot := 0
+	var _shots_to_kill := 0
 	while Time.get_ticks_msec() < _t_end:
-		# 28-12: إعادة تصويب قبل كل طلقة — زي لاعب بيتابع الهدف، مش زناد ماسك.
+		if _bt.dead:
+			break
+		# 28-12: البوت بيتحرك رغم تجميد الفيزيكس — بنثبته على نقطته كل فريم.
+		_bt.global_position = _bp
+		# وإعادة تصويب قبل كل طلقة — زي لاعب بيتابع الهدف، مش زناد ماسك.
 		player.look_at(Vector3(_bt.global_position.x, player.global_position.y, _bt.global_position.z), Vector3.UP)
 		var _fired: bool = player.try_fire(_bt.global_position + Vector3(0, 1.0, 0))
 		if _fired:
 			_hits += 1
 			_shot += 1
+			_shots_to_kill = _shot
 			if _shot <= 3 or _shot % 5 == 0:
 				print("SHOT n=", _shot, " dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " hit=", _fired, " bot_hp=", snappedf(_bt.hp, 0.1))
 		await get_tree().process_frame
 	print("COMBATTEST bot_hp_before=", snappedf(_bhp0, 0.1), " bot_hp_after=", snappedf(_bt.hp, 0.1),
 		" player_hp_after=", snappedf(player.hp, 0.1), " hits=", _hits, " bot_dead=", _bt.dead,
-		" dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1))
+		" dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1),
+		" shots_to_kill=", _shots_to_kill)
 	get_tree().quit()
 
 
