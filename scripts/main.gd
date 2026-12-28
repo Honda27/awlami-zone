@@ -1186,18 +1186,22 @@ func _play60() -> void:
 					_phase = 1
 				else:
 					var _dir := Vector3(_tgt.x - player.global_position.x, 0.0, _tgt.z - player.global_position.z).normalized()
+					# ٢٨-١٢ (main ١٠:١١): الخطوة كانت ٩ سم/فريم — على ١ إطار/ثانية يعني ٥ م في دقيقة.
+					# الحركة بقت بالزمن: ٥٫٥ م/ث.
+					var _dtm: float = clampf(get_process_delta_time(), 0.02, 1.0)
+					var _step: float = clampf(5.5 * _dtm, 0.09, 6.0)
 					# لو خبطنا في حيطة، نلف حوالينها بدل ما نقف ونزن.
-					var _col: Variant = player.move_and_collide(_dir * 0.09)
+					var _col: Variant = player.move_and_collide(_dir * _step)
 					if _col != null:
 						_block_n += 1
 						if _block_n > 6:
 							_strafe = 1 if (_block_n / 6) % 2 == 0 else -1
 							_dir = Vector3(-_dir.z * float(_strafe), 0.0, _dir.x * float(_strafe))
-							player.move_and_collide(_dir * 0.09)
-							_walked += 0.09
+							player.move_and_collide(_dir * _step)
+							_walked += _step
 					else:
 						_block_n = 0
-						_walked += 0.09
+						_walked += _step
 		elif _phase == 1:
 			var _before := String(player.weapon) if player.weapon != null else "none"
 			pickup_near(player)
