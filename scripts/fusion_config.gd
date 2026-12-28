@@ -3,7 +3,7 @@ extends RefCounted
 # الـApp ID مش سِر (بيتحط في العميل عادي)، بس الباسورد والحساب في الخزنة.
 const APP_ID := "6810d33f-a88e-4de3-827e-6c06eda60256"
 const REGION := "eu"          # أقرب منطقة لأوروبا/مصر — تتغيّر لو اللاعبين في مكان تاني
-const MAX_PLAYERS := 30
+const MAX_PLAYERS := 100
 const ROOM := "awlamy-zone"
 
 

@@ -2,7 +2,7 @@ extends Node
 # الشبكة: السيرفر هو الحكم في الدم واللوت والدايرة والبوتات
 
 const PORT = 24545
-const MAX_PLAYERS = 30
+const MAX_PLAYERS = 100
 # 27-12: كل أسماء الأسلحة اللي اللعبة بتستخدمها — find() مايرجعش -1 فيكسر البتات.
 const WEAPON_IDS = ["pistol", "ar", "smg", "sniper", "shotgun", "lmg"]
 const AIRS = ["ground", "plane", "fall", "chute"]
