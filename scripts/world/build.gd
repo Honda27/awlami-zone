@@ -114,6 +114,10 @@ func run(g):
 	# 28-12 (main): ليستة ميشات حول نقطة السبان — رن headless بدون رندر (مفيش ذاكرة كارت).
 	if OS.get_cmdline_user_args().has("--nearmesh"):
 		var _ref: Vector3 = H.game.player.global_position if H.game.player != null else Vector3.ZERO
+		if H.game.player == null and H.zone_landing_sites.size() > 0:
+			_ref = H.zone_landing_sites[0].get("world", Vector3.ZERO)
+		if H.game.player == null and H.zone_landing_sites.size() > 0:
+			_ref = H.zone_landing_sites[0].get("world", Vector3.ZERO)
 		var _list: Array = []
 		var _total := 0
 		var _tris := 0
@@ -144,6 +148,12 @@ func run(g):
 				if _mat is BaseMaterial3D:
 					var _b := _mat as BaseMaterial3D
 					_info += "[s%d alb=%s tex=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null]
+				elif _mat is ShaderMaterial:
+					var _sm := _mat as ShaderMaterial
+					var _pn: Array = []
+					for _p in _sm.shader.get_shader_uniform_list() if _sm.shader != null else []:
+						_pn.append(String(_p.get("name", "?")))
+					_info += "[s%d shader=%s params=%s] " % [_si, (_sm.shader.resource_path if _sm.shader != null else "null"), str(_pn.slice(0, 12))]
 				else:
 					_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
 			print("NEARMESH ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1),

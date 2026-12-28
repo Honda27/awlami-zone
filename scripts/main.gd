@@ -782,6 +782,39 @@ func _dmgdbg() -> void:
 	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:759")
 
 
+# 28-12 (main): ٣ لقطات في رن واحد — لحظة الهبوط، +٨ ثواني، +٢٠ ثانية.
+func _shots3() -> void:
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 60000:
+		await get_tree().process_frame
+	if player != null and player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	print("SHOTS3 landed t=", snappedf(float(match_time), 0.1), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
+	await _shots3_grab("a")
+	await _shots3_wait(8.0)
+	await _shots3_grab("b")
+	await _shots3_wait(12.0)
+	await _shots3_grab("c")
+	print("SHOTS3 done t=", snappedf(float(match_time), 0.1), " alive=", alive_count())
+	get_tree().quit()
+
+
+func _shots3_wait(sec: float) -> void:
+	var _w := Time.get_ticks_msec() + int(sec * 1000.0)
+	while Time.get_ticks_msec() < _w:
+		await get_tree().process_frame
+
+
+func _shots3_grab(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png("/workspace/shots/shot_" + tag + ".png")
+		print("SHOTS3 saved ", tag, " t=", snappedf(float(match_time), 0.1), " size=", img.get_size())
+
+
 func _hudshot() -> void:
 	# 24-12 (main ٥:٢٦): تحت xvfb الفريم بياخد ١٠٠+ ملي ثانية، فـ٢٠٠ فريم انتظار = ٢٥ ثانية
 	# زيادة على تحميل العالم ⇒ الرن بيتقطع قبل الحفظ. مع --fastshot بننزّل اللاعب فورًا
@@ -849,7 +882,7 @@ func _hudshot() -> void:
 	if player != null:
 		var _q2 := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.0, 0), player.global_position + Vector3(0, -3.0, 0))
 		_q2.exclude = [player.get_rid()]
-		var _h2 := player.get_world_3d().direct_space_state.intersect_ray(_q2)
+		var _h2: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(_q2)
 		if not _h2.is_empty():
 			var _c2 = _h2.get("collider")
 			var _nm2: String = String((_c2 as Node).name) if _c2 is Node else "?"
@@ -1352,7 +1385,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1376,6 +1409,8 @@ func _ready():
 	if OS.get_cmdline_user_args().has("--animdbg"):
 		_animdbg.call_deferred()
 		return
+	if OS.get_cmdline_user_args().has("--shots3"):
+		_shots3.call_deferred()
 	if OS.get_cmdline_user_args().has("--hudshot"):
 		_hudshot.call_deferred()
 	# القياس يبدأ مع الماتش نفسه (بعد إحماء ٣ ثواني) مش مع المنيو
@@ -3771,9 +3806,21 @@ func _plan_next_circle():
 var _no_weapon_ms := 0
 
 
+var _zone_centered_on_land := false
+
+
 func _first60_weapon(delta: float) -> void:
 	if player == null or player.dead:
 		return
+	# 28-12 (main): اللاعب بينزل بره الدائرة ⇒ بيخسر صحة من أول ثانية وبيموت في ٢٥ ثانية.
+	# أول ما يلمس الأرض، لو بره الدائرة، الدائرة بتتمركز عليه.
+	if not _zone_centered_on_land and String(player.get("air")) == "ground":
+		_zone_centered_on_land = true
+		var _zd: float = Vector2(player.position.x, player.position.z).distance_to(zone_center)
+		if _zd > zone_radius - 30.0:
+			zone_center = Vector2(player.position.x, player.position.z)
+			next_center = zone_center
+			print("ZONE_RECENTER on_land dist_was=", snappedf(_zd, 0.1), " r=", snappedf(zone_radius, 0.1))
 	if String(player.get("air")) != "ground":
 		_no_weapon_ms = 0
 		return
