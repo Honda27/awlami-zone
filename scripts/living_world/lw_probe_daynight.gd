@@ -27,6 +27,9 @@ var _life_shot := false
 var _hero_shot := false
 var _hero_cam_set := false
 var _hero_wait := 0
+var _animal_shot := false
+var _animal_set := false
+var _animal_wait := 0
 
 
 func _initialize() -> void:
@@ -166,6 +169,33 @@ func _process(_delta: float) -> bool:
 			print("LWDBG hero pos=", h.global_position, " meshes=", meshes.size(), " visible=", vis,
 				" aabb_size=", ab.size, " skinned=", mi0.skin != null, " cam=", _cam.global_position)
 		_shot("heroes", 10.0)
+		return false
+	if not _animal_shot:
+		_animal_shot = true
+		_wx.set_state("clear")
+		_dn.set_hour(9.5)
+		for _i in 20:
+			_life.tick(0.08, float(_i) * 0.08)
+		if _life.animals.size() > 0:
+			var an: Node3D = _life.animals[0]["node"]
+			var cfwd2: Vector3 = -_cam.global_transform.basis.z
+			cfwd2.y = 0.0
+			cfwd2 = cfwd2.normalized()
+			var sp2: Vector3 = _cam.global_position + cfwd2 * 4.5
+			sp2.y = 0.0
+			an.global_position = sp2
+			var ap2: AnimationPlayer = _life._find_anim(an)
+			if ap2 != null and ap2.has_animation("walk"):
+				ap2.play("walk")
+			print("LWDBG animal_at=", an.global_position, " cam=", _cam.global_position)
+		_animal_set = true
+		return false
+	if _animal_set:
+		_animal_wait += 1
+		_life.tick(0.05, float(_animal_wait) * 0.05)
+		if _animal_wait < 6:
+			return false
+		_shot("animals", 9.5)
 		return false
 	if not _life_shot:
 		_life_shot = true

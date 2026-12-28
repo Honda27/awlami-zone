@@ -100,6 +100,31 @@
      "Rifle_Walk"
     ]
    }
+  },
+  {
+   "asset": "kenney_cube_pets",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — كلاب/قطط/بقر/ببغاء بأنيميشن idle/walk/run",
+   "source": "https://github.com/shorepine/kenney (3d/cube-pets) — أصل kenney.nl Animal/Cube Pets",
+   "license": "CC0 1.0 (Kenney)",
+   "installed_path": "models/living/animals/",
+   "files": {
+    "dog.glb": 119544,
+    "cat.glb": 165164,
+    "cow.glb": 128084,
+    "parrot.glb": 154124
+   },
+   "status": "شغال: ٨ حيوانات بتتحرك بأنيميشن walk — الشكل مكعبات (Kenney) مش AAA",
+   "measured": {
+    "animals": 8,
+    "clips": [
+     "static",
+     "idle",
+     "walk",
+     "run"
+    ],
+    "disk_bytes": 566916
+   }
   }
  ]
 }

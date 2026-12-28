@@ -29,6 +29,13 @@ var hero_paths := [
 ]
 var hero_walk_clips := ["Rifle_Walk", "Walk", "walk"]
 var hero_count := 0
+var animals := []
+var animal_count := 0
+const ANIMAL_PATHS := [
+	"res://models/living/animals/dog.glb",
+	"res://models/living/animals/cat.glb",
+	"res://models/living/animals/cow.glb",
+]
 var hero_fail := 0
 var car_count := 0
 var bird_count := 0
@@ -59,6 +66,10 @@ func build(host_node: Node3D, height_callable: Callable, road_callable: Callable
 	if OS.get_cmdline_user_args().has("--lwlight"):
 		_nh = 2
 	_spawn_heroes(_nh)
+	var _na := 8
+	if OS.get_cmdline_user_args().has("--lwlight"):
+		_na = 3
+	_spawn_animals(_na)
 	print("LW_LIFE build civ=", civ_count, " cars=", car_count, " birds=", bird_count,
 		" heroes=", hero_count, " hero_fail=", hero_fail,
 		" height_fn=", height_fn.is_valid(), " road_fn=", road_fn.is_valid())
@@ -120,6 +131,47 @@ func _fix_skin_paths(root_node: Node3D) -> void:
 			mi.skeleton = mi.get_path_to(sk)
 			fixed += 1
 	print("LW_SKINFIX meshes_fixed=", fixed, " bones=", sk.get_bone_count())
+
+
+func _spawn_animals(n: int) -> void:
+	for i in n:
+		var path: String = ANIMAL_PATHS[i % ANIMAL_PATHS.size()]
+		var node: Node3D = _load_gltf_fixed(path)
+		if node == null:
+			continue
+		root.add_child(node)
+		var p := _pick_point(6.0, 40.0, false)
+		node.global_position = p
+		var ap := _find_anim(node)
+		if ap != null:
+			for clip in ["walk", "Walk"]:
+				if ap.has_animation(clip):
+					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+					ap.play(clip)
+					ap.speed_scale = _rng.randf_range(0.8, 1.3)
+					break
+		animals.append({"node": node, "target": _pick_point(6.0, 45.0, false),
+			"speed": _rng.randf_range(0.7, 1.8)})
+		animal_count += 1
+
+
+func _update_animals(delta: float) -> void:
+	for a in animals:
+		var node: Node3D = a["node"]
+		if not is_instance_valid(node):
+			continue
+		var pos := node.global_position
+		var tgt: Vector3 = a["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 1.5:
+			a["target"] = _pick_point(6.0, 45.0, false)
+			continue
+		var dir := to.normalized()
+		pos += dir * float(a["speed"]) * delta
+		pos.y = _ground(pos.x, pos.z)
+		node.global_position = pos
+		node.rotation.y = atan2(dir.x, dir.z)
 
 
 func _find_anim(n: Node) -> AnimationPlayer:
@@ -250,6 +302,7 @@ func tick(delta: float, t: float) -> void:
 	_update_cars(delta)
 	_update_birds(delta, t)
 	_update_heroes(delta)
+	_update_animals(delta)
 	var now := Time.get_ticks_msec()
 	if now - _last_report_ms >= 5000:
 		_last_report_ms = now
@@ -324,7 +377,7 @@ func _report(tag: String) -> void:
 		avg_speed /= float(civ.size())
 	print("LW_LIFE tag=", tag, " civ=", civ_count, " cars=", car_count, " birds=", bird_count,
 		" avg_walk_mps=", snappedf(avg_speed, 0.01), " walked_m=", snappedf(_walked_m, 0.1),
-		" draw_sets=3 heroes=", hero_count)
+		" draw_sets=3 heroes=", hero_count, " animals=", animal_count)
 
 
 func status() -> Dictionary:
