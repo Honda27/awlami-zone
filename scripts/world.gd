@@ -43,6 +43,7 @@ var terrain_ms := 0
 var house_stats := {}
 
 var game
+var _interior
 # 23-12: طبقة إضاءة خاصة باللوت — ضوء تعبئة بيضرب اللوت بس، مش المشهد
 const LOOT_LAYER_BIT := 4
 var mats = {}

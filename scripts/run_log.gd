@@ -1,4 +1,5 @@
 extends RefCounted
+const BuildTag = preload("res://scripts/build_tag.gd")
 # 27-12 (main): لوج الجلسة على القرص — عشان الجهاز اللي مقفش عادي يورينا آخر لوج بنفسه.
 const PATH := "user://last_run.log"
 const PREV := "user://prev_run.log"

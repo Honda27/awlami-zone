@@ -1,4 +1,5 @@
 extends Node3D
+const BuildTag = preload("res://scripts/build_tag.gd")
 const DiagLog = preload("res://scripts/diag_log.gd")
 const RunLog = preload("res://scripts/run_log.gd")
 var _perf_on := false

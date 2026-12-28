@@ -490,59 +490,46 @@ func _crown_mesh() -> ArrayMesh:
 
 
 func _make_trees():
-	leaf_mat = _leaf_material()
-	bark_mat = _bark_material()
-	var crown = _crown_mesh()
-	var blob_mat = _blob_material()
-	var trunk = CylinderMesh.new()
-	trunk.top_radius = 0.10
-	trunk.bottom_radius = 0.30
-	trunk.height = 7.8
-	trunk.radial_segments = 8
+	# 28-12 (مهند): الشجر المكعّب اتشال بالكامل — كان أول حاجة بتقول «مش جاهز».
+	# بدله: كثبان رملية في المقدمة + صخور متفرقة بأحجام مختلفة + ظلالها.
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 8080
-	for i in 14:
-		var ang = -PI * 0.85 + i * 0.13 + rng.randf_range(-0.04, 0.04)
-		var dist = rng.randf_range(20.0, 42.0)
-		var base = Vector3(cos(ang) * dist, 0, sin(ang) * dist - 4.0)
-		var s = rng.randf_range(0.60, 1.25)
-		var tw = rng.randf_range(0.13, 0.26)
-		var bw = rng.randf_range(0.52, 0.82)
-		var th = rng.randf_range(2.7, 3.7)
-		var tk = CylinderMesh.new()
-		tk.top_radius = tw
-		tk.bottom_radius = bw
-		tk.height = th
-		tk.radial_segments = 9
-		var lean = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.07))
-		var rot = lean * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
-		var t1 = MeshInstance3D.new()
-		t1.mesh = tk
-		t1.material_override = bark_mat
-		t1.transform = Transform3D(rot, base + Vector3(0, th * 0.5 * s, 0))
-		add_child(t1)
-		var t2 = MeshInstance3D.new()
-		t2.mesh = crown
-		t2.material_override = leaf_mat
-		t2.transform = Transform3D(rot, base)
-		add_child(t2)
-		var bq = PlaneMesh.new()
-		bq.size = Vector2(11.0 * s, 8.6 * s)
-		var bm = MeshInstance3D.new()
-		bm.mesh = bq
-		bm.material_override = blob_mat
-		bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bm.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), base + Vector3(0, 0.035, 0))
-		add_child(bm)
-		var bq2 = PlaneMesh.new()
-		bq2.size = Vector2(4.2 * s, 4.2 * s)
-		var bm2 = MeshInstance3D.new()
-		bm2.mesh = bq2
-		bm2.material_override = _blob_material(0.55)
-		bm2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bm2.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), base + Vector3(0, 0.03, 0))
-		add_child(bm2)
-
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.42, 0.34, 0.26)
+	rock_mat.roughness = 0.95
+	rock_mat.metallic = 0.0
+	var dune_mat := StandardMaterial3D.new()
+	dune_mat.albedo_color = Color(0.72, 0.60, 0.42)
+	dune_mat.roughness = 1.0
+	# كثبان: كرات مسطّحة كبيرة على مسافات مختلفة — بتكسر خط الأفق.
+	for i in 9:
+		var ang = -PI * 0.95 + i * 0.22 + rng.randf_range(-0.05, 0.05)
+		var dist = rng.randf_range(26.0, 55.0)
+		var dm := SphereMesh.new()
+		dm.radius = rng.randf_range(7.0, 16.0)
+		dm.height = dm.radius * rng.randf_range(0.20, 0.34)
+		dm.radial_segments = 24
+		dm.rings = 12
+		var dn := MeshInstance3D.new()
+		dn.mesh = dm
+		dn.material_override = dune_mat
+		dn.position = Vector3(cos(ang) * dist, -dm.height * 0.35, sin(ang) * dist - 4.0)
+		dn.rotation.y = rng.randf() * TAU
+		add_child(dn)
+	# صخور: مكعبات مشطوفة بأحجام متفرقة، قريبة وبعيدة.
+	for i in 22:
+		var ang = rng.randf_range(-PI * 1.05, -PI * 0.05)
+		var dist = rng.randf_range(6.0, 34.0)
+		var s2 = rng.randf_range(0.25, 1.6)
+		var rm := BoxMesh.new()
+		rm.size = Vector3(s2 * rng.randf_range(0.8, 1.6), s2 * rng.randf_range(0.5, 1.1), s2 * rng.randf_range(0.8, 1.5))
+		var rn := MeshInstance3D.new()
+		rn.mesh = rm
+		rn.material_override = rock_mat
+		rn.position = Vector3(cos(ang) * dist, rm.size.y * 0.35, sin(ang) * dist - 4.0)
+		rn.rotation = Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
+		add_child(rn)
+	print("MENU_SCENERY dunes=9 rocks=22 trees=0")
 
 func _make_lights():
 	var key = DirectionalLight3D.new()

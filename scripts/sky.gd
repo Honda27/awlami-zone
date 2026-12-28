@@ -4,11 +4,11 @@ extends RefCounted
 const CODE = """
 shader_type sky;
 
-uniform vec3 top_color : source_color = vec3(0.075, 0.155, 0.34);
+uniform vec3 top_color : source_color = vec3(0.20, 0.42, 0.72);
 uniform vec3 horizon_color : source_color = vec3(0.86, 0.80, 0.72);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.86, 0.62);
 uniform vec3 cloud_light : source_color = vec3(1.0, 0.97, 0.93);
-uniform vec3 cloud_dark : source_color = vec3(0.42, 0.46, 0.55);
+uniform vec3 cloud_dark : source_color = vec3(0.62, 0.66, 0.74);
 uniform float cloud_cover = 0.46;
 uniform float cloud_height = 0.16;
 uniform float cloud_scale = 2.2;
