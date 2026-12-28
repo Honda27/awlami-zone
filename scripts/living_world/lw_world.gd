@@ -174,7 +174,11 @@ func _maybe_shot() -> void:
 		_shot_cam.name = "LW_ShotCam"
 		_shot_vp.add_child(_shot_cam)
 		_shot_cam.global_position = cam_pos
-		_shot_cam.look_at(look_pos)
+		if OS.get_cmdline_user_args().has("--lwsky"):
+			_shot_cam.look_at(cam_pos + Vector3(0.0, 26.0, 0.0) + best_dir * 6.0)
+			print("LW_SKY shot=up")
+		else:
+			_shot_cam.look_at(look_pos)
 		_shot_cam.fov = 55.0
 		_shot_cam.current = true
 		print("LW_SHOT_CAM cam=", cam_pos, " look=", look_pos, " spot=", spot, " dir=", best_dir)
@@ -242,11 +246,19 @@ func _maybe_shot() -> void:
 	else:
 		img = get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("/workspace/shots")
-	var path := "/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else "/workspace/shots/lw_heroes.png"
+	var path := "/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else ("/workspace/shots/lw_sky.png" if OS.get_cmdline_user_args().has("--lwsky") else "/workspace/shots/lw_heroes.png")
 	var err := img.save_png(path)
 	var hour := -1.0
 	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:
 		hour = dn.sky3d.tod.current_time
+	if dn != null and dn.sky3d != null and dn.sky3d.sky != null and dn.sky3d.sky.sky_material != null:
+		var sm5 := dn.sky3d.sky.sky_material as ShaderMaterial
+		print("LW_STARS starfield=", sm5.get_shader_parameter("starfield_enabled"),
+			" starmap=", sm5.get_shader_parameter("starmap_enabled"),
+			" star_color=", sm5.get_shader_parameter("star_field_color"),
+			" scint=", sm5.get_shader_parameter("star_scintillation"),
+			" moon_en=", sm5.get_shader_parameter("moon_enabled"),
+			" moon_size=", sm5.get_shader_parameter("moon_size"))
 	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
 		" hour=", snappedf(hour, 0.01), " weather=", (wx.state if wx != null else "clear"),
 		" heroes=", (life.hero_count if life != null else 0),
