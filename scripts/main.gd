@@ -814,6 +814,47 @@ func _hudshot() -> void:
 				psz = Vector3(maxf(psz.x, ws.x), maxf(psz.y, ws.y), maxf(psz.z, ws.z))
 		print("PLANESIZE aabb_m=", psz, " player_h=1.8 ratio=", snappedf(maxf(psz.x, psz.z) / 1.8, 0.1))
 	print("HUDSHOT grounded=", player != null and player.is_on_floor(), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
+	# 28-12 (main): ليستة كل ميش في ٢٥ متر — اللي ألبدوه قريب من صفر أو من غير تكستشر هو السواد.
+	if player != null:
+		var _near: Array = []
+		for _mi in get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
+			var _m := _mi as MeshInstance3D
+			if _m == null or _m.mesh == null:
+				continue
+			var _d: float = _m.global_position.distance_to(player.global_position)
+			if _d > 25.0:
+				continue
+			var _ab: AABB = _m.mesh.get_aabb()
+			var _sz: float = _ab.size.x * _ab.size.y * _ab.size.z
+			_near.append([_sz, _d, _m, _ab])
+		_near.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+		print("NEARMESH n=", _near.size())
+		for _e in _near.slice(0, 14):
+			var _m2: MeshInstance3D = _e[2]
+			var _ab2: AABB = _e[3]
+			var _sc: int = _m2.mesh.get_surface_count()
+			var _info := ""
+			for _si in mini(_sc, 3):
+				var _mat = _m2.material_override
+				if _mat == null:
+					_mat = _m2.mesh.surface_get_material(_si)
+				if _mat is BaseMaterial3D:
+					var _b := _mat as BaseMaterial3D
+					_info += "[s%d alb=%s rough=%.2f tex=%s] " % [_si, str(_b.albedo_color), _b.roughness, _b.albedo_texture != null]
+				else:
+					_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
+			print("NEARMESH ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1),
+				" surf=", _sc, " shadow=", _m2.cast_shadow, " ", _info)
+	# 28-12 (main): إيه الميش اللي تحت اللاعب بالظبط — عشان السطح الأسود يتسمى مش يتخمّن.
+	if player != null:
+		var _q2 := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.0, 0), player.global_position + Vector3(0, -3.0, 0))
+		_q2.exclude = [player.get_rid()]
+		var _h2 := player.get_world_3d().direct_space_state.intersect_ray(_q2)
+		if not _h2.is_empty():
+			var _c2 = _h2.get("collider")
+			var _nm2: String = String((_c2 as Node).name) if _c2 is Node else "?"
+			var _par: String = String((_c2 as Node).get_parent().name) if _c2 is Node and (_c2 as Node).get_parent() != null else "?"
+			print("UNDERFOOT collider=", _nm2, " parent=", _par, " y=", snappedf(float(_h2["position"].y), 0.1))
 	if OS.get_cmdline_user_args().has("--posedbg") and player != null:
 		var rg = player.get("rig")
 		if rg != null:
