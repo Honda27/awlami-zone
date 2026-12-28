@@ -33,13 +33,30 @@ var queues := {}
 var _bots := {}
 var _next_bot_id := 1000
 
+# ---------- 28-12: إعادة الاتصال + عدّاد البايتات ----------
+const RECONNECT_MAX = 5
+const GRACE_S = 20.0
+var _reconnect_ip := ""
+var _reconnect_tries := 0
+var _reconnect_at_ms := 0
+var _token := 0
+var _tokens := {}
+var _grace := {}
+var _sent_bytes := 0
+var _recv_bytes := 0
+var _bytes_until_ms := 0
+var _drop_at_ms := 0
+
 
 func _ready():
 	multiplayer.peer_connected.connect(_joined)
 	multiplayer.peer_disconnected.connect(_left)
 	multiplayer.connected_to_server.connect(_audio_connected)
-	multiplayer.connection_failed.connect(func(): _drop("الاتصال فشل"))
-	multiplayer.server_disconnected.connect(func(): _drop("السيرفر قفل"))
+	multiplayer.connection_failed.connect(func(): _on_link_lost("الاتصال فشل"))
+	multiplayer.server_disconnected.connect(func(): _on_link_lost("السيرفر قفل"))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--droptest="):
+			_drop_at_ms = GameClock.now_ms() + int(float(a.substr(11)) * 1000.0)
 	if "--server" in OS.get_cmdline_user_args():
 		open("server")
 	# 23-12 (main ١:٥٠): مدخل عميل صريح للاختبار متعدد الجلسات — من غير حساب ولا NetConfig.
@@ -77,10 +94,83 @@ func online() -> bool:
 	return mode != "offline"
 
 
+# ---------- 28-12: إعادة الاتصال ----------
+func _on_link_lost(why: String) -> void:
+	# في وضع العميل: منقفلش المشهد — بنحاول نرجع بنفس الجلسة.
+	if mode == "client" and _reconnect_ip != "" and _reconnect_tries < RECONNECT_MAX:
+		_reconnect_tries += 1
+		_reconnect_at_ms = GameClock.now_ms() + int(pow(2.0, float(_reconnect_tries - 1)) * 1000.0)
+		print("NET_RECONNECT try=%d/%d why=%s" % [_reconnect_tries, RECONNECT_MAX, why])
+		_say("الاتصال اتقطع — بحاول أرجع (%d/%d)" % [_reconnect_tries, RECONNECT_MAX])
+		_start_client(_reconnect_ip)
+		return
+	_drop(why)
+
+
+func _start_client(ip: String) -> void:
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	var peer = ENetMultiplayerPeer.new()
+	var err = peer.create_client(ip, PORT)
+	if err != OK:
+		print("NET_RECONNECT fail err=%d" % err)
+		return
+	multiplayer.multiplayer_peer = peer
+
+
+@rpc("any_peer", "reliable")
+func hello(token: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var sid := multiplayer.get_remote_sender_id()
+	if _tokens.has(token):
+		var idx: int = _tokens[token]
+		if idx >= 0 and idx < roster.size():
+			roster[idx] = sid
+			_grace.erase(idx)
+			print("NET_REJOIN ok idx=%d new_peer=%d" % [idx, sid])
+			_say("لاعب رجع مكانه (%d)" % (idx + 1))
+			return
+	_tokens[token] = roster.find(sid)
+	print("NET_HELLO peer=%d token_registered=%s" % [sid, str(_tokens.has(token))])
+
+
+func _grace_tick() -> void:
+	if not multiplayer.is_server() or _grace.is_empty():
+		return
+	var now := GameClock.now_ms()
+	for idx: int in _grace.keys():
+		if now >= int(_grace[idx]):
+			_grace.erase(idx)
+			print("NET_GRACE expired idx=%d" % idx)
+			if game and idx < game.fighters.size():
+				game.fighters[idx].take_damage(9999.0, null, true)
+
+
+func _bytes_tick() -> void:
+	var now := GameClock.now_ms()
+	if _bytes_until_ms == 0:
+		_bytes_until_ms = now + 5000
+		return
+	if now < _bytes_until_ms:
+		return
+	var span := float(now - (_bytes_until_ms - 5000)) / 1000.0
+	print("NET_BYTES role=%s sent_bps=%.0f recv_bps=%.0f" % [mode, float(_sent_bytes) / span, float(_recv_bytes) / span])
+	_sent_bytes = 0
+	_recv_bytes = 0
+	_bytes_until_ms = now + 5000
+
+
 func _audio_connected() -> void:
 	Sfx.enter_scene("lobby")
 	Sfx.flat("notifications/message")
 	_say("اتصلت.. مستني البداية")
+	# 28-12: بعد أي اتصال (أول مرة أو رجوع) بنبعت التوكِن عشان السيرفر يرجّعنا مكاننا.
+	if mode == "client" and _token != 0:
+		if _reconnect_tries > 0:
+			print("NET_RECONNECT ok after=%d" % _reconnect_tries)
+			_reconnect_tries = 0
+		hello.rpc_id(1, _token)
 
 
 func _say(text: String):
@@ -112,6 +202,11 @@ func open(as_mode: String, ip: String = "", role: String = ""):
 		return
 	multiplayer.multiplayer_peer = peer
 	mode = as_mode
+	if mode == "client":
+		_reconnect_ip = ip.strip_edges()
+		_reconnect_tries = 0
+		if _token == 0:
+			_token = randi()
 	roster = [1] if mode == "host" else []
 	countdown = 30.0
 	_countdown_until_ms = GameClock.until(30.0)
@@ -180,7 +275,10 @@ func _left(id: int):
 		roster.erase(id)
 		_say("اللاعبين: %d / %d" % [roster.size(), MAX_PLAYERS])
 	elif game and id in roster:
-		game.fighters[roster.find(id)].take_damage(9999.0, null, true)
+		# 28-12: مهلة ٢٠ ثانية قبل ما اللاعب يتحسب خارج — عشان يقدر يرجع.
+		var idx := roster.find(id)
+		_grace[idx] = GameClock.now_ms() + int(GRACE_S * 1000.0)
+		print("NET_GRACE start idx=%d sec=%.0f" % [idx, GRACE_S])
 
 
 # 27-12: تسجيل بوت في حالة الشبكة — بيرجع id حقيقي والبوت بيدخل bodies فورًا.
@@ -232,6 +330,14 @@ func begin(new_seed: int, ids: Array):
 
 func _physics_process(delta):
 	_sync_bodies()
+	_grace_tick()
+	_bytes_tick()
+	if _drop_at_ms > 0 and GameClock.now_ms() >= _drop_at_ms:
+		_drop_at_ms = 0
+		if multiplayer.is_server() and roster.size() > 1:
+			var victim: int = roster[roster.size() - 1]
+			print("NET_DROPTEST dropping peer=%d" % victim)
+			multiplayer.multiplayer_peer.disconnect_peer(victim)
 	if mode == "server" and not started and roster.size() >= 2:
 		countdown = GameClock.remaining_s(_countdown_until_ms)
 		if countdown <= 0.0 or roster.size() >= MAX_PLAYERS:
@@ -248,7 +354,9 @@ func _physics_process(delta):
 		var p = game.player
 		if p and not p.dead:
 			var q = p.global_position
-			state.rpc_id(1, PackedFloat32Array([q.x, q.y, q.z, p.yaw, p.pitch, _flags(p), local_input.x, local_input.y]))
+			var d := PackedFloat32Array([q.x, q.y, q.z, p.yaw, p.pitch, _flags(p), local_input.x, local_input.y])
+			_sent_bytes += d.size() * 4 + 24
+			state.rpc_id(1, d)
 		return
 	# 27-12: السيرفر بيسجّل إدخال اللاعب المحلي في الطابور زي أي لاعب تاني.
 	var me := multiplayer.get_unique_id()
@@ -262,6 +370,7 @@ func _physics_process(delta):
 		var q = f.global_position
 		data.append_array([q.x, q.y, q.z, f.yaw, f.pitch, _flags(f), f.hp, f.armor, f.kills])
 	var z = [game.zone_center, game.zone_radius, game.next_center, game.zone_stage, game.zone_timer, game.shrinking]
+	_sent_bytes += data.size() * 4 + 64
 	snapshot.rpc(data, z)
 
 
@@ -287,6 +396,7 @@ func _sender():
 
 @rpc("any_peer", "unreliable_ordered")
 func state(d: PackedFloat32Array):
+	_recv_bytes += d.size() * 4 + 24
 	var f = _sender()
 	if f == null or (d.size() != 6 and d.size() != 8):
 		return
@@ -305,6 +415,7 @@ func state(d: PackedFloat32Array):
 
 @rpc("authority", "unreliable_ordered")
 func snapshot(d: PackedFloat32Array, z: Array):
+	_recv_bytes += d.size() * 4 + 64
 	if game == null or d.size() != game.fighters.size() * 9:
 		return
 	for i in game.fighters.size():
