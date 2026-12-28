@@ -788,11 +788,19 @@ func _match60() -> void:
 		await get_tree().process_frame
 	if player != null and player.has_method("jump_from_plane"):
 		player.jump_from_plane()
-	while match_time < 60.0 and Time.get_ticks_msec() - _t0 < 220000:
+	# 28-12 (main): طباعة الأحياء كل ٣٠ ثانية لحد ١٨٠ — جدول التوازن اللي main طلبه.
+	var _next_mark := 30.0
+	while match_time < 180.0 and Time.get_ticks_msec() - _t0 < 400000:
+		if match_time >= _next_mark:
+			print("MATCH60 t=", snappedf(float(match_time), 0.1), " alive=", alive_count(), " fighters=", fighters.size(),
+				" player_dead=", (player.dead if player != null else true), " hp=", snappedf(player.hp, 0.1) if player != null else -1.0,
+				" over=", over)
+			_next_mark += 30.0
+		if over:
+			print("MATCH60 over t=", snappedf(float(match_time), 0.1), " alive=", alive_count(),
+				" player_dead=", (player.dead if player != null else true))
+			break
 		await get_tree().process_frame
-	print("MATCH60 t=", snappedf(float(match_time), 0.1), " alive=", alive_count(), " fighters=", fighters.size(),
-		" player_dead=", (player.dead if player != null else true), " hp=", snappedf(player.hp, 0.1) if player != null else -1.0,
-		" over=", over)
 	get_tree().quit()
 
 
@@ -2599,7 +2607,10 @@ func _make_environment():
 	var env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# 28-12 (main): كان AMBIENT_SOURCE_SKY بدون طاقة ⇒ الظل أسود نقي. نفس إعداد env.gd.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.65, 0.80)
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.44, 0.48, 0.36)

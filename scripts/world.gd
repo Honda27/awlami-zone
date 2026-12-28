@@ -300,7 +300,7 @@ var grass_on_road := 0
 # بندمج المسارات المتوازية (أقل من ٢ م وزاوية ±١٥°) في طريق واحد.
 # عشب قريب كثيف: حلقة متحركة حوالين اللاعب — كثافة عالية في 35 م، وتتحدّث لما اللاعب يتحرك
 # 28-12 (main): صحرا — النجيل المخفّض (كان ١٠٠٠٠ وبيغطي الكادر أخضر)
-const NEAR_GRASS_COUNT := 800
+const NEAR_GRASS_COUNT := 0
 var near_grass_count := NEAR_GRASS_COUNT
 const NEAR_GRASS_RADIUS := 84.0
 var near_grass_mm: MultiMesh
