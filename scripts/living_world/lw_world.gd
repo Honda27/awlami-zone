@@ -234,6 +234,10 @@ func _maybe_shot() -> void:
 			if cl != null and cl.visible:
 				cl.visible = false
 				_hud_hidden.append(cl)
+		# المدنيين الإجرائيين (MultiMesh) مش مستوى للكادر القريب — بنخفيهم وقت اللقط بس.
+		if close_mode and life != null and life.civ_mm != null:
+			life.civ_mm.visible = false
+			print("LW_HIDE_CIV shot_only=true")
 		_shot_stage = 1
 		return
 	if _shot_stage == 1:

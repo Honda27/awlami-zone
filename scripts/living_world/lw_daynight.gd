@@ -212,11 +212,23 @@ func _enforce_sky_lights() -> void:
 					print("LW_SKY_SYNC params=", copied, " star_tex=", (em.get_shader_parameter("star_field_texture") != null))
 	if env != null:
 		var is_day_now: bool = sky3d.is_day() if sky3d != null else true
-		var want_exp := 1.0 if is_day_now else 0.55
+		if sky3d.sky != null and not is_day_now and sky3d.sky_contribution > 0.09:
+			sky3d.sky_contribution = 0.08
+			print("LW_SKY_CONTRIB night=0.08")
+		var want_exp := 1.0 if is_day_now else 0.11
 		if absf(env.tonemap_exposure - want_exp) > 0.01:
 			env.tonemap_exposure = want_exp
 			print("LW_NIGHT_EXPOSURE=", want_exp)
-		var want_amb := 0.55 if is_day_now else 0.16
+		if env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			print("LW_AMB_SRC forced=COLOR")
+		var want_amb := 0.55 if is_day_now else 0.06
+		if OS.get_cmdline_user_args().has("--lwblackout"):
+			want_amb = 0.0
+			if sky3d.sky != null:
+				sky3d.sky.moon_light_energy = 0.0
+			if sky3d.sun != null:
+				(sky3d.sun as DirectionalLight3D).light_energy = 0.0
 		if absf(env.ambient_light_energy - want_amb) > 0.01:
 			env.ambient_light_energy = want_amb
 			print("LW_AMBIENT day=", is_day_now, " energy=", want_amb)
@@ -373,7 +385,10 @@ func _update_star_dome() -> void:
 	if star_dome == null:
 		return
 	var is_day_now: bool = sky3d.is_day() if sky3d != null else true
-	var want_vis := not is_day_now
+	var sun_alt := 0.0
+	if sky3d != null and sky3d.sky != null:
+		sun_alt = sky3d.sky.sun_altitude
+	var want_vis := (not is_day_now) and sun_alt < deg_to_rad(-4.0)
 	if star_dome.visible != want_vis:
 		star_dome.visible = want_vis
 		print("LW_STAR_FIELD visible=", want_vis)
