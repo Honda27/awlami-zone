@@ -132,52 +132,58 @@
       "i": 0,
       "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_hp_per_s": 1.0
+      "damage": 1.0
      },
      {
       "i": 1,
       "radius_m": 638.0,
       "at_seconds": 137,
-      "damage_hp_per_s": 6.6
+      "damage": 6.6
      },
      {
       "i": 2,
       "radius_m": 393.2,
       "at_seconds": 274,
-      "damage_hp_per_s": 12.1
+      "damage": 12.1
      },
      {
       "i": 3,
       "radius_m": 242.4,
       "at_seconds": 411,
-      "damage_hp_per_s": 17.7
+      "damage": 17.7
      },
      {
       "i": 4,
       "radius_m": 149.4,
       "at_seconds": 549,
-      "damage_hp_per_s": 23.3
+      "damage": 23.3
      },
      {
       "i": 5,
       "radius_m": 92.1,
       "at_seconds": 686,
-      "damage_hp_per_s": 28.9
+      "damage": 28.9
      },
      {
       "i": 6,
       "radius_m": 56.8,
       "at_seconds": 823,
-      "damage_hp_per_s": 34.4
+      "damage": 34.4
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage_hp_per_s": 40.0
+      "damage": 40.0
      }
     ],
-    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage",
+     "damage_unit": "hp_per_second"
+    }
    },
    "ranked": false,
    "bots_fill": true,
@@ -216,52 +222,58 @@
       "i": 0,
       "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_hp_per_s": 1.0
+      "damage": 1.0
      },
      {
       "i": 1,
       "radius_m": 638.0,
       "at_seconds": 137,
-      "damage_hp_per_s": 6.6
+      "damage": 6.6
      },
      {
       "i": 2,
       "radius_m": 393.2,
       "at_seconds": 274,
-      "damage_hp_per_s": 12.1
+      "damage": 12.1
      },
      {
       "i": 3,
       "radius_m": 242.4,
       "at_seconds": 411,
-      "damage_hp_per_s": 17.7
+      "damage": 17.7
      },
      {
       "i": 4,
       "radius_m": 149.4,
       "at_seconds": 549,
-      "damage_hp_per_s": 23.3
+      "damage": 23.3
      },
      {
       "i": 5,
       "radius_m": 92.1,
       "at_seconds": 686,
-      "damage_hp_per_s": 28.9
+      "damage": 28.9
      },
      {
       "i": 6,
       "radius_m": 56.8,
       "at_seconds": 823,
-      "damage_hp_per_s": 34.4
+      "damage": 34.4
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage_hp_per_s": 40.0
+      "damage": 40.0
      }
     ],
-    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage",
+     "damage_unit": "hp_per_second"
+    }
    },
    "ranked": false,
    "bots_fill": true,
@@ -300,52 +312,58 @@
       "i": 0,
       "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_hp_per_s": 1.0
+      "damage": 1.0
      },
      {
       "i": 1,
       "radius_m": 638.0,
       "at_seconds": 137,
-      "damage_hp_per_s": 6.6
+      "damage": 6.6
      },
      {
       "i": 2,
       "radius_m": 393.2,
       "at_seconds": 274,
-      "damage_hp_per_s": 12.1
+      "damage": 12.1
      },
      {
       "i": 3,
       "radius_m": 242.4,
       "at_seconds": 411,
-      "damage_hp_per_s": 17.7
+      "damage": 17.7
      },
      {
       "i": 4,
       "radius_m": 149.4,
       "at_seconds": 549,
-      "damage_hp_per_s": 23.3
+      "damage": 23.3
      },
      {
       "i": 5,
       "radius_m": 92.1,
       "at_seconds": 686,
-      "damage_hp_per_s": 28.9
+      "damage": 28.9
      },
      {
       "i": 6,
       "radius_m": 56.8,
       "at_seconds": 823,
-      "damage_hp_per_s": 34.4
+      "damage": 34.4
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage_hp_per_s": 40.0
+      "damage": 40.0
      }
     ],
-    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage",
+     "damage_unit": "hp_per_second"
+    }
    },
    "ranked": false,
    "bots_fill": true,
@@ -404,52 +422,58 @@
       "i": 0,
       "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_hp_per_s": 1.0
+      "damage": 1.0
      },
      {
       "i": 1,
       "radius_m": 638.0,
       "at_seconds": 137,
-      "damage_hp_per_s": 6.6
+      "damage": 6.6
      },
      {
       "i": 2,
       "radius_m": 393.2,
       "at_seconds": 274,
-      "damage_hp_per_s": 12.1
+      "damage": 12.1
      },
      {
       "i": 3,
       "radius_m": 242.4,
       "at_seconds": 411,
-      "damage_hp_per_s": 17.7
+      "damage": 17.7
      },
      {
       "i": 4,
       "radius_m": 149.4,
       "at_seconds": 549,
-      "damage_hp_per_s": 23.3
+      "damage": 23.3
      },
      {
       "i": 5,
       "radius_m": 92.1,
       "at_seconds": 686,
-      "damage_hp_per_s": 28.9
+      "damage": 28.9
      },
      {
       "i": 6,
       "radius_m": 56.8,
       "at_seconds": 823,
-      "damage_hp_per_s": 34.4
+      "damage": 34.4
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage_hp_per_s": 40.0
+      "damage": 40.0
      }
     ],
-    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage",
+     "damage_unit": "hp_per_second"
+    }
    },
    "ranked": false,
    "bots_fill": true,
@@ -496,52 +520,58 @@
       "i": 0,
       "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_hp_per_s": 1.0
+      "damage": 1.0
      },
      {
       "i": 1,
       "radius_m": 638.0,
       "at_seconds": 137,
-      "damage_hp_per_s": 6.6
+      "damage": 6.6
      },
      {
       "i": 2,
       "radius_m": 393.2,
       "at_seconds": 274,
-      "damage_hp_per_s": 12.1
+      "damage": 12.1
      },
      {
       "i": 3,
       "radius_m": 242.4,
       "at_seconds": 411,
-      "damage_hp_per_s": 17.7
+      "damage": 17.7
      },
      {
       "i": 4,
       "radius_m": 149.4,
       "at_seconds": 549,
-      "damage_hp_per_s": 23.3
+      "damage": 23.3
      },
      {
       "i": 5,
       "radius_m": 92.1,
       "at_seconds": 686,
-      "damage_hp_per_s": 28.9
+      "damage": 28.9
      },
      {
       "i": 6,
       "radius_m": 56.8,
       "at_seconds": 823,
-      "damage_hp_per_s": 34.4
+      "damage": 34.4
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage_hp_per_s": 40.0
+      "damage": 40.0
      }
     ],
-    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage",
+     "damage_unit": "hp_per_second"
+    }
    },
    "ranked": false,
    "bots_fill": true,
@@ -587,54 +617,60 @@
       "i": 0,
       "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_hp_per_s": 1.0
+      "damage": 1.0
      },
      {
       "i": 1,
       "radius_m": 638.0,
       "at_seconds": 69,
-      "damage_hp_per_s": 6.6
+      "damage": 6.6
      },
      {
       "i": 2,
       "radius_m": 393.2,
       "at_seconds": 137,
-      "damage_hp_per_s": 12.1
+      "damage": 12.1
      },
      {
       "i": 3,
       "radius_m": 242.4,
       "at_seconds": 206,
-      "damage_hp_per_s": 17.7
+      "damage": 17.7
      },
      {
       "i": 4,
       "radius_m": 149.4,
       "at_seconds": 274,
-      "damage_hp_per_s": 23.3
+      "damage": 23.3
      },
      {
       "i": 5,
       "radius_m": 92.1,
       "at_seconds": 343,
-      "damage_hp_per_s": 28.9
+      "damage": 28.9
      },
      {
       "i": 6,
       "radius_m": 56.8,
       "at_seconds": 411,
-      "damage_hp_per_s": 34.4
+      "damage": 34.4
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 480,
-      "damage_hp_per_s": 40.0
+      "damage": 40.0
      }
     ],
     "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
     "speed_multiplier": 2,
-    "speed_note": "الزون كله ٨ دقايق (نص الـ١٦) — السرعة ناتجة من الجدول نفسه، مش مضاعف بيتطبّق في الكود"
+    "speed_note": "الزون كله ٨ دقايق (نص الـ١٦) — السرعة ناتجة من الجدول نفسه، مش مضاعف بيتطبّق في الكود",
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage",
+     "damage_unit": "hp_per_second"
+    }
    },
    "ranked": false,
    "bots_fill": true,
@@ -691,52 +727,58 @@
        "i": 0,
        "radius_m": 800.0,
        "at_seconds": 0,
-       "damage_hp_per_s": 1.0
+       "damage": 1.0
       },
       {
        "i": 1,
        "radius_m": 511.6,
        "at_seconds": 137,
-       "damage_hp_per_s": 6.6
+       "damage": 6.6
       },
       {
        "i": 2,
        "radius_m": 327.2,
        "at_seconds": 274,
-       "damage_hp_per_s": 12.1
+       "damage": 12.1
       },
       {
        "i": 3,
        "radius_m": 209.2,
        "at_seconds": 411,
-       "damage_hp_per_s": 17.7
+       "damage": 17.7
       },
       {
        "i": 4,
        "radius_m": 133.8,
        "at_seconds": 549,
-       "damage_hp_per_s": 23.3
+       "damage": 23.3
       },
       {
        "i": 5,
        "radius_m": 85.6,
        "at_seconds": 686,
-       "damage_hp_per_s": 28.9
+       "damage": 28.9
       },
       {
        "i": 6,
        "radius_m": 54.7,
        "at_seconds": 823,
-       "damage_hp_per_s": 34.4
+       "damage": 34.4
       },
       {
        "i": 7,
        "radius_m": 35.0,
        "at_seconds": 960,
-       "damage_hp_per_s": 40.0
+       "damage": 40.0
       }
      ],
-     "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
+     "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+     "table_keys": {
+      "radius": "radius_m",
+      "time": "at_seconds",
+      "damage": "damage",
+      "damage_unit": "hp_per_second"
+     }
     },
     "entry_after_matches": 10,
     "circles_note": "المصنّف بيضغط أبدر: أول دائرة ٨٠٠ م بدل ١٠٣٥"

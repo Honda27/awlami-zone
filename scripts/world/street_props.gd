@@ -299,6 +299,12 @@ func make_street_props() -> void:
 			var _gap: float = _dd - float(_pa[1]) - float(_pb[1])
 			if _gap < _mingap:
 				_mingap = _gap
+	var _cnt := ""
+	for _kj in kinds.size():
+		var _bk: Array = buckets[_kj]
+		if not _bk.is_empty():
+			_cnt += "%s=%d " % [names[_kj], _bk.size()]
+	print("PROP_KINDS ", _cnt)
 	print("PROP_SPACING n=", _plist.size(), " min_center_m=", snappedf(_mind, 0.01),
 		" pairs_lt_050=", _pairs05, " min_edge_gap_m=", snappedf(_mingap, 0.01))
 	print("MEM phase=street_props_after_meshes mb=", _rss_mb(), " drss=", _rss_mb() - _rss0,
