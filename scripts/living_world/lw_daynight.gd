@@ -172,9 +172,26 @@ func _find_world_env(tree: SceneTree) -> WorldEnvironment:
 	return null
 
 
+# Godot بيبني LIGHT0 (اللي شيدر السما بيقرا منه) من أول ضوء اتجاهي شغّال.
+# بالليل Sky3D بيخلي طاقة الشمس ٠٫٠٠ فمش بيدخل، والقمر هو اللي بيبقى LIGHT0 —
+# وساعتها السما بترسم نهار (٧٦٪ من بكسلاتها لمعانها فوق ١٢٠ الساعة ١٠ بالليل).
+# الحل: الشمس تفضل LIGHT0 بطاقة صغيرة جدًا غير مرئية، والقمر يبقى إضاءة مشهد بس.
+func _enforce_sky_lights() -> void:
+	if sky3d == null:
+		return
+	if sky3d.sun != null and sky3d.sun is DirectionalLight3D:
+		var sl := sky3d.sun as DirectionalLight3D
+		sl.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
+		if sl.light_energy < 0.001:
+			sl.light_energy = 0.001
+	if sky3d.moon != null and sky3d.moon is DirectionalLight3D:
+		(sky3d.moon as DirectionalLight3D).sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+
+
 func tick(_delta: float) -> void:
 	if sky3d == null:
 		return
+	_enforce_sky_lights()
 	if not _reported:
 		_reported = true
 		_report("first")

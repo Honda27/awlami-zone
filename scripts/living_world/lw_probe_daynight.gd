@@ -255,6 +255,12 @@ func _shot(tag: String, hour: float) -> void:
 	var err := img.save_png(path)
 	if tag == "night":
 		_dump_stars(tag)
+		var sd2 = _dn.sky3d.sun
+		var md2 = _dn.sky3d.moon
+		print("LW_ATM tint=", _dn.sky3d.sky.atm_night_tint, " exposure=", _dn.sky3d.sky.exposure, " tonemap=", _dn.sky3d.sky.tonemap_level,
+			" turbidity=", _dn.sky3d.sky.atm_turbidity, " shader=", _dn.sky3d.sky.sky_material.shader.resource_path)
+		print("LW_LIGHTS sun_vis=", sd2.visible, " sun_e=", sd2.light_energy, " sun_dir_y=", snappedf(-sd2.global_transform.basis.z.y, 0.01),
+			" moon_vis=", md2.visible, " moon_e=", md2.light_energy, " moon_dir_y=", snappedf(-md2.global_transform.basis.z.y, 0.01))
 	var sun_e := -1.0
 	var moon_e := -1.0
 	if _dn.sky3d != null:
