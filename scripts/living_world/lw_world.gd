@@ -46,6 +46,35 @@ func build(host) -> void:
 	print("LW_CORE built=", built, " build_ms=", build_ms, " systems=daynight,weather,life,audio")
 
 
+# كادر من داخل الماتش — تحت العلم --lwshot، بعد ٨ ثواني لعب (وقت كافي لبناء العالم).
+var _shot_at := 5.0
+var _shot_done := false
+
+
+func _maybe_shot() -> void:
+	if _shot_done or not OS.get_cmdline_user_args().has("--lwshot"):
+		return
+	if t < _shot_at:
+		return
+	_shot_done = true
+	var vp := get_viewport()
+	if vp == null:
+		print("LWSHOT FAIL no_viewport")
+		return
+	var img := vp.get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute("/workspace/shots")
+	var path := "/workspace/shots/lw_match.png"
+	var err := img.save_png(path)
+	var hour := -1.0
+	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:
+		hour = dn.sky3d.tod.current_time
+	var wstate: String = (wx.state if wx != null else "clear")
+	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
+		" hour=", snappedf(hour, 0.01), " weather=", wstate,
+		" civ=", (life.civ_count if life != null else 0), " cars=", (life.car_count if life != null else 0),
+		" birds=", (life.bird_count if life != null else 0))
+
+
 func tick(delta: float) -> void:
 	if not built:
 		return
@@ -55,10 +84,11 @@ func tick(delta: float) -> void:
 	if wx != null:
 		wx.tick(delta)
 	t += delta
+	_maybe_shot()
 	if life != null:
 		life.tick(delta, t)
 	if au != null:
-		var _ws := (wx.state if wx != null else "clear")
+		var _ws: String = (wx.state if wx != null else "clear")
 		var _day := true
 		if dn != null and dn.sky3d != null:
 			_day = dn.sky3d.is_day()

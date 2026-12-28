@@ -41,9 +41,34 @@ func build() -> void:
 		print("LW_DAYNIGHT FAIL no_tree")
 		return
 	var we: WorldEnvironment = _find_world_env(tree)
+	var env_created := false
 	if we == null or we.environment == null:
-		print("LW_DAYNIGHT FAIL no_world_environment")
-		return
+		# الماتش مابيعملش WorldEnvironment خالص (main.gd._make_environment معرّفة ومش بتتنادى).
+		# فطبقة الحياة هي اللي بتنشئه — بنفس قيم اللعبة الموثقة (ضباب ٢٥٠–١٤٠٠٠، أمبيَنت ٠٫٥٥).
+		we = WorldEnvironment.new()
+		we.name = "LW_WorldEnvironment"
+		var e := Environment.new()
+		e.background_mode = Environment.BG_SKY
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(0.55, 0.65, 0.80)
+		e.ambient_light_energy = 0.55
+		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		e.tonemap_exposure = 1.0
+		e.tonemap_white = 4.0
+		e.fog_enabled = true
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_light_color = Color(0.86, 0.78, 0.62)
+		e.fog_light_energy = 1.0
+		e.fog_depth_begin = 250.0
+		e.fog_depth_end = 14000.0
+		e.fog_depth_curve = 1.6
+		e.fog_aerial_perspective = 0.40
+		e.fog_sky_affect = 0.35
+		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		we.environment = e
+		W.add_child(we)
+		env_created = true
+		print("LW_DAYNIGHT env_created=true (مفيش WorldEnvironment في المشهد)")
 	env = we.environment
 	# Sky3D مابيستبدلش سما موجودة (شرطه: sky == null). عشان كده بنشيل سما اللعبة من
 	# الـEnvironment ونسجّلها في أرشيف الوحدة (مفيش حذف — المرجع محفوظ ونرجعها لو العلم اتقفل).
