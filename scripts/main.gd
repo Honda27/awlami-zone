@@ -823,6 +823,10 @@ func _loottest() -> void:
 		print("LOOTTEST no_player")
 		get_tree().quit()
 		return
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	for _i3 in 3:
+		await get_tree().process_frame
 	var _pp: Vector3 = player.global_position
 	var _fw: Vector3 = -player.global_transform.basis.z
 	_fw.y = 0.0
@@ -871,6 +875,12 @@ func _combattest() -> void:
 	while _w < 3000 and player != null and (not player.is_on_floor() or String(player.get("air")) != "ground"):
 		await get_tree().process_frame
 		_w += 1
+	# منجمّدش اللاعب: try_fire بتعتمد على فيزيكس اللاعب (تبريد السلاح) — بتفضل ترجع false.
+	# نستنى مرحلة الهبوط تخلص — البوتات بتتحرك بالسكريبت وهي نازلة.
+	var _wd := 0
+	while _wd < 2500 and match_time < 15.0:
+		await get_tree().process_frame
+		_wd += 1
 	var _bt = null
 	for _f in fighters:
 		if _f != null and is_instance_valid(_f) and not _f.dead and _f != player:
@@ -885,12 +895,19 @@ func _combattest() -> void:
 	_fw = _fw.normalized()
 	var _bp: Vector3 = player.global_position + _fw * 15.0
 	_bp.y = height_at(_bp.x, _bp.z) + 0.1
-	_bt.global_position = _bp
+	# نجمّده الأول (process + physics) وبعدها نحط الموضع — كان بيرجع لمكانه.
+	_bt.set_process(false)
 	_bt.set_physics_process(false)
-	_bt.velocity = Vector3.ZERO
+	_bt.set_process_input(false)
+	if "velocity" in _bt:
+		_bt.velocity = Vector3.ZERO
+	_bt.global_position = _bp
+	_bt.global_transform.origin = _bp
 	for _i in 5:
 		await get_tree().process_frame
-	print("COMBAT_SETUP dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " bot_frozen=true bot_hp=", snappedf(_bt.hp, 0.1))
+	print("COMBAT_SETUP dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " bot_frozen=true bot_hp=", snappedf(_bt.hp, 0.1),
+		" t=", snappedf(match_time, 0.1), " player=", player.global_position, " air=", String(player.get("air")),
+		" bot=", _bt.global_position, " want=", _bp)
 	var _bhp0: float = _bt.hp
 	var _hits := 0
 	var _t_end := Time.get_ticks_msec() + 3000
