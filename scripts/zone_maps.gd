@@ -47,10 +47,11 @@ const COVER_SAL := ["k-survival-barrel", "k-survival-barrel-open", "k-survival-b
 	"k-survival-box", "k-furniture-cardboardboxclosed", "k-nature-rock-largea",
 	"k-nature-rock-smallc", "k-nature-stone-largeb", "k-nature-log-stack"]
 # شجر وصخور حوالين البلدة (CC0 من نفس المكتبة)
-const NATURE_SAL := ["q-trees-pine-1", "q-trees-pine-3", "q-trees-tree-2", "q-trees-tree-6",
-	"q-trees-birch-2", "q-trees-deadtree-2", "q-stylized-nature-pine-2",
-	"k-nature-plant-bushlarge", "k-nature-plant-bush", "k-nature-tree-pinetalla",
-	"q-nature150-rock-1", "q-nature150-rock-3", "q-nature150-rock-moss-2"]
+# 28-12 (main): صنوبر وبيرش أوروبي في صحرا مصر = المشهد غلط. اتشالوا من القايمة
+# (الدالة زي ما هي) وبقى شجر ميت وشجيرات جافة وصخور.
+const NATURE_SAL := ["q-trees-deadtree-2", "q-trees-tree-2", "q-trees-tree-6",
+	"k-nature-plant-bushlarge", "k-nature-plant-bush",
+	"q-nature150-rock-1", "q-nature150-rock-3"]
 
 var stats := {}
 var landing_sites: Array = []

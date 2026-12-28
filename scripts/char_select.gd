@@ -6,13 +6,16 @@ const GOLD := Color("bc8a13")
 const PANEL := Color(0.086, 0.094, 0.114, 0.88)
 const GREY := Color(0.70, 0.72, 0.76)
 
+# 28-12 (main): الترتيب مهم — فيه سقف على عدد الكروت، واللي بيتاخد الأول هو اللي بيظهر.
+# الشخصيات المصرية (new/) بتيجي الأول، وبعدها العسكري والروستر والكواترنيوس.
 const SCAN_DIRS := [
+	"res://models/char/new/",
 	"res://models/char/military/",
 	"res://models/char/rocketbox/",
 	"res://models/char/quaternius/",
-	"res://models/char/new/",
 ]
-const SKIP := ["military_static", "military_walk", "soldier_anim"]
+const SKIP := ["military_static", "military_walk", "soldier_anim", "soldier_mixamo_rigged", "army_soldier",
+	"pharaoh_fixed", "firing_rifle", "rifle_idle", "rifle_run", "rifle_walk", "rb-pharaoh-rifle"]
 
 var roster: Array = []      # {name, path, kind, locked, tex}
 var sel := 0
@@ -246,7 +249,7 @@ func _scan_roster() -> void:
 					if base.to_lower().contains(String(s).to_lower()):
 						skip = true
 						break
-				if not skip and roster.size() < 22:
+				if not skip and roster.size() < 34:
 					var kind: String = "مدني"
 					if d.contains("military"):
 						kind = "عسكري"
@@ -483,7 +486,7 @@ func _select(i: int) -> void:
 	hero.position = Vector3(0, 0.08, 0)
 	for mi0 in hero.find_children("*", "MeshInstance3D", true, false):
 		(mi0 as MeshInstance3D).layers = 2
-	if String(it["path"]).findn("pharaoh") >= 0:
+	if String(it["path"]).findn("pharaoh") >= 0 and not String(it["path"]).begins_with("res://models/char/new/rb-"):
 		_apply_bronze_skin(hero)
 	hero.rotation_degrees = Vector3(0, 0, 0)
 	# 28-12 (main): كل مقطع في الموديل بيتلف — مش اللي بنشغّله بس.

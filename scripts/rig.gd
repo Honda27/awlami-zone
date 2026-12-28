@@ -198,7 +198,12 @@ func _build_from_override(p: String) -> void:
 		add_child(muzzle)
 		print("MUZZLE bone=", sk2.get_bone_name(_muzzle_bone), " idx=", _muzzle_bone)
 	print("OVERRIDE_OK path=", p, " meshes=", meshes.size())
-	_apply_bronze(meshes)
+	# 28-12 (main): الموديلات الجديدة (rb-*) جلودها صح في الأطلس — شيدر البرونز كان
+	# بيصبغ فوقها ويشوّه اللون. بيتطبق على الموديلات القديمة بس.
+	if not p.begins_with("res://models/char/new/rb-"):
+		_apply_bronze(meshes)
+	else:
+		print("BRONZE skipped path=", p)
 	_audit_visible("override")
 
 
