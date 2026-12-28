@@ -715,6 +715,21 @@ func fall_with_chute(_delta: float, move: Vector3):
 	velocity = Vector3(move.x * glide, -sink, move.z * glide)
 	var _y0 := global_position.y
 	move_and_slide()
+	# 28-12 (تقرير التجربة): اللاعب واقف على y=26-28 م والـvy=-9 ⇒ move_and_slide مش بتحرك.
+	# بنطبع كل فريم في وضع المظلة: dy والتصادمات اللي بتمنعه.
+	if air == "chute":
+		var _dy: float = global_position.y - _y0
+		if absf(_dy) < 0.001:
+			var _cc: int = get_slide_collision_count()
+			var _names := ""
+			for _i in _cc:
+				var _sc := get_slide_collision(_i)
+				if _sc != null:
+					var _col = _sc.get_collider()
+					_names += (String((_col as Node).name) if _col is Node else "?") + "/" + str(_sc.get_normal()) + " "
+			print("FALLSTUCK y=", snappedf(global_position.y, 0.01), " dy=", snappedf(_dy, 0.0001),
+				" vel=", velocity, " floor=", is_on_floor(), " coll=", _cc, " [", _names, "]",
+				" motion=", motion_mode, " phys=", is_physics_processing())
 	if air == "chute" and _fall_n % 40 == 0:
 		print("FALLSTEP delta=", snappedf(_delta, 0.001), " dy=", snappedf(global_position.y - _y0, 0.001), " vel_y=", snappedf(velocity.y, 0.1), " fps=", Engine.get_physics_frames())
 	# 27-12 (main): الهبوط كان مربوط بـheight_at، واللي مش دايماً مطابق للكوليدر

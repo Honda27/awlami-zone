@@ -1388,6 +1388,10 @@ func _ready():
 	# 23-12 (بند ٦): الأفاتار المختار في الإعدادات هو اللي بيلعب — لو مفيش سطر أوامر.
 	# 28-12: الفرعون المختار في الاستوديو بيتبدل بنسخة السلاح لو موجودة.
 	var _cp: String = Settings.character_path
+	# 28-12: على جهاز جديد مفيش settings محفوظة ⇒ لازم افتراضي في الكود،
+	# وإلا اللاعب بيرجع للـRocketbox الجندي (ده اللي التجربة شافته في vc294).
+	if _cp == "" and ResourceLoader.exists("res://models/char/new/rb-pharaoh-rifle.glb"):
+		_cp = "res://models/char/new/rb-pharaoh-rifle.glb"
 	if _cp.contains("pharaoh") and ResourceLoader.exists("res://models/char/new/rb-pharaoh-rifle.glb"):
 		_cp = "res://models/char/new/rb-pharaoh-rifle.glb"
 	if _cp != "" and ResourceLoader.exists(_cp):
