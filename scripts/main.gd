@@ -960,6 +960,68 @@ func _combattest() -> void:
 	get_tree().quit()
 
 
+func _walktest() -> void:
+	# ٢٨-١٢ (main ٩:١٨): اللاعب يمشي ناحية أقرب حيطة ٣ ثواني — يقف قبلها ولا يدخلها؟
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _w := 0
+	while _w < 1200 and player != null and (not player.is_on_floor() or String(player.get("air")) != "ground"):
+		await get_tree().process_frame
+		_w += 1
+	if player == null:
+		print("WALKTEST no_player")
+		get_tree().quit()
+		return
+	var _p0: Vector3 = player.global_position
+	# أقرب حيطة: رايكاست ٨ اتجاهات لمسافة ٢٥ م، بنمشي ناحية الأقرب.
+	var _best_d := 9999.0
+	var _best_dir := Vector3.ZERO
+	for _k2 in 16:
+		var _a2: float = TAU * float(_k2) / 16.0
+		var _d2 := Vector3(cos(_a2), 0.0, sin(_a2))
+		var _o2 := _p0 + Vector3(0, 1.0, 0)
+		var _q2 := PhysicsRayQueryParameters3D.create(_o2, _o2 + _d2 * 25.0, 1, [player.get_rid()])
+		var _h2: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q2)
+		if _h2.is_empty():
+			continue
+		var _dd2: float = _o2.distance_to(_h2["position"])
+		if _dd2 < 2.0:
+			continue  # قريب أوي — مش اختبار حقيقي
+		if _dd2 < _best_d:
+			_best_d = _dd2
+			_best_dir = _d2
+	print("WALKTEST wall_dist_m=", snappedf(_best_d, 0.1), " dir=", snappedf(_best_dir.x, 0.01), ",", snappedf(_best_dir.z, 0.01))
+	# إثبات مستقل عن السرعة: test_move — عند أي مسافة الجسم بيصطدم؟
+	if player is CharacterBody3D:
+		var _bat := 9999.0
+		for _st in [0.3, 0.6, 1.0, 1.5, 2.0, 2.5, 3.0]:
+			if (player as CharacterBody3D).test_move(player.global_transform, _best_dir * float(_st)):
+				_bat = float(_st)
+				break
+		print("WALKTEST test_move blocked_at_m=", snappedf(_bat, 0.1))
+	# ٣ ثواني دفع في الاتجاه ده (بنحط السرعة مباشرة كل فريم — الهارنس بيتحكم في اللاعب).
+	var _t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - _t1 < 3000:
+		if player is CharacterBody3D:
+			var _cb := player as CharacterBody3D
+			_cb.velocity = Vector3(_best_dir.x * 3.5, _cb.velocity.y, _best_dir.z * 3.5)
+		await get_tree().process_frame
+	var _p1: Vector3 = player.global_position
+	var _moved: float = Vector2(_p1.x - _p0.x, _p1.z - _p0.z).length()
+	var _gap: float = _best_d - _moved
+	# جوه الحيطة؟ شعاع من فوق اللاعب لتحت: لو خبط جسم بلدة ⇒ اللاعب جوّه صندوق.
+	var _q3 := PhysicsRayQueryParameters3D.create(_p1 + Vector3(0, 2.5, 0), _p1 - Vector3(0, 1.5, 0), 1, [player.get_rid()])
+	var _h3: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q3)
+	var _inside := false
+	if not _h3.is_empty():
+		var _cn := String((_h3["collider"] as Node).name)
+		_inside = _cn.begins_with("Egy")
+	print("WALKTEST dist_moved=", snappedf(_moved, 0.1), " stopped_m=", snappedf(_gap, 0.1),
+		" inside_wall=", _inside, " end=", snappedf(_p1.x, 0.1), ",", snappedf(_p1.z, 0.1))
+	get_tree().quit()
+
+
 func _movetest() -> void:
 	# 28-12 (main): في مساحة أمشي ٢٠ متر من نقطة الإنزال في أي اتجاه؟
 	var _t0 := Time.get_ticks_msec()
@@ -1695,7 +1757,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1725,6 +1787,8 @@ func _ready():
 		_play60.call_deferred()
 	if OS.get_cmdline_user_args().has("--movetest"):
 		_movetest.call_deferred()
+	if OS.get_cmdline_user_args().has("--walktest"):
+		_walktest.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):

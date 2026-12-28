@@ -1444,6 +1444,28 @@ func make_egypt_town() -> void:
 		H.add_child(mmi)
 		added.append(mmi)
 		nodes += 1
+		# ٢٨-١٢ (main ٩:١٨): MultiMesh مالهوش أي كوليدر — اللاعب كان بيمشي جوّه البيوت.
+		# صندوق لكل نسخة من AABB الميش الحقيقي.
+		var _bb: AABB = merged.get_aabb()
+		var _body := StaticBody3D.new()
+		_body.name = "EgyCol_" + nm6
+		_body.collision_layer = 1
+		_body.collision_mask = 0
+		H.add_child(_body)
+		var _nsh := 0
+		var _szrep := Vector3.ZERO
+		for _i2 in arr6.size():
+			var _xf2: Transform3D = arr6[_i2]
+			var _sc3: Vector3 = _xf2.basis.get_scale()
+			var _bs := BoxShape3D.new()
+			_bs.size = Vector3(absf(_bb.size.x * _sc3.x), absf(_bb.size.y * _sc3.y), absf(_bb.size.z * _sc3.z))
+			_szrep = _bs.size
+			var _cs := CollisionShape3D.new()
+			_cs.shape = _bs
+			_cs.transform = Transform3D(_xf2.basis.orthonormalized(), _xf2 * _bb.get_center())
+			_body.add_child(_cs)
+			_nsh += 1
+		print("EGY_COLLISION model=", nm6, " has_body=true shapes=", _nsh, " size=", _szrep, " instances=", arr6.size())
 	for m in marks:
 		var src: Node3D = m[0]
 		var pos: Vector3 = m[1]
@@ -1458,6 +1480,22 @@ func make_egypt_town() -> void:
 		H.add_child(inst)
 		added.append(inst)
 		nodes += 1
+		# ٢٨-١٢ (main ٩:١٨): العلامات (مسجد/مأذنة/بازار/خيام) — كوليدر من AABB لو مفيش.
+		var _own: int = inst.find_children("*", "StaticBody3D", true, false).size()
+		if _own == 0:
+			var _ab: AABB = _egy_aabb(inst)
+			var _lb := StaticBody3D.new()
+			_lb.name = "EgyMarkCol"
+			_lb.collision_layer = 1
+			_lb.collision_mask = 0
+			var _cs2 := CollisionShape3D.new()
+			var _bs2 := BoxShape3D.new()
+			_bs2.size = _ab.size
+			_cs2.shape = _bs2
+			_cs2.transform = Transform3D(Basis.IDENTITY, _ab.get_center())
+			_lb.add_child(_cs2)
+			inst.add_child(_lb)
+		print("EGY_COLLISION model=mark", " own_bodies=", _own, " added=", (_own == 0))
 	var dmin := 9999.0
 	for nm7 in buckets.keys():
 		for xf7 in buckets[nm7]:
