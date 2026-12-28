@@ -1,3 +1,3 @@
 class_name BuildTag
 extends RefCounted
-const TAG = "vc297-660d8b9"
+const TAG = "vc298-7b6872d"
