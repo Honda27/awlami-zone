@@ -18,7 +18,8 @@ dest_files=["res://.godot/imported/female_pilot_rig_normal.jpg-6c3d79c27f04fc2eb
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -18,7 +18,8 @@ dest_files=["res://.godot/imported/modern_tactical_carbine_0.png-16d1ab4a7a5a7be
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

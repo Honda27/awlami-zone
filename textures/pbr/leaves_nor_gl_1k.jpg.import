@@ -15,7 +15,8 @@ dest_files=["res://.godot/imported/leaves_nor_gl_1k.jpg-509aa705baf31d4c5329f502
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

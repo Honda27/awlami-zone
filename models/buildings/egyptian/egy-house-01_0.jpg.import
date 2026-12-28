@@ -18,7 +18,8 @@ dest_files=["res://.godot/imported/egy-house-01_0.jpg-a7887b00fe4942abbc2c81ae93
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

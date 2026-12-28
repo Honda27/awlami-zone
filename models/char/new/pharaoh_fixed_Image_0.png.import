@@ -18,7 +18,8 @@ dest_files=["res://.godot/imported/pharaoh_fixed_Image_0.png-d6a48fd1ba76d0137cb
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=2048
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

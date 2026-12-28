@@ -18,7 +18,8 @@ dest_files=["res://.godot/imported/mintplane_orm.jpg-29747aa15d976ed6897cb009837
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

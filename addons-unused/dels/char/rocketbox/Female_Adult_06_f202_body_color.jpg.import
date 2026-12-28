@@ -18,6 +18,7 @@ dest_files=["res://.godot/imported/Female_Adult_06_f202_body_color.jpg-53e6c4c20
 [params]
 
 compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

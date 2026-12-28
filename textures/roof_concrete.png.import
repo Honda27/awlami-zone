@@ -15,7 +15,8 @@ dest_files=["res://.godot/imported/roof_concrete.png-2b89aa2286830177aee0c7bc26f
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

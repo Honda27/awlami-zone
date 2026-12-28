@@ -18,7 +18,8 @@ dest_files=["res://.godot/imported/rb-pharaoh-rifle_Image_2.png-574689b7e6067af1
 
 [params]
 
-compress/mode=0
+compress/mode=2
+max_size=2048
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

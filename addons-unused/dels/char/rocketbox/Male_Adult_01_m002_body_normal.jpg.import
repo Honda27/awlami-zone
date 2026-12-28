@@ -18,6 +18,7 @@ dest_files=["res://.godot/imported/Male_Adult_01_m002_body_normal.jpg-27165e91a2
 [params]
 
 compress/mode=2
+max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
