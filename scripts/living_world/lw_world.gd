@@ -88,6 +88,12 @@ func _maybe_shot() -> void:
 		var spot := street_origin + street_dir * 9.0
 		spot.y = _ground_y(spot.x, spot.z)
 		var best_dir := street_dir
+		if close_mode:
+			var rd := _road_anchor("شارع الشهداء")
+			if rd.size() >= 5:
+				spot = Vector3(rd[0], rd[1], rd[2])
+				best_dir = Vector3(rd[3], 0.0, rd[4]).normalized()
+				print("LW_ROAD_ANCHOR name=شارع الشهداء x=", spot.x, " z=", spot.z, " y=", spot.y, " dir=", best_dir)
 		var best_free := -1.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 777
@@ -383,3 +389,39 @@ func status() -> Dictionary:
 		"build_ms": build_ms,
 		"hour": (dn.sky3d.tod.current_time if dn != null and dn.sky3d != null and dn.sky3d.tod != null else -1.0),
 	}
+
+
+# نقطة على طريق حقيقي من ملف الخريطة (data/map_masaken_el_salam.json) — مش تخمين.
+# بترجع [x, y, z, dx, dz] لنص الطريق، والارتفاع من height_at.
+func _road_anchor(road_name: String) -> Array:
+	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+	if f == null:
+		print("LW_ROAD_ANCHOR fail no_file")
+		return []
+	var txt := f.get_as_text()
+	f.close()
+	var data = JSON.parse_string(txt)
+	if data == null or not (data is Dictionary):
+		print("LW_ROAD_ANCHOR fail parse")
+		return []
+	var roads: Array = data.get("roads", [])
+	for r in roads:
+		if String(r.get("name", "")) != road_name:
+			continue
+		var pts: Array = r.get("pts", [])
+		if pts.size() < 3:
+			return []
+		var i := int(pts.size() / 2)
+		var a: Array = pts[i - 1]
+		var b: Array = pts[i + 1]
+		var px := float(pts[i][0])
+		var pz := float(pts[i][1])
+		var dx := float(b[0]) - float(a[0])
+		var dz := float(b[1]) - float(a[1])
+		var y := 0.0
+		if H != null and H.game != null and H.game.has_method("height_at"):
+			y = float(H.game.height_at(px, pz))
+		print("LW_ROAD_ANCHOR found pts=", pts.size(), " width_m=", r.get("width_m", 0), " len_m=", r.get("len_m", 0))
+		return [px, y, pz, dx, dz]
+	print("LW_ROAD_ANCHOR not_found ", road_name)
+	return []
