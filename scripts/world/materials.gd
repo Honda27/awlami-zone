@@ -100,7 +100,10 @@ func make_materials():
 	tm.set_shader_parameter("detail_amount", 0.55)
 	# 24-12: البقع الغامقة كانت من مزج التربة/الصخر (macro) مش من الظل — قِسنا بإطفاء كل الظلال وفضلت.
 	tm.set_shader_parameter("macro_amount", 0.16)
+	tm.set_shader_parameter("force_sand", 1.0 if OS.get_cmdline_user_args().has("--egypt") else 0.0)
 	tm.set_shader_parameter("tint_grass", Color(0.86, 0.94, 0.74))
+	# ٢٨-١٢ (main ٨:٤١): الرمل جوه البلدة طلع رمادي (193,190,181) — تنت رمل أدفأ.
+	tm.set_shader_parameter("tint_sand", Color(0.80, 0.77, 0.50))
 	# 27-12: التراب والصخر كانوا على بلاطة ٧٫٧ م و١١٫٨ م ⇒ «عجينة». بقوا ٢٫٨٦ م و٢٫٠ م.
 	tm.set_shader_parameter("dirt_alb", TexL.tex("res://textures/terrain/Ground037_color.jpg"))
 	tm.set_shader_parameter("rock_alb", TexL.tex("res://textures/terrain/Rock030_color.jpg"))

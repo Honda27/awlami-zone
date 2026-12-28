@@ -417,20 +417,12 @@ func make_streets() -> void:
 	# 27-12 (main ٢:٤٢): v1 قرية — طرق ترابية مش أسفلت. نفس الميش، تكستشر تراب ولون بني.
 	if int(H.map_variant) == 1:
 		_asph_path = "res://textures/terrain/Ground037_color.jpg"
-	# 28-12 (main ٧:٤٦): variant=2 (البلدة المصرية) مكانش في أي فرع → كان بياخد أسفلت
-	# 0.235 = بقعة سودا بحدود حادة في نص الصحرا. تراب مدكوك بدلها.
-	var _no_tex := false
-	if not OS.get_cmdline_user_args().has("--caravanserai"):
-		# 28-12 (main ٧:٥١): التكسترة نفسها غامقة (متوسط 146,133,104) فاللون بيتضرب فيها
-		# والناتج بيفضل بني غامق. خامة لون سادة = الشارع بيطلع (185,170,135) بالظبط.
-		_no_tex = true
-		_asph_path = "res://textures/desert/large_sandstone_blocks_01.jpg"
 	var asph_tex: Texture2D = load(_asph_path)
 	if asph_tex == null:
 		var ai := Image.load_from_file(ProjectSettings.globalize_path(_asph_path))
 		if ai != null:
 			asph_tex = ImageTexture.create_from_image(ai)
-	if asph_tex != null and not _no_tex:
+	if asph_tex != null:
 		m.albedo_texture = asph_tex
 		m.uv1_triplanar = true
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
@@ -440,10 +432,7 @@ func make_streets() -> void:
 		# تنت رملي غامق على نفس التكسترة = تراب مدكوك، مش أسفلت.
 		m.albedo_color = Color(1.0, 0.86, 0.66)
 		if int(H.map_variant) == 0:
-			m.albedo_color = Color(1.18, 1.21, 1.14)
-		if not OS.get_cmdline_user_args().has("--caravanserai"):
-			# هدف مقاس: الشارع (185,170,135) مقابل الرمل (217,215,164).
-			m.albedo_color = Color(0.725, 0.667, 0.529)
+			m.albedo_color = Color(1.80, 1.60, 1.59)
 		if int(H.map_variant) == 1:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).

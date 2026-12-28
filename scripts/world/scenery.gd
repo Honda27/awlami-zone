@@ -866,6 +866,12 @@ func make_balconies() -> void:
 
 
 func make_city_tint() -> void:
+	# ٢٨-١٢ (main ٨:٣٩): الدالة دي كانت بتلوّن كل ميش جوه ٢٦٥ م — بما فيهم
+	# Streets/Sidewalks/Curbs/StreetBase/FarMountains — فكانت بتمسح خامة الشارع
+	# وتخلّيه (0.80, 0.62, 0.44) غامق. مفيش مدينة قديمة في خريطة مصر.
+	if OS.get_cmdline_user_args().has("--egypt"):
+		print("CITY_TINT skipped (egypt)")
+		return
 	# ٢٨-١٢ (main ٤:٢٣): مباني المدينة نوعين:
 	#  • CityChunk_* = MeshInstance3D مدموجة بخامة StandardMaterial3D على `colormap.png`
 	#    (اللون من بالِت الموديل) ⇒ نضرب اللون في رملي دافي.
@@ -1332,7 +1338,6 @@ func make_egypt_town() -> void:
 					var hx: float = float(H.game.height_at(px, pz))
 					(buckets[nm5] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(px, hx, pz)))
 					placed += 1
-					# 28-12 (main ٧:٤١): تسجيل موقع البيت — نقط الإنزال واللوت والبوتات بتقرا منه.
 					if H.game != null:
 						H.game.house_spots.append(Vector3(px, hx, pz))
 					# house_spots registration (main 7:40)
@@ -1484,39 +1489,91 @@ func make_egypt_town() -> void:
 				if Vector2(_px - _o.x, _pz - _o.z).length() <= 60.0:
 					_w60 += 1
 		var _py: float = float(H.game.height_at(_px, _pz))
-		var _wet: bool = _py < float(H.LAKE_WATER_Y) + 0.5
-		# يمين/شمال = على جنبي الشارع (عمودي على اتجاه أقرب بيت)
-		var _nv: Vector2 = Vector2.ZERO
-		var _nd: float = 9999.0
-		for _nk2 in buckets.keys():
-			for _xf2 in (buckets[_nk2] as Array):
-				var _o2: Vector3 = (_xf2 as Transform3D).origin
-				var _dv2: float = Vector2(_o2.x - _px, _o2.z - _pz).length()
-				if _dv2 < _nd:
-					_nd = _dv2
-					_nv = Vector2(_o2.x - _px, _o2.z - _pz)
-		var _pd: Vector2 = Vector2(-_nv.y, _nv.x).normalized() if _nv.length() > 0.01 else Vector2(1.0, 0.0)
-		var _rt: float = 9999.0
-		var _lt: float = 9999.0
-		for _nk3 in buckets.keys():
-			for _xf3 in (buckets[_nk3] as Array):
-				var _o3: Vector3 = (_xf3 as Transform3D).origin
-				var _ov: Vector2 = Vector2(_o3.x - _px, _o3.z - _pz)
-				if _ov.length() < 0.01:
-					continue
-				if _ov.dot(_pd) >= 0.0:
-					_rt = minf(_rt, _ov.length())
-				else:
-					_lt = minf(_lt, _ov.length())
 		_sites.append({"ar": "نقطة إنزال", "pos": Vector3(_px, _py, _pz), "r": 8.0, "parts": 1})
 		print("EGY_SITE i=", _pi, " x=", snappedf(_px, 0.1), " z=", snappedf(_pz, 0.1),
-			" right_m=", snappedf(_rt, 0.1), " left_m=", snappedf(_lt, 0.1),
-			" nearest_house_m=", snappedf(_cl, 0.1), " within60=", _w60, " water_ok=", not _wet)
+			" from_center_m=", snappedf(Vector2(_px, _pz).length(), 0.1),
+			" clear_m=", snappedf(_cl, 0.1), " within60=", _w60)
 	if not _sites.is_empty():
 		H.zone_landing_sites = _sites
 	print("EGY_SITES n=", _sites.size(), " town_center=0,0 span=", span)
 	H.set_meta("town_ready", true)
 	print("TOWN_READY sites=", _sites.size())
+
+	# ٢٨-١٢ (main ٧:٥٢): ٢٠٠ قطعة أرض في القلب — براميل/صناديق/حوائط منخفضة/عربيات كارو.
+	# اللاعب محتاج يتخبى. كل نوع MultiMesh واحد.
+	var _pmat_wood := StandardMaterial3D.new()
+	_pmat_wood.albedo_color = Color(0.55, 0.40, 0.24)
+	_pmat_wood.roughness = 1.0
+	var _pmat_clay := StandardMaterial3D.new()
+	_pmat_clay.albedo_color = Color(0.62, 0.52, 0.38)
+	_pmat_clay.roughness = 1.0
+	var _pmat_dark := StandardMaterial3D.new()
+	_pmat_dark.albedo_color = Color(0.36, 0.28, 0.19)
+	_pmat_dark.roughness = 1.0
+	var _barrel_mesh := CylinderMesh.new()
+	_barrel_mesh.top_radius = 0.33
+	_barrel_mesh.bottom_radius = 0.33
+	_barrel_mesh.height = 0.92
+	_barrel_mesh.radial_segments = 10
+	var _crate_mesh := BoxMesh.new()
+	_crate_mesh.size = Vector3(0.8, 0.8, 0.8)
+	var _wallp_mesh := BoxMesh.new()
+	_wallp_mesh.size = Vector3(3.0, 0.9, 0.35)
+	var _cart_mesh := BoxMesh.new()
+	_cart_mesh.size = Vector3(1.9, 0.55, 1.0)
+	var _barrels: Array = []
+	var _crates: Array = []
+	var _lowwalls: Array = []
+	var _carts: Array = []
+	var _ptries := 0
+	while _barrels.size() + _crates.size() + _lowwalls.size() + _carts.size() < 200 and _ptries < 20000:
+		_ptries += 1
+		var _qx: float = rng.randf_range(org + 2.0, org + span - 2.0)
+		var _qz: float = rng.randf_range(org + 2.0, org + span - 2.0)
+		var _clr: float = 9999.0
+		for _nk2 in buckets.keys():
+			var _dd2: Vector2 = dims[_nk2]
+			for _xf2 in (buckets[_nk2] as Array):
+				var _o2: Vector3 = (_xf2 as Transform3D).origin
+				var _cx2: float = clampf(_qx, _o2.x - _dd2.x * 0.5, _o2.x + _dd2.x * 0.5)
+				var _cz2: float = clampf(_qz, _o2.z - _dd2.y * 0.5, _o2.z + _dd2.y * 0.5)
+				_clr = minf(_clr, Vector2(_qx - _cx2, _qz - _cz2).length())
+		if _clr < 1.4:
+			continue
+		var _qy: float = float(H.game.height_at(_qx, _qz))
+		var _basis := Basis(Vector3.UP, rng.randf() * TAU)
+		var _tr := Transform3D(_basis, Vector3(_qx, _qy, _qz))
+		var _pickp: int = rng.randi() % 100
+		if _pickp < 34:
+			_barrels.append(_tr)
+		elif _pickp < 68:
+			_crates.append(_tr)
+		elif _pickp < 86:
+			_lowwalls.append(_tr)
+		else:
+			_carts.append(_tr)
+	var _pmk := [[_barrels, _barrel_mesh, _pmat_wood, "props_barrels"],
+		[_crates, _crate_mesh, _pmat_wood, "props_crates"],
+		[_lowwalls, _wallp_mesh, _pmat_clay, "props_lowwalls"],
+		[_carts, _cart_mesh, _pmat_dark, "props_carts"]]
+	for _pe in _pmk:
+		var _arrp: Array = _pe[0]
+		if _arrp.is_empty():
+			continue
+		var _mm2 := MultiMesh.new()
+		_mm2.transform_format = MultiMesh.TRANSFORM_3D
+		_mm2.mesh = _pe[1]
+		_mm2.instance_count = _arrp.size()
+		for _pj in _arrp.size():
+			_mm2.set_instance_transform(_pj, _arrp[_pj] as Transform3D)
+		var _mmi2 := MultiMeshInstance3D.new()
+		_mmi2.name = String(_pe[3])
+		_mmi2.multimesh = _mm2
+		_mmi2.material_override = _pe[2] as Material
+		H.add_child(_mmi2)
+	print("EGY_PROPS barrels=", _barrels.size(), " crates=", _crates.size(), " lowwalls=", _lowwalls.size(),
+		" carts=", _carts.size(), " total=", _barrels.size() + _crates.size() + _lowwalls.size() + _carts.size(),
+		" tries=", _ptries)
 
 
 func _merge_node_mesh(n: Node3D) -> ArrayMesh:

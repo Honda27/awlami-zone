@@ -905,6 +905,16 @@ func _combattest() -> void:
 		if _free9 > _best_free:
 			_best_free = _free9
 			_fw = _d9
+	# 28-12 (main): --peace — كل البوتات التانية تتجمّد عشان متقتلش اللاعب في نص الاختبار.
+	if OS.get_cmdline_user_args().has("--peace"):
+		var _frozen := 0
+		for _fo in fighters:
+			if _fo == null or not is_instance_valid(_fo) or _fo == player or _fo == _bt:
+				continue
+			_fo.set_physics_process(false)
+			_fo.set_process(false)
+			_frozen += 1
+		print("PEACE frozen=", _frozen)
 	# لو أوسع اتجاه ٥ متر، نحط البوت على ٤ متر — مش ١٥ ورا حيطة.
 	var _range: float = minf(15.0, maxf(3.0, _best_free - 1.0))
 	var _bp: Vector3 = player.global_position + _fw * _range
