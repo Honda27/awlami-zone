@@ -970,6 +970,39 @@ func _glb_node(path: String) -> Node3D:
 	return doc.generate_scene(st) as Node3D
 
 
+func _botmove() -> void:
+	# ٢٨-١٢ (main ١٠:١٥): البوتات بتتحرك فعلًا ولا واقفة؟
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _wd := 0
+	while _wd < 4000 and match_time < 20.0:
+		await get_tree().process_frame
+		_wd += 1
+	var _p0: Array = []
+	for _f in fighters:
+		_p0.append((_f as Node3D).global_position if _f != null and is_instance_valid(_f) else Vector3.ZERO)
+	var _t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - _t1 < 12000:
+		await get_tree().process_frame
+	var _moved := 0
+	var _maxd := 0.0
+	var _sum := 0.0
+	var _i := 0
+	for _f in fighters:
+		if _f != null and is_instance_valid(_f) and _i < _p0.size():
+			var _d3: float = ((_f as Node3D).global_position - (_p0[_i] as Vector3)).length()
+			_maxd = maxf(_maxd, _d3)
+			_sum += _d3
+			if _d3 > 2.0:
+				_moved += 1
+		_i += 1
+	print("BOTMOVE fighters=", fighters.size(), " moved_gt2m=", _moved,
+		" max_m=", snappedf(_maxd, 0.1), " avg_m=", snappedf(_sum / maxf(float(_i), 1.0), 0.1),
+		" t=", snappedf(match_time, 0.1))
+	get_tree().quit()
+
+
 func _recvid() -> void:
 	# ٢٨-١٢ (main ١٠:٠٢): تسجيل فيديو من داخل اللعبة — ffmpeg هنا مفيهوش x11grab.
 	var _dir := "/downloads/vid/frames/"
@@ -1168,6 +1201,10 @@ func _play60() -> void:
 	var _crates := 0
 	var _weapon := String(player.weapon) if player.weapon != null else "none"
 	var _fights := 0
+	var _shots := 0
+	var _hits := 0
+	var _kills := 0
+	var _engaged: Dictionary = {}
 	var _t_end := Time.get_ticks_msec() + 60000
 	var _phase := 0
 	while Time.get_ticks_msec() < _t_end and player != null and not player.dead:
@@ -1241,23 +1278,35 @@ func _play60() -> void:
 						_walked += 0.09
 				await get_tree().process_frame
 				continue
-			if _bd > 15.0:
+			if _bd > 30.0:
 				var _d2: Vector3 = (_bt.global_position - player.global_position)
 				_d2.y = 0.0
-				if _bd > 25.0 and Time.get_ticks_msec() > _t_end - 30000:
+				if _bd > 25.0:
 					# مش واصل بالجري → ننقله ١٢ متر من البوت ونشتبك.
 					player.global_position = _bt.global_position + _d2.normalized() * 12.0
 					player.global_position.y = height_at(player.global_position.x, player.global_position.z) + 0.4
 				else:
-					player.move_and_collide(_d2.normalized() * 0.09)
-					_walked += 0.09
+					var _dt2: float = clampf(get_process_delta_time(), 0.02, 1.0)
+					var _st2: float = clampf(5.5 * _dt2, 0.09, 6.0)
+					player.move_and_collide(_d2.normalized() * _st2)
+					_walked += _st2
 			else:
-				player.try_fire(_bt.global_position + Vector3(0, 1.0, 0))
-				_fights += 1
+				# ٢٨-١٢ (main ١٠:١٩): `fights` كان بيعدّ كل فريم — مش طلقة ومش إصابة.
+				var _hp_before: float = float(_bt.hp)
+				var _fired: bool = bool(player.try_fire(_bt.global_position + Vector3(0, 1.0, 0)))
+				if _fired:
+					_shots += 1
+					if float(_bt.hp) < _hp_before:
+						_hits += 1
+					if _bt.dead:
+						_kills += 1
+					if not _engaged.has(_bt):
+						_engaged[_bt] = true
+						_fights += 1
 				await get_tree().process_frame
 		await get_tree().process_frame
 	print("PLAY60 t=", snappedf(match_time, 0.1), " walked_m=", snappedf(_walked, 0.1), " crates_opened=", _crates,
-		" weapon_picked=", _weapon, " fights=", _fights, " hp_end=", snappedf(player.hp, 0.1) if player != null else -1.0,
+		" weapon_picked=", _weapon, " fights=", _fights, " shots=", _shots, " hits=", _hits, " kills=", _kills, " hp_end=", snappedf(player.hp, 0.1) if player != null else -1.0,
 		" dead=", player.dead if player != null else true)
 	get_tree().quit()
 
@@ -1847,7 +1896,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1883,6 +1932,8 @@ func _ready():
 		_kitshow.call_deferred()
 	if OS.get_cmdline_user_args().has("--recvid"):
 		_recvid.call_deferred()
+	if OS.get_cmdline_user_args().has("--botmove"):
+		_botmove.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):
