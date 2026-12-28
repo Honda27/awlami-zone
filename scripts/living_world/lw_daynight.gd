@@ -78,6 +78,13 @@ func build() -> void:
 	sky3d.fog_enabled = false
 	W.add_child(sky3d)
 
+	# SkyDome بيبني مشاهده في _ready، وSky3D بيحط environment عليه بعد add_child —
+	# فالمشهد ما بيتبنيش (نجوم/سحاب/غلاف جوي). بنظبط البيئة ونبني المشهد صراحةً.
+	if sky3d.sky != null and not sky3d.sky.is_scene_built:
+		sky3d.sky.environment = env
+		sky3d.sky._build_scene()
+	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
+
 	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
 	if sky3d.tod != null:
 		sky3d.tod.minutes_per_day = minutes_per_day
@@ -94,14 +101,15 @@ func build() -> void:
 		var method := RenderingServer.get_current_rendering_method()
 		if method != "forward_plus":
 			var compat: Shader = load(COMPAT_SHADER)
-			if compat != null and sm0.shader != compat:
+			print("LW_DAYNIGHT shader_before=", (sm0.shader.resource_path if sm0.shader != null else "null"))
+			if compat != null:
 				sm0.shader = compat
-				print("LW_DAYNIGHT shader=compat method=", method)
+				print("LW_DAYNIGHT shader=compat path=", compat.resource_path)
 	print("LW_DAYNIGHT method=", RenderingServer.get_current_rendering_method())
 	var mat_ok := false
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var sm := env.sky.sky_material as ShaderMaterial
-		mat_ok = sm.shader != null and String(sm.shader.resource_path) == SKY_SHADER
+		mat_ok = sm.shader != null and (String(sm.shader.resource_path) == SKY_SHADER or String(sm.shader.resource_path) == COMPAT_SHADER)
 	print("LW_DAYNIGHT build sky3d=", sky3d != null, " tod=", sky3d.tod != null,
 		" sun=", sky3d.sun != null, " moon=", sky3d.moon != null, " dome=", sky3d.sky != null,
 		" sky_shader_ok=", mat_ok, " env_same=", we.environment == env,
