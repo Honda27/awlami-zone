@@ -83,7 +83,19 @@ func _save() -> void:
 
 
 # ١) دخول بمعرّف جهاز ثابت
+# 28-12 (main): على الويب الصفحة https والـBASE على http ⇒ المتصفح بيرفض الطلب
+# (mixed content) وكان بيطلع REQFAIL في الكونسول. بنسكت المحاولة وبنلعب أوفلاين.
+static func usable() -> bool:
+	if OS.has_feature("web") and BASE.begins_with("http://"):
+		return false
+	return true
+
+
 func login() -> void:
+	if not usable():
+		print("NAKAMA_SKIP reason=mixed_content base=", BASE)
+		online = false
+		return
 	var body := JSON.stringify({"id": device_id, "create": true})
 	_request("POST", "/v2/account/authenticate/device?create=true", body, "login")
 

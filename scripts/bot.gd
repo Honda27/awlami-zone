@@ -99,6 +99,9 @@ func _body(delta):
 		reaction = GameClock.remaining_s(_reaction_until_ms)
 		if reaction <= 0.0:
 			var miss = clamp(to.length() / 25.0, 0.8, 4.0) / skill
+			# 28-12 (main): أول ٤٥ ثانية دقة البوت أوطى بكتير — اللاعب لازم يعيش.
+			if _grace():
+				miss *= 3.0
 			try_fire(target.eye_position() - Vector3(0, 0.45, 0), miss)
 		var side = Basis(Vector3.UP, yaw) * Vector3(strafe, 0, 0)
 		move = side * 0.6
@@ -158,7 +161,7 @@ func _think():
 			best_d = d
 	if best != target:
 		target = best
-		reaction = randf_range(0.5, 1.1) / skill
+		reaction = (randf_range(0.8, 1.2) if _grace() else randf_range(0.5, 1.1) / skill)
 		_reaction_until_ms = GameClock.until(reaction)
 	if target:
 		if randf() < 0.25:
@@ -188,6 +191,11 @@ func _next_goal() -> Vector3:
 	return game.random_ground_point(game.zone_center, min(game.zone_radius * 0.8, game.HALF * 0.9))
 
 
+# 28-12 (main): أول ٦٠ ثانية من الماتش — البوتات أضعف (دقة + رد فعل + ضرر في character.gd).
+func _grace() -> bool:
+	return game != null and float(game.match_time) < 60.0
+
+
 func _can_see(other) -> bool:
 	var query = PhysicsRayQueryParameters3D.create(eye_position(), other.eye_position(), 1)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
@@ -196,5 +204,5 @@ func _can_see(other) -> bool:
 func on_hurt(attacker):
 	if attacker and not attacker.dead and attacker != target:
 		target = attacker
-		reaction = randf_range(0.3, 0.7) / skill
+		reaction = (randf_range(0.8, 1.2) if _grace() else randf_range(0.3, 0.7) / skill)
 		_reaction_until_ms = GameClock.until(reaction)

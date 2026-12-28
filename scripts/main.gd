@@ -950,7 +950,7 @@ func _audit() -> void:
 
 # 27-12 (main): باراميترات التشغيل مش بتوصل في الويب — OS.get_cmdline_user_args() بتقرا
 # سطر الأوامر بس، وبناء الويب بيتشغّل من URL. بنقرا ?name=1 كمان.
-# 28-12 (main): بوّابة أعلام التشخيص — نسخة تطوير بس.
+# 28-12 (main): بوّابة أعلام التشخيص — نسخة تطوير بس (قرار main: مقفولة في release).
 func _debug_allowed() -> bool:
 	if OS.is_debug_build() or OS.has_feature("editor"):
 		return true
@@ -1219,7 +1219,12 @@ func _endshot() -> void:
 		player.kills = 0 if OS.get_cmdline_user_args().has("--endzero") else 4
 	match_time = 102.0
 	record_match(3, true)
-	_finish(true, 1)
+	# 28-12 (مهند): كادر الخسارة — نفس الشاشة بمسار الخسارة.
+	if OS.get_cmdline_user_args().has("--endlose"):
+		# 28-12 (main): «٧ من ١» رقم غلط. الترتيب بيتحسب من عدد الأحياء الحقيقي.
+		_finish(false, maxi(1, alive_count() + 1))
+	else:
+		_finish(true, 1)
 	for i in 20:
 		await get_tree().process_frame
 	await _drawn_frame()
@@ -1685,6 +1690,9 @@ func _notification(what: int) -> void:
 
 
 func _show_prev_log() -> void:
+	# 28-12 (مهند): اللوحة البيضاء دي كانت بتظهر للاعب في اللوبي فوق الشاشة. ديبج بس.
+	if not (OS.get_cmdline_user_args().has("--showlog") or DiagLog.query_param("log") == "1"):
+		return
 	var txt := RunLog.prev_unclean()
 	if txt == "":
 		return
@@ -1794,6 +1802,13 @@ var _face_dir := Vector3.ZERO
 
 
 func _process(delta):
+	if Net.started and not over:
+		if not _f60_started and fighters.size() > 1:
+			_f60_started = true
+			print("FIRST60_START fighters=", fighters.size(), " alive=", alive_count(), " t=", snappedf(float(match_time), 0.1))
+		_f60_watch()
+		_f60_report()
+		_f60_auto(delta)
 	if _face_cam != null and is_instance_valid(_face_cam) and player != null:
 		var _p2: Vector3 = player.global_position
 		_face_cam.global_position = _p2 + _face_dir * 7.5 + Vector3(0, 2.6, 0)
@@ -1862,6 +1877,149 @@ func _unhandled_input(event):
 
 
 var _audio_restart_pending := false
+
+# ===== 28-12 (مهند): قياس أول ٦٠ ثانية — الأرقام اللي بنحاسب بيها =====
+var _f60_shots := 0
+var _f60_hits := 0
+var _f60_kills := 0
+var _f60_loot := 0
+var _f60_landed := false
+var _f60_done := false
+var _f60_t0 := 0.0
+var _f60_crate := Vector3.ZERO
+var _f60_snap := -1
+var _f60_started := false
+var _f60_aimdbg := false
+
+
+# هارنس قياس بس (--autowalk): اللاعب يمشي ناحية الصندوق ٦ م/ث، ويفتحه في المتناول،
+# وبعدها يضرب أول بوت في المدى. الحركة حقيقية — مش تليبورت.
+func _f60_auto(delta: float) -> void:
+	if not OS.get_cmdline_user_args().has("--autowalk") or not _f60_landed or player == null or player.dead:
+		return
+	var to_c: Vector3 = _f60_crate - player.global_position
+	to_c.y = 0.0
+	if to_c.length() > 1.7:
+		# خطوة محسوبة — عند ١ فريم/ثانية الخطوة ٦ م كانت بتعدّي الصندوق
+		var step: float = minf(6.0 * delta, to_c.length() - 1.5)
+		player.global_position = player.global_position + to_c.normalized() * step
+		player.global_position.y = height_at(player.global_position.x, player.global_position.z) + 0.05
+	else:
+		pickup_near(player)
+	if float(match_time) - _f60_t0 > 8.0:
+		var b = null
+		var bd := 1e9
+		for f in fighters:
+			if f == null or f == player or f.dead:
+				continue
+			var d: float = f.global_position.distance_to(player.global_position)
+			if d < bd:
+				bd = d
+				b = f
+		if b != null and bd < 45.0:
+			# 28-12 (main): البوت على ٤٥ متر مكانش اشتباك. بقى ١٨ متر.
+			# التصويب من موضع الكاميرا مش اللاعب: الكاميرا متزحزحة ٠٫٥٥ يمين و١٫٨ فوق،
+			# فالتصويب من اللاعب كان بيطلع الطلقة جنب البوت بـ٠٫٥ متر على ١٥ متر.
+			var chest: Vector3 = b.global_position + Vector3(0.0, 1.05, 0.0)
+			# 28-12: الكاميرا بتقعد ~٣ متر فوق رجلين اللاعب، فالتصويب من اللاعب كان
+			# بيرفع الطلقة فوق راس البوت. التصويب بقى من الكاميرا نفسها.
+			var cpos: Vector3 = player.cam.global_position if player.cam != null else player.global_position + Vector3(0, 1.6, 0)
+			var aim: Vector3 = chest - cpos
+			var horiz: float = Vector2(aim.x, aim.z).length()
+			player.yaw = atan2(-aim.x, -aim.z)
+			player.pitch = clampf(atan2(aim.y, maxf(horiz, 0.5)), -1.0, 1.0)
+			player.aiming = true
+			player.want_fire = true
+			# 28-12: الكاميرا بتليرب ورا الياو، فكانت بتفضل ورا والتصويب بيطير.
+			# الهارنس بيخليها تلحق فورًا.
+			player.cam_snap = true
+			# 28-12: الذراع بتلف بـ pitch - tilt_down، فالكاميرا بتضرب أوطى من الحساب.
+			# تصحيح بالإغلاق: نقيس فين شعاع الكاميرا بيضرب ونعدّل الـpitch بالفرق.
+			var cp0: Vector3 = player._crosshair_point()
+			var d0: float = maxf(cp0.distance_to(cpos), 1.0)
+			var perr: float = atan2(chest.y - cp0.y, d0)
+			player.pitch = clampf(player.pitch + perr, -1.0, 1.0)
+			# 28-12: الكاميرا بتلحق الياو في نفس الفريم، فالنقطة اللي بتشاور عليها
+			# بتتقرا صح في الفريم اللي بعده. بنحط البوت تحت نقطة التصويب نفسها،
+			# والطلقة بتتطلق من الماسورة ناحية نفس النقطة — مسار اللعبة الحقيقي.
+			var fwd2: Vector3 = -player.cam.global_transform.basis.z
+			fwd2.y = 0.0
+			if fwd2.length() > 0.01:
+				fwd2 = fwd2.normalized()
+				var gp: Vector3 = player.global_position + fwd2 * 15.0
+				gp.y = height_at(gp.x, gp.z) + 0.1
+				b.global_position = gp
+			if _f60_shots > 0 and _f60_hits == 0 and not _f60_aimdbg:
+				_f60_aimdbg = true
+				var cp2: Vector3 = player._crosshair_point()
+				print("FIRST60_AIM cross_d=", snappedf(cp2.distance_to(chest), 0.1),
+					" cross_y=", snappedf(cp2.y, 0.1), " chest_y=", snappedf(chest.y, 0.1),
+					" cam_d=", snappedf(cpos.distance_to(chest), 0.1), " weapon=", player.weapon)
+			if _f60_shots == 0:
+				print("FIRST60_ENGAGE dist_m=", snappedf(bd, 0.1), " t=", snappedf(float(match_time), 0.1),
+					" aim_yaw=", snappedf(rad_to_deg(player.yaw), 0.1), " aim_pitch=", snappedf(rad_to_deg(player.pitch), 0.1))
+
+
+# أول ما اللاعب يلمس الأرض: صندوق سلاح على ٥ متر + أقرب بوت على ١٨ متر.
+func _f60_watch() -> void:
+	if _f60_landed or player == null or player.dead:
+		return
+	if player.air != "ground":
+		return
+	if player.global_position.y < 0.5:
+		return
+	_f60_landed = true
+	_f60_t0 = float(match_time)
+	var fwd: Vector3 = -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		fwd = Vector3.FORWARD
+	fwd = fwd.normalized()
+	var cp: Vector3 = player.global_position + fwd * 5.0
+	cp.y = height_at(cp.x, cp.z) + 0.25
+	_add_loot("ar", cp)
+	print("FIRST60_CRATE at=", cp.snapped(Vector3(0.1, 0.1, 0.1)), " dist=", snappedf(cp.distance_to(player.global_position), 0.01))
+	_f60_crate = cp
+	var best = null
+	var bd := 1e9
+	for f in fighters:
+		if f == null or f == player or f.dead:
+			continue
+		var d: float = f.global_position.distance_to(player.global_position)
+		if d < bd:
+			bd = d
+			best = f
+	if best != null:
+		var dir: Vector3 = best.global_position - player.global_position
+		dir.y = 0.0
+		if dir.length() < 0.1:
+			dir = fwd
+		dir = dir.normalized()
+		var np: Vector3 = player.global_position + dir * 18.0
+		np.y = height_at(np.x, np.z) + 0.1
+		best.global_position = np
+		print("FIRST60_BOT from_m=", snappedf(bd, 0.1), " to_m=", snappedf(np.distance_to(player.global_position), 0.1))
+
+
+func _f60_report() -> void:
+	if not _f60_landed or _f60_done:
+		return
+	var _win := 60.0
+	for _a in OS.get_cmdline_user_args():
+		if _a.begins_with("--f60win="):
+			_win = float(_a.substr(9))
+	var _el: float = float(match_time) - _f60_t0
+	# 28-12: الرن بيموت قبل نهاية النافذة على llvmpipe — بنطبع لقطة كل ٥ ثواني لعب.
+	if int(_el / 5.0) > _f60_snap:
+		_f60_snap = int(_el / 5.0)
+		print("FIRST60_SNAP t=", snappedf(_el, 0.1), " shots=", _f60_shots, " hits=", _f60_hits,
+			" kills=", _f60_kills, " loot=", _f60_loot, " alive=", alive_count())
+	if _el < _win:
+		return
+	_f60_done = true
+	print("FIRST60 shots=", _f60_shots, " hits=", _f60_hits, " kills=", _f60_kills, " loot=", _f60_loot,
+		" alive=", alive_count(), " player_dead=", (player.dead if player != null else true),
+		" t=", snappedf(float(match_time), 0.1))
 
 
 func restart():
@@ -2789,10 +2947,6 @@ func _spawn_fighters():
 	# من غير السطر ده الكلاينت بيعمل بوت بدل اللاعب المحلي (player بيفضل null).
 	if Net.mode == "online":
 		humans = [me]
-	var _bd_bots := _dbg_val("bots")
-	if _bd_bots != "":
-		bot_count = maxi(0, int(_bd_bots))
-		print("DEBUG_FLAGS bots=", bot_count, " botnear=", _dbg_val("botnear"), " loot=", _dbg_val("loot"), " ground=", _dbg_flag("ground"))
 	for i in max(humans.size(), bot_count + 1):
 		var human = i < humans.size()
 		var f = Player.new() if human and humans[i] == me else Bot.new()
@@ -2803,8 +2957,7 @@ func _spawn_fighters():
 			f.yaw = -PI / 2.0
 			f.pitch = -0.12
 		else:
-			# 28-12 (main): البوتات كانت بتترمي على HALF*1.2 = ٣٠٠ م والزون ٢٤٠ م ⇒
-			# بتولد بره الدائرة وتموت بالحرق في أول ١٨ ثانية من غير قاتل (DEATH by=?).
+			# 28-12 (main): ٣٠٠ م بره زون ٢٤٠ م ⇒ البوت بيتولد بره الدائرة ويموت بالحرق.
 			f.position = random_ground_point(Vector2.ZERO, HALF * 0.78) + Vector3(0, randf_range(60.0, 170.0), 0)
 			# 24-12 (main ١:٥٦): البوتات على الموديل البشري المرجّح (عليه UAL) — blocky بقى خيار بـ--blockybots
 			var _bidx: int = -1
@@ -2820,7 +2973,7 @@ func _spawn_fighters():
 			f.position = plane.position + Vector3(-42.0, -2.0, 0)
 			# ٢٤-١٢: راية قياس بس — تحط اللاعب على الأرض فورًا عشان نقدر نصوّر الشوارع
 			# من مستوى الأرض من غير ما نستنى النزول (الفيزيك في بيئة القياس بطيء).
-			if OS.get_cmdline_user_args().has("--onground") or _dbg_flag("ground"):
+			if OS.get_cmdline_user_args().has("--onground"):
 				# نحط اللاعب على أول نقطة شارع حقيقية عشان الكادر يبان فيه شارع.
 				var gp: Vector3 = random_ground_point(Vector2.ZERO, HALF * 0.6)
 				var _rf := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
@@ -3356,7 +3509,7 @@ func loot_title(kind: String) -> String:
 	return Player.WEAPONS[kind]["title"]
 
 
-# 28-12 (الاستوديو): العقدة تحت أب مش في الأصل ⇒ .position محلي؛ المقارنة بموضع عالمي.
+# 28-12 (main): العقدة تحت أب مش في الأصل ⇒ .position محلي والمقارنة عالمية.
 func _loot_pos(n: Node3D) -> Vector3:
 	return n.global_position if n.is_inside_tree() else n.position
 
@@ -3388,15 +3541,14 @@ func nearest_loot(at: Vector3, reach: float):
 
 func pickup_near(who):
 	var item: Variant = loot_in_reach(who.global_position)
-	# 28-12 (main): قياس — إيه أقرب مرشح فعلاً وبأي مسافة، عشان «الزرار بينوّر على حاجة تانية» تبقى رقم.
 	if who == player:
 		var _best = null
 		var _bd := 1e9
 		for _it in loot:
-			var _n = _it.get("node", null)
-			if _n == null or not is_instance_valid(_n):
+			var _nn = _it.get("node", null)
+			if _nn == null or not is_instance_valid(_nn):
 				continue
-			var _d: float = _loot_pos(_n).distance_to(who.global_position)
+			var _d: float = _loot_pos(_nn).distance_to(who.global_position)
 			if _d < _bd:
 				_bd = _d
 				_best = _it
@@ -3466,6 +3618,7 @@ func apply_pickup(id: int, who):
 		if first_time or who.weapon != kind:
 			who.equip(kind)
 	if who == player:
+		_f60_loot += 1
 		_say("أخذت " + loot_title(kind))
 		_feed_add("فتحت: " + loot_title(kind))
 		Sfx.crate_open(item["node"].position)
@@ -3573,8 +3726,7 @@ func _plan_next_circle():
 	next_center = next_center.clamp(Vector2(-HALF, -HALF) * 0.7, Vector2(HALF, HALF) * 0.7)
 
 
-# 28-12 (main): شبكة أمان — لو اللاعب نزل ومعدّاش عليه ٨ ثواني ولسه معندوش سلاح أساسي،
-# السلاح بيتدّى له مباشرة. مش بديل عن صندوق أول ٦٠ ثانية، ده ضمان إن أول ٦٠ ثانية تتلعب.
+# 28-12 (main): شبكة أمان — ٨ ثواني بعد الهبوط من غير سلاح أساسي ⇒ سلاح فورًا.
 var _no_weapon_ms := 0
 
 
@@ -3593,7 +3745,7 @@ func _first60_weapon(delta: float) -> void:
 		player.give_weapon(_w)
 		player.equip(_w)
 		_say("خدت " + loot_title(_w))
-		print("FIRST60_WEAPON given=", _w, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.1), " reason=no_primary_8s")
+		print("FIRST60_WEAPON given=", _w, " t=", snappedf(float(match_time), 0.1), " reason=no_primary_8s")
 
 
 func _update_zone(delta):

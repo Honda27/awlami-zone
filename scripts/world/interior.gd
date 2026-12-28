@@ -170,8 +170,16 @@ func place_sketchfab_buildings() -> void:
 		return
 	# ٢٧-١٢ (main ٩:٣٣): بلوك تجاري منفصل على طرف المدينة — مبنى زجاجي طبيعي الحجم
 	# وسط بيوت ٨×٦×٣ بيبان غلط. البيوت السكنية في النص، ده على الحرف.
-	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
+	# 28-12 (main): الملفين دول مش موجودين في الشجرة ⇒ كانوا بيفشلوا بصمت في اللوج.
+	# بنفلتر أي مسار مش موجود قبل التحميل.
+	var _all := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
 		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(163.0, 0.0, 152.0)]]
+	var defs := []
+	for _d in _all:
+		if ResourceLoader.exists(String(_d[0])):
+			defs.append(_d)
+		else:
+			print("SKETCHFAB_SKIP missing=", _d[0])
 	for d in defs:
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()

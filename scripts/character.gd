@@ -564,7 +564,17 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 		spread *= 0.7
 	elif stance == 2:
 		spread *= 0.5
+	# 28-12 (main): الطلقة كانت بتطلع من العين والكاميرا شايفة نقطة أوطى/أعلى منها،
+	# فالرصاص كان بيروح في الأرض. الطلقة بقت من الماسورة ناحية اللي الكاميرا شايفاه.
 	var from = eye_position()
+	var _mz: Node3D = null
+	if rig != null and rig.get("muzzle") != null:
+		_mz = rig.muzzle
+	if _mz != null and is_instance_valid(_mz):
+		var _mp: Vector3 = _mz.global_position
+		var _qb := PhysicsRayQueryParameters3D.create(eye_position(), _mp, 1, [get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(_qb).is_empty():
+			from = _mp
 	var dir = (target_point - from).normalized()
 	if recoil_deg > 0.0:
 		var right_axis := dir.cross(Vector3.UP)
@@ -584,7 +594,11 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 			var head = victim.stance < 2 and end.y - victim.global_position.y > HEIGHTS[victim.stance] - 0.35
 			if Net.is_authority():
 				var dist = from.distance_to(end)
-				victim.take_damage(damage_at(weapon, dist) * (2.0 if head else 1.0), self, false, head)
+				var _dmg: float = damage_at(weapon, dist)
+				# 28-12 (main): أول ٦٠ ثانية البوتات أضعف — ضرر ٤٠٪.
+				if game != null and self != game.player and float(game.match_time) < 60.0:
+					_dmg *= 0.4
+				victim.take_damage(_dmg * (2.0 if head else 1.0), self, false, head)
 			else:
 				Net.hit.rpc_id(1, game.fighters.find(victim), head)
 			game.spawn_impact(end, Color(0.7, 0.05, 0.05))
@@ -667,7 +681,6 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		rig.flash()
 	on_hurt(attacker)
 	if hp <= 0.0:
-		var _hp_before: float = hp
 		hp = 0.0
 		# ===== الإنعاش (قايمة هوندا): الضربة القاتلة بتحوّل اللاعب لـ«منهار» أولًا
 		# لمدة ٣٠ ثانية — بيقدر يزحف ويستنى إنعاش — وبعدها يموت. البوتات بتموت عادي.
@@ -683,17 +696,6 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		downed = false
 		collision_layer = 0
 		chute_mesh.visible = false
-		# 28-12 (main): سطر موت مقيس — مين قتل مين، من كام متر، وبأي سلاح.
-		var _kname: String = "?"
-		var _kd: float = -1.0
-		var _kw: String = ""
-		if attacker != null and is_instance_valid(attacker) and attacker is Node3D:
-			_kname = String((attacker as Node).name)
-			_kd = global_position.distance_to((attacker as Node3D).global_position)
-			if "weapon_id" in attacker:
-				_kw = String(attacker.weapon_id)
-		print("DEATH who=", name, " me=", (self == game.player), " by=", _kname, " dist_m=", snappedf(_kd, 0.1),
-			" weapon=", _kw, " hp_before=", snappedf(_hp_before, 0.1), " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.1))
 		game.on_death(self, attacker)
 
 
@@ -761,6 +763,14 @@ func fall_with_chute(_delta: float, move: Vector3):
 		velocity = Vector3.ZERO
 		chute_mesh.visible = false
 		var local_landing: bool = game != null and self == game.player
+		# 28-12 (main): أول ٦٠ ثانية مش هتعلق على صندوق. اللاعب بياخد البندقية
+		# لحظة ما يلمس الأرض لو معاه مسدس بس. الصندوق بيفضل مكانه كحاجة زيادة.
+		if local_landing and (weapon == "pistol" or weapon == null):
+			give_weapon("ar")
+			equip("ar")
+			weapon = "ar"
+			Sfx.flat("ui/click")
+			print("FIRST60_GRANT weapon=ar clips=", clips.get("ar", -1), " reserve=", reserve.get("ar", -1), " at_ms=", Time.get_ticks_msec())
 		if local_landing:
 			Sfx.enter_scene("landing")
 		Sfx.play("land", global_position, -4.0)
