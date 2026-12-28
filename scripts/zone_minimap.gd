@@ -777,11 +777,9 @@ func capture_map() -> void:
 		view.queue_redraw()
 
 
-
-
 # 28-12: فريم مرسوم فعليًا لو فيه شاشة، وفريم عادي في الـheadless.
 # من غيرها أي await على frame_post_draw بيقف للأبد في الـheadless (مفيش رسم = مفيش إشارة)
-# والتحميل كله بيتجمّد عند ٣-٤٪ معالج.
+# والتحميل كله بيتجمّد عند ٣-٤٪ معالج — السبلاش ما بيتشالش واللعبة ما بتوصلش للمباراة.
 func _drawn_frame() -> void:
 	if DisplayServer.get_name() == "headless":
 		await get_tree().process_frame

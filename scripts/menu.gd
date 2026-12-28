@@ -656,7 +656,7 @@ func _make_hero():
 	else:
 		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
 		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
-		inst.scale = Vector3(3.2, 3.2, 3.2)
+		inst.scale = Vector3(2.9, 2.9, 2.9)
 		inst.position = Vector3(-1.15, 1.60, -1.4)
 		print("HERO_LAND fixed scale=3.2 pos=", inst.position)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
@@ -1517,7 +1517,7 @@ func _panelshot(kind: String) -> void:
 	_open_panel(kind)
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/panel_" + kind + ".png")
 	print("PANELSHOT saved kind=", kind, " ", img.get_size())
@@ -1531,7 +1531,7 @@ func _buytest() -> void:
 	_open_panel("store")
 	for i in 12:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var before := get_viewport().get_texture().get_image()
 	before.save_png("/workspace/shots/buy_before.png")
 	print("BUYTEST before saved points=", int(_read_progress()["points"]))
@@ -1548,7 +1548,7 @@ func _buytest() -> void:
 	target.emit_signal("pressed")
 	for i in 10:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var after := get_viewport().get_texture().get_image()
 	after.save_png("/workspace/shots/buy_after.png")
 	print("BUYTEST after saved points=", int(_read_progress()["points"]), " owned=", _owned_chars())
@@ -1572,7 +1572,7 @@ func _chesttest() -> void:
 	b.emit_signal("pressed")
 	for i in 10:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/chest_after.png")
 	print("CHESTTEST after label=", _chest_label(), " points=", int(_read_progress()["points"]), " owned=", _owned_chars())
@@ -1597,7 +1597,7 @@ func _missiontest() -> void:
 			await get_tree().process_frame
 	for i in 10:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/mission_after.png")
 	print("MISSIONTEST after points=", int(_read_progress()["points"]))
@@ -1627,7 +1627,7 @@ func _menushot() -> void:
 	print("WINSIZE menushot=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
 	for i in 40:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/menu_%dx%d.png" % [_sz.x, _sz.y])
 	print("MENUSHOT saved ", img.get_size())
@@ -1676,7 +1676,7 @@ func _splash_shot() -> void:
 	get_window().size = Vector2i(390, 844)
 	for _i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/splash.png")
 	print("SPLASH saved ", img.get_size(), " ver=", GAME_VERSION, " code=", GAME_CODE)
@@ -2981,10 +2981,9 @@ func _hero_head_px(inst: Node3D, cam: Camera3D) -> float:
 	return 1.0
 
 
-
 # 28-12: فريم مرسوم فعليًا لو فيه شاشة، وفريم عادي في الـheadless.
 # من غيرها أي await على frame_post_draw بيقف للأبد في الـheadless (مفيش رسم = مفيش إشارة)
-# والتحميل كله بيتجمّد عند ٣-٤٪ معالج.
+# والتحميل كله بيتجمّد عند ٣-٤٪ معالج — السبلاش ما بيتشالش واللعبة ما بتوصلش للمباراة.
 func _drawn_frame() -> void:
 	if DisplayServer.get_name() == "headless":
 		await get_tree().process_frame
