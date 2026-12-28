@@ -19,12 +19,20 @@ fetch() { # repo commit name
   rm -rf "$name-src" && mkdir -p "$name-src"
   unzip -q -o "$name.zip" -d "$name-src"
   local inner
-  inner="$(find "$name-src" -maxdepth 2 -type d -name "$name" | head -1)"
+  # 28-12: حزمة GitHub بتحط جذر باسم <Repo>-<sha>، والإضافة جواه في addons/<name>.
+  # البحث القديم كان maxdepth 2 فمكانش بيلاقيها. بندوّر على المسار الكامل الأول.
+  inner="$(find "$name-src" -type d -path "*/addons/$name" | head -1)"
+  [ -z "$inner" ] && inner="$(find "$name-src" -type d -name "$name" | head -1)"
+  # 28-12: بعض الحزم بتسمّي مجلد الإضافة باسم مختلف (مثال: addons/weather).
+  # بناخد أول مجلد جوه addons/ وبنركّبه باسمه الحقيقي.
+  [ -z "$inner" ] && inner="$(find "$name-src" -type d -path "*/addons/*" -not -path "*/addons" | head -1)"
   if [ -z "$inner" ]; then
     echo "FAIL $name: مفيش مجلد $name جوه الحزمة"; exit 1
   fi
-  cp -a "$inner" "$ROOT/addons/$name"
-  echo "OK $name -> addons/$name ($(du -sh "$ROOT/addons/$name" | cut -f1))"
+  local dest
+  dest="$(basename "$inner")"
+  cp -a "$inner" "$ROOT/addons/$dest"
+  echo "OK $name -> addons/$dest ($(du -sh "$ROOT/addons/$dest" | cut -f1))"
 }
 
 fetch TokisanGames/Sky3D 6924a09043b021814f96e0e98b63fe4012c7fe59 sky_3d
