@@ -338,6 +338,8 @@ func _physics_process(delta):
 			var victim: int = roster[roster.size() - 1]
 			print("NET_DROPTEST dropping peer=%d" % victim)
 			multiplayer.multiplayer_peer.disconnect_peer(victim)
+	if mode == "server" and roster.size() >= 2:
+		print("NETDBG started=%s game=%s countdown=%.1f mode=%s" % [str(started), str(game != null), GameClock.remaining_s(_countdown_until_ms), mode])
 	if mode == "server" and not started and roster.size() >= 2:
 		countdown = GameClock.remaining_s(_countdown_until_ms)
 		if countdown <= 0.0 or roster.size() >= MAX_PLAYERS:
