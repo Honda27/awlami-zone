@@ -32,7 +32,18 @@ var hero_count := 0
 var animals := []
 var animal_count := 0
 # Quaternius Ultimate Animated Animals (CC0) — ١٢–١٣ أنيميشن لكل حيوان
+# ارتفاع الكتف الحقيقي بالأمتار لكل حيوان (المصدر: قياسات الأنواع)
+const ANIMAL_TARGET_H := {
+	"res://models/living/animals/Cow.gltf": 1.4,
+	"res://models/living/animals/Donkey.gltf": 1.2,
+	"res://models/living/animals/Husky.gltf": 0.6,
+	"res://models/living/animals/ShibaInu.gltf": 0.55,
+	"res://models/living/animals/camel_slim.glb": 2.15,
+	"res://models/living/animals/cat_carve.glb": 0.69,
+}
 const ANIMAL_PATHS := [
+	"res://models/living/animals/camel_slim.glb",
+	"res://models/living/animals/cat_carve.glb",
 	"res://models/living/animals/Husky.gltf",
 	"res://models/living/animals/ShibaInu.gltf",
 	"res://models/living/animals/Donkey.gltf",
@@ -144,9 +155,18 @@ func _spawn_animals(n: int) -> void:
 		root.add_child(node)
 		var p := _pick_point(6.0, 40.0, false)
 		node.global_position = p
+		# قياس الحجم الحقيقي أول رقم: ارتفاع الميش الأصلي ← معامل التحجيم لارتفاع الكتف
+		var native_h := _mesh_height(node)
+		var target_h: float = float(ANIMAL_TARGET_H.get(path, 1.0))
+		var sc := 1.0
+		if native_h > 0.01:
+			sc = target_h / native_h
+			node.scale = Vector3(sc, sc, sc)
+		print("LW_ANIMAL_SIZE path=", path.get_file(), " native_h=", snappedf(native_h, 0.001),
+			" target_h=", target_h, " scale=", snappedf(sc, 0.001))
 		var ap := _find_anim(node)
 		if ap != null:
-			for clip in ["Walk", "walk", "Gallop"]:
+			for clip in ["Walk", "walk", "Gallop", "Trot"]:
 				if ap.has_animation(clip):
 					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 					ap.play(clip)
@@ -174,6 +194,24 @@ func _update_animals(delta: float) -> void:
 		pos.y = _ground(pos.x, pos.z)
 		node.global_position = pos
 		node.rotation.y = atan2(dir.x, dir.z)
+
+
+func _mesh_height(n: Node3D) -> float:
+	var total := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var ab: AABB = mi.mesh.get_aabb()
+		if first:
+			total = ab
+			first = false
+		else:
+			total = total.merge(ab)
+	if first:
+		return 0.0
+	return total.size.y
 
 
 func _find_anim(n: Node) -> AnimationPlayer:

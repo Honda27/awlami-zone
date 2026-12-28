@@ -158,6 +158,38 @@
     ],
     "embedded_buffers": true
    }
+  },
+  {
+   "asset": "camel_dromedary_slim",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — جمل ذو سنام واحد، ٥ كليبات (alert/idle/idle-chew/run/walk)",
+   "source": "ملف من main (camel_slim.glb) — نسخة مخفّفة من camel_rigged.glb (300 ألف مثلث ← ١٥ ألف)",
+   "license": "CC0 (حسب main)",
+   "installed_path": "models/living/animals/camel_slim.glb",
+   "disk_bytes": 2955824,
+   "status": "شغال في الكادر — مقاس 2.154 م مقيس، معامل 0.998",
+   "measured": {
+    "tris": 15000,
+    "clips": 5,
+    "height_m": 2.154,
+    "textures": "3×2048² JPEG (ليست 4K)",
+    "vram_est_mb": 50
+   }
+  },
+  {
+   "asset": "cat_tuxedo",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — قطة، ٢١ كليب (Idle/Walk/Trot/Run/Sit/Sleep/Jump…)",
+   "source": "ملف من main (cat_carve.glb)",
+   "license": "CC0 (حسب main)",
+   "installed_path": "models/living/animals/cat_carve.glb",
+   "disk_bytes": 1118260,
+   "status": "شغال في الكادر — مقاس 0.694 م مقيس، معامل 0.994",
+   "measured": {
+    "tris": 4170,
+    "clips": 21,
+    "height_m": 0.694
+   }
   }
  ]
 }

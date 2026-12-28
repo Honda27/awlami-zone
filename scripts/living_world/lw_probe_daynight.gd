@@ -176,18 +176,29 @@ func _process(_delta: float) -> bool:
 		_dn.set_hour(9.5)
 		for _i in 20:
 			_life.tick(0.08, float(_i) * 0.08)
-		if _life.animals.size() > 0:
-			var an: Node3D = _life.animals[0]["node"]
-			var cfwd2: Vector3 = -_cam.global_transform.basis.z
-			cfwd2.y = 0.0
-			cfwd2 = cfwd2.normalized()
-			var sp2: Vector3 = _cam.global_position + cfwd2 * 4.5
+		# صف واحد قدام الكاميرا: آدمي ١٫٧ م + بقرة + حمار + كلب — الحجم بالوحدات
+		var cfwd2: Vector3 = -_cam.global_transform.basis.z
+		cfwd2.y = 0.0
+		cfwd2 = cfwd2.normalized()
+		var side2 := Vector3(-cfwd2.z, 0.0, cfwd2.x)
+		var base2: Vector3 = _cam.global_position + cfwd2 * 9.0
+		base2.y = 0.0
+		var lineup := [-6.0, -2.0, 2.0, 6.0]
+		for i in mini(_life.animals.size(), 3):
+			var an: Node3D = _life.animals[i]["node"]
+			var sp2: Vector3 = base2 + side2 * float(lineup[i + 1])
 			sp2.y = 0.0
 			an.global_position = sp2
 			var ap2: AnimationPlayer = _life._find_anim(an)
-			if ap2 != null and ap2.has_animation("walk"):
-				ap2.play("walk")
-			print("LWDBG animal_at=", an.global_position, " cam=", _cam.global_position)
+			if ap2 != null and ap2.has_animation("Walk"):
+				ap2.play("Walk")
+			print("LWDBG animal_i=", i, " at=", sp2, " scale=", an.scale)
+		if _life.hero_nodes.size() > 0:
+			var hn: Node3D = _life.hero_nodes[0]["node"]
+			var hp3: Vector3 = base2 + side2 * float(lineup[0])
+			hp3.y = 0.0
+			hn.global_position = hp3
+			print("LWDBG human_at=", hp3)
 		_animal_set = true
 		return false
 	if _animal_set:
