@@ -257,8 +257,16 @@ func _build_world() -> void:
 	mat.uv1_scale = Vector3(12, 12, 1)
 	mat.metallic = 0.25
 	mat.roughness = 0.6
+	# ٢٨-١٢ (main ٩:١٢): نفس قاعدة --egypt — أرضية اللوبي رمل فاتح مش رمادي غامق.
+	var _egy3: bool = not OS.get_cmdline_user_args().has("--caravanserai")
+	if _egy3:
+		mat.albedo_texture = _noise_tex(6.0, 0.25, Color("e6d3a8"), Color("cdb787"))
+		mat.metallic = 0.0
+		mat.roughness = 0.95
+	floor_m.name = "LobbyFloor"
 	floor_m.material_override = mat
 	world.add_child(floor_m)
+	print("GROUND_MAT scene=lobby name=LobbyFloor albedo=", mat.albedo_color, " egypt=", _egy3)
 	# 27-12: مشهد لوبي حقيقي بدل الخلفية المسطحة — حيطة خلفية + جانبية + صناديق + منصة.
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_texture = _noise_tex(8.0, 0.5, Color("2a2d36"), Color("14161c"))

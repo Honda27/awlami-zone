@@ -295,11 +295,19 @@ func _make_ground():
 			m.albedo_texture = _gc
 			m.uv1_scale = Vector3(40, 40, 1)
 	m.roughness = m.roughness if _dr != null else 0.95
+	# ٢٨-١٢ (main ٩:١٢): قاعدة --egypt — أرض اللوبي تبقى رمل فاتح، مش تراب بني غامق.
+	var _egy2: bool = not OS.get_cmdline_user_args().has("--caravanserai")
+	if _egy2:
+		m.albedo_color = Color(1.45, 1.36, 1.12)
+		m.roughness = 1.0
 	var mi = MeshInstance3D.new()
+	mi.name = "LobbyGround"
 	mi.mesh = plane
 	mi.material_override = m
 	mi.position = Vector3(0, -0.02, 0)
 	add_child(mi)
+	print("GROUND_MAT scene=menu name=LobbyGround albedo=", m.albedo_color,
+		" tex=", (m.albedo_texture.resource_path if m.albedo_texture != null else "none"), " egypt=", _egy2)
 
 	var platform = CylinderMesh.new()
 	platform.top_radius = 2.20
