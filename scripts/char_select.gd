@@ -356,7 +356,10 @@ func _lbl(parent: Control, r: Rect2, txt: String, sz: int, col: Color, align: in
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", sz)
 	l.add_theme_color_override("font_color", col)
-	var fnt: Font = load("res://assets/fonts/Tajawal-Bold.ttf")
+	# ٢٩-١٢: الملف ده مش موجود في المشروع — بنستخدم IBM Plex Arabic Bold الموجود.
+	var fnt: Font = load("res://fonts/IBMPlexSansArabic-Bold.ttf")
+	if fnt == null:
+		fnt = load("res://fonts/NotoSansArabic-Regular.ttf")
 	if fnt != null:
 		l.add_theme_font_override("font", fnt)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

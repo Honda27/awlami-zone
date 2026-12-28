@@ -258,6 +258,14 @@ func run(g):
 		_vegshot()
 		return
 	# ٢٨-١٢ (main ٢١:٤٩): خريطة الارتفاعات — بنقرا نفس دالة الميش (ground_h) على شبكة ٥١٢.
+	if OS.get_cmdline_user_args().has("--pixprobe"):
+		_pixprobe()
+		return
+	if OS.get_cmdline_user_args().has("--groundscan"):
+		_groundscan()
+		return
+	if OS.get_cmdline_user_args().has("--camprobe"):
+		_camprobe()
 	if OS.get_cmdline_user_args().has("--coltest"):
 		_coltest()
 	if OS.get_cmdline_user_args().has("--heightmap"):
@@ -545,4 +553,212 @@ func _coltest() -> void:
 			print("COLTEST dir=", i, " hit_m=", snappedf(d, 0.1), " collider=", nm)
 			hits += 1
 	print("COLTEST summary hits=", hits, " of=", dirs, " origin=", org)
+	H.game.get_tree().quit()
+
+
+# ٢٩-١٢ (main ٠:١٦): مسبار الكاميرا والضباب — الرقم اللي بيحكم على مدى الرؤية الفعلي.
+func _camprobe() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		await H.game.get_tree().process_frame
+		if H.game != null and H.game.player != null:
+			break
+	for _i in 8:
+		await H.game.get_tree().process_frame
+	var cam: Camera3D = H.get_viewport().get_camera_3d()
+	var ev: Environment = H.get_world_3d().environment
+	print("CAMPROBE far=", snappedf(cam.far, 1.0), " near=", snappedf(cam.near, 0.01),
+		" cam=", (cam.get_parent().name if cam.get_parent() != null else "-"))
+	if ev != null:
+		print("CAMPROBE fog_enabled=", ev.fog_enabled, " density=", snappedf(ev.fog_density, 0.0001),
+			" begin=", snappedf(ev.fog_depth_begin, 1.0), " end=", snappedf(ev.fog_depth_end, 1.0),
+			" curve=", snappedf(ev.fog_depth_curve, 0.01), " sky_affect=", snappedf(ev.fog_sky_affect, 0.01))
+	else:
+		print("CAMPROBE env=null")
+	print("CAMPROBE prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		" draws=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+	# ٢٩-١٢ (main ٠:١٧): تجربة مدى الرؤية — بنغيّر في وقت التشغيل بس، من غير أي تعديل
+	# في ملفات الاستوديو (env/player)، وبنقيس الفرق في نفس المكان.
+	if OS.get_cmdline_user_args().has("--viewtest"):
+		if ev != null:
+			ev.fog_depth_begin = 150.0
+			ev.fog_depth_end = 900.0
+		cam.far = 1400.0
+		var _nch := 0
+		for _n in H.find_children("*", "MeshInstance3D", true, false):
+			var _mi := _n as MeshInstance3D
+			if _mi.visibility_range_begin >= 100.0:
+				_mi.visibility_range_end = 900.0
+				_nch += 1
+		for _j in 3:
+			await H.game.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		print("VIEWTEST fog=150..900 far=1400 terrain_chunks=", _nch,
+			" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+			" draws=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+	H.game.get_tree().quit()
+
+
+# ٢٩-١٢ (main ٠:٤٦): فحص تغطية الأرضية بالـraycast — شبكة ٢٠ م جوه ±٦٥٥ من ارتفاع ٥٠ م.
+func _groundscan() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		await H.game.get_tree().process_frame
+		if H.game != null and H.game.player != null:
+			break
+	for _i in 6:
+		await H.game.get_tree().process_frame
+	var space: PhysicsDirectSpaceState3D = H.get_world_3d().direct_space_state
+	var lim := 655.0
+	var step := 20.0
+	var total := 0
+	var hit := 0
+	var miss: Array = []
+	var kinds: Dictionary = {}
+	var x := -lim
+	while x <= lim:
+		var z := -lim
+		while z <= lim:
+			total += 1
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 400.0, z), Vector3(x, -250.0, z))
+			q.collide_with_areas = false
+			var r: Dictionary = space.intersect_ray(q)
+			if r.is_empty():
+				miss.append("(%.0f,%.0f)" % [x, z])
+			else:
+				var nm0 := "-"
+				if r.get("collider") != null:
+					nm0 = String((r["collider"] as Node).name)
+				if nm0 == "TerrainBody" or nm0.begins_with("EgyCol") or nm0.begins_with("Ground"):
+					hit += 1
+				else:
+					if miss.size() < 40:
+						miss.append("(%.0f,%.0f):%s" % [x, z, nm0])
+				var nm := nm0
+				if r.get("collider") != null:
+					nm = String((r["collider"] as Node).name)
+				kinds[nm] = int(kinds.get(nm, 0)) + 1
+			z += step
+		x += step
+	print("GROUNDSCAN total=", total, " hit=", hit, " pct=", snappedf(float(hit) / float(maxi(total, 1)) * 100.0, 0.1))
+	print("GROUNDSCAN empty_n=", miss.size(), " first10=", miss.slice(0, 10))
+	print("GROUNDSCAN empty_all=", miss)
+	for _mp in miss.slice(0, 5):
+		var _c: String = String(_mp).replace("(", "").replace(")", "")
+		var _p: PackedStringArray = _c.split(",")
+		var _mx: float = float(_p[0])
+		var _mz: float = float(_p[1])
+		var _h: float = H._terrain.ground_h(_mx, _mz)
+		var _q2 := PhysicsRayQueryParameters3D.create(Vector3(_mx, _h + 3.0, _mz), Vector3(_mx, _h - 30.0, _mz))
+		var _r2: Dictionary = space.intersect_ray(_q2)
+		print("GROUNDSCAN probe at=", _mp, " ground_h=", snappedf(_h, 0.01), " ray_from_h+3 hit=", not _r2.is_empty())
+	var _ks: Array = kinds.keys()
+	_ks.sort_custom(func(a, b): return int(kinds[a]) > int(kinds[b]))
+	for _k in _ks.slice(0, 6):
+		print("GROUNDSCAN collider=", _k, " n=", kinds[_k])
+	print("GROUNDSCAN prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+	H.game.get_tree().quit()
+
+
+# ٢٩-١٢ (main ٠:٥٠): قراءة بكسلات الأرض فعلًا — كادر صغير ٦٤٠×٣٦٠ ومتوسط RGB للثلث السفلي.
+func _pixprobe() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 40000:
+		await H.game.get_tree().process_frame
+		var w3: World3D = H.get_world_3d()
+		if w3 != null and w3.environment != null and not H.get_tree().get_nodes_in_group("sun").is_empty():
+			break
+	var vp := SubViewport.new()
+	vp.size = Vector2i(640, 360)
+	vp.world_3d = H.get_world_3d()
+	var cam := Camera3D.new()
+	cam.fov = 75.0
+	cam.near = 0.1
+	cam.far = 900.0
+	cam.position = Vector3(378.2, float(H.game.height_at(378.2, -73.8)) + 1.6, -73.8)
+	var _gmd: ShaderMaterial = H.mats["ground"] as ShaderMaterial
+	if _gmd != null:
+		print("PIXPROBE mat_id=", _gmd.get_instance_id(), " road_on=", _gmd.get_shader_parameter("road_on"),
+			" mask=", _gmd.get_shader_parameter("road_mask") != null)
+	for _tn in H.find_children("*", "MeshInstance3D", true, false):
+		var _tmi := _tn as MeshInstance3D
+		if _tmi.material_override == H.mats["ground"]:
+			print("PIXPROBE terrain_uses_mat id=", (_tmi.material_override as Material).get_instance_id())
+			break
+	if OS.get_cmdline_user_args().has("--noroad"):
+		var _gm2: ShaderMaterial = H.mats["ground"] as ShaderMaterial
+		if _gm2 != null:
+			_gm2.set_shader_parameter("road_on", 0.0)
+			print("PIXPROBE road_on=0")
+	if OS.get_cmdline_user_args().has("--pixroad"):
+		cam.position = Vector3(-40.0, float(H.game.height_at(-40.0, -660.0)) + 1.6, -660.0)
+	if OS.get_cmdline_user_args().has("--pixsand"):
+		cam.position = Vector3(-430.0, float(H.game.height_at(-430.0, -480.0)) + 1.6, -480.0)
+	vp.add_child(cam)
+	H.add_child(vp)
+	cam.look_at(Vector3(430.0, float(H.game.height_at(430.0, -40.0)) + 0.2, -40.0), Vector3.UP)
+	if OS.get_cmdline_user_args().has("--pixroad"):
+		cam.look_at(Vector3(120.0, float(H.game.height_at(120.0, -666.0)) + 1.0, -666.0), Vector3.UP)
+	if OS.get_cmdline_user_args().has("--pixsand"):
+		cam.look_at(Vector3(-380.0, float(H.game.height_at(-380.0, -560.0)) + 1.0, -560.0), Vector3.UP)
+	cam.current = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	for _k in 2:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img: Image = vp.get_texture().get_image()
+	if OS.get_cmdline_user_args().has("--pixroad"):
+		img.save_png("/workspace/shots/road_on.png" if not OS.get_cmdline_user_args().has("--noroad") else "/workspace/shots/road_off.png")
+	elif OS.get_cmdline_user_args().has("--pixsand"):
+		img.save_png("/workspace/shots/pixprobe_sand.png")
+	else:
+		img.save_png("/workspace/shots/pixprobe.png")
+	# متوسط الثلث السفلي (الأرض) + شريط ٤٠ بكسل فوق الحد السفلي
+	var n := 0
+	var sum := Vector3.ZERO
+	var low := Vector3.ZERO
+	var nl := 0
+	for y in range(240, 360):
+		for x in range(0, 640, 4):
+			var c := img.get_pixel(x, y)
+			sum += Vector3(c.r, c.g, c.b)
+			n += 1
+	for y in range(330, 360):
+		for x in range(0, 640, 2):
+			var c2 := img.get_pixel(x, y)
+			low += Vector3(c2.r, c2.g, c2.b)
+			nl += 1
+	var m := sum / float(maxi(n, 1)) * 255.0
+	var m2 := low / float(maxi(nl, 1)) * 255.0
+	print("PIXPROBE ground_bottom_third RGB=", snappedf(m.x, 0.1), "/", snappedf(m.y, 0.1), "/", snappedf(m.z, 0.1),
+		" R-B=", snappedf(m.x - m.z, 0.1))
+	# ٢٩-٢٩ (main ٠:٥٦): الانحراف المعياري + التفصيل عالي التردد (فرق عن بلور ٣ بكسل)
+	var sd := Vector3.ZERO
+	var cnt := 0
+	var px := PackedFloat32Array()
+	for y in range(240, 360):
+		for x in range(640):
+			var c3 := img.get_pixel(x, y)
+			px.append(c3.r)
+			cnt += 1
+	var mu := 0.0
+	for v in px:
+		mu += v
+	mu /= float(maxi(cnt, 1))
+	for v in px:
+		sd.x += (v - mu) * (v - mu)
+	sd.x = sqrt(sd.x / float(maxi(cnt, 1))) * 255.0
+	var hf := 0.0
+	var hn := 0
+	for y in range(240, 360):
+		for x in range(2, 638):
+			var a0 := img.get_pixel(x, y).r
+			var b0 := (img.get_pixel(x - 2, y).r + img.get_pixel(x + 2, y).r) * 0.5
+			hf += absf(a0 - b0)
+			hn += 1
+	hf = (hf / float(maxi(hn, 1))) * 255.0
+	print("PIXPROBE ground_sd_R=", snappedf(sd.x, 0.01), " hf_detail=", snappedf(hf, 0.001))
+	print("PIXPROBE ground_low_strip RGB=", snappedf(m2.x, 0.1), "/", snappedf(m2.y, 0.1), "/", snappedf(m2.z, 0.1),
+		" R-B=", snappedf(m2.x - m2.z, 0.1))
+	print("PIXPROBE saved size=", img.get_size())
 	H.game.get_tree().quit()
