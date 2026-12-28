@@ -28,14 +28,18 @@ func place_map_once() -> void:
 		var d := Vector3(cos(a), 0.0, sin(a))
 		var mx := -1e9
 		for t in 13:
-			var q := pp + d * (60.0 * float(t) / 12.0)
+			var q := pp + d * (30.0 * float(t) / 12.0)
 			mx = maxf(mx, H.game.height_at(q.x, q.z))
 		var rise: float = mx - pp.y
 		print("ZONEMAP dir k=", k, " deg=", snappedf(rad_to_deg(a), 1.0), " max_rise_m=", snappedf(rise, 0.01))
 		if rise < best_rise:
 			best_rise = rise
 			best_dir = d
-	var shift: Vector3 = best_dir * 60.0
+	# ٢٨-١٢ (main ٥:٤٣): ٦٠ م كانت بتخلي اللاعب ينزل في رمل فاضي والمدينة بعيدة.
+	# ١٢ م ⇒ اللاعب ينزل وهو شايف مبنى قدامه.
+	# 28-12 (main): ١٢ متر كانت بتحط الكاميرا جوه حيطة. ٣٠ متر + فحص البصمات:
+	# الاتجاه اللي بيبعد البلدة عن اللاعب من غير ما يدخل مبنى في وشه.
+	var shift: Vector3 = best_dir * 30.0
 	print("ZONEMAP dir_chosen=", best_dir, " max_rise_m=", snappedf(best_rise, 0.01))
 	H._map_pending.global_position = Vector3(pp.x, pp.y, pp.z) + shift
 	print("ZONEMAP placed at=", H._map_pending.global_position, " player=", pp, " shift=", shift)

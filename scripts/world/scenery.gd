@@ -541,8 +541,13 @@ func make_near_dressing() -> void:
 			var sc: float = scls[i]
 			var bs := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.75, sc))
 			mm.set_instance_transform(i, Transform3D(bs, (spots[i] as Vector3) - Vector3(0.0, sc * 0.25, 0.0)))
+		# ٢٨-١٢ (main ٥:٤٣): الحصى كان بيطلع أزرق/أبيض (خامة افتراضية). رمادي-بني دافي.
+		var peb_mat := StandardMaterial3D.new()
+		peb_mat.albedo_color = Color(0.66, 0.57, 0.44)
+		peb_mat.roughness = 1.0
 		var nd := MultiMeshInstance3D.new()
 		nd.name = "near_pebbles"
+		nd.material_override = peb_mat
 		nd.multimesh = mm
 		nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		H.add_child(nd)
@@ -620,7 +625,7 @@ func make_minarets() -> void:
 	plaster.albedo_color = Color(0.93, 0.84, 0.66)
 	plaster.roughness = 0.92
 	var dome_m := StandardMaterial3D.new()
-	dome_m.albedo_color = Color(0.36, 0.42, 0.34)
+	dome_m.albedo_color = Color(0.52, 0.58, 0.48)
 	dome_m.roughness = 0.55
 	dome_m.metallic = 0.25
 	var made := 0
@@ -635,12 +640,14 @@ func make_minarets() -> void:
 			px = cos(ang) * rad
 			pz = sin(ang) * rad
 		var base_y: float = float(H.game.height_at(px, pz))
-		var hgt: float = rng.randf_range(16.0, 24.0)
+		# ٢٨-١٢ (main ٥:٢٦): ١٦–٢٤ م كانت بتخلي القبة والقمر يتقروا كبلوكات عايمة
+		# في السما (الجسم رفيع ومش باين). ١٢–١٥ م وبجسم أتخن ⇒ القبة على مستوى المباني.
+		var hgt: float = rng.randf_range(12.0, 15.0)
 		var shaft := MeshInstance3D.new()
 		shaft.name = "Minaret_%d" % i
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.75
-		cyl.bottom_radius = 1.05
+		cyl.top_radius = 1.15
+		cyl.bottom_radius = 1.55
 		cyl.height = hgt
 		cyl.radial_segments = 12
 		shaft.mesh = cyl
@@ -649,21 +656,23 @@ func make_minarets() -> void:
 		H.add_child(shaft)
 		var balc := MeshInstance3D.new()
 		var bcyl := CylinderMesh.new()
-		bcyl.top_radius = 1.45
-		bcyl.bottom_radius = 1.35
+		bcyl.top_radius = 2.05
+		bcyl.bottom_radius = 1.95
 		bcyl.height = 0.55
 		bcyl.radial_segments = 12
+		balc.name = "MinaretBalc_%d" % i
 		balc.mesh = bcyl
 		balc.material_override = plaster
 		balc.position = Vector3(px, base_y + hgt * 0.78, pz)
 		H.add_child(balc)
 		var dome := MeshInstance3D.new()
 		var sph := SphereMesh.new()
-		sph.radius = 1.5
-		sph.height = 2.6
+		sph.radius = 2.0
+		sph.height = 3.2
 		sph.is_hemisphere = true
 		sph.radial_segments = 14
 		sph.rings = 6
+		dome.name = "MinaretDome_%d" % i
 		dome.mesh = sph
 		dome.material_override = dome_m
 		dome.position = Vector3(px, base_y + hgt, pz)
@@ -674,9 +683,10 @@ func make_minarets() -> void:
 		tor.outer_radius = 0.42
 		tor.rings = 12
 		tor.ring_segments = 6
+		cres.name = "MinaretCrescent_%d" % i
 		cres.mesh = tor
 		cres.material_override = dome_m
-		cres.position = Vector3(px, base_y + hgt + 2.95, pz)
+		cres.position = Vector3(px, base_y + hgt + 3.6, pz)
 		cres.rotation = Vector3(0.0, 0.0, PI * 0.5)
 		H.add_child(cres)
 		made += 1
@@ -700,6 +710,9 @@ func make_palms() -> void:
 		if H.game._near_house(Vector3(px, 0.0, pz), 9.0):
 			continue
 		if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(px, pz), 2.5):
+			continue
+		# ٢٨-١٢ (main ٥:٣٠): نخل على مرتفعات بعيدة كان بيبان ككتل معلّقة في السما — أرض منخفضة بس.
+		if float(H.game.height_at(px, pz)) > 8.0:
 			continue
 		spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
 	var trunk_mat := StandardMaterial3D.new()
@@ -755,7 +768,11 @@ func make_palms() -> void:
 	ln.material_override = leaf_mat
 	ln.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(ln)
-	print("PALMS n=", spots.size(), " fronds=", li, " ring=26-236m trunk_h=8.5m")
+	var _pys: Array = []
+	for sp in spots:
+		_pys.append((sp as Vector3).y)
+	_pys.sort()
+	print("PALMS n=", spots.size(), " fronds=", li, " ring=26-236m trunk_h=8.5m y=", ("%.1f..%.1f" % [_pys[0], _pys[_pys.size()-1]]) if not _pys.is_empty() else "none")
 
 
 
@@ -788,6 +805,9 @@ func make_balconies() -> void:
 			if k % 3 != 0:
 				continue
 			var front: Vector3 = Basis(Vector3.UP, rng.randf() * TAU) * Vector3(1.0, 0.0, 0.0)
+			# ٢٨-١٢ (main ٥:١٩): بلوكات عايمة في السما — أي نقطة فوق ٢٥ م بتتشال.
+			if pos.y > 9.0 or pos.y < -2.0:
+				continue
 			boxes.append(pos + front * 3.2 + Vector3(0.0, rng.randf_range(2.8, 3.6), 0.0))
 			if rng.randf() < 0.45:
 				arches.append(pos + front * 3.4 + Vector3(0.0, 1.5, 0.0))
@@ -883,7 +903,12 @@ func make_city_tint() -> void:
 		var dup2: StandardMaterial3D = cache2.get(key2)
 		if dup2 == null:
 			dup2 = st2.duplicate() as StandardMaterial3D
-			dup2.albedo_color = Color(0.88, 0.70, 0.48)  # ٢٨-١٢: طيني مش أسمنت
+			# ٢٨-١٢ (main ٥:٣٣): مبنى واحد بلون واحد كان بيخلي المدينة كتلة واحدة.
+			# كل خانة (CityChunk_x_y) بتاخد درجة من ٤: طيني · رملي · أبيض مكسور · بني فاتح.
+			var shades := [Color(0.88, 0.70, 0.48), Color(0.96, 0.86, 0.66),
+				Color(1.0, 0.94, 0.82), Color(0.80, 0.62, 0.44)]
+			var hsh: int = absi(int(mnode.name.hash()))
+			dup2.albedo_color = shades[hsh % shades.size()]
 			dup2.metallic = 0.0
 			dup2.metallic_specular = 0.0
 			dup2.roughness = 1.0
@@ -918,7 +943,10 @@ func make_facade_details() -> void:
 	rng.seed = 4471
 	for p in pts:
 		var base: Vector3 = p
-		tanks.append(base + Vector3(rng.randf_range(-1.0, 1.0), 5.2, rng.randf_range(-1.0, 1.0)))
+		if base.y > 9.0:
+			continue  # ٢٨-١٢: مفيش خزان/مكيف طاير فوق ٩ م
+		# ٢٨-١٢ (main ٥:١٩): خزان على سطح المبنى — الارتفاع من نقطة البلكون +١٫٢ م مش +٥٫٢
+		tanks.append(base + Vector3(rng.randf_range(-1.0, 1.0), 1.2, rng.randf_range(-1.0, 1.0)))
 		acs.append(base + Vector3(rng.randf_range(-0.6, 0.6), -1.4, rng.randf_range(-0.6, 0.6)))
 	var tcyl := CylinderMesh.new()
 	tcyl.top_radius = 0.55
@@ -1047,9 +1075,14 @@ func make_foreground_props() -> void:
 	for i in spos.size():
 		var s5: float = ssc[i]
 		stones.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s5, s5 * 0.8, s5)), (spos[i] as Vector3) - Vector3(0.0, s5 * 0.25, 0.0)))
+	# ٢٨-١٢ (main ٥:٤٣): نفس مشكلة الحصى — خامة افتراضية بتبان زرقا.
+	var stone_mat := StandardMaterial3D.new()
+	stone_mat.albedo_color = Color(0.64, 0.55, 0.42)
+	stone_mat.roughness = 1.0
 	var sn := MultiMeshInstance3D.new()
 	sn.name = "fg_big_stones"
 	sn.multimesh = stones
+	sn.material_override = stone_mat
 	H.add_child(sn)
 	# ٢٨-١٢ (main ٤:٥٥): دليل اسم البروب وإحداثياته + هل على طريق.
 	var wlist: Array = []
@@ -1057,5 +1090,41 @@ func make_foreground_props() -> void:
 		var wv: Vector3 = wp
 		var on_rd2: bool = H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(wv.x, wv.z), 1.0)
 		wlist.append("%.1f,%.1f%s" % [wv.x, wv.z, " ON_ROAD" if on_rd2 else ""])
+	var high: Array = []
+	for nd in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var mmh: MultiMesh = (nd as MultiMeshInstance3D).multimesh
+		if mmh == null:
+			continue
+		var cnt := 0
+		var ymax := -999.0
+		var ymin := 9999.0
+		for i in mmh.instance_count:
+			var y: float = (nd as MultiMeshInstance3D).global_transform.origin.y + mmh.get_instance_transform(i).origin.y
+			ymax = maxf(ymax, y)
+			ymin = minf(ymin, y)
+			if y > 12.0:
+				cnt += 1
+		if cnt > 0:
+			high.append("%s:n=%d y=%.1f..%.1f" % [String((nd as MultiMeshInstance3D).name), cnt, ymin, ymax])
+	var high2: Array = []
+	for nd in H.find_children("*", "MeshInstance3D", true, false):
+		var g5 := nd as MeshInstance3D
+		var y5: float = g5.global_position.y
+		if y5 > 22.0:
+			var nm7 := String(g5.name)
+			var has := false
+			for e in high2:
+				if String(e).begins_with(nm7 + ":"):
+					has = true
+					break
+			if not has:
+				var par := g5.get_parent()
+				var pn := String(par.name) if par != null else "?"
+				var faces := 0
+				if g5.mesh != null:
+					faces = int(g5.mesh.get_faces().size() / 3)
+				high2.append("%s@y=%.1f par=%s faces=%d" % [nm7, y5, pn, faces])
+	print("HIGH_INSTANCES above30m=", high)
+	print("HIGH_MESH above22m n=", high2.size(), " ", high2.slice(0, 12))
 	print("FG_PROPS wall_blocks=", wpos.size(), " car_parts=", cparts.size(), " stones=", spos.size(), " ring_z=258-344m")
 	print("FG_WALL prop=fg_broken_wall h_m=0.85 pos=", wlist)
