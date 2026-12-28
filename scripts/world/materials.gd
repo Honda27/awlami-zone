@@ -190,11 +190,18 @@ func make_materials():
 	H.mats["leaf"].vertex_color_use_as_albedo = true
 	H.mats["leaf"].backlight_enabled = true
 	H.mats["leaf"].backlight = Color(0.119, 0.161, 0.077)
+	# ٢٨-١٢ (مهند): سطح الصخرة كان أملس فبيبان كيس. PBR حقيقي: ألبدو + نورمال من نفس
+	# الحجر (Rock030) وتكرار أعلى، وخشونة كاملة — النورمال هو اللي بيعمل الحواف.
 	H.mats["rock"] = StandardMaterial3D.new()
-	H.mats["rock"].albedo_texture = TexL.tex("res://textures/rock.png")
-	H.mats["rock"].roughness = 0.95
+	H.mats["rock"].albedo_texture = TexL.tex("res://textures/terrain/Rock030_color.jpg")
+	H.mats["rock"].normal_enabled = true
+	H.mats["rock"].normal_texture = TexL.tex("res://textures/terrain/Rock030_normal.jpg")
+	H.mats["rock"].normal_scale = 1.8
+	H.mats["rock"].roughness = 1.0
+	H.mats["rock"].specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+	H.mats["rock"].metallic = 0.0
 	H.mats["rock"].uv1_triplanar = true
-	H.mats["rock"].uv1_scale = Vector3(0.35, 0.35, 0.35)
+	H.mats["rock"].uv1_scale = Vector3(0.55, 0.55, 0.55)
 	H.mats["rock"].vertex_color_use_as_albedo = true
 	print("MAT_COUNT created=", mat_created, " cached=", mat_cached, " unique=", _mat_cache.size(), " mats=", H.mats.size())
 
