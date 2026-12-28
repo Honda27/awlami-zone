@@ -343,15 +343,12 @@ static func pickup(kind: String) -> void:
 	flat("ui/item_drop", -3.0, pitch)
 
 
+static func crate_open(at: Vector3) -> void:
+	_play_world("ui/open", at, -2.0)
+
+
 static func loot_drop(at: Vector3) -> void:
 	_play_world("ui/item_drop", at, -8.0)
-
-
-static func crate_open(at: Vector3) -> void:
-	# 28-12 (main ٨:١٩): الدالة دي كانت متنادة في main.gd ومش موجودة هنا —
-	# كل فتح صندوق كان بيرمي SCRIPT ERROR ويقف قبل ما يفتح. الصوت نفسه لسه مش موجود،
-	# فبنستخدم أقرب صوت متاح، والربط بالاسم عشان يتبدل بملف واحد بعدين.
-	_play_world("gameplay/crate_open", at, -4.0)
 
 
 static func kill_confirm() -> void:

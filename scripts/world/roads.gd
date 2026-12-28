@@ -407,7 +407,8 @@ func make_streets() -> void:
 	m.roughness = 0.90
 	m.metallic = 0.0
 	# 24-12 (دمج الخريطة): الأسفلت كان لون سادة — تكستشر Asphalt012 triplanar
-	var _asph_path := "res://textures/terrain/Asphalt012_clean.jpg"
+	# 28-12 (مهند): الشارع الأسود اللامع كان بيكسر الصورة. بقى تراب مدكوك بلا لمعة.
+	var _asph_path := "res://textures/terrain/Ground037_color.jpg"
 	# 24-12: علم للمقارنة قبل/بعد التنظيف بنفس الزاوية بالظبط
 	if OS.get_cmdline_user_args().has("--asphaltold"):
 		_asph_path = "res://textures/terrain/Asphalt012_color.jpg"

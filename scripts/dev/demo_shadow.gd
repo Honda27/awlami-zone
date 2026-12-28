@@ -2195,7 +2195,7 @@ func _run():
 	if OS.get_cmdline_user_args().has("--sfxcheck"):
 		var tot := 0
 		for k in ["shot", "reload", "step", "land", "explosion", "hit"]:
-			var c := Sfx.count(k)
+			var c: int = Sfx.count(k)
 			tot += c
 			print("SFX_KIND ", k, " streams=", c)
 			Sfx.play(k, Vector3.ZERO, -6.0)

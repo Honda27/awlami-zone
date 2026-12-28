@@ -826,6 +826,8 @@ func _muzzle_node() -> Node3D:
 
 
 func _feel_muzzle() -> void:
+	if game != null:
+		game._f60_shots += 1
 	var mz := _muzzle_node()
 	if mz == null:
 		return

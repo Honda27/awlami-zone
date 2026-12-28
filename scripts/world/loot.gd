@@ -68,7 +68,7 @@ func make_loot_renderers():
 					var ab: AABB = mesh.get_aabb()
 					var longest: float = maxf(ab.size.x, maxf(ab.size.y, ab.size.z))
 					if longest > 0.001:
-						sc = 1.25 / longest
+						sc = 1.70 / longest
 					# 23-12: off من غير ضرب في sc — الأساس b فيه sc أصلاً، فالضرب كان بيطلّع الموديل برة الكادر
 					off = -ab.get_center()
 					# اتجاه موحّد لكل الموديلات: الطويل على X، والتاني على Y، وميل ثابت
@@ -166,7 +166,7 @@ func make_loot_renderers():
 		var bm = StandardMaterial3D.new()
 		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		bm.albedo_color = Color(col.r, col.g, col.b, 0.10)
+		bm.albedo_color = Color(col.r, col.g, col.b, 0.22)
 		# 24-12: كان CULL_DISABLED ⇒ لو الكاميرا دخلت جوّه الشعاع بيملا الشاشة كلها
 		# كشريط رمادي. CULL_BACK بيخلي الوش الداخلي مايترسمش.
 		bm.cull_mode = BaseMaterial3D.CULL_BACK

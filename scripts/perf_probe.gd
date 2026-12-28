@@ -101,7 +101,56 @@ func progress() -> float:
 	return clamp(_t / duration, 0.0, 1.0)
 
 
+# 28-12 (main): توزيع الـdraw calls — أكبر ١٠ مساهمين. من غير التوزيع إحنا بنخمّن.
+var _draws_armed := false
+var _draws_done := false
+
+
+func _audit_draws() -> void:
+	_draws_done = true
+	var by_key := {}
+	var total := 0
+	var mm_total := 0
+	var mm_instances := 0
+	for n in get_tree().root.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := n as MultiMeshInstance3D
+		if mm == null or not mm.is_visible_in_tree():
+			continue
+		mm_total += 1
+		if mm.multimesh != null:
+			mm_instances += mm.multimesh.instance_count
+	for n2 in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n2 as MeshInstance3D
+		if mi == null or not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		if mi.get_parent() is MultiMeshInstance3D:
+			continue
+		total += 1
+		var key: String = mi.mesh.resource_path
+		if key == "":
+			# 28-12: الميشات المولّدة وقت التشغيل — المهم مين أبوها (اللوت؟ الأثر؟ الظل؟)
+			var pn: String = mi.get_parent().name if mi.get_parent() != null else "?"
+			pn = pn.rstrip("0123456789")
+			key = "builtin:" + mi.mesh.get_class() + " parent=" + pn
+		by_key[key] = int(by_key.get(key, 0)) + 1
+	var pairs := []
+	for k in by_key:
+		pairs.append([k, int(by_key[k])])
+	pairs.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
+	var shown := 0
+	for pr in pairs:
+		if shown >= 10:
+			break
+		shown += 1
+		print("DRAWS group=", String(pr[0]), " n=", pr[1])
+	print("DRAWS total=", total, " unique_meshes=", pairs.size(), " multimesh_nodes=", mm_total, " mm_instances=", mm_instances)
+
+
 func _process(delta: float) -> void:
+	if "--draws" in OS.get_cmdline_user_args() and not _draws_done:
+		var sc := get_tree().current_scene
+		if sc != null and sc.get("match_time") != null and float(sc.get("match_time")) > 15.0:
+			_audit_draws()
 	if not running:
 		return
 	var t0 := Time.get_ticks_usec()
@@ -165,6 +214,11 @@ func _finish() -> void:
 		"probe_overhead_us": float(_overhead_sum) / max(1, _overhead_n),
 	}
 	var line := JSON.stringify(report)
+	# 28-12 (main): سطر واحد مقروء لرقم الأداء الحقيقي (برسم فعلي مش headless).
+	print("REAL_FPS avg=", int(report["fps_avg"]), " min=", int(report["fps_min"]),
+		" max=", int(report["fps_max"]), " frames=", report["frames"],
+		" below30=", report["frames_below_30"], " of=", report["frames"],
+		" worst_ms=", int(report["worst_frame_ms"]), " draws=", report["draw_calls"])
 	if DiagLog.query_param("perf") == "1":
 		print("PERF_REPORT " + line)
 	var f := FileAccess.open("user://perf_report.txt", FileAccess.WRITE)
