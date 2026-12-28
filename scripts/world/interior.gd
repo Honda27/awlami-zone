@@ -289,7 +289,7 @@ func make_world_loot() -> void:
 				on_road = H._roads.footprint_hits_road(Vector2(px, pz), 3.0)
 			if keep and far_house and not on_road:
 				var col: Color = cols[n % cols.size()]
-				_crate(Vector3(px, 0.0, pz), col, 0.9, "LootCrate_%d" % n)
+				_crate(Vector3(px, float(H.game.height_at(px, pz)), pz), col, 0.9, "LootCrate_%d" % n)
 				_cpos.append(Vector3(px, 0.0, pz))
 				n += 1
 			z += step
@@ -317,7 +317,7 @@ func make_world_loot() -> void:
 				if H._roads.has_method("footprint_hits_road"):
 					_bad = H._roads.footprint_hits_road(Vector2(_px2, _pz2), 2.0)
 				if not _bad:
-					_crate(Vector3(_px2, 0.0, _pz2), cols[(n + _added) % cols.size()], 0.9, "LootNear_%d_%d" % [_li, _added])
+					_crate(Vector3(_px2, float(H.game.height_at(_px2, _pz2)), _pz2), cols[(n + _added) % cols.size()], 0.9, "LootNear_%d_%d" % [_li, _added])
 					_cpos.append(Vector3(_px2, 0.0, _pz2))
 					_added += 1
 					_nmn = minf(_nmn, _rr)

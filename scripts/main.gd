@@ -822,9 +822,15 @@ func _loottest() -> void:
 		print("LOOTTEST no_crate")
 		get_tree().quit()
 		return
-	player.global_position = Vector3(_tgt.x + 1.0, _tgt.y + 0.3, _tgt.z)
+	player.global_position = Vector3(_tgt.x + 1.0, _tgt.y + 1.0, _tgt.z)
 	player.velocity = Vector3.ZERO
-	for _i in 12:
+	# نستنى ينزل على الأرض قبل القياس — كان بيقيس وهو طاير على ٦ متر.
+	var _w := 0
+	while _w < 90 and player != null and not player.is_on_floor():
+		await get_tree().process_frame
+		_w += 1
+	player.global_position = Vector3(_tgt.x + 1.0, _tgt.y + 0.6, _tgt.z)
+	for _i in 10:
 		await get_tree().process_frame
 	var _n0: int = loot.size()
 	var _in_reach: bool = loot_in_reach(player.global_position) != null
@@ -3827,8 +3833,27 @@ func loot_in_reach(at: Vector3) -> Variant:
 		var _n0 = item.get("node", null)
 		if _n0 == null or not is_instance_valid(_n0):
 			continue
-		if _loot_pos(_n0).distance_to(at) < 2.2:
+		# 28-12 (main ٨:١٦): مسافة أفقية — الفرق الرأسي (اللاعب على تل، الصندوق على الأرض)
+		# كان بيخلي «في المتناول» false واللاعب واقف على متر من الصندوق.
+		var _lp0: Vector3 = _loot_pos(_n0)
+		var _dh0: float = Vector2(_lp0.x - at.x, _lp0.z - at.z).length()
+		if _dh0 < 2.2 and absf(_lp0.y - at.y) < 2.5:
 			return item
+	var _best: float = 9999.0
+	var _bn = null
+	for _it2 in loot:
+		var _n9 = _it2.get("node", null)
+		if _n9 == null or not is_instance_valid(_n9):
+			continue
+		var _d9: float = _loot_pos(_n9).distance_to(at)
+		if _d9 < _best:
+			_best = _d9
+			_bn = _it2
+	if _bn != null:
+		var _nd = _bn.get("node", null)
+		print("REACH at=", at, " nearest=", snappedf(_best, 0.01), " kind=", String(_bn.get("kind", "?")),
+			" in_tree=", (_nd.is_inside_tree() if _nd != null else false), " local=", (_nd.position if _nd != null else Vector3.ZERO),
+			" global=", (_nd.global_position if _nd != null else Vector3.ZERO), " threshold=2.2 result=false")
 	return null
 
 
