@@ -3899,6 +3899,11 @@ func _spawn_fighters():
 		add_child(f)
 		if human and humans[i] == me:
 			player = f
+			# تعليم أول ٦٠ ثانية — مرة واحدة على الجهاز
+			var _tut = load("res://scripts/tutorial.gd").new()
+			_tut.player = player
+			_tut.hud = hud
+			add_child(_tut)
 			f.setup_player(self)
 			f.yaw = -PI / 2.0
 			f.pitch = -0.12
