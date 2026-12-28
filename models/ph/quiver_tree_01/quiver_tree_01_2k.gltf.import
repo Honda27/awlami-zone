@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://8r3anvcbbata"
-valid=false
+path="res://.godot/imported/quiver_tree_01_2k.gltf-fab3a96ca832d5516d9e6fd209c15089.scn"
 
 [deps]
 
 source_file="res://models/ph/quiver_tree_01/quiver_tree_01_2k.gltf"
+dest_files=["res://.godot/imported/quiver_tree_01_2k.gltf-fab3a96ca832d5516d9e6fd209c15089.scn"]
 
 [params]
 

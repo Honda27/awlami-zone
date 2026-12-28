@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://febcge26703n"
-valid=false
+path="res://.godot/imported/boulder_01_2k.gltf-12220b64707a10e4b4a2a8b7daa45820.scn"
 
 [deps]
 
 source_file="res://models/ph/boulder_01/boulder_01_2k.gltf"
+dest_files=["res://.godot/imported/boulder_01_2k.gltf-12220b64707a10e4b4a2a8b7daa45820.scn"]
 
 [params]
 

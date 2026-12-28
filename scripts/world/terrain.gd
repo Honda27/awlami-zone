@@ -31,6 +31,40 @@ func tri_count(mesh: Mesh) -> int:
 # أوزان خلط الأرض لكل رأس — الشيدر بيستخدمها مباشرة (مفيش حساب لكل بكسل)
 
 
+var _zones_cache: Array = []
+
+
+func _zones() -> Array:
+	if not _zones_cache.is_empty():
+		return _zones_cache
+	var f := FileAccess.open("res://data/zones.json", FileAccess.READ)
+	if f == null:
+		return _zones_cache
+	var doc = JSON.parse_string(f.get_as_text())
+	f.close()
+	if doc is Dictionary:
+		for _z2 in (doc as Dictionary).get("zones", []):
+			_zones_cache.append(_z2)
+	return _zones_cache
+
+
+func _zone_blend(x: float, z: float) -> Array:
+	# ٢٨-١٢ (main ٢٠:٥٦): هوية بصرية بالـvertex colors — كل نقطة بتاخد أوزان
+	# المنطقة اللي هي فيها، بانتقال ٢٥ م على الحدود عشان مفيش خط حاد.
+	for _zz in _zones():
+		var zd: Dictionary = _zz as Dictionary
+		var x0: float = float(zd.get("x0", 0.0))
+		var z0: float = float(zd.get("z0", 0.0))
+		var x1: float = float(zd.get("x1", 0.0))
+		var z1: float = float(zd.get("z1", 0.0))
+		if x < x0 or x > x1 or z < z0 or z > z1:
+			continue
+		var d: float = minf(minf(x - x0, x1 - x), minf(z - z0, z1 - z))
+		var t: float = clampf(d / 25.0, 0.0, 1.0)
+		return [str(zd.get("id", "")), t]
+	return ["", 0.0]
+
+
 func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: float) -> Color:
 	var h: float = grid[iz][ix]
 	var hx: float = grid[iz][mini(ix + 1, grid[0].size() - 1)] - grid[iz][maxi(ix - 1, 0)]
@@ -61,6 +95,28 @@ func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: fl
 		w_dirt = 0.0
 		w_rock = 0.0
 		w_sand = 1.0
+	# هوية المنطقة
+	var _zb: Array = _zone_blend(x, z)
+	if str(_zb[0]) != "":
+		var _zt: float = float(_zb[1])
+		var _zw: Array = [0.0, 0.0, 0.0, 0.0]
+		match str(_zb[0]):
+			"sand":
+				_zw = [0.0, 0.0, 0.0, 1.0]
+			"rock":
+				_zw = [0.0, 0.05, 0.95, 0.0]
+			"trees":
+				_zw = [0.0, 0.85, 0.15, 0.0]
+			"canal":
+				_zw = [0.0, 0.55, 0.45, 0.0]
+			"volcano":
+				_zw = [0.0, 0.25, 0.75, 0.0]
+			_:
+				_zw = [0.0, 0.0, 0.0, 1.0]
+		w_grass = lerpf(w_grass, float(_zw[0]), _zt)
+		w_dirt = lerpf(w_dirt, float(_zw[1]), _zt)
+		w_rock = lerpf(w_rock, float(_zw[2]), _zt)
+		w_sand = lerpf(w_sand, float(_zw[3]), _zt)
 	var sum: float = w_grass + w_dirt + w_rock + w_sand + 1e-4
 	return Color(w_grass / sum, w_dirt / sum, w_rock / sum, 1.0 + (m - 0.5) * 0.36 + broad * 0.10)
 
@@ -69,8 +125,39 @@ func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: fl
 # الموقع اتقاس: أدنى بقعة أرض مسطّحة ≥٨٠ م من نقطة الهبوط (مسح ٤٠×٤٠ نقطة).
 
 
+# ٢٨-١٢ (main ٢١:٤٨): خريطة ارتفاعات المناطق — تل رملي، حرف صخري، حافة الترعة، قاعدة البركان.
+# كلها إضافية وناعمة (smoothstep) فالميش والكوليزن يفضلوا متصلين، ومصفّرة جوّه البلدة.
+func _town_mask(x: float, z: float) -> float:
+	var dx: float = maxf(maxf(95.0 - x, x - 555.0), 0.0)
+	var dz: float = maxf(maxf(-230.0 - z, z - 230.0), 0.0)
+	return smoothstep(0.0, 45.0, Vector2(dx, dz).length())
+
+func _bump(x: float, z: float, cx: float, cz: float, r: float, h: float) -> float:
+	var d: float = Vector2(x - cx, z - cz).length()
+	if d >= r:
+		return 0.0
+	var t: float = 1.0 - d / r
+	return h * t * t * (3.0 - 2.0 * t)
+
+func _feat_h(x: float, z: float) -> float:
+	var add := 0.0
+	# ١) تل الرملة — قمة ١٨ م في الرملة المفتوحة
+	add += _bump(x, z, -430.0, -610.0, 240.0, 18.0)
+	# ٢) حرف صخري — ١٢ م في وسط الأرض الصخرية
+	add += _bump(x, z, 60.0, 640.0, 320.0, 12.0)
+	# ٣) حافة الترعة — جسر ترابي ٣ م على الحد الغربي للترعة (x=525) بطول المنطقة
+	if z > -200.0 and z < 200.0:
+		var bx: float = (x - 580.0) / 26.0
+		add += 3.0 * exp(-bx * bx)
+	# ٤) قاعدة البركان — رفع من ٠ عند ٣٠٠ م لـ١٢ م عند حد الفوهة ١٢٥ م
+	var vr: float = Vector2(x, z).length()
+	if vr < 300.0:
+		add += 12.0 * smoothstep(300.0, 125.0, vr)
+	return add * _town_mask(x, z)
+
 func ground_h(x: float, z: float) -> float:
 	var h: float = H.game.height_at(x, z)
+	h += _feat_h(x, z)
 	var d: float = Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length()
 	if d < H.LAKE_R:
 		var t: float = d / H.LAKE_R
@@ -148,7 +235,10 @@ func make_terrain():
 			mi_far.mesh = far
 			mi_far.material_override = H.mats["ground"]
 			mi_far.visibility_range_begin = 130.0
-			mi_far.visibility_range_end = 0.0
+			# ٢٨-١٢ (main ٢٠:٣٨): الشوكة البعيدة كانت بتترسم لآخر المدى (0 = بلا حد)
+			# فكل الـ١٦ شوكة بتترسم دايمًا. الحد = مدى الرؤية + نصف قطر الشوكة.
+			mi_far.visibility_range_end = 420.0 + chunk_m * 0.71
+			mi_far.visibility_range_end_margin = 40.0
 			H.add_child(mi_far)
 			var cs = CollisionShape3D.new()
 			var _tc := Time.get_ticks_usec()
@@ -161,6 +251,13 @@ func make_terrain():
 	H.terrain_tris = tris
 	H.terrain_ms = Time.get_ticks_msec() - t0
 	print("TERRAIN half=", H.HALF, " chunks=", H.CHUNKS * H.CHUNKS, " tris=", tris, " build_ms=", H.terrain_ms, " gen_ms=", snappedf(H.terrain_gen_us / 1000.0, 0.1), " col_ms=", snappedf(H.terrain_col_us / 1000.0, 0.1), " rest_ms=", snappedf((H.terrain_ms * 1000.0 - H.terrain_gen_us - H.terrain_col_us) / 1000.0, 0.1))
+	for _p in [["تل_الرملة", -430.0, -610.0], ["حرف_صخري", 60.0, 640.0], ["حافة_الترعة", 580.0, 0.0],
+			["قاعدة_البركان", 0.0, 210.0], ["وسط_البلدة", 325.0, 0.0], ["رملة_مسطحة", -800.0, -400.0]]:
+		var _gx: float = float(_p[1])
+		var _gz: float = float(_p[2])
+		print("TERRAIN_FEAT ", _p[0], " ground_h=", snappedf(ground_h(_gx, _gz), 0.01),
+			" base=", snappedf(H.game.height_at(_gx, _gz), 0.01),
+			" add=", snappedf(_feat_h(_gx, _gz), 0.01))
 	print("SKIRT verts=", H.skirt_verts, " max_drop=", H.SKIRT_DROP, " from_r=", H.SKIRT_R0, " to_r=", H.SKIRT_R1)
 
 

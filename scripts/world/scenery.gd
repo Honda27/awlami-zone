@@ -4,6 +4,7 @@ extends RefCounted
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H`.
 # ============================================================================
 var H = null
+var district_roads: Array = []
 
 
 func _init(host) -> void:
@@ -11,24 +12,45 @@ func _init(host) -> void:
 
 
 func make_borders() -> void:
+	# ٢٨-١٢ (main ٢٠:٠٢): الحدود بقت حافة الرقعة (مربع) مش دايرة ٢٢٠ م جوه الخريطة.
+	# الدايرة كانت بتحاصر اللاعب في ٣٫٦٪ من الخريطة؛ المربع بيدي الخريطة كلها.
+	var _half: float = float(H.game.HALF)
+	var _m: float = 45.0
+	var _r: float = _half - _m
 	var body := StaticBody3D.new()
 	body.name = "PlayAreaBorder"
-	var segs := 48
-	var seg_len: float = TAU * H.BORDER_R / float(segs) * 1.12
-	for i in segs:
-		var a: float = TAU * float(i) / float(segs)
-		var a2: float = TAU * float(i + 1) / float(segs)
-		var mid: Vector3 = Vector3(cos(a) * H.BORDER_R, 0.0, sin(a) * H.BORDER_R)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = Vector3(seg_len, 60.0, 2.0)
-		cs.shape = sh
-		var gy: float = H.game.height_at(mid.x, mid.z)
-		cs.position = Vector3(mid.x, gy + 20.0, mid.z)
-		cs.rotation.y = -a2 + PI * 0.5
-		body.add_child(cs)
+	var sides: Array = [
+		[Vector3(-_r, 0.0, -_r), Vector3(_r, 0.0, -_r)],
+		[Vector3(_r, 0.0, -_r), Vector3(_r, 0.0, _r)],
+		[Vector3(_r, 0.0, _r), Vector3(-_r, 0.0, _r)],
+		[Vector3(-_r, 0.0, _r), Vector3(-_r, 0.0, -_r)],
+	]
+	var segs := 0
+	for sd in sides:
+		var a3: Vector3 = sd[0] as Vector3
+		var b3: Vector3 = sd[1] as Vector3
+		var n: int = int(maxf(ceil(a3.distance_to(b3) / 40.0), 1.0))
+		for i in n:
+			var t0: float = float(i) / float(n)
+			var t1: float = float(i + 1) / float(n)
+			var p0: Vector3 = a3.lerp(b3, t0)
+			var p1: Vector3 = a3.lerp(b3, t1)
+			var mid: Vector3 = (p0 + p1) * 0.5
+			var cs := CollisionShape3D.new()
+			var sh := BoxShape3D.new()
+			sh.size = Vector3(p0.distance_to(p1) * 1.05, 60.0, 2.0)
+			cs.shape = sh
+			var gy: float = H.game.height_at(mid.x, mid.z)
+			cs.position = Vector3(mid.x, gy + 20.0, mid.z)
+			cs.rotation.y = atan2(p1.z - p0.z, p1.x - p0.x)
+			body.add_child(cs)
+			segs += 1
 	H.add_child(body)
-	print("BORDER radius_m=", H.BORDER_R, " segments=", segs, " dist_from_spawn_m=", snappedf(H.BORDER_R, 0.1))
+	var _area: float = (2.0 * _r) * (2.0 * _r)
+	var _map: float = (2.0 * _half) * (2.0 * _half)
+	print("BORDER shape=square half_m=", snappedf(_r, 0.1), " segments=", segs,
+		" playable_m2=", int(_area), " map_m2=", int(_map),
+		" pct_of_map=", snappedf(_area / _map * 100.0, 1))
 
 
 # 24-12 (طلب main): جسم البيت موديل حقيقي من models/br بدل بلوك الـKit.
@@ -339,6 +361,39 @@ func _add_lods(n: Node3D) -> void:
 			print("TREELOD mesh=", mi.name, " faces=", int(mm.get_faces().size() / 3), " lods_generated=", im.get_surface_lod_count(0))
 
 
+# ٢٨-١٢ (main ١٩:١٠): الـ١٩ موديل المصريين كلهم بيشحطوا **نفس التكسترة الواحدة**
+# (sha1 واحد للـ١٩). بس كل تحميل بيعمل نسخة جديدة في الرام. مشاركة واحدة بتوفر
+# (١٩−١)×حجم التكسترة، وبتخلّي التصغير مش لازم.
+var _tex_shared: Dictionary = {}
+
+
+func _dedupe_textures(nd: Node3D) -> int:
+	var n := 0
+	for mi in nd.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		for si in m.get_surface_count():
+			var mat: Material = m.surface_get_material(si)
+			if not (mat is BaseMaterial3D):
+				continue
+			var t: Texture2D = (mat as BaseMaterial3D).albedo_texture
+			if t == null:
+				continue
+			var img := t.get_image()
+			if img == null:
+				continue
+			var key := "%dx%d:%s" % [img.get_width(), img.get_height(), str(hash(img.get_data()))]
+			if _tex_shared.has(key):
+				var m2 := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+				m2.albedo_texture = _tex_shared[key]
+				m.surface_set_material(si, m2)
+				n += 1
+			else:
+				_tex_shared[key] = t
+	return n
+
+
 func _glb_scene(path: String) -> Node3D:
 	if not FileAccess.file_exists(path):
 		return null
@@ -347,6 +402,10 @@ func _glb_scene(path: String) -> Node3D:
 	if doc.append_from_file(path, st) != OK:
 		return null
 	var nd := doc.generate_scene(st) as Node3D
+	if nd != null:
+		var _sh := _dedupe_textures(nd)
+		if _sh > 0:
+			print("TEX_SHARED path=", path.get_file(), " reused=", _sh, " cache=", _tex_shared.size())
 	if nd != null and OS.get_cmdline_user_args().has("--treelod"):
 		_add_lods(nd)
 	return nd
@@ -355,8 +414,8 @@ func _glb_scene(path: String) -> Node3D:
 func place_ph_models():
 	var t0 = Time.get_ticks_msec()
 	var defs := [
-		{"path": "res://lod/boulder_01_lod10k.glb", "n": 6, "smin": 0.55, "smax": 1.5, "shadow": false},
-		{"path": "res://lod/namaqualand_boulder_02_lod10k.glb", "n": 4, "smin": 0.5, "smax": 1.2, "shadow": false},
+		{"path": "res://models/ph/boulder_01/boulder_01_lod1.glb", "n": 6, "smin": 0.55, "smax": 1.5, "shadow": false},
+		{"path": "res://models/ph/namaqualand_boulder_02/namaqualand_boulder_02_lod1.glb", "n": 4, "smin": 0.5, "smax": 1.2, "shadow": false},
 		{"path": "res://models/ph/quiver_tree_01/quiver_tree_01_2k.gltf", "n": 4, "smin": 0.85, "smax": 1.25, "shadow": true},
 	]
 	var rng = RandomNumberGenerator.new()
@@ -694,6 +753,776 @@ func make_minarets() -> void:
 	print("MINARETS n=", made, " h=", snappedf(heights.min(), 0.1), "-", snappedf(heights.max(), 0.1), " ring=120-186m")
 
 
+func make_districts() -> void:
+	# ٢٨-١٢ (main ١٨:٢٩): ١٦ حي على الخريطة الجديدة — كل حي له نوع وشخصية مختلفة،
+	# والمباني بتتوزع حسب النوع (سكني/تجاري/حكومي/سوق/ميناء/صناعي).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3311
+	var half: float = float(H.game.HALF)
+	var lake_c: Vector2 = H.game.LAKE_C
+	var lake_r: float = float(H.game.LAKE_R)
+	var centres: Array = []
+	var tries := 0
+	while centres.size() < 16 and tries < 4000:
+		tries += 1
+		var a: float = TAU * (float(centres.size()) / 16.0) + rng.randf_range(-0.12, 0.12)
+		var r: float = rng.randf_range(330.0, 610.0)
+		var px: float = cos(a) * r
+		var pz: float = sin(a) * r
+		if absf(px) < 250.0 and absf(pz) < 250.0:
+			continue
+		if Vector2(px - lake_c.x, pz - lake_c.y).length() < lake_r * 1.55:
+			continue
+		if maxf(absf(px), absf(pz)) > half - 70.0:
+			continue
+		var ok := true
+		for c in centres:
+			if Vector2(px - (c as Vector2).x, pz - (c as Vector2).y).length() < 190.0:
+				ok = false
+				break
+		if not ok:
+			continue
+		centres.append(Vector2(px, pz))
+	# أنواع الأحياء: ٦ سكني · ٣ تجاري · ٢ حكومي · ٢ سوق · ١ ميناء · ٢ صناعي
+	var types: Array = ["res", "res", "res", "com", "gov", "res", "market", "ind",
+		"res", "com", "gov", "port", "res", "market", "ind", "com"]
+	# موديلات: اسم الملف + النوع اللي بيستخدمه + الوزن
+	var defs: Array = [
+		{"f": EGY_DIR + "egy-house-01.glb", "k": "house", "t": ["res", "com", "gov", "market"]},
+		{"f": EGY_DIR + "egy-house-02.glb", "k": "house", "t": ["res", "com", "gov", "market"]},
+		{"f": EGY_DIR + "egy-house-03.glb", "k": "house", "t": ["res", "com", "gov"]},
+		{"f": EGY_DIR + "egy-house-04.glb", "k": "house", "t": ["res", "com", "gov"]},
+		{"f": EGY_DIR + "egy-house-05.glb", "k": "house", "t": ["res", "com"]},
+		{"f": EGY_DIR + "egy-house-06.glb", "k": "house", "t": ["res", "com"]},
+		{"f": EGY_DIR + "egy-house-07.glb", "k": "house", "t": ["res", "market"]},
+		{"f": EGY_DIR + "egy-house-08.glb", "k": "house", "t": ["res", "market"]},
+		{"f": EGY_DIR + "mosque-domed.glb", "k": "gov", "t": ["gov"]},
+		{"f": EGY_DIR + "bazaar.glb", "k": "market", "t": ["market", "com"]},
+		{"f": EGY_DIR + "tent-01.glb", "k": "tent", "t": ["market", "port"]},
+		{"f": "res://models/street/prop_containers.glb", "k": "cont", "t": ["port", "ind"]},
+		{"f": "res://models/street/prop_crates_a.glb", "k": "crate", "t": ["port", "ind", "market"]},
+		{"f": EGY_DIR + "kasbah.glb", "k": "gov", "t": ["gov", "ind"]},
+	]
+	var names: Array = []
+	var meshes: Array = []
+	var dims: Array = []
+	var kinds_of: Array = []
+	var types_of: Array = []
+	for d in defs:
+		var nd := _glb_scene(str(d["f"]))
+		if nd == null:
+			continue
+		var merged: ArrayMesh = null
+		var mis := nd.find_children("*", "MeshInstance3D", true, false)
+		if mis.size() == 1 and (mis[0] as MeshInstance3D).mesh is ArrayMesh:
+			merged = (mis[0] as MeshInstance3D).mesh as ArrayMesh
+		else:
+			merged = _merge_node_mesh(nd)
+		if merged == null:
+			continue
+		var bb: AABB = merged.get_aabb()
+		names.append(str(d["f"]))
+		meshes.append(merged)
+		dims.append(Vector2(maxf(bb.size.x, 1.0), maxf(bb.size.z, 1.0)))
+		kinds_of.append(str(d["k"]))
+		types_of.append(d["t"])
+	if meshes.is_empty():
+		print("DISTRICTS no_models")
+		return
+	var buckets: Array = []
+	for _i in meshes.size():
+		buckets.append([])
+	var placed := 0
+	var road_w := 9.0
+	var tally: Dictionary = {}
+	for ci in centres.size():
+		var c: Vector2 = centres[ci] as Vector2
+		var ty: String = str(types[ci % types.size()])
+		var gy: float = float(H.game.height_at(c.x, c.y))
+		if gy < float(H.game.LAKE_WATER_Y) + 1.5:
+			continue
+		var cnt_here := 0
+		var ang: float = rng.randf() * PI
+		var ln: float = rng.randf_range(70.0, 110.0)
+		if ty == "market" or ty == "port" or ty == "ind":
+			ln = rng.randf_range(90.0, 130.0)
+		for axis in 2:
+			var a2: float = ang + (0.0 if axis == 0 else PI * 0.5)
+			var dir := Vector2(cos(a2), sin(a2))
+			var t: float = -ln * 0.5
+			while t < ln * 0.5 - 5.0:
+				var side: int = 1 if rng.randf() < 0.5 else -1
+				var pick: int = -1
+				var rr: float = rng.randf()
+				var acc: float = 0.0
+				for mi in meshes.size():
+					if not (types_of[mi] as Array).has(ty):
+						continue
+					acc += 1.0
+				if acc <= 0.0:
+					break
+				var target: float = rng.randf() * acc
+				var run: float = 0.0
+				for mi in meshes.size():
+					if not (types_of[mi] as Array).has(ty):
+						continue
+					run += 1.0
+					if target <= run:
+						pick = mi
+						break
+				if pick < 0:
+					break
+				var dd: Vector2 = dims[pick] as Vector2
+				var w: float = dd.x * rng.randf_range(0.95, 1.1)
+				var dep: float = dd.y
+				var px: float = c.x + dir.x * t + (-dir.y) * side * (road_w * 0.5 + dep * 0.5)
+				var pz: float = c.y + dir.y * t + dir.x * side * (road_w * 0.5 + dep * 0.5)
+				t += w + rng.randf_range(0.0, 0.4)
+				if maxf(absf(px), absf(pz)) > half - 20.0:
+					continue
+				if Vector2(px - lake_c.x, pz - lake_c.y).length() < lake_r * 1.25:
+					continue
+				var hy: float = float(H.game.height_at(px, pz))
+				if hy < float(H.game.LAKE_WATER_Y) + 1.0:
+					continue
+				var yaw: float = -a2 + (0.0 if side > 0 else PI)
+				(buckets[pick] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(px, hy, pz)))
+				placed += 1
+				cnt_here += 1
+				var kk: String = str(kinds_of[pick])
+				tally[ty + ":" + kk] = int(tally.get(ty + ":" + kk, 0)) + 1
+		print("DISTRICT i=", ci, " type=", ty, " at=(", snappedf(c.x, 0.1), ",", snappedf(c.y, 0.1), ") objects=", cnt_here)
+	var nodes := 0
+	for mi in meshes.size():
+		var arr: Array = buckets[mi]
+		if arr.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[mi] as ArrayMesh
+		mm.instance_count = arr.size()
+		for k in arr.size():
+			mm.set_instance_transform(k, arr[k] as Transform3D)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "District_" + str(mi)
+		mmi.multimesh = mm
+		H.add_child(mmi)
+		nodes += 1
+	var q := BoxMesh.new()
+	q.size = Vector3(1.0, 0.06, 1.0)
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(0.55, 0.50, 0.42)
+	rmat.roughness = 1.0
+	var rxf: Array = []
+	for ci in centres.size():
+		var c2: Vector2 = centres[ci] as Vector2
+		var from := Vector2(clampf(c2.x, -190.0, 190.0), clampf(c2.y, -190.0, 190.0))
+		var segs := 8
+		for k in segs:
+			var t0: float = float(k) / float(segs)
+			var t1: float = float(k + 1) / float(segs)
+			var p0 := from.lerp(c2, t0)
+			var p1 := from.lerp(c2, t1)
+			var mid := (p0 + p1) * 0.5
+			var d := p1 - p0
+			var l: float = d.length()
+			if l < 0.5:
+				continue
+			var a3: float = atan2(d.y, d.x)
+			var ry: float = float(H.game.height_at(mid.x, mid.y))
+			rxf.append(Transform3D(Basis(Vector3.UP, -a3).scaled(Vector3(l, 1.0, 11.0)), Vector3(mid.x, ry + 0.04, mid.y)))
+	if not rxf.is_empty():
+		var rmm := MultiMesh.new()
+		rmm.transform_format = MultiMesh.TRANSFORM_3D
+		rmm.mesh = q
+		rmm.instance_count = rxf.size()
+		for k in rxf.size():
+			rmm.set_instance_transform(k, rxf[k] as Transform3D)
+		var rmi := MultiMeshInstance3D.new()
+		rmi.name = "DistrictRoads"
+		rmi.multimesh = rmm
+		rmi.material_override = rmat
+		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(rmi)
+		nodes += 1
+	district_roads = rxf
+	print("DISTRICTS n=", centres.size(), " objects=", placed, " nodes=", nodes, " road_segments=", rxf.size())
+	var tk: Array = tally.keys()
+	tk.sort()
+	for k in tk:
+		print("DISTTALLY ", k, "=", tally[k])
+
+
+func make_life() -> void:
+	# ٢٨-١٢ (main ١٨:٣١): مدنيين وعربيات على الشوارع — حركة في الشيدر، صفر CPU، صفر كوليدر.
+	# كل نسخة عندها بذرة في INSTANCE_CUSTOM: بتحدد مسارها وسرعتها واتجاهها.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8802
+	var half: float = float(H.game.HALF)
+	# --- مدنيين: ٢٤ على ريج البوتات بأنيميشن مشي حقيقي، على شرايين الطرق ---
+	var _civil: Array = district_roads
+	var _civ_n := 0
+	var _human_ps: PackedScene = null
+	if ResourceLoader.exists("res://models/char/rocketbox/Female_Adult_05.glb"):
+		_human_ps = load("res://models/char/rocketbox/Female_Adult_05.glb") as PackedScene
+	var _civ_script = load("res://scripts/world/civilian.gd")
+	print("CITIZEN_LOAD packed=", _human_ps != null, " script=", _civ_script != null, " roads=", _civil.size())
+	if _human_ps != null and _civ_script != null and not _civil.is_empty():
+		for i in 24:
+			var rf: Transform3D = _civil[rng.randi() % _civil.size()] as Transform3D
+			var fwd3: Vector3 = rf.basis.z.normalized()
+			var body: Node = _human_ps.instantiate()
+			if body == null:
+				continue
+			var civ: Node3D = _civ_script.new()
+			if civ == null:
+				body.queue_free()
+				continue
+			civ.set("origin", rf.origin + Vector3(rng.randf_range(-6.0, 6.0), 0.0, rng.randf_range(-6.0, 6.0)))
+			civ.set("dir", Vector3(fwd3.x, 0.0, fwd3.z))
+			civ.set("span", rng.randf_range(18.0, 40.0))
+			civ.set("speed", rng.randf_range(0.9, 1.35))
+			civ.add_child(body)
+			var _ap: AnimationPlayer = null
+			for _a in body.find_children("*", "AnimationPlayer", true, false):
+				_ap = _a as AnimationPlayer
+				break
+			if _ap != null:
+				var _lst: Array = _ap.get_animation_list()
+				if not _lst.is_empty():
+					var _an: String = str(_lst[0])
+					for _nm in _lst:
+						if String(_nm).to_lower().contains("walk"):
+							_an = str(_nm)
+							break
+					_ap.play(_an)
+				civ.set("ap", _ap)
+			civ.name = "Civilian_" + str(i)
+			H.add_child(civ)
+			_civ_n += 1
+	print("CITIZENS rigged=", _civ_n, " model=Female_Adult_05 tris_each=8288 colliders=0 walk_anim=true")
+	# --- عربيات: ٨ على نفس المبدأ ---
+	var _roads: Array = district_roads
+	var vm := BoxMesh.new()
+	vm.size = Vector3(1.9, 1.35, 4.2)
+	var vsh := Shader.new()
+	vsh.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+uniform float speed = 6.5;
+void vertex() {
+	float sd = INSTANCE_CUSTOM.x;
+	float ph = INSTANCE_CUSTOM.y;
+	vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = sin(TIME * speed * (0.6 + sd * 0.7) + ph * 6.2831) * (60.0 + sd * 90.0);
+	vec3 dir = vec3(cos(INSTANCE_CUSTOM.z * 6.2831), 0.0, sin(INSTANCE_CUSTOM.z * 6.2831));
+	vec3 c = base + dir * t;
+	vec3 r = c + (w - base);
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(r, 1.0)).xyz;
+}
+void fragment() {
+	ALBEDO = vec3(0.28, 0.30, 0.34);
+	ROUGHNESS = 0.5;
+	METALLIC = 0.3;
+}
+"""
+	var vmat := ShaderMaterial.new()
+	vmat.shader = vsh
+	var vn := 8
+	var vmm := MultiMesh.new()
+	vmm.transform_format = MultiMesh.TRANSFORM_3D
+	vmm.use_custom_data = true
+	vmm.mesh = vm
+	vmm.instance_count = vn
+	for i in vn:
+		var px2 := 0.0
+		var pz2 := 0.0
+		var dphi2 := 0.0
+		var yaw2 := 0.0
+		if not _roads.is_empty():
+			var rf2: Transform3D = _roads[rng.randi() % _roads.size()] as Transform3D
+			var fwd2: Vector3 = rf2.basis.z
+			dphi2 = atan2(fwd2.z, fwd2.x) / TAU
+			yaw2 = -atan2(fwd2.z, fwd2.x)
+			px2 = rf2.origin.x
+			pz2 = rf2.origin.z
+		var gy2: float = float(H.game.height_at(px2, pz2))
+		if gy2 < float(H.game.LAKE_WATER_Y) + 0.8:
+			gy2 = float(H.game.LAKE_WATER_Y) + 0.8
+		vmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw2), Vector3(px2, gy2 + 0.7, pz2)))
+		vmm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), dphi2, 0.0))
+	var vmi := MultiMeshInstance3D.new()
+	vmi.name = "Traffic"
+	vmi.multimesh = vmm
+	vmi.material_override = vmat
+	vmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(vmi)
+	print("LIFE cars=", vn, " colliders=0 car_draws=1 shader_driven=true")
+
+
+func make_sidewalks() -> void:
+	# ٢٨-١٢ (main ١٨:٣٦): أرصفة على جنب كل شريط طريق — ١٫٢ م عرض و٠٫١٥ م ارتفاع، MultiMesh واحد.
+	if district_roads.is_empty():
+		print("SIDEWALK roads=0")
+		return
+	var sm := BoxMesh.new()
+	sm.size = Vector3(1.2, 0.15, 1.0)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(0.72, 0.70, 0.66)
+	smat.roughness = 1.0
+	var xf: Array = []
+	for r in district_roads:
+		var rf: Transform3D = r as Transform3D
+		var fwd: Vector3 = rf.basis.z.normalized()
+		var side := Vector3(-fwd.z, 0.0, fwd.x)
+		var l: float = rf.basis.z.length()
+		for sgn in [-1.0, 1.0]:
+			var c: Vector3 = rf.origin + side * (5.5 + 0.6) * float(sgn)
+			var gy: float = float(H.game.height_at(c.x, c.z))
+			xf.append(Transform3D(Basis(Vector3.UP, atan2(fwd.x, fwd.z)).scaled(Vector3(1.0, 1.0, l)), Vector3(c.x, gy + 0.075, c.z)))
+	if xf.is_empty():
+		print("SIDEWALK roads=", district_roads.size(), " pieces=0")
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = sm
+	mm.instance_count = xf.size()
+	for k in xf.size():
+		mm.set_instance_transform(k, xf[k] as Transform3D)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Sidewalks"
+	mmi.multimesh = mm
+	mmi.material_override = smat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(mmi)
+	print("SIDEWALK roads=", district_roads.size(), " pieces=", xf.size(), " width_m=1.2 height_m=0.15 draws=1")
+
+
+func make_streetlights() -> void:
+	# ٢٨-١٢ (main ١٨:٣٧): أعمدة نور على الأرصفة كل ٢٨ م — عمود + رأس مضيء، نداءين.
+	if district_roads.is_empty():
+		print("LIGHTS roads=0")
+		return
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.10
+	pole.bottom_radius = 0.14
+	pole.height = 6.0
+	pole.radial_segments = 6
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.42, 0.42, 0.44)
+	pm.roughness = 0.8
+	var head := BoxMesh.new()
+	head.size = Vector3(0.45, 0.16, 0.9)
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(1.0, 0.93, 0.72)
+	hm.emission_enabled = true
+	hm.emission = Color(1.0, 0.88, 0.62)
+	hm.emission_energy_multiplier = 1.4
+	var pxf: Array = []
+	var hxf: Array = []
+	for r in district_roads:
+		var rf: Transform3D = r as Transform3D
+		var fwd: Vector3 = rf.basis.z.normalized()
+		var side := Vector3(-fwd.z, 0.0, fwd.x)
+		var l: float = rf.basis.z.length()
+		var n: int = maxi(1, int(floor(l / 28.0)))
+		for k in n:
+			var t: float = (float(k) + 0.5) / float(n)
+			var base: Vector3 = rf.origin - fwd * (l * 0.5) + fwd * (l * t)
+			var c: Vector3 = base + side * 5.6
+			var gy: float = float(H.game.height_at(c.x, c.z))
+			if gy < float(H.game.LAKE_WATER_Y) + 0.5:
+				continue
+			pxf.append(Transform3D(Basis.IDENTITY, Vector3(c.x, gy + 3.0, c.z)))
+			hxf.append(Transform3D(Basis(Vector3.UP, atan2(fwd.x, fwd.z)), Vector3(c.x - side.x * 0.5, gy + 6.05, c.z - side.z * 0.5)))
+	if pxf.is_empty():
+		print("LIGHTS roads=", district_roads.size(), " poles=0")
+		return
+	var pmm := MultiMesh.new()
+	pmm.transform_format = MultiMesh.TRANSFORM_3D
+	pmm.mesh = pole
+	pmm.instance_count = pxf.size()
+	for k in pxf.size():
+		pmm.set_instance_transform(k, pxf[k] as Transform3D)
+	var pmi := MultiMeshInstance3D.new()
+	pmi.name = "LightPoles"
+	pmi.multimesh = pmm
+	pmi.material_override = pm
+	pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(pmi)
+	var hmm := MultiMesh.new()
+	hmm.transform_format = MultiMesh.TRANSFORM_3D
+	hmm.mesh = head
+	hmm.instance_count = hxf.size()
+	for k in hxf.size():
+		hmm.set_instance_transform(k, hxf[k] as Transform3D)
+	var hmi := MultiMeshInstance3D.new()
+	hmi.name = "LightHeads"
+	hmi.multimesh = hmm
+	hmi.material_override = hm
+	hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(hmi)
+	print("LIGHTS roads=", district_roads.size(), " poles=", pxf.size(), " spacing_m=28 height_m=6 draws=2")
+	# ٢٨-١٢ (main ١٨:٤٥): أسلاك كهربا بين الأعمدة — شرايط رقيقة، MultiMesh واحد.
+	var wire := BoxMesh.new()
+	wire.size = Vector3(0.05, 0.05, 1.0)
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.10, 0.10, 0.11)
+	wm.roughness = 0.9
+	var wxf: Array = []
+	# الأعمدة بتتحسب لكل شريط؛ الطريق الواحد = ٨ شرايين متتالية، فبنوصل عمود آخر شريط
+	# بأول عمود في اللي بعده — الأسلاك بتمشي على الطريق كله.
+	var _road_poles: Array = []
+	for ri in district_roads.size():
+		var rf: Transform3D = district_roads[ri] as Transform3D
+		var fwd: Vector3 = rf.basis.z.normalized()
+		var side := Vector3(-fwd.z, 0.0, fwd.x)
+		var l: float = rf.basis.z.length()
+		var n: int = maxi(1, int(floor(l / 28.0)))
+		for k in n:
+			var t: float = (float(k) + 0.5) / float(n)
+			var c: Vector3 = rf.origin - fwd * (l * 0.5) + fwd * (l * t) + side * 5.6
+			var gy: float = float(H.game.height_at(c.x, c.z)) + 5.9
+			if gy < float(H.game.LAKE_WATER_Y) + 0.5:
+				continue
+			_road_poles.append(Vector3(c.x, gy, c.z))
+	for k in range(1, _road_poles.size()):
+		var p0: Vector3 = _road_poles[k - 1] as Vector3
+		var p1: Vector3 = _road_poles[k] as Vector3
+		var dd: Vector3 = p1 - p0
+		var dl: float = dd.length()
+		if dl < 1.0 or dl > 120.0:
+			continue
+		var mid: Vector3 = (p0 + p1) * 0.5
+		wxf.append(Transform3D(Basis(Vector3.UP, atan2(dd.x, dd.z)).scaled(Vector3(1.0, 1.0, dl)), mid))
+	if not wxf.is_empty():
+		var wmm := MultiMesh.new()
+		wmm.transform_format = MultiMesh.TRANSFORM_3D
+		wmm.mesh = wire
+		wmm.instance_count = wxf.size()
+		for k in wxf.size():
+			wmm.set_instance_transform(k, wxf[k] as Transform3D)
+		var wmi := MultiMeshInstance3D.new()
+		wmi.name = "PowerLines"
+		wmi.multimesh = wmm
+		wmi.material_override = wm
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(wmi)
+	print("WIRES spans=", wxf.size(), " height_m=5.9 draws=1")
+
+
+func make_road_marks() -> void:
+	# ٢٨-١٢ (main ١٨:٣٨): خطوط الطريق + لافتات أسماء عند التقاطعات — نداءين.
+	if district_roads.is_empty():
+		print("ROADMARK roads=0")
+		return
+	var dash := BoxMesh.new()
+	dash.size = Vector3(0.18, 0.02, 2.4)
+	var dm := StandardMaterial3D.new()
+	dm.albedo_color = Color(0.92, 0.90, 0.82)
+	dm.roughness = 0.9
+	var dxf: Array = []
+	for r in district_roads:
+		var rf: Transform3D = r as Transform3D
+		var fwd: Vector3 = rf.basis.z.normalized()
+		var l: float = rf.basis.z.length()
+		var n: int = maxi(1, int(floor(l / 6.0)))
+		for k in n:
+			var t: float = (float(k) + 0.5) / float(n)
+			var c: Vector3 = rf.origin - fwd * (l * 0.5) + fwd * (l * t)
+			var gy: float = float(H.game.height_at(c.x, c.z))
+			dxf.append(Transform3D(Basis(Vector3.UP, atan2(fwd.x, fwd.z)), Vector3(c.x, gy + 0.06, c.z)))
+	if not dxf.is_empty():
+		var dmm := MultiMesh.new()
+		dmm.transform_format = MultiMesh.TRANSFORM_3D
+		dmm.mesh = dash
+		dmm.instance_count = dxf.size()
+		for k in dxf.size():
+			dmm.set_instance_transform(k, dxf[k] as Transform3D)
+		var dmi := MultiMeshInstance3D.new()
+		dmi.name = "RoadMarks"
+		dmi.multimesh = dmm
+		dmi.material_override = dm
+		dmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(dmi)
+	# لافتات أسماء عند بداية كل شريط (التقاطع مع البلدة)
+	var post := BoxMesh.new()
+	post.size = Vector3(0.08, 2.4, 0.08)
+	var plate := BoxMesh.new()
+	plate.size = Vector3(1.5, 0.42, 0.06)
+	var pm2 := StandardMaterial3D.new()
+	pm2.albedo_color = Color(0.35, 0.40, 0.34)
+	pm2.roughness = 0.8
+	var plm := StandardMaterial3D.new()
+	plm.albedo_color = Color(0.14, 0.30, 0.55)
+	plm.roughness = 0.7
+	var pxf2: Array = []
+	var lxf2: Array = []
+	for ci in 16:
+		if ci >= district_roads.size():
+			break
+		var rf2: Transform3D = district_roads[ci * 8] as Transform3D
+		var c2: Vector3 = rf2.origin
+		var gy2: float = float(H.game.height_at(c2.x, c2.z))
+		if gy2 < float(H.game.LAKE_WATER_Y) + 0.5:
+			continue
+		pxf2.append(Transform3D(Basis.IDENTITY, Vector3(c2.x + 5.8, gy2 + 1.2, c2.z + 5.8)))
+		lxf2.append(Transform3D(Basis(Vector3.UP, 0.6), Vector3(c2.x + 5.8, gy2 + 2.35, c2.z + 5.8)))
+	for pair in [[pxf2, post, pm2, "SignPosts"], [lxf2, plate, plm, "SignPlates"]]:
+		var arr: Array = pair[0]
+		if arr.is_empty():
+			continue
+		var mm2 := MultiMesh.new()
+		mm2.transform_format = MultiMesh.TRANSFORM_3D
+		mm2.mesh = pair[1] as Mesh
+		mm2.instance_count = arr.size()
+		for k in arr.size():
+			mm2.set_instance_transform(k, arr[k] as Transform3D)
+		var mi2 := MultiMeshInstance3D.new()
+		mi2.name = str(pair[3])
+		mi2.multimesh = mm2
+		mi2.material_override = pair[2] as Material
+		mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(mi2)
+	print("ROADMARK dashes=", dxf.size(), " signs=", lxf2.size(), " draws=3")
+
+
+func make_birds() -> void:
+	# ٢٨-١٢ (main ١٨:٣١): سرب طيور بيلفّ فوق البلدة على ٤٠–٧٥ م — حركة في الشيدر، صفر CPU، صفر كوليدر.
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.9, 0.18, 1.6)
+	var bsh := Shader.new()
+	bsh.code = """
+shader_type spatial;
+render_mode cull_disabled, unshaded, depth_draw_opaque;
+uniform float radius = 210.0;
+uniform float speed = 0.085;
+void vertex() {
+	float sd = INSTANCE_CUSTOM.x;
+	float a = TIME * speed * (0.7 + sd * 0.6) + sd * 6.2831;
+	vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 c = vec3(cos(a) * radius * (0.55 + sd * 0.55), 46.0 + sd * 28.0 + sin(TIME * 0.7 + sd * 9.0) * 2.5, sin(a) * radius * (0.55 + sd * 0.55));
+	vec3 t = c + (w - base);
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(t, 1.0)).xyz;
+}
+void fragment() {
+	ALBEDO = vec3(0.16, 0.15, 0.14);
+}
+"""
+	var bmat := ShaderMaterial.new()
+	bmat.shader = bsh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5511
+	var n := 30
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = bm
+	mm.instance_count = n
+	for i in n:
+		var sd: float = rng.randf()
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(0.0, 55.0, 0.0)))
+		mm.set_instance_custom_data(i, Color(sd, 0.0, 0.0, 0.0))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Birds"
+	mmi.multimesh = mm
+	mmi.material_override = bmat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(mmi)
+	print("BIRDS n=", n, " alt_m=46..74 radius_max_m=210 colliders=0")
+
+
+func make_lake() -> void:
+	# ٢٨-١٢ (main ١٨:٢٠): سطح مية للبحيرة — مستوى واحد ثابت، والحوض بيتعمل في height_at.
+	var ly: float = float(H.game.LAKE_WATER_Y)
+	var lc: Vector2 = H.game.LAKE_C
+	var lr: float = float(H.game.LAKE_R)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(lr * 2.15, lr * 2.15)
+	pm.subdivide_width = 32
+	pm.subdivide_depth = 32
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	# ٢٨-١٢ (main ١٨:٣٠): تموّج المية في الشيدر — صفر CPU.
+	var _wsh := Shader.new()
+	_wsh.code = """
+shader_type spatial;
+render_mode cull_disabled, blend_mix;
+uniform vec4 wcol : source_color = vec4(0.13, 0.33, 0.42, 0.82);
+uniform float amp = 0.14;
+void vertex() {
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y += sin(wp.x * 0.12 + TIME * 1.1) * amp + cos(wp.z * 0.10 + TIME * 0.9) * amp;
+}
+void fragment() {
+	ALBEDO = wcol.rgb;
+	ALPHA = wcol.a;
+	ROUGHNESS = 0.10;
+	METALLIC = 0.15;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _wsh
+	mi.material_override = mat
+	mi.position = Vector3(lc.x, ly, lc.y)
+	mi.name = "LakeWater"
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(mi)
+	# شط: صخور صغيرة على حرف المية (MultiMesh واحد)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9021
+	var rk := SphereMesh.new()
+	rk.radius = 1.0
+	rk.height = 1.6
+	rk.radial_segments = 6
+	rk.rings = 3
+	var rkm := StandardMaterial3D.new()
+	rkm.albedo_color = Color(0.60, 0.55, 0.46)
+	rkm.roughness = 1.0
+	var xf: Array = []
+	for _i in 90:
+		var a: float = rng.randf() * TAU
+		var r: float = lr * rng.randf_range(1.02, 1.30)
+		var px: float = lc.x + cos(a) * r
+		var pz: float = lc.y + sin(a) * r
+		var gy: float = float(H.game.height_at(px, pz))
+		if gy < ly - 0.5:
+			continue
+		var sc: float = rng.randf_range(0.5, 1.8)
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.7, sc)), Vector3(px, gy + sc * 0.2, pz)))
+	if not xf.is_empty():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = rk
+		mm.instance_count = xf.size()
+		for _i in xf.size():
+			mm.set_instance_transform(_i, xf[_i] as Transform3D)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "LakeShore"
+		mmi.multimesh = mm
+		mmi.material_override = rkm
+		H.add_child(mmi)
+	print("LAKE center=", lc, " r=", lr, " water_y=", ly, " shore_rocks=", xf.size())
+
+
+func make_skyline() -> void:
+	# ٢٨-١٢ (main ١٨:١٣): سكاي لاين Neo City بره حدود الخريطة (بعد ٧٠٠ م) — ديزاين مش للعب.
+	# ٥ موديلات × ٦ نسخ = ٣٠ مبنى على حلقة ٧٨٠–١٠٤٠ م، ٥ MultiMesh = ٥ نداءات رسم.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4417
+	var names: Array = ["Broadcast_Center", "Luxury_Apartment", "Business_Block",
+		"City_Hall", "Apartment_High_Rise", "Library"]
+	var nodes := 0
+	var inst := 0
+	var _imp_box := BoxMesh.new()
+	_imp_box.size = Vector3.ONE
+	var _imp_mat := StandardMaterial3D.new()
+	_imp_mat.albedo_color = Color(0.62, 0.63, 0.66)
+	_imp_mat.roughness = 1.0
+	for ni in names.size():
+		var nm: String = str(names[ni])
+		var nd := _glb_scene("res://models/skyline/" + nm + ".glb")
+		if nd == null:
+			print("SKYLINE missing=", nm)
+			continue
+		var merged: ArrayMesh = null
+		var mis := nd.find_children("*", "MeshInstance3D", true, false)
+		if mis.size() == 1 and (mis[0] as MeshInstance3D).mesh is ArrayMesh:
+			merged = (mis[0] as MeshInstance3D).mesh as ArrayMesh
+		else:
+			merged = _merge_node_mesh(nd)
+		if merged == null:
+			print("SKYLINE nomesh=", nm)
+			continue
+		var cnt := 6
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = merged
+		mm.instance_count = cnt
+		for k in cnt:
+			var ang: float = TAU * (float(ni) / float(names.size()) + float(k) / float(cnt)) + rng.randf_range(-0.04, 0.04)
+			var rad: float = 780.0 + rng.randf() * 260.0
+			var px: float = cos(ang) * rad
+			var pz: float = sin(ang) * rad
+			# ٢٨-١٢: كل مبنى بيبص على نص الخريطة
+			var yaw: float = atan2(-px, -pz)
+			var sc: float = rng.randf_range(0.9, 1.5)
+			if nm == "Luxury_Apartment":
+				sc = rng.randf_range(1.0, 1.25)
+			elif nm == "Broadcast_Center":
+				sc = rng.randf_range(1.0, 1.15)
+			var gy: float = maxf(0.0, float(H.game.height_at(px, pz)) - 6.0)
+			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), Vector3(px, gy, pz)))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Skyline_" + nm
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# ٢٨-١٢ (main ١٨:١٦): الموديل الكامل بيترسم لحد ٤٢٠ م، وبعده الإمبوستور.
+		mmi.visibility_range_end = 420.0
+		mmi.visibility_range_end_margin = 30.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		H.add_child(mmi)
+		# ٢٨-١٢: إمبوستور — صندوق واحد بمقاس المبنى (١٢ مثلث) بدل ٤٠ ألف.
+		var _abb: AABB = merged.get_aabb()
+		var _imm := MultiMesh.new()
+		_imm.transform_format = MultiMesh.TRANSFORM_3D
+		_imm.mesh = _imp_box
+		_imm.instance_count = cnt
+		for k in cnt:
+			var _xf: Transform3D = mm.get_instance_transform(k)
+			var _sc2: float = _xf.basis.get_scale().x
+			var _size: Vector3 = _abb.size * _sc2
+			var _c: Vector3 = _xf.origin + Vector3(0.0, _size.y * 0.5, 0.0)
+			_imm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, _xf.basis.get_euler().y).scaled(_size), _c))
+		var _imi := MultiMeshInstance3D.new()
+		_imi.name = "SkylineImp_" + nm
+		_imi.multimesh = _imm
+		_imi.material_override = _imp_mat
+		_imi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_imi.visibility_range_begin = 400.0
+		_imi.visibility_range_begin_margin = 30.0
+		H.add_child(_imi)
+		nodes += 2
+		inst += cnt
+		print("SKYLINE model=", nm, " instances=", cnt, " tris_per=", merged.get_faces().size() / 3, " impostor_tris=12")
+	# ٢٨-١٢ (main ١٨:١٤): أريلات على أسطح السكاي لاين — MultiMesh واحد لكل نوع (٤ نداءات).
+	var _ant_names: Array = ["prop_antenna_a", "prop_antenna_b", "prop_antenna_c", "prop_antenna_d"]
+	for _an in _ant_names:
+		var _and := _glb_scene("res://models/skyline/props/" + str(_an) + ".glb")
+		if _and == null:
+			print("SKYLINE antenna_missing=", _an)
+			continue
+		var _amesh: ArrayMesh = null
+		var _amis := _and.find_children("*", "MeshInstance3D", true, false)
+		if _amis.size() == 1 and (_amis[0] as MeshInstance3D).mesh is ArrayMesh:
+			_amesh = (_amis[0] as MeshInstance3D).mesh as ArrayMesh
+		else:
+			_amesh = _merge_node_mesh(_and)
+		if _amesh == null:
+			continue
+		var _amm := MultiMesh.new()
+		_amm.transform_format = MultiMesh.TRANSFORM_3D
+		_amm.mesh = _amesh
+		_amm.instance_count = 6
+		for _k2 in 6:
+			var _aang: float = TAU * (float(_k2) / 6.0) + rng.randf_range(-0.2, 0.2)
+			var _arad: float = 790.0 + rng.randf() * 240.0
+			var _apx: float = cos(_aang) * _arad
+			var _apz: float = sin(_aang) * _arad
+			var _agy: float = maxf(0.0, float(H.game.height_at(_apx, _apz)) - 6.0)
+			_amm.set_instance_transform(_k2, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(_apx, _agy, _apz)))
+		var _ami2 := MultiMeshInstance3D.new()
+		_ami2.name = "Skyline_" + str(_an)
+		_ami2.multimesh = _amm
+		_ami2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(_ami2)
+		nodes += 1
+		inst += 6
+	print("SKYLINE total_models=", nodes, " instances=", inst, " draws=", nodes)
+
+
 func make_palms() -> void:
 	# ٢٨-١٢ (main ٣:٤٢ بند ٣): نخل بلدي إجرائي — جذع أسطواني مايل + ١٠ سعفات مسطحة.
 	# جذع MultiMesh واحد + سعفات MultiMesh واحد = نداءين.
@@ -701,10 +1530,10 @@ func make_palms() -> void:
 	rng.seed = 6604
 	var spots: Array = []
 	var tries := 0
-	while spots.size() < 72 and tries < 9000:
+	while spots.size() < 300 and tries < 30000:
 		tries += 1
 		var ang: float = rng.randf() * TAU
-		var rad: float = 26.0 + sqrt(rng.randf()) * 210.0
+		var rad: float = 30.0 + sqrt(rng.randf()) * 560.0
 		var px: float = cos(ang) * rad
 		var pz: float = sin(ang) * rad
 		if H.game._near_house(Vector3(px, 0.0, pz), 9.0):
@@ -712,19 +1541,50 @@ func make_palms() -> void:
 		if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(px, pz), 2.5):
 			continue
 		# ٢٨-١٢ (main ٥:٣٠): نخل على مرتفعات بعيدة كان بيبان ككتل معلّقة في السما — أرض منخفضة بس.
-		if float(H.game.height_at(px, pz)) > 8.0:
+		var _gy2: float = float(H.game.height_at(px, pz))
+		if _gy2 > 8.0:
+			continue
+		# ٢٨-١٢ (main ١٨:٢٨): ممنوع نخل جوّه حوض البحيرة تحت سطح المية
+		if _gy2 < float(H.game.LAKE_WATER_Y) + 0.6:
 			continue
 		spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
+	# ٢٨-١٢ (main ١٨:٢٥): نخل على حافة البحيرة — صف على الشط
+	var _lk_c: Vector2 = H.game.LAKE_C
+	var _lk_r: float = float(H.game.LAKE_R)
+	for _li in 44:
+		var _la: float = TAU * float(_li) / 44.0 + rng.randf_range(-0.05, 0.05)
+		var _lr: float = _lk_r * rng.randf_range(1.03, 1.20)
+		var _lpx: float = _lk_c.x + cos(_la) * _lr
+		var _lpz: float = _lk_c.y + sin(_la) * _lr
+		var _lgy: float = float(H.game.height_at(_lpx, _lpz))
+		if _lgy < float(H.game.LAKE_WATER_Y) + 0.6:
+			continue
+		spots.append(Vector3(_lpx, _lgy, _lpz))
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.42, 0.33, 0.22)
 	trunk_mat.roughness = 1.0
 	trunk_mat.uv1_triplanar = true
 	trunk_mat.uv1_scale = Vector3(2.0, 0.35, 2.0)
-	var leaf_mat := StandardMaterial3D.new()
-	leaf_mat.albedo_color = Color(1.0, 1.0, 1.0)
-	leaf_mat.vertex_color_use_as_albedo = true
-	leaf_mat.roughness = 0.9
-	leaf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# ٢٨-١٢ (main ١٨:٣٠): السعف بيتحرك مع الهوا — شيدر على الـvertex، صفر CPU وصفر نداء زيادة.
+	var _sway := Shader.new()
+	_sway.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+uniform float sway_amp = 0.22;
+uniform float sway_speed = 1.7;
+void vertex() {
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float ph = wp.x * 0.21 + wp.z * 0.17;
+	VERTEX.x += sin(TIME * sway_speed + ph) * sway_amp;
+	VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * sway_amp * 0.6;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+}
+"""
+	var leaf_mat := ShaderMaterial.new()
+	leaf_mat.shader = _sway
 	var tmm := MultiMesh.new()
 	tmm.transform_format = MultiMesh.TRANSFORM_3D
 	var trunk := CylinderMesh.new()
@@ -765,34 +1625,60 @@ func make_palms() -> void:
 		fst.add_vertex(Vector3(x1, y1, -w1))
 	var frond_mesh: ArrayMesh = fst.commit()
 	var fronds_per := 12
-	var lmm := MultiMesh.new()
-	lmm.transform_format = MultiMesh.TRANSFORM_3D
-	lmm.mesh = frond_mesh
-	lmm.instance_count = spots.size() * fronds_per
-	var li := 0
+	# ٢٨-١٢ (main ١٨:٤٢): شُوَيكات ٣٠٠ م للنخل (جذع + سعف) — البعيد بيتقفل.
+	var _cell9 := 300.0
+	var _pg: Dictionary = {}
 	for i in spots.size():
-		var base: Vector3 = spots[i]
-		var tilt: float = rng.randf_range(0.03, 0.12)
-		var yaw: float = rng.randf() * TAU
-		var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
-		tmm.set_instance_transform(i, Transform3D(bs, base + Vector3(0.0, 4.0, 0.0)))
-		var top: Vector3 = base + bs * Vector3(0.0, 8.0, 0.0)
-		for f in fronds_per:
-			var fa: float = TAU * float(f) / float(fronds_per) + rng.randf_range(-0.08, 0.08)
-			var fb := Basis(Vector3.UP, fa)
-			lmm.set_instance_transform(li, Transform3D(fb, top))
-			li += 1
-	var tn := MultiMeshInstance3D.new()
-	tn.name = "palm_trunks"
-	tn.multimesh = tmm
-	tn.material_override = trunk_mat
-	H.add_child(tn)
-	var ln := MultiMeshInstance3D.new()
-	ln.name = "palm_fronds"
-	ln.multimesh = lmm
-	ln.material_override = leaf_mat
-	ln.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	H.add_child(ln)
+		var _so: Vector3 = spots[i]
+		var _pk := Vector2i(int(floor(_so.x / _cell9)), int(floor(_so.z / _cell9)))
+		if not _pg.has(_pk):
+			_pg[_pk] = []
+		(_pg[_pk] as Array).append(i)
+	var _pchunks := 0
+	var li := 0
+	for _pk in _pg.keys():
+		var _pi: Array = _pg[_pk]
+		var _pcx: float = (float(_pk.x) + 0.5) * _cell9
+		var _pcz: float = (float(_pk.y) + 0.5) * _cell9
+		var off := Vector3(_pcx, 0.0, _pcz)
+		var tmm2 := MultiMesh.new()
+		tmm2.transform_format = MultiMesh.TRANSFORM_3D
+		tmm2.mesh = trunk
+		tmm2.instance_count = _pi.size()
+		var lmm2 := MultiMesh.new()
+		lmm2.transform_format = MultiMesh.TRANSFORM_3D
+		lmm2.mesh = frond_mesh
+		lmm2.instance_count = _pi.size() * fronds_per
+		var li2 := 0
+		for k in _pi.size():
+			var base: Vector3 = (spots[int(_pi[k])] as Vector3) - off
+			var tilt: float = rng.randf_range(0.03, 0.12)
+			var yaw: float = rng.randf() * TAU
+			var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
+			tmm2.set_instance_transform(k, Transform3D(bs, base + Vector3(0.0, 4.0, 0.0)))
+			var top: Vector3 = base + bs * Vector3(0.0, 8.0, 0.0)
+			for f in fronds_per:
+				var fa: float = TAU * float(f) / float(fronds_per) + rng.randf_range(-0.08, 0.08)
+				lmm2.set_instance_transform(li2, Transform3D(Basis(Vector3.UP, fa), top))
+				li2 += 1
+		var tn2 := MultiMeshInstance3D.new()
+		tn2.name = "palm_trunks_" + str(_pk.x) + "_" + str(_pk.y)
+		tn2.multimesh = tmm2
+		tn2.material_override = trunk_mat
+		tn2.position = off
+		tn2.visibility_range_end = 900.0
+		H.add_child(tn2)
+		var ln2 := MultiMeshInstance3D.new()
+		ln2.name = "palm_fronds_" + str(_pk.x) + "_" + str(_pk.y)
+		ln2.multimesh = lmm2
+		ln2.material_override = leaf_mat
+		ln2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ln2.position = off
+		ln2.visibility_range_end = 900.0
+		H.add_child(ln2)
+		_pchunks += 1
+		li += li2
+	print("PALM_CHUNK chunks=", _pchunks, " trees=", spots.size())
 	var _pys: Array = []
 	for sp in spots:
 		_pys.append((sp as Vector3).y)
@@ -1306,9 +2192,544 @@ func _egy_warm_texture(tex: Texture2D) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+func _rss_mb() -> int:
+	# ٢٨-١٢ (main ١٨:٥٣): الرام هي اللي بتقتل الرن. قراءة حقيقية من النواة، مش تقدير.
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1
+	var out := -1
+	while not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS:"):
+			for part in l.split(" ", false):
+				if part.is_valid_int():
+					out = int(part) / 1024
+					break
+			break
+	f.close()
+	return out
+
+
+
+# ٢٨-١٢ (main ١٩:٤١): أرض البلدة — أسفلت على كل شارع وبلاط تحت كل بلوك.
+# قبل كده كانت الأرضية صفر متر مربع: الكادر كله رملة والبيوت عايمة.
+func _ground_mat(tex_path: String, tile_m: float, col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.95
+	m.metallic = 0.0
+	# ٢٨-١٢ (main ١٩:٥٤): الصور الجديدة مالهاش .import، فـload() بيرجع null.
+	# بنقراها من القرص مباشرة — نفس طريقة الموديلات.
+	if FileAccess.file_exists(tex_path):
+		var img := Image.new()
+		var err := img.load(ProjectSettings.globalize_path(tex_path))
+		if err == OK and img.get_width() > 0:
+			m.albedo_texture = ImageTexture.create_from_image(img)
+			m.uv1_scale = Vector3(1.0 / tile_m, 1.0 / tile_m, 1.0)
+			m.uv1_triplanar = false
+			print("GROUND tex_loaded=", tex_path.get_file(), " ", img.get_width(), "x", img.get_height())
+	return m
+
+
+func _ground_rough(tex_path: String) -> Texture2D:
+	if not FileAccess.file_exists(tex_path):
+		return null
+	var img := Image.new()
+	if img.load(ProjectSettings.globalize_path(tex_path)) != OK:
+		return null
+	img.convert(Image.FORMAT_L8)
+	return ImageTexture.create_from_image(img)
+
+
+func _ground_normal(tex_path: String) -> Texture2D:
+	if not FileAccess.file_exists(tex_path):
+		return null
+	var img := Image.new()
+	if img.load(ProjectSettings.globalize_path(tex_path)) != OK:
+		return null
+	return ImageTexture.create_from_image(img)
+
+
+func _ground_strip(st: SurfaceTool, x0: float, z0: float, x1: float, z1: float, y_off: float) -> void:
+	var y00: float = float(H.game.height_at(x0, z0)) + y_off
+	var y10: float = float(H.game.height_at(x1, z0)) + y_off
+	var y11: float = float(H.game.height_at(x1, z1)) + y_off
+	var y01: float = float(H.game.height_at(x0, z1)) + y_off
+	st.set_normal(Vector3.UP)
+	st.set_uv(Vector2(x0, z0))
+	st.add_vertex(Vector3(x0, y00, z0))
+	st.set_uv(Vector2(x1, z0))
+	st.add_vertex(Vector3(x1, y10, z0))
+	st.set_uv(Vector2(x1, z1))
+	st.add_vertex(Vector3(x1, y11, z1))
+	st.set_uv(Vector2(x0, z0))
+	st.add_vertex(Vector3(x0, y00, z0))
+	st.set_uv(Vector2(x1, z1))
+	st.add_vertex(Vector3(x1, y11, z1))
+	st.set_uv(Vector2(x0, z1))
+	st.add_vertex(Vector3(x0, y01, z1))
+
+
+func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, col_w: Array,
+		row_h: Array, col_st: Array, row_st: Array, nblk: int, span_x: float, span_z: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	var sa := SurfaceTool.new()
+	sa.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sp := SurfaceTool.new()
+	sp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var asphalt_m2 := 0.0
+	var paving_m2 := 0.0
+	var z_end: float = org_z + span_z
+	var x_end: float = org_x + span_x
+	for i in nblk + 1:
+		var w: float = float(col_st[i])
+		var x1: float = (org_x + float(col_x[i])) if i < nblk else (org_x + span_x)
+		var x0: float = x1 - w
+		_ground_strip(sa, x0, org_z, x1, z_end, 0.02)
+		asphalt_m2 += w * span_z
+	for j in nblk + 1:
+		var h: float = float(row_st[j])
+		var z1: float = (org_z + float(row_z[j])) if j < nblk else (org_z + span_z)
+		var z0: float = z1 - h
+		_ground_strip(sa, org_x, z0, x_end, z1, 0.02)
+		asphalt_m2 += h * span_x
+	for i in nblk:
+		for j in nblk:
+			var bx: float = org_x + float(col_x[i])
+			var bz: float = org_z + float(row_z[j])
+			var bw: float = float(col_w[i])
+			var bh: float = float(row_h[j])
+			_ground_strip(sp, bx, bz, bx + bw, bz + bh, 0.012)
+			paving_m2 += bw * bh
+	var ma := _ground_mat("res://textures/mega/asphalt_road/BaseColor.jpg", 4.0, Color(0.16, 0.16, 0.17))
+	var mp := _ground_mat("res://textures/mega/concrete_wall/BaseColor.jpg", 2.0, Color(0.52, 0.48, 0.42))
+	var _ra := _ground_rough("res://textures/mega/asphalt_road/Roughness.jpg")
+	if _ra != null:
+		ma.roughness_texture = _ra
+		ma.roughness = 1.0
+	var _rp := _ground_rough("res://textures/mega/concrete_wall/Roughness.jpg")
+	if _rp != null:
+		mp.roughness_texture = _rp
+		mp.roughness = 1.0
+	var _na := _ground_normal("res://textures/mega/asphalt_road/Normal.jpg")
+	if _na != null:
+		ma.normal_enabled = true
+		ma.normal_texture = _na
+		ma.normal_scale = 0.8
+	var _np := _ground_normal("res://textures/mega/concrete_wall/Normal.jpg")
+	if _np != null:
+		mp.normal_enabled = true
+		mp.normal_texture = _np
+		mp.normal_scale = 0.8
+	sa.set_material(ma)
+	sp.set_material(mp)
+	var mi_a := MeshInstance3D.new()
+	mi_a.name = "TownGround_Asphalt"
+	mi_a.mesh = sa.commit()
+	mi_a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(mi_a)
+	var mi_p := MeshInstance3D.new()
+	mi_p.name = "TownGround_Paving"
+	mi_p.mesh = sp.commit()
+	mi_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	H.add_child(mi_p)
+	var total: float = span_x * span_z
+	print("GROUND tex_asphalt=", FileAccess.file_exists("res://textures/ground/asphalt_01.jpg"),
+		" tex_paving=", FileAccess.file_exists("res://textures/ground/paving_01.jpg"))
+	print("GROUND asphalt_m2=", int(asphalt_m2), " paving_m2=", int(paving_m2),
+		" town_m2=", int(total), " pct=", snappedf((asphalt_m2 + paving_m2) / maxf(total, 1.0) * 100.0, 0.1),
+		" ms=", Time.get_ticks_msec() - t0)
+
+
+
+# ٢٨-١٢ (main ٢٠:٠٨): المناطق الخمس بقت مبنية فعلًا — كل منطقة بطابعها من data/zones.json.
+func make_zones() -> void:
+	var f := FileAccess.open("res://data/zones.json", FileAccess.READ)
+	if f == null:
+		print("ZONES missing data/zones.json")
+		return
+	var doc = JSON.parse_string(f.get_as_text())
+	f.close()
+	if doc == null or not (doc is Dictionary):
+		print("ZONES parse_failed")
+		return
+	var zs: Array = (doc as Dictionary).get("zones", [])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9091
+	var tree_mesh: ArrayMesh = null
+	var _tn = _glb_scene("res://models/sal/q-trees-pine-1.glb")
+	if _tn != null:
+		var _mis: Array = _tn.find_children("*", "MeshInstance3D", true, false)
+		if not _mis.is_empty():
+			tree_mesh = (_mis[0] as MeshInstance3D).mesh as ArrayMesh
+		_tn.free()
+	var rock_mesh: ArrayMesh = null
+	var rock_lod: ArrayMesh = null
+	var _rln = _glb_scene("res://models/rock/moon_rock_01_lod.glb")
+	if _rln != null:
+		var _rlms: Array = _rln.find_children("*", "MeshInstance3D", true, false)
+		if not _rlms.is_empty():
+			rock_lod = (_rlms[0] as MeshInstance3D).mesh as ArrayMesh
+		_rln.free()
+	var _rn = _glb_scene("res://models/rock/moon_rock_01_1k.gltf")
+	if _rn != null:
+		var _rms: Array = _rn.find_children("*", "MeshInstance3D", true, false)
+		if not _rms.is_empty():
+			rock_mesh = (_rms[0] as MeshInstance3D).mesh as ArrayMesh
+		_rn.free()
+	for z in zs:
+		var zd: Dictionary = z as Dictionary
+		var zid: String = str(zd.get("id", ""))
+		var x0: float = float(zd.get("x0", 0.0))
+		var z0: float = float(zd.get("z0", 0.0))
+		var x1: float = float(zd.get("x1", 0.0))
+		var z1: float = float(zd.get("z1", 0.0))
+		var area: float = float(zd.get("area_m2", 0.0))
+		var cnt := 0
+		if zid == "trees" and tree_mesh != null:
+			var xfs: Array = []
+			var _nt: int = int(area / 1000.0 * 4.7)
+			for i in _nt:
+				var px: float = rng.randf_range(x0 + 4.0, x1 - 4.0)
+				var pz: float = rng.randf_range(z0 + 4.0, z1 - 4.0)
+				var gy: float = float(H.game.height_at(px, pz))
+				var sc: float = rng.randf_range(0.9, 1.5)
+				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc),
+					Vector3(px, gy, pz)))
+			# ٢٨-١٢ (main ٢١:٢٦): ميش الشجر رجع ٦٦٤ — التخفيض ماكانش قهري ومفيش كادر مقارنة.
+			cnt = _zone_mm("Zone_Trees", tree_mesh, xfs)
+		elif zid == "rock" and rock_mesh != null:
+			var xfr: Array = []
+			# ٢٨-١٢ (main ٢١:٠٦): الصخر ٢٨٩٣ ⇒ ٨٠٠ — الصحرا فيها صخر متفرق مش مرصوف.
+			var _nr: int = int(area / 1000.0 * 0.5115)
+			for i in _nr:
+				var px2: float = rng.randf_range(x0 + 3.0, x1 - 3.0)
+				var pz2: float = rng.randf_range(z0 + 3.0, z1 - 3.0)
+				var gy2: float = float(H.game.height_at(px2, pz2))
+				var sc2: float = rng.randf_range(0.6, 2.4)
+				xfr.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc2),
+					Vector3(px2, gy2, pz2)))
+			# ٢٨-١٢ (main ٢٠:٤٤): LOD — أول ٦٠ م كامل التفصيل، وبعدها الميش المخفّض.
+			# ٢٨-١٢ (main ٢٠:٤٤): LOD — الشوكات كلها بالميش المخفّض (٢٬٨٨٤ مثلث)،
+			# والميش الكامل (١٨٬٦٦٨) لأقرب ٦٠ م من مركز البلدة بس.
+			var _near: Array = []
+			var _far: Array = []
+			for _xf_r in xfr:
+				var _o_r: Vector3 = (_xf_r as Transform3D).origin
+				if Vector2(_o_r.x - 325.0, _o_r.z - 0.0).length() < 60.0:
+					_near.append(_xf_r)
+				else:
+					_far.append(_xf_r)
+			if rock_lod != null:
+				cnt = _zone_mm_ranged("Zone_RocksLOD", rock_lod, _far, 0.0, 300.0 + 200.0 * 0.71)
+				cnt += _zone_mm("Zone_RocksNear", rock_mesh, _near)
+			else:
+				cnt = _zone_mm("Zone_Rocks", rock_mesh, xfr)
+		elif zid == "volcano":
+			var cr: Dictionary = zd.get("crater", {})
+			var rr: float = float(cr.get("r", 125.0))
+			var hh: float = float(cr.get("rim_h_m", 55.0))
+			var cone := CylinderMesh.new()
+			cone.top_radius = rr * 0.22
+			cone.bottom_radius = rr
+			cone.height = hh
+			cone.radial_segments = 48
+			cone.rings = 6
+			var vmi := MeshInstance3D.new()
+			vmi.name = "Volcano_Cone"
+			vmi.mesh = cone
+			var vmat := StandardMaterial3D.new()
+			vmat.albedo_color = Color(0.16, 0.13, 0.12)
+			vmat.roughness = 1.0
+			vmi.material_override = vmat
+			vmi.position = Vector3(0.0, float(H.game.height_at(0.0, 0.0)) + hh * 0.5 - float(cr.get("crater_depth_m", 28.0)), 0.0)
+			H.add_child(vmi)
+			var lava := CylinderMesh.new()
+			lava.top_radius = rr * 0.2
+			lava.bottom_radius = rr * 0.2
+			lava.height = 2.0
+			lava.radial_segments = 40
+			var lmi := MeshInstance3D.new()
+			lmi.name = "Volcano_Lava"
+			lmi.mesh = lava
+			var lmat := StandardMaterial3D.new()
+			lmat.albedo_color = Color(1.0, 0.32, 0.06)
+			lmat.emission_enabled = true
+			lmat.emission = Color(1.0, 0.35, 0.05)
+			lmat.emission_energy_multiplier = 3.0
+			lmi.material_override = lmat
+			lmi.position = Vector3(0.0, float(H.game.height_at(0.0, 0.0)) + hh - float(cr.get("crater_depth_m", 28.0)) - 1.0, 0.0)
+			H.add_child(lmi)
+			cnt = 2
+		elif zid == "canal":
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(x1 - x0, z1 - z0)
+			pm.subdivide_width = 4
+			pm.subdivide_depth = 4
+			var wmi := MeshInstance3D.new()
+			wmi.name = "Zone_Canal"
+			wmi.mesh = pm
+			wmi.position = Vector3((x0 + x1) * 0.5, float(H.game.LAKE_WATER_Y) + 0.6, (z0 + z1) * 0.5)
+			var wm := StandardMaterial3D.new()
+			wm.albedo_color = Color(0.16, 0.38, 0.46, 0.88)
+			wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			wm.roughness = 0.08
+			wm.metallic = 0.15
+			wmi.material_override = wm
+			wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			H.add_child(wmi)
+			cnt = 1
+		print("ZONES id=", zid, " name=", zd.get("name_ar", ""), " area_m2=", int(area),
+			" pct=", zd.get("pct_of_playable", 0.0), " objects=", cnt)
+	# ٢٨-١٢ (main ٢١:٠٦): ظل بس جوه ٦٠ م من اللاعب — اللاعب مش شايف ظل حاجة على ٨٠ م.
+	# main.gd:3514 بيحط ١٢٠ م؛ بنضيّقها من غير ما نلمس main.gd.
+	if H.get_tree() != null and not H.get_tree().process_frame.is_connected(_sun_shadow_tick):
+		H.get_tree().process_frame.connect(_sun_shadow_tick)
+	make_boulders()
+	make_vegetation()
+
+
+# settings.gd:83 بيحط ٤٠/٩٠/١٦٠ حسب الجودة — فبنثبّت ٦٠ كل فريم بعد ما الجودة تتطبق.
+var _sun_ref: DirectionalLight3D = null
+var _sun_tick_logged := false
+func _sun_shadow_tick() -> void:
+	if _sun_ref == null or not is_instance_valid(_sun_ref):
+		var suns: Array = H.get_tree().get_nodes_in_group("sun")
+		for s in suns:
+			if s is DirectionalLight3D:
+				_sun_ref = s as DirectionalLight3D
+				break
+		if _sun_ref == null:
+			return
+		print("SUNSHADOW found group=", suns.size(), " was_m=", snappedf(_sun_ref.directional_shadow_max_distance, 0.1))
+	if _sun_ref.directional_shadow_max_distance != 60.0:
+		_sun_ref.directional_shadow_max_distance = 60.0
+		if not _sun_tick_logged:
+			_sun_tick_logged = true
+			print("SUNSHADOW set max_distance_m=60")
+
+
+func _zone_mm_ranged(nm: String, mesh: ArrayMesh, xfs: Array, r0: float, r1: float) -> int:
+	if xfs.is_empty():
+		return 0
+	var cell := 200.0
+	var groups: Dictionary = {}
+	for i in xfs.size():
+		var o: Vector3 = (xfs[i] as Transform3D).origin
+		var k := Vector2i(int(floor(o.x / cell)), int(floor(o.z / cell)))
+		if not groups.has(k):
+			groups[k] = []
+		(groups[k] as Array).append(i)
+	for k in groups.keys():
+		var idx: Array = groups[k]
+		var cx: float = (float(k.x) + 0.5) * cell
+		var cz: float = (float(k.y) + 0.5) * cell
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = idx.size()
+		for j in idx.size():
+			var xf: Transform3D = xfs[int(idx[j])] as Transform3D
+			mm.set_instance_transform(j, Transform3D(xf.basis, xf.origin - Vector3(cx, 0.0, cz)))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = nm + "_" + str(k.x) + "_" + str(k.y)
+		mi.multimesh = mm
+		mi.position = Vector3(cx, 0.0, cz)
+		mi.visibility_range_begin = r0
+		mi.visibility_range_end = r1
+		mi.visibility_range_end_margin = 40.0
+		if nm.begins_with("Zone_Rocks") or nm.begins_with("Cactus") or nm.begins_with("Palms_Canal"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(mi)
+	return xfs.size()
+
+
+func _zone_mm(nm: String, mesh: ArrayMesh, xfs: Array) -> int:
+	if xfs.is_empty():
+		return 0
+	# ٢٨-١٢ (main ٢٠:٤٠): MultiMesh مالوش culling لكل نسخة — الشوكة كلها بتترسم لو
+	# نسخة واحدة جوه المدى. ٢٨٩٣ صخرة × ١٨٬٦٦٨ مثلث = ٥٤ مليون مثلث في الفريم.
+	# الشوكات ٢٠٠ م + visibility_range = البعيد بيتشال.
+	var cell := 200.0
+	var groups: Dictionary = {}
+	for i in xfs.size():
+		var o: Vector3 = (xfs[i] as Transform3D).origin
+		var k := Vector2i(int(floor(o.x / cell)), int(floor(o.z / cell)))
+		if not groups.has(k):
+			groups[k] = []
+		(groups[k] as Array).append(i)
+	var made := 0
+	for k in groups.keys():
+		var idx: Array = groups[k]
+		var cx: float = (float(k.x) + 0.5) * cell
+		var cz: float = (float(k.y) + 0.5) * cell
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = idx.size()
+		for j in idx.size():
+			var xf: Transform3D = xfs[int(idx[j])] as Transform3D
+			mm.set_instance_transform(j, Transform3D(xf.basis, xf.origin - Vector3(cx, 0.0, cz)))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = nm + "_" + str(k.x) + "_" + str(k.y)
+		mi.multimesh = mm
+		mi.position = Vector3(cx, 0.0, cz)
+		mi.visibility_range_end = 420.0 + cell * 0.71
+		mi.visibility_range_end_margin = 40.0
+		if nm.begins_with("Zone_Rocks") or nm.begins_with("Cactus") or nm.begins_with("Palms_Canal"):
+			# ٢٨-١٢ (main ٢٠:٥٤): الصخر مش محتاج باس ظل — ٢٨٩٣ صخرة × ظل = كلفة بلا فايدة بصرية.
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(mi)
+		made += 1
+	return xfs.size()
+
+
+
+# ٢٨-١٢ (main ٢٠:٢٨): مباني بره البلدة — قرى ونقط تفتيش وأطلال ومخازن في الرملة والصخرية والترعة.
+func make_outposts() -> void:
+	var f := FileAccess.open("res://data/zones.json", FileAccess.READ)
+	if f == null:
+		print("OUTPOSTS missing zones.json")
+		return
+	var doc = JSON.parse_string(f.get_as_text())
+	f.close()
+	if doc == null or not (doc is Dictionary):
+		return
+	var sets: Array = (doc as Dictionary).get("settlements", [])
+	if sets.is_empty():
+		return
+	var meshes: Array = []
+	for i in 8:
+		var nm: String = "res://models/buildings/egyptian/egy-house-0%d.glb" % (i + 1)
+		var nd = _glb_scene(nm)
+		if nd == null:
+			continue
+		var mis: Array = nd.find_children("*", "MeshInstance3D", true, false)
+		if not mis.is_empty():
+			meshes.append((mis[0] as MeshInstance3D).mesh)
+		nd.free()
+	if meshes.is_empty():
+		print("OUTPOSTS no_house_meshes")
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var buckets: Array = []
+	for i in meshes.size():
+		buckets.append([])
+	var total := 0
+	for st in sets:
+		var sd: Dictionary = st as Dictionary
+		var cx: float = float(sd.get("cx", 0.0))
+		var cz: float = float(sd.get("cz", 0.0))
+		var rad: float = float(sd.get("radius_m", 60.0))
+		var n: int = int(sd.get("buildings", 0))
+		var placed := 0
+		var tries := 0
+		var spots: Array = []
+		while placed < n and tries < n * 40:
+			tries += 1
+			var a: float = rng.randf() * TAU
+			var rr: float = sqrt(rng.randf()) * rad
+			var px: float = cx + cos(a) * rr
+			var pz: float = cz + sin(a) * rr
+			var ok := true
+			for sp in spots:
+				if Vector2(px - (sp as Vector2).x, pz - (sp as Vector2).y).length() < 7.5:
+					ok = false
+					break
+			if not ok:
+				continue
+			spots.append(Vector2(px, pz))
+			var gy: float = float(H.game.height_at(px, pz))
+			var mi: int = rng.randi() % meshes.size()
+			(buckets[mi] as Array).append(Transform3D(
+				Basis(Vector3.UP, rng.randf_range(-0.15, 0.15) + rng.randi() % 4 * PI * 0.5).scaled(Vector3.ONE * rng.randf_range(0.92, 1.15)),
+				Vector3(px, gy, pz)))
+			placed += 1
+		total += placed
+		print("OUTPOST id=", sd.get("id", ""), " name=", sd.get("name_ar", ""), " kind=", sd.get("kind", ""),
+			" zone=", sd.get("zone", ""), " buildings=", placed, " radius_m=", rad)
+	var draws := 0
+	for i in meshes.size():
+		var arr: Array = buckets[i]
+		if arr.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[i] as Mesh
+		mm.instance_count = arr.size()
+		for k in arr.size():
+			mm.set_instance_transform(k, arr[k] as Transform3D)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Outpost_House_%d" % i
+		mmi.multimesh = mm
+		H.add_child(mmi)
+		draws += 1
+	print("OUTPOSTS total=", total, " settlements=", sets.size(), " draws=", draws)
+
+
+
+# ٢٨-١٢ (main ٢٠:٣٥): هوية بصرية لكل منطقة — شبكة أرض بتتبع الارتفاع بخامة ولون مختلف.
+func make_zone_ground() -> void:
+	var f := FileAccess.open("res://data/zones.json", FileAccess.READ)
+	if f == null:
+		return
+	var doc = JSON.parse_string(f.get_as_text())
+	f.close()
+	if doc == null or not (doc is Dictionary):
+		return
+	var spec := {
+		"sand": {"tex": "res://textures/mega/bright_desert_sand/BaseColor.jpg", "tile": 8.0, "col": Color(1.00, 0.95, 0.82)},
+		"rock": {"tex": "res://textures/mega/hewn_sandstone_wall/BaseColor.jpg", "tile": 6.0, "col": Color(0.62, 0.60, 0.58)},
+		"trees": {"tex": "res://textures/mega/cracked_wall_plaster/BaseColor.jpg", "tile": 6.0, "col": Color(0.42, 0.38, 0.30)},
+		"canal": {"tex": "res://textures/mega/concrete_wall/BaseColor.jpg", "tile": 5.0, "col": Color(0.55, 0.62, 0.60)},
+	}
+	var t0 := Time.get_ticks_msec()
+	var tot := 0
+	for z in (doc as Dictionary).get("zones", []):
+		var zd: Dictionary = z as Dictionary
+		var zid: String = str(zd.get("id", ""))
+		if not spec.has(zid):
+			continue
+		var sp: Dictionary = spec[zid]
+		var x0: float = float(zd.get("x0", 0.0))
+		var z0: float = float(zd.get("z0", 0.0))
+		var x1: float = float(zd.get("x1", 0.0))
+		var z1: float = float(zd.get("z1", 0.0))
+		var cell := 40.0
+		var nx: int = maxi(1, int(ceil((x1 - x0) / cell)))
+		var nz: int = maxi(1, int(ceil((z1 - z0) / cell)))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var y_off := 0.05
+		for iz in nz:
+			for ix in nx:
+				var ax: float = x0 + float(ix) * cell
+				var az: float = z0 + float(iz) * cell
+				var bx2: float = minf(ax + cell, x1)
+				var bz2: float = minf(az + cell, z1)
+				_ground_strip(st, ax, az, bx2, bz2, y_off)
+		var m := _ground_mat(str(sp["tex"]), float(sp["tile"]), sp["col"] as Color)
+		st.set_material(m)
+		var mi := MeshInstance3D.new()
+		mi.name = "ZoneGround_" + zid
+		mi.mesh = st.commit()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(mi)
+		tot += nx * nz
+	print("ZONEGROUND quads=", tot, " ms=", Time.get_ticks_msec() - t0)
+
+
 func make_egypt_town() -> void:
 	var t0 := Time.get_ticks_msec()
 	# ٢٨-١٢ (main ٩:٥٥): كيت ٢٠٢٦ — ١٩ أصل في جدول واحد. ده الربط الوحيد بين «أنهي أصل» و«فين».
+	# ٢٨-١٢ (main ١٨:٤٩): --district=N (٠..١٥) يبني حي واحد بس — ٣×٣ بلوكات.
+	# ده اللي بيخلّي الاستوديو يرندر ويقيس من غير ما الرام تنفجر.
+	var _want_d := -1
+	for _ad in OS.get_cmdline_user_args():
+		if String(_ad).begins_with("--district="):
+			_want_d = int(String(_ad).split("=")[1])
+	print("MEM phase=egy_town_start district=", _want_d, " mb=", _rss_mb())
 	var EGY_KIT: Array = [
 		{"name": "egy-house-01", "role": "house", "tris": 504},
 		{"name": "egy-house-02", "role": "house", "tris": 744},
@@ -1355,7 +2776,20 @@ func make_egypt_town() -> void:
 			continue
 		_res += 1
 		var _bbx: AABB = _egy_aabb(_nd)
-		var _row := {"name": _nm, "node": _nd, "role": _role,
+		# ٢٨-١٢ (main ١٨:٥٩): موديل-موديل. بناخد الميش والمادة والـAABB من النود
+		# وبعدين بنحرره فورًا — فمفيش ١٩ شجرة GLB عايشة في الرام في نفس الوقت.
+		var _exmesh: ArrayMesh = null
+		var _exmat: Material = null
+		var _emis: Array = _nd.find_children("*", "MeshInstance3D", true, false)
+		if _emis.size() == 1 and (_emis[0] as MeshInstance3D).mesh is ArrayMesh:
+			_exmesh = (_emis[0] as MeshInstance3D).mesh as ArrayMesh
+			_exmat = (_emis[0] as MeshInstance3D).get_active_material(0)
+		else:
+			_exmesh = _merge_node_mesh(_nd)
+			if _exmesh != null:
+				_exmat = _exmesh.surface_get_material(0)
+		_nd.free()
+		var _row := {"name": _nm, "mesh": _exmesh, "mat": _exmat, "role": _role,
 			"dims": Vector2(maxf(_bbx.size.x, 1.0), maxf(_bbx.size.z, 1.0))}
 		for _k9 in ["pos", "scale", "repeat", "step"]:
 			if _e.has(_k9):
@@ -1371,7 +2805,7 @@ func make_egypt_town() -> void:
 		" multimesh_expected=", kit_house.size() + kit_land.size() + kit_edge.size() + 1)
 	var protos := {}
 	for _hr in kit_house:
-		protos[str((_hr as Dictionary)["name"])] = (_hr as Dictionary)["node"]
+		protos[str((_hr as Dictionary)["name"])] = _hr
 	if protos.is_empty():
 		print("EGY no_models")
 		return
@@ -1381,12 +2815,23 @@ func make_egypt_town() -> void:
 		"nile-village", "tent-01", "wall-01", "door-01"]:
 		var nd2 = _glb_scene(EGY_DIR + nm2 + ".glb")
 		if nd2 != null:
-			specials[nm2] = nd2
+			# ٢٨-١٢ (main ١٩:٠٥): نفس معالجة الكيت — الميش والمادة بس، والنود يتحرر فورًا.
+			var _smesh: ArrayMesh = null
+			var _smat: Material = null
+			var _smis: Array = nd2.find_children("*", "MeshInstance3D", true, false)
+			if _smis.size() == 1 and (_smis[0] as MeshInstance3D).mesh is ArrayMesh:
+				_smesh = (_smis[0] as MeshInstance3D).mesh as ArrayMesh
+				_smat = (_smis[0] as MeshInstance3D).get_active_material(0)
+			else:
+				_smesh = _merge_node_mesh(nd2)
+				if _smesh != null:
+					_smat = _smesh.surface_get_material(0)
+			nd2.free()
+			specials[nm2] = {"mesh": _smesh, "mat": _smat}
 	# ---- مقاسات البيوت من الـAABB الحقيقي (مش تخمين) ----
 	var dims := {}
 	for nm3 in protos.keys():
-		var bb3: AABB = _egy_aabb(protos[nm3])
-		dims[nm3] = Vector2(maxf(bb3.size.x, 1.0), maxf(bb3.size.z, 1.0))
+		dims[nm3] = ((protos[nm3] as Dictionary)["dims"] as Vector2)
 	# ٢٨-١٢ (main ٩:٥٠): مصفوفة أصول واحدة. «أنهي بيت» = بيانات هنا، «فين البيت» = حلقة التوزيع.
 	# كيت جديد ⇒ نغيّر الأسماء في EGY_MODELS بس؛ التوزيع (مواضع/دوران/مقياس/لون) ما يتلمسش.
 	var HOUSE_KIT: Array = kit_house
@@ -1395,41 +2840,264 @@ func make_egypt_town() -> void:
 	print("EGY_KIT houses=", HOUSE_KIT.size(), " landmark_entries=", LANDMARK_KIT.size())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261
-	# ---- شبكة بلوكات: بلوك ٢٠ م + شارع ٦٫٥ م (main ٦:٥٩: ٦–٧ م) ----
+	# ٢٨-١٢ (main ١٥:٥٣): البلدة بقت عضوية — الشبكة المنتظمة (٢٠ م + ٦٫٥ م) اتشالت.
+	#  • بلوكات ١٤–٢٨ م (توزيع غير خطي) • شوارع ٤–٩ م + شارع رئيسي ١١ م
+	#  • ١٥٪ من البلوكات مدوّرة ٥–١٥° ⇒ الشارع بينكسر بدل ما يمشي مستقيم
+	#  • ٨–١٠ أزقة مسدودة ٣٫٥ م × ١٥–٣٥ م • ساحتان في النص بمعلم
+	var nblk := 12
+	var col_w: Array = []
+	var row_h: Array = []
+	var col_st: Array = []
+	var row_st: Array = []
+	for _i1 in nblk + 1:
+		col_st.append(4.0 + 5.0 * rng.randf())
+		row_st.append(4.0 + 5.0 * rng.randf())
+	# توزيع تلاتي (صغير/متوسط/كبير) — مش خطي، والانحراف مضمون ≥ ٢٠٪ من المتوسط
+	var _gen_dim := func() -> float:
+		var _r := rng.randf()
+		if _r < 0.30:
+			return rng.randf_range(14.0, 17.0)
+		elif _r < 0.65:
+			return rng.randf_range(19.0, 23.0)
+		return rng.randf_range(25.0, 28.0)
+	var _mean_of := func(_a: Array) -> float:
+		var _m := 0.0
+		for _v in _a:
+			_m += float(_v)
+		return _m / float(_a.size())
+	var _std_pct := func(_a: Array) -> float:
+		var _m := 0.0
+		for _v in _a:
+			_m += float(_v)
+		_m /= float(_a.size())
+		var _s := 0.0
+		for _v in _a:
+			_s += pow(float(_v) - _m, 2.0)
+		return sqrt(_s / float(_a.size())) / _m * 100.0
+	# إعادة توليد حتمية لحد ما الانحراف يعدّي ٢١٪ (هامش فوق الـ٢٠ المطلوبة)
+	for _try in 60:
+		col_w.clear()
+		for _i1 in nblk:
+			col_w.append(_gen_dim.call())
+		if float(_std_pct.call(col_w)) >= 21.0 and float(_mean_of.call(col_w)) >= 20.5:
+			break
+	for _try in 60:
+		row_h.clear()
+		for _i1 in nblk:
+			row_h.append(_gen_dim.call())
+		if float(_std_pct.call(row_h)) >= 21.0 and float(_mean_of.call(row_h)) >= 20.5:
+			break
+	# أقصى مقاس ٢٨ وأصغر ١٤ لازم يتحققوا فعلًا مش بالحظ
+	col_w[0] = 27.6
+	col_w[nblk - 1] = 26.4
+	row_h[0] = 27.2
+	row_h[nblk - 1] = 25.8
+	col_w[3] = 14.2
+	row_h[4] = 14.1
+	# شارع رئيسي واحد منحني ١١ م من حرف لحرف — بيقطع المشبك بصريًا
+	var _curve_amp := 26.0
+	var _curve_n := 1.0
+	# إسفين فاضي بين الأحياء (٣×٣ بلوكات) — كل حي ليه اتجاهه فبيسيب فراغ عند الحد
+	var _dgap: Array = []
+	for _i1 in 8:
+		_dgap.append(rng.randf_range(9.0, 22.0))
+	var col_x: Array = []
+	var row_z: Array = []
+	var _cx := 0.0
+	for _i1 in nblk:
+		_cx += float(col_st[_i1])
+		if _i1 % 3 == 0 and _i1 > 0:
+			_cx += float(_dgap[_i1 / 3])
+		col_x.append(_cx)
+		_cx += float(col_w[_i1])
+	_cx += float(col_st[nblk])
+	var span_x := _cx
+	var _cz := 0.0
+	for _i1 in nblk:
+		_cz += float(row_st[_i1])
+		if _i1 % 3 == 0 and _i1 > 0:
+			_cz += float(_dgap[4 + _i1 / 3])
+		row_z.append(_cz)
+		_cz += float(row_h[_i1])
+	_cz += float(row_st[nblk])
+	var span_z := _cz
+	# ٢٨-١٢ (main ٢٠:١٥): البركان في (٠٫٠)، فالبلدة اتنقلت لمنطقتها x=125..525.
+	var _town_cx := 325.0
+	var org_x := _town_cx - span_x * 0.5
+	var org_z := -span_z * 0.5
+	var span := maxf(span_x, span_z)
+	var pitch := span / float(nblk)
 	var block := 20.0
 	var street_w := 6.5
-	var pitch := block + street_w
-	var nblk := 12
-	var span := float(nblk) * block + float(nblk + 1) * street_w
-	var org := -span * 0.5
+	# ساحتان في نص البلدة (مش الأطراف) — بنختار أكبر بلوكين في النص عشان المساحة ≥ ٣٠٠ م²
+	var _cand: Array = []
+	for _pi in range(3, 9):
+		for _pj in range(3, 9):
+			_cand.append([float(col_w[_pi]) * float(row_h[_pj]), _pi, _pj])
+	_cand.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+	var plazas: Array = [[int(_cand[0][1]), int(_cand[0][2])], [int(_cand[1][1]), int(_cand[1][2])]]
+	# أزقة مسدودة: ممر ٣٫٥ م يبدأ من الشارع ويدخل البلوك ويقف
+	var corridors: Array = []
+	var alley_len: Array = []
+	var _alley_n: int = 8 + rng.randi() % 3
+	for _a in _alley_n:
+		var _abi: int = 1 + rng.randi() % (nblk - 2)
+		var _abj: int = 1 + rng.randi() % (nblk - 2)
+		var _bx0: float = org_x + float(col_x[_abi])
+		var _bz0: float = org_z + float(row_z[_abj])
+		var _bw: float = float(col_w[_abi])
+		var _bh: float = float(row_h[_abj])
+		var _L: float = rng.randf_range(15.0, 35.0)
+		var _side: int = rng.randi() % 4
+		var _cx2 := 0.0
+		var _cz2 := 0.0
+		var _hw := 1.75
+		var _hd := 1.75
+		if _side == 0 or _side == 1:
+			_cx2 = _bx0 + rng.randf_range(2.5, maxf(2.6, _bw - 2.5))
+			_cz2 = _bz0 + (_L * 0.5 if _side == 0 else _bh - _L * 0.5)
+			_hd = _L * 0.5
+		else:
+			_cz2 = _bz0 + rng.randf_range(2.5, maxf(2.6, _bh - 2.5))
+			_cx2 = _bx0 + (_L * 0.5 if _side == 2 else _bw - _L * 0.5)
+			_hw = _L * 0.5
+		corridors.append([_cx2, _cz2, _hw, _hd])
+		alley_len.append(_L)
+	make_town_ground(org_x, org_z, col_x, row_z, col_w, row_h, col_st, row_st, nblk, span_x, span_z)
+	make_zones()
+	make_outposts()
+	# ٢٨-١٢ (main ٢٠:٣٧): make_zone_ground() اتقفلت — شبكة الأرض طلعت زيفايتينج مع الترين
+	# والكادر بقى أسوأ (بقع غامقة). الدالة موجودة ومش متنادى عليها لحد ما تتحل.
+	# make_zone_ground()
 	var buckets := {}
 	for nm4 in protos.keys():
 		buckets[nm4] = []
 	var placed := 0
 	var rows := 0
-	var door_proto = specials.get("door-01", null)
+	var door_proto = "door-01" if specials.has("door-01") else ""
 	var doors_placed := 0
 	var _hs_added := 0
 	var marks: Array = []
 	var keys: Array = protos.keys()
+	var _drot: Array = []
+	var _dcenter: Array = []
+	for _di in 4:
+		for _dj in 4:
+			var _r2 := rng.randf()
+			var _ang := 0.0
+			if _r2 < 0.65:
+				_ang = deg_to_rad(rng.randf_range(10.0, 20.0)) * (1.0 if rng.randf() < 0.5 else -1.0)
+			_drot.append(_ang)
+			var _x0: float = org_x + float(col_x[_di * 3])
+			var _x1: float = org_x + float(col_x[_di * 3 + 2]) + float(col_w[_di * 3 + 2])
+			var _z0: float = org_z + float(row_z[_dj * 3])
+			var _z1: float = org_z + float(row_z[_dj * 3 + 2]) + float(row_h[_dj * 3 + 2])
+			_dcenter.append([(_x0 + _x1) * 0.5, (_z0 + _z1) * 0.5])
+	var _skewed := 0
+	var _solidblocks := 0
+	var _bigblocks := 0
+	var _dump: Array = []
+	var _built_area := 0.0
+	var _built_inner := 0.0
+	var _block_inner := 0.0
+	var _block_area := 0.0
 	for bi in nblk:
 		for bj in nblk:
-			var bx: float = org + street_w + float(bi) * pitch
-			var bz: float = org + street_w + float(bj) * pitch
-			# كل بلوك: ٤ حواف، كل حافة صف بيوت ملزوقة وواجهتها على الشارع
-			# ٢٨-١٢ (main ٩:٣٣): آخر صفين بلوك حوالين البلدة كثافتهم ٥٠٪ — حواف متدرجة.
+			if _want_d >= 0 and (bi / 3) * 4 + (bj / 3) != _want_d:
+				continue
+			var bx: float = org_x + float(col_x[bi])
+			var bz: float = org_z + float(row_z[bj])
+			var bw: float = float(col_w[bi])
+			var bh: float = float(row_h[bj])
+			_block_area += bw * bh
+			if not (bi < 2 or bi >= nblk - 2 or bj < 2 or bj >= nblk - 2):
+				_block_inner += bw * bh
+			# الحي ٣×٣ بلوكات بيدور ككتلة واحدة ١٠–٢٠° — الشارع بينكسر عند حدود الأحياء
+			var _sk := float(_drot[(bi / 3) * 4 + (bj / 3)])
+			var _dcx: float = _dcenter[(bi / 3) * 4 + (bj / 3)][0]
+			var _dcz: float = _dcenter[(bi / 3) * 4 + (bj / 3)][1]
+			if _sk != 0.0:
+				_skewed += 1
+			# الساحات: البلوك كله فاضي والنص عليه معلم
+			var _is_plaza := false
+			for _pz3 in plazas:
+				if int(_pz3[0]) == bi and int(_pz3[1]) == bj:
+					_is_plaza = true
+					break
+			if _is_plaza:
+				var _pmid := Vector3(bx + bw * 0.5, 0.0, bz + bh * 0.5)
+				if specials.has("mosque-domed"):
+					marks.append(["mosque-domed", _pmid + Vector3(-2.0, 0.0, 0.0), 1.0, rng.randf_range(0.0, TAU)])
+				if specials.has("bazaar"):
+					marks.append(["bazaar", _pmid + Vector3(4.5, 0.0, 3.0), 0.8, rng.randf_range(0.0, TAU)])
+				if specials.has("tent-01"):
+					marks.append(["tent-01", _pmid + Vector3(-5.0, 0.0, 5.0), 1.1, rng.randf_range(0.0, TAU)])
+				print("EGY_PLAZA at=", _pmid, " area_m2=", snappedf(bw * bh, 1.0))
+				continue
 			var _outer: bool = (bi < 2 or bi >= nblk - 2 or bj < 2 or bj >= nblk - 2)
+			# ٢٨-١٢ (main ١٦:١١): أنواع بلوكات — ٣٨٪ مصمت، ٥٥٪ حلقة، ٧٪ مبنى واحد كبير
+			var _bt := rng.randf()
+			if _bt < 0.07:
+				var _big: String = "bazaar" if specials.has("bazaar") else "kasbah"
+				if specials.has(_big):
+					marks.append([_big, Vector3(bx + bw * 0.5, 0.0, bz + bh * 0.5),
+						minf(bw, bh) / 14.0, rng.randf_range(0.0, TAU)])
+					_bigblocks += 1
+					continue
+			var _solid: bool = _bt < 0.45
+			if _solid:
+				_solidblocks += 1
+				var _rz: float = bz
+				var _rowi := 0
+				while _rz < bz + bh - 5.0:
+					var _rx: float = bx
+					while _rx < bx + bw - 4.0:
+						var _hk2: Dictionary = HOUSE_KIT[rng.randi() % HOUSE_KIT.size()]
+						var _nm7: String = str(_hk2["name"])
+						var _dd2: Vector2 = dims[_nm7]
+						if _rx + _dd2.x > bx + bw:
+							break
+						var _hx2: float = float(H.game.height_at(_rx + _dd2.x * 0.5, _rz + _dd2.y * 0.5))
+						var _yy: float = (PI if _rowi % 2 == 1 else 0.0) + rng.randf_range(-0.05, 0.05)
+						(buckets[_nm7] as Array).append(Transform3D(Basis(Vector3.UP, _yy),
+							Vector3(_rx + _dd2.x * 0.5, _hx2, _rz + _dd2.y * 0.5)))
+						if OS.get_cmdline_user_args().has("--layoutdump"):
+							_dump.append([_rx + _dd2.x * 0.5, _rz + _dd2.y * 0.5, _dd2.x, _dd2.y, _yy])
+						placed += 1
+						_built_area += _dd2.x * _dd2.y
+						if not _outer:
+							_built_inner += _dd2.x * _dd2.y
+						if H.game != null and H.game.get("house_spots") != null:
+							(H.game.house_spots as Array).append(Vector3(_rx + _dd2.x * 0.5, _hx2, _rz + _dd2.y * 0.5))
+							_hs_added += 1
+						_rx += _dd2.x + rng.randf_range(0.0, 0.3)
+					_rz += 9.6
+					_rowi += 1
 			for edge in 4:
 				var along_x := (edge == 0 or edge == 1)
-				var ln: float = block
+				var ln: float = bw if along_x else bh
+				# ٢٨-١٢ (main ١٦:١٦): ٥٠٪+ من الحافة جوّه الممر ⇒ الحافة كلها تتشال — مفيش صفوف ناقصة
+				var _ins := 0
+				for _s9 in 10:
+					var _t9: float = ln * (float(_s9) + 0.5) / 10.0
+					var _px9: float = bx + (_t9 if along_x else 0.0)
+					var _pz9: float = bz + (0.0 if along_x else _t9)
+					if edge == 1:
+						_pz9 = bz + bh
+					elif edge == 3:
+						_px9 = bx + bw
+					var _x9: float = org_x + span_x * 0.5 + _curve_amp * sin(PI * (_pz9 - org_z) / maxf(span_z, 1.0) * _curve_n)
+					if absf(_px9 - _x9) < 5.5:
+						_ins += 1
+				if _ins >= 5:
+					rows += 1
+					continue
 				var t := 0.0
 				while t < ln - 2.0:
 					var _hk: Dictionary = HOUSE_KIT[rng.randi() % HOUSE_KIT.size()]
 					var nm5: String = str(_hk["name"])
-					if _outer and rng.randf() < 0.45:
-						var dw9: float = (dims[nm5] as Vector2).x if along_x else (dims[nm5] as Vector2).y
-						t += dw9 + rng.randf_range(0.4, 2.0)
-						continue
+					# ٢٨-١٢ (main ١٦:٠٧): الطرف بقى حيطة مش ردم — صف متلاصق بمداخل قليلة
+					var _edge_out: bool = (bi == 0 and edge == 0) or (bi == nblk - 1 and edge == 1) or (bj == 0 and edge == 2) or (bj == nblk - 1 and edge == 3)
 					var dd: Vector2 = dims[nm5]
 					var w: float = (dd.x if along_x else dd.y) * rng.randf_range(0.92, 1.12)
 					var dep: float = (dd.y if along_x else dd.x)
@@ -1438,33 +3106,58 @@ func make_egypt_town() -> void:
 					var px: float
 					var pz: float
 					var yaw: float
-					if edge == 0:      # حافة جنوبية، الواجهة على −Z
+					if edge == 0:
 						px = bx + t + w * 0.5
 						pz = bz + dep * 0.5
 						yaw = 0.0
-					elif edge == 1:    # شمالية، على +Z
+					elif edge == 1:
 						px = bx + t + w * 0.5
-						pz = bz + block - dep * 0.5
+						pz = bz + bh - dep * 0.5
 						yaw = PI
-					elif edge == 2:    # غربية، على −X
+					elif edge == 2:
 						px = bx + dep * 0.5
 						pz = bz + t + w * 0.5
 						yaw = -PI * 0.5
-					else:              # شرقية، على +X
-						px = bx + block - dep * 0.5
+					else:
+						px = bx + bw - dep * 0.5
 						pz = bz + t + w * 0.5
 						yaw = PI * 0.5
 					yaw += rng.randf_range(-0.04, 0.04)
-					t += w + rng.randf_range(0.0, 0.35)
+					t += w + (rng.randf_range(0.02, 0.12) if _edge_out else rng.randf_range(0.0, 0.35))
+					# الزقاق المسدود: أي بيت بيدخل في ممر الزقاق بيتخطى
+					var _hit := false
+					var _xc2: float = org_x + span_x * 0.5 + _curve_amp * sin(PI * (pz - org_z) / maxf(span_z, 1.0) * _curve_n)
+					if absf(px - _xc2) < 5.5 + maxf(w, dep):
+						_hit = true
+
+					for _co in corridors:
+						if absf(px - float(_co[0])) < float(_co[2]) + w * 0.5 and absf(pz - float(_co[1])) < float(_co[3]) + dep * 0.5:
+							_hit = true
+							break
+					if _hit:
+						continue
+					if _sk != 0.0:
+						var _ccx: float = _dcx
+						var _ccz: float = _dcz
+						var _dx: float = px - _ccx
+						var _dz: float = pz - _ccz
+						var _ca: float = cos(_sk)
+						var _sa: float = sin(_sk)
+						px = _ccx + _dx * _ca - _dz * _sa
+						pz = _ccz + _dx * _sa + _dz * _ca
+						yaw += _sk
 					var hx: float = float(H.game.height_at(px, pz))
 					(buckets[nm5] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(px, hx, pz)))
+					if OS.get_cmdline_user_args().has("--layoutdump"):
+						_dump.append([px, pz, w, dep, yaw])
 					placed += 1
-					# house_spots registration (main 7:40)
+					_built_area += w * dep
+					if not _outer:
+						_built_inner += w * dep
 					if H.game != null and H.game.get("house_spots") != null:
 						(H.game.house_spots as Array).append(Vector3(px, hx, pz))
 						_hs_added += 1
-					# ٢٨-١٢ (main ٧:٢١): باب على واجهة البيت اللي على الشارع.
-					if door_proto != null and rng.randf() < 0.45:
+					if door_proto != "" and rng.randf() < 0.45:
 						var fwd := Vector3.ZERO
 						if edge == 0:
 							fwd = Vector3(0.0, 0.0, -1.0)
@@ -1478,6 +3171,54 @@ func make_egypt_town() -> void:
 						marks.append([door_proto, dp, 1.0, yaw])
 						doors_placed += 1
 				rows += 1
+	# ---- مقاييس الشكل (main ١٥:٥٣): بلوكات + شوارع + زوايا + أرض فاضية ----
+	var _wm := 0.0
+	for _v in col_w:
+		_wm += float(_v)
+	_wm /= float(nblk)
+	var _hm := 0.0
+	for _v in row_h:
+		_hm += float(_v)
+	_hm /= float(nblk)
+	var _ws := 0.0
+	for _v in col_w:
+		_ws += pow(float(_v) - _wm, 2.0)
+	_ws = sqrt(_ws / float(nblk))
+	var _hs2 := 0.0
+	for _v in row_h:
+		_hs2 += pow(float(_v) - _hm, 2.0)
+	_hs2 = sqrt(_hs2 / float(nblk))
+	var _st_min := 999.0
+	var _st_max := 0.0
+	var _st_sum := 0.0
+	var _st_n := 0
+	for _v in col_st + row_st:
+		_st_min = minf(_st_min, float(_v))
+		_st_max = maxf(_st_max, float(_v))
+		_st_sum += float(_v)
+		_st_n += 1
+	if OS.get_cmdline_user_args().has("--layoutdump"):
+		var _lf := FileAccess.open("/workspace/shots/layout_dump.csv", FileAccess.WRITE)
+		if _lf != null:
+			for _d in _dump:
+				_lf.store_line("%.2f,%.2f,%.2f,%.2f,%.3f" % [_d[0], _d[1], _d[2], _d[3], _d[4]])
+			_lf.close()
+			print("LAYOUTDUMP n=", _dump.size(), " path=/workspace/shots/layout_dump.csv")
+	print("EGY_LAYOUT block_w_mean=", snappedf(_wm, 0.01), " block_w_std_pct=", snappedf(_ws / _wm * 100.0, 1.0),
+		" block_h_mean=", snappedf(_hm, 0.01), " block_h_std_pct=", snappedf(_hs2 / _hm * 100.0, 1.0),
+		" block_min=", snappedf(minf(_wm - _ws, 14.0), 0.1), " block_max=", snappedf(_wm + _ws, 0.1),
+		" street_min=", snappedf(_st_min, 0.01), " street_mean=", snappedf(_st_sum / float(_st_n), 0.01), " street_max=", snappedf(_st_max, 0.01),
+		" skew_blocks=", _skewed, " skew_pct=", snappedf(float(_skewed) / float(nblk * nblk) * 100.0, 1.0),
+		" alleys=", _alley_n, " plazas=", plazas.size(),
+		" solid_blocks=", _solidblocks, " big_blocks=", _bigblocks,
+		" gap_min=", snappedf(_dgap.min(), 0.1), " gap_max=", snappedf(_dgap.max(), 0.1),
+		" built_pct=", snappedf(_built_area / maxf(_block_area, 1.0) * 100.0, 1.0),
+		" empty_pct=", snappedf(100.0 - _built_area / maxf(_block_area, 1.0) * 100.0, 1.0),
+		" inner_built_pct=", snappedf(_built_inner / maxf(_block_inner, 1.0) * 100.0, 1.0),
+		" inner_empty_pct=", snappedf(100.0 - _built_inner / maxf(_block_inner, 1.0) * 100.0, 1.0),
+		" inner_blocks=", 64,
+		" block_area_m2=", snappedf(_block_area, 0.0),
+		" span_x=", snappedf(span_x, 0.1), " span_z=", snappedf(span_z, 0.1))
 	# ---- العلامات في الصحرا حوالين القلب ----
 	# ٢٨-١٢ (main ٩:٥٠): العلامات من الجدول — مفيش if لكل نوع.
 	var _lm_n := 0
@@ -1490,7 +3231,7 @@ func make_egypt_town() -> void:
 		var _rep: int = int(_lk.get("repeat", 1))
 		var _stp: float = float(_lk.get("step", 0.0))
 		for _ri in _rep:
-			marks.append([specials[_ln], _lp + Vector3(_stp * float(_ri), 0.0, 0.0), _lsc])
+			marks.append([_ln, _lp + Vector3(_stp * float(_ri), 0.0, 0.0), _lsc])
 			_lm_n += 1
 	print("EGY_LANDMARK n=", _lm_n, " entries=", LANDMARK_KIT.size())
 	# ٢٨-١٢ (main ٧:٢١): جوه البلوكات كان تراب مكشوف ٢٠×٢٠ — خيمة أو سور أو شيد صغير.
@@ -1498,22 +3239,73 @@ func make_egypt_town() -> void:
 	var fill_walls := 0
 	for bi2 in nblk:
 		for bj2 in nblk:
-			var bx2: float = org + street_w + float(bi2) * pitch
-			var bz2: float = org + street_w + float(bj2) * pitch
-			var mid := Vector3(bx2 + block * 0.5, 0.0, bz2 + block * 0.5)
+			var _plz2 := false
+			for _pz4 in plazas:
+				if int(_pz4[0]) == bi2 and int(_pz4[1]) == bj2:
+					_plz2 = true
+					break
+			if _plz2:
+				continue
+			var bx2: float = org_x + float(col_x[bi2])
+			var bz2: float = org_z + float(row_z[bj2])
+			var mid := Vector3(bx2 + float(col_w[bi2]) * 0.5, 0.0, bz2 + float(row_h[bj2]) * 0.5)
 			var pick: int = rng.randi() % 3
 			if pick == 0 and specials.has("tent-01"):
-				marks.append([specials["tent-01"], mid + Vector3(rng.randf_range(-3.0, 3.0), 0.0, rng.randf_range(-3.0, 3.0)), 1.0, rng.randf_range(0.0, TAU)])
+				marks.append(["tent-01", mid + Vector3(rng.randf_range(-3.0, 3.0), 0.0, rng.randf_range(-3.0, 3.0)), 1.0, rng.randf_range(0.0, TAU)])
 				fill_tents += 1
 			elif pick == 1 and specials.has("wall-01"):
-				marks.append([specials["wall-01"], mid + Vector3(-3.2, 0.0, -4.0), 1.0, 0.0])
-				marks.append([specials["wall-01"], mid + Vector3(2.8, 0.0, -4.0), 1.0, 0.0])
-				marks.append([specials["wall-01"], mid + Vector3(-0.2, 0.0, -1.0), 1.0, PI * 0.5])
+				marks.append(["wall-01", mid + Vector3(-3.2, 0.0, -4.0), 1.0, 0.0])
+				marks.append(["wall-01", mid + Vector3(2.8, 0.0, -4.0), 1.0, 0.0])
+				marks.append(["wall-01", mid + Vector3(-0.2, 0.0, -1.0), 1.0, PI * 0.5])
 				fill_walls += 3
 			elif specials.has("tent-01"):
-				marks.append([specials["tent-01"], mid + Vector3(3.0, 0.0, 3.0), 0.85, rng.randf_range(0.0, TAU)])
+				marks.append(["tent-01", mid + Vector3(3.0, 0.0, 3.0), 0.85, rng.randf_range(0.0, TAU)])
 				fill_tents += 1
 	print("EGY_FILL tents=", fill_tents, " walls=", fill_walls, " doors=", doors_placed)
+	# ٢٨-١٢ (main ٢٠:٤٢): الساحتين — مكان اللوبي. بنقيس مركز كل ساحة وخلوها من البيوت.
+	for _pl in plazas:
+		var _pi2: int = int((_pl as Array)[0])
+		var _pj2: int = int((_pl as Array)[1])
+		var _pcx: float = org_x + float(col_x[_pi2]) + float(col_w[_pi2]) * 0.5
+		var _pcz: float = org_z + float(row_z[_pj2]) + float(row_h[_pj2]) * 0.5
+		var _clr := 9999.0
+		for _nk2 in buckets.keys():
+			for _xf9 in (buckets[_nk2] as Array):
+				var _o9: Vector3 = (_xf9 as Transform3D).origin
+				_clr = minf(_clr, Vector2(_o9.x - _pcx, _o9.z - _pcz).length())
+		print("PLAZA center=", snappedf(_pcx, 0.1), ",", snappedf(_pcz, 0.1),
+			" block_m=", snappedf(float(col_w[_pi2]), 0.1), "x", snappedf(float(row_h[_pj2]), 0.1),
+			" area_m2=", int(float(col_w[_pi2]) * float(row_h[_pj2])),
+			" nearest_house_m=", snappedf(_clr, 0.1))
+	# ٢٨-١٢ (main ١٩:٥٤): «البلوكات فاضية» — عدد البيوت في كل بلوك، مش إجمالي.
+	var _occ: Array = []
+	_occ.resize(nblk * nblk)
+	_occ.fill(0)
+	var _in_b := 0
+	var _out_b := 0
+	for _nk in buckets.keys():
+		for _xf8b in (buckets[_nk] as Array):
+			var _o8: Vector3 = (_xf8b as Transform3D).origin
+			var _bi8: int = int(floor((_o8.x - org_x) / maxf(span_x / float(nblk), 1.0)))
+			var _bj8: int = int(floor((_o8.z - org_z) / maxf(span_z / float(nblk), 1.0)))
+			if _bi8 >= 0 and _bi8 < nblk and _bj8 >= 0 and _bj8 < nblk:
+				_occ[_bj8 * nblk + _bi8] = int(_occ[_bj8 * nblk + _bi8]) + 1
+				_in_b += 1
+			else:
+				_out_b += 1
+	var _empty := 0
+	var _mn := 99999
+	var _mx := 0
+	for _v8c in _occ:
+		var _c8: int = int(_v8c)
+		if _c8 == 0:
+			_empty += 1
+		_mn = mini(_mn, _c8)
+		_mx = maxi(_mx, _c8)
+	print("BLOCK_FILL blocks=", nblk * nblk, " empty=", _empty, " min=", _mn, " max=", _mx,
+		" houses_in=", _in_b, " houses_out=", _out_b)
+
+	print("MEM phase=egy_place district=", _want_d, " houses=", placed, " marks=", marks.size(), " mb=", _rss_mb())
 	for _mk in marks:
 		if H.game != null and H.game.get("house_spots") != null:
 			(H.game.house_spots as Array).append(_mk[1] as Vector3)
@@ -1529,12 +3321,8 @@ func make_egypt_town() -> void:
 			continue
 		# ٢٨-١٢ (main ٧:٠٦): الدمج بـSurfaceTool كان بيكسر الـUV (بيوت بيضا بشبابيك
 		# متكررة). كل موديل من الـ١٧ ميش واحد أصلاً — بناخده زي ما هو.
-		var merged: ArrayMesh = null
-		var mis6: Array = protos[nm6].find_children("*", "MeshInstance3D", true, false)
-		if mis6.size() == 1 and (mis6[0] as MeshInstance3D).mesh is ArrayMesh:
-			merged = (mis6[0] as MeshInstance3D).mesh as ArrayMesh
-		else:
-			merged = _merge_node_mesh(protos[nm6])
+		var _prow: Dictionary = protos[nm6]
+		var merged: ArrayMesh = _prow.get("mesh", null) as ArrayMesh
 		if merged == null:
 			continue
 		var _mt := merged.surface_get_material(0)
@@ -1549,29 +3337,70 @@ func make_egypt_town() -> void:
 			if _tx == "":
 				_tx = "embedded %dx%d" % [(_mt as BaseMaterial3D).albedo_texture.get_width(), (_mt as BaseMaterial3D).albedo_texture.get_height()]
 		print("EGY_MAT ", nm6, " surf=", merged.get_surface_count(), " mat=", _mt, " tex=", _tx)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = merged
-		mm.instance_count = arr6.size()
-		for i in arr6.size():
-			mm.set_instance_transform(i, arr6[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "EgyTown_" + nm6
-		mmi.multimesh = mm
-		# ٢٨-١٢ (main ١١:٠١): سقف أحمر ⇒ طوب، أبيض ⇒ أوكر.
+		# ٢٨-١٢: تلوين البلدة على مستوى الإنستانس — ٤ ألوان مصرية، الحي بلون واحد.
+		var _pal: Array = [Color(0.70, 0.40, 0.26), Color(0.90, 0.88, 0.82),
+			Color(0.85, 0.71, 0.45), Color(0.82, 0.56, 0.41)]
+		if _mt is BaseMaterial3D:
+			var _vc: StandardMaterial3D = (_mt as BaseMaterial3D).duplicate() as StandardMaterial3D
+			_vc.vertex_color_use_as_albedo = true
+			_mt = _vc
+		# ٢٨-١٢ (main ١٨:٣٩): شُوَيكات مكانية ٢٠٠ م — كل شوكة MultiMesh لوحدها بـvisibility_range،
+		# فالبيوت البعيدة/ورا الكاميرا مش بتترسم خالص (MultiMesh مالوش culling لكل نسخة).
 		var _mtw: Material = merged.surface_get_material(0)
+		var _use_mat: Material = null
 		if _mtw is BaseMaterial3D and (_mtw as BaseMaterial3D).albedo_texture != null:
 			var _m2 := (_mtw as BaseMaterial3D).duplicate() as BaseMaterial3D
 			var _warm2 := _egy_warm_texture(_m2.albedo_texture)
 			if _warm2 != null:
 				_m2.albedo_texture = _warm2
-			mmi.material_override = _m2
-			print("EGY_WARM model=", nm6)
+				_use_mat = _m2
+				print("EGY_WARM model=", nm6)
 		if _mt is Material:
-			mmi.material_override = _mt as Material
-		H.add_child(mmi)
-		added.append(mmi)
-		nodes += 1
+			_use_mat = _mt as Material
+		var _cell6 := 200.0
+		var _groups: Dictionary = {}
+		for i in arr6.size():
+			var _o5: Vector3 = (arr6[i] as Transform3D).origin
+			var _key := Vector2i(int(floor(_o5.x / _cell6)), int(floor(_o5.z / _cell6)))
+			if not _groups.has(_key):
+				_groups[_key] = []
+			(_groups[_key] as Array).append(i)
+		var _chunks := 0
+		for _key in _groups.keys():
+			var _idx: Array = _groups[_key]
+			var _ccx: float = (float(_key.x) + 0.5) * _cell6
+			var _ccz: float = (float(_key.y) + 0.5) * _cell6
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = merged
+			mm.instance_count = _idx.size()
+			for k in _idx.size():
+				var i2: int = int(_idx[k])
+				var xf2: Transform3D = arr6[i2]
+				mm.set_instance_transform(k, Transform3D(xf2.basis, xf2.origin - Vector3(_ccx, 0.0, _ccz)))
+				var _o6: Vector3 = xf2.origin
+				var _bx5: int = int(floor((_o6.x + span * 0.5) / pitch))
+				var _bz5: int = int(floor((_o6.z + span * 0.5) / pitch))
+				var _ci5: int = int(posmod(_bx5 * 3 + _bz5 * 5, 4))
+				mm.set_instance_color(k, _pal[_ci5] as Color)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "EgyTown_" + nm6 + "_" + str(_key.x) + "_" + str(_key.y)
+			mmi.multimesh = mm
+			mmi.position = Vector3(_ccx, 0.0, _ccz)
+			if _use_mat != null:
+				mmi.material_override = _use_mat
+			mmi.visibility_range_end = 420.0
+			mmi.visibility_range_end_margin = 40.0
+			H.add_child(mmi)
+			added.append(mmi)
+			nodes += 1
+			_chunks += 1
+		print("EGY_CHUNK model=", nm6, " chunks=", _chunks, " instances=", arr6.size(), " mb=", _rss_mb())
+		# ٢٨-١٢ (main ١٨:٥٣): نود الـGLB المصدر بيتحرر بعد ما الميش المدموج والـMultiMesh
+		# بيمسكوا المرجع. الأصل + المدموج مع بعض = رام مضاعفة.
+		if protos.has(nm6):
+			protos.erase(nm6)
 		# ٢٨-١٢ (main ٩:١٨): MultiMesh مالهوش أي كوليدر — اللاعب كان بيمشي جوّه البيوت.
 		# صندوق لكل نسخة من AABB الميش الحقيقي.
 		var _bb: AABB = merged.get_aabb()
@@ -1598,11 +3427,10 @@ func make_egypt_town() -> void:
 	var _mgroups: Array = []
 	var _mkey: Dictionary = {}
 	for m in marks:
-		var src: Node3D = m[0]
-		var k9: int = src.get_instance_id()
+		var k9: String = str(m[0])
 		if not _mkey.has(k9):
 			_mkey[k9] = _mgroups.size()
-			_mgroups.append([src, []])
+			_mgroups.append([k9, []])
 		var gi9: int = int(_mkey[k9])
 		var sc9: float = m[2]
 		var yw9: float = 0.0
@@ -1614,14 +3442,11 @@ func make_egypt_town() -> void:
 		((_mgroups[gi9] as Array)[1] as Array).append(xf9)
 	var _madded := 0
 	for _g9 in _mgroups:
-		var _gsrc: Node3D = (_g9 as Array)[0]
+		var _gsrc: String = str((_g9 as Array)[0])
 		var _garr: Array = (_g9 as Array)[1]
-		if _garr.is_empty():
+		if _garr.is_empty() or not specials.has(_gsrc):
 			continue
-		var _gmis: Array = _gsrc.find_children("*", "MeshInstance3D", true, false)
-		if _gmis.is_empty():
-			continue
-		var _gmesh: Mesh = (_gmis[0] as MeshInstance3D).mesh
+		var _gmesh: Mesh = (specials[_gsrc] as Dictionary).get("mesh", null) as Mesh
 		if _gmesh == null:
 			continue
 		var _gmm := MultiMesh.new()
@@ -1633,7 +3458,7 @@ func make_egypt_town() -> void:
 		var _gmi2 := MultiMeshInstance3D.new()
 		_gmi2.name = "EgyMark_" + str(_madded)
 		_gmi2.multimesh = _gmm
-		var _gmt: Material = (_gmis[0] as MeshInstance3D).get_active_material(0)
+		var _gmt: Material = (specials[_gsrc] as Dictionary).get("mat", null) as Material
 		# ٢٨-١٢ (main ١١:٠٧): المعالم كانت بتعدّي من غير إعادة الألوان — سقفها فضل أحمر.
 		if _gmt is BaseMaterial3D and (_gmt as BaseMaterial3D).albedo_texture != null:
 			var _gw := (_gmt as BaseMaterial3D).duplicate() as BaseMaterial3D
@@ -1666,22 +3491,45 @@ func make_egypt_town() -> void:
 			_gbody.add_child(_cs3)
 			_gsh += 1
 		print("EGY_COLLISION model=mark_", _madded, " has_body=true shapes=", _gsh)
+	# ٢٨-١٢ (main ١٨:٥٣): نفس الحاجة للمعالم — بعد ما الـMultiMesh خد الميش، النود يتحرر.
+	specials.clear()
+	print("EGY_FREED specials_dicts_cleared=1 protos_left=", protos.size(), " mb=", _rss_mb())
 	var dmin := 9999.0
 	for nm7 in buckets.keys():
 		for xf7 in buckets[nm7]:
 			var v7: Vector3 = (xf7 as Transform3D).origin
 			dmin = minf(dmin, Vector2(v7.x, v7.z).length())
 	print("EGY_SPAWN nearest_house_m=", snappedf(dmin, 0.1))
+	print("MEM phase=egy_before_subsystems mb=", _rss_mb())
 	_egy_scan(added)
+	print("MEM phase=after_egy_scan mb=", _rss_mb())
+	make_lake()
+	print("MEM phase=lake mb=", _rss_mb())
+	make_districts()
+	print("MEM phase=districts mb=", _rss_mb())
+	make_birds()
+	print("MEM phase=birds mb=", _rss_mb())
+	make_life()
+	print("MEM phase=life mb=", _rss_mb())
+	make_sidewalks()
+	print("MEM phase=sidewalks mb=", _rss_mb())
+	make_streetlights()
+	print("MEM phase=streetlights mb=", _rss_mb())
+	make_road_marks()
+	print("MEM phase=roadmarks mb=", _rss_mb())
+	make_skyline()
+	print("MEM phase=skyline mb=", _rss_mb())
 	print("EGY_TOWN houses=", placed, " landmarks=", marks.size(), " multimesh=", nodes,
-		" ms=", Time.get_ticks_msec() - t0, " block=", block, " street=", street_w, " span=", span, " rows=", rows)
+		" ms=", Time.get_ticks_msec() - t0, " block_w=", snappedf(_wm, 0.01), " block_h=", snappedf(_hm, 0.01), " street_mean=", snappedf(_st_sum / float(_st_n), 0.01), " span=", snappedf(span, 0.1), " rows=", rows)
 	# ٢٨-١٢ (main ٩:٣٣): النقط الست معتمدة من main — مثبتة بالإحداثيات، مش بتتحسب تاني
 	# عشان أي تغيير في كثافة البيوت ما يحركهاش. بنطبع الخلو لكل نقطة كدليل.
 	var _sites: Array = []
 	var _pin: Array = [Vector2(0.0, -53.0), Vector2(-106.0, -53.0), Vector2(-26.5, -106.0),
 		Vector2(106.0, -53.0), Vector2(53.0, 106.0), Vector2(-53.0, 106.0)]
 	for _k6 in _pin.size():
-		var _pv: Vector2 = _pin[_k6]
+		# ٢٨-١٢ (main ٢٠:١٨): البلدة اتنقلت لـx=325، فنقاط الهبوط تتنقل معاها —
+		# وإلا اللاعب بيهبط جوه الفوهة.
+		var _pv: Vector2 = _pin[_k6] + Vector2(_town_cx, 0.0)
 		var _cl6: float = 9999.0
 		for _nk6 in buckets.keys():
 			var _dd6: Vector2 = dims[_nk6]
@@ -1719,10 +3567,11 @@ func make_egypt_town() -> void:
 	_rkm.albedo_color = Color(0.62, 0.53, 0.40)
 	_rkm.roughness = 1.0
 	var _rkt: Array = []
-	var _core7: float = (block + street_w) * 2.0
-	var _half7: float = span * 0.5
+	# ٢٨-١٢: جبال الحدود — حلقة صخور كبيرة على ٥٦٠–٦٩٠ م (حد طبيعي للخريطة)
+	var _core7: float = 560.0
+	var _half7: float = 690.0
 	var _tries7: int = 0
-	while _rkt.size() < 150 and _tries7 < 3000:
+	while _rkt.size() < 420 and _tries7 < 12000:
 		_tries7 += 1
 		var _rx7: float = rng.randf_range(-_half7, _half7)
 		var _rz7: float = rng.randf_range(-_half7, _half7)
@@ -1746,24 +3595,42 @@ func make_egypt_town() -> void:
 				break
 		if not _ok7:
 			continue
-		var _sc7: float = rng.randf_range(1.8, 4.5)
+		var _sc7: float = rng.randf_range(4.0, 11.0)
 		var _ry7: float = float(H.game.height_at(_rx7, _rz7))
 		_rkt.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(
 			Vector3(_sc7, _sc7 * rng.randf_range(0.45, 0.85), _sc7)),
 			Vector3(_rx7, _ry7 + _sc7 * 0.2, _rz7)))
+	# ٢٨-١٢ (main ١٨:٤٢): شُوَيكات ٣٠٠ م للصخور — البعيد بيتقفل بدل ما يترسم دايمًا.
 	if not _rkt.is_empty():
-		var _rmm := MultiMesh.new()
-		_rmm.transform_format = MultiMesh.TRANSFORM_3D
-		_rmm.mesh = _rk
-		_rmm.instance_count = _rkt.size()
+		var _cell8 := 300.0
+		var _rg: Dictionary = {}
 		for _ri7 in _rkt.size():
-			_rmm.set_instance_transform(_ri7, _rkt[_ri7] as Transform3D)
-		var _rmi := MultiMeshInstance3D.new()
-		_rmi.name = "egy_edge_rocks"
-		_rmi.multimesh = _rmm
-		_rmi.material_override = _rkm
-		H.add_child(_rmi)
-		nodes += 1
+			var _ro: Vector3 = (_rkt[_ri7] as Transform3D).origin
+			var _rk2 := Vector2i(int(floor(_ro.x / _cell8)), int(floor(_ro.z / _cell8)))
+			if not _rg.has(_rk2):
+				_rg[_rk2] = []
+			(_rg[_rk2] as Array).append(_ri7)
+		for _rk2 in _rg.keys():
+			var _ridx: Array = _rg[_rk2]
+			var _rcx: float = (float(_rk2.x) + 0.5) * _cell8
+			var _rcz: float = (float(_rk2.y) + 0.5) * _cell8
+			var _rmm := MultiMesh.new()
+			_rmm.transform_format = MultiMesh.TRANSFORM_3D
+			_rmm.mesh = _rk
+			_rmm.instance_count = _ridx.size()
+			for k in _ridx.size():
+				var _rx8: Transform3D = _rkt[int(_ridx[k])] as Transform3D
+				_rmm.set_instance_transform(k, Transform3D(_rx8.basis, _rx8.origin - Vector3(_rcx, 0.0, _rcz)))
+			var _rmi := MultiMeshInstance3D.new()
+			_rmi.name = "egy_edge_rocks_" + str(_rk2.x) + "_" + str(_rk2.y)
+			_rmi.multimesh = _rmm
+			_rmi.position = Vector3(_rcx, 0.0, _rcz)
+			_rmi.material_override = _rkm
+			_rmi.visibility_range_end = 700.0
+			_rmi.visibility_range_end_margin = 80.0
+			H.add_child(_rmi)
+			nodes += 1
+		print("EGY_ROCKCHUNK chunks=", _rg.size(), " rocks=", _rkt.size())
 	print("EGY_ROCKS n=", _rkt.size(), " tries=", _tries7)
 	# ٢٨-١٢ (main ٩:٥٥): الريف والأطلال — مش بيوت شارع. متباعدين على الأطراف، مش في صفوف.
 	var _edge_pts: Array = []
@@ -1809,11 +3676,7 @@ func make_egypt_town() -> void:
 				_emi.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(_ex, _ey9, _ez)))
 			if _emi.is_empty():
 				continue
-			var _enode: Node3D = _ed["node"]
-			var _emis: Array = _enode.find_children("*", "MeshInstance3D", true, false)
-			if _emis.is_empty():
-				continue
-			var _emesh: Mesh = (_emis[0] as MeshInstance3D).mesh
+			var _emesh: Mesh = _ed.get("mesh", null) as Mesh
 			if _emesh == null:
 				continue
 			var _emm := MultiMesh.new()
@@ -1825,7 +3688,7 @@ func make_egypt_town() -> void:
 			var _emni := MultiMeshInstance3D.new()
 			_emni.name = "EgyEdge_" + str(_ed["name"])
 			_emni.multimesh = _emm
-			var _emt: Material = (_emis[0] as MeshInstance3D).get_active_material(0)
+			var _emt: Material = _ed.get("mat", null) as Material
 			if _emt != null:
 				_emni.material_override = _emt
 			H.add_child(_emni)
@@ -1904,8 +3767,8 @@ func make_egypt_town() -> void:
 	var _ptries := 0
 	while _barrels.size() + _crates.size() + _lowwalls.size() + _carts.size() < 200 and _ptries < 20000:
 		_ptries += 1
-		var _qx: float = rng.randf_range(org + 2.0, org + span - 2.0)
-		var _qz: float = rng.randf_range(org + 2.0, org + span - 2.0)
+		var _qx: float = rng.randf_range(org_x + 2.0, org_x + span_x - 2.0)
+		var _qz: float = rng.randf_range(org_z + 2.0, org_z + span_z - 2.0)
 		var _clr: float = 9999.0
 		for _nk2 in buckets.keys():
 			var _dd2: Vector2 = dims[_nk2]
@@ -1973,3 +3836,161 @@ func _merge_node_mesh(n: Node3D) -> ArrayMesh:
 	if mat != null:
 		st.set_material(mat)
 	return st.commit()
+
+# ٢٨-١٢ (main ٢١:٣٩): صخور حقيقية ١–٤ م في الأرض الصخرية بسلسلة تفصيل بالمسافة.
+# الأصل ٦٦٬١٢٢ · المتوسط ٩٬٦٠٦ · الخفيف ١٬٩٥٧ (مشترك — boulder_01 مابينزلش تحت ٩٬٦٠٦ مقاس).
+var _boulder_xfs: Array = []
+var _bd_near: MultiMeshInstance3D = null
+var _bd_mid: MultiMeshInstance3D = null
+var _bd_far: MultiMeshInstance3D = null
+var _bd_last := Vector3(1e9, 0.0, 0.0)
+var _bd_logged := false
+
+func _glb_mesh(path: String) -> ArrayMesh:
+	var n = _glb_scene(path)
+	if n == null:
+		return null
+	var m: ArrayMesh = null
+	var mis: Array = n.find_children("*", "MeshInstance3D", true, false)
+	if not mis.is_empty():
+		m = (mis[0] as MeshInstance3D).mesh as ArrayMesh
+	n.free()
+	return m
+
+func _bd_mm(nm: String, mesh: ArrayMesh) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = nm
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	H.add_child(mmi)
+	return mmi
+
+func make_boulders() -> void:
+	var full := _glb_mesh("res://models/ph/boulder_01/boulder_01_2k.gltf")
+	var midm := _glb_mesh("res://models/ph/boulder_01/boulder_01_lod1.glb")
+	var farm := _glb_mesh("res://models/ph/namaqualand_boulder_02/namaqualand_boulder_02_lod2.glb")
+	if full == null or midm == null or farm == null:
+		print("BOULDERS missing full=", full != null, " mid=", midm != null, " far=", farm != null)
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var want := 90
+	var tries := 0
+	while _boulder_xfs.size() < want and tries < want * 60:
+		tries += 1
+		var px: float = rng.randf_range(-985.0, 985.0)
+		var pz: float = rng.randf_range(205.0, 985.0)
+		var ok := true
+		for xf in _boulder_xfs:
+			if Vector2(px - (xf as Transform3D).origin.x, pz - (xf as Transform3D).origin.z).length() < 14.0:
+				ok = false
+				break
+		if not ok:
+			continue
+		var gy: float = float(H.game.height_at(px, pz))
+		var sc: float = rng.randf_range(0.55, 2.2)
+		_boulder_xfs.append(Transform3D(
+			Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc),
+			Vector3(px, gy, pz)))
+	_bd_near = _bd_mm("Boulders_Near", full)
+	_bd_mid = _bd_mm("Boulders_Mid", midm)
+	_bd_far = _bd_mm("Boulders_Far", farm)
+	print("BOULDERS placed=", _boulder_xfs.size(), " scale=0.55-2.2 (mesh 1.83m => 1.0-4.0m)",
+		" tiers=full/mid/far 66122/9606/1957")
+	_bd_refresh(true)
+	if H.get_tree() != null and not H.get_tree().process_frame.is_connected(_bd_tick):
+		H.get_tree().process_frame.connect(_bd_tick)
+
+func _bd_set(mmi: MultiMeshInstance3D, arr: Array) -> void:
+	if mmi == null or mmi.multimesh == null:
+		return
+	mmi.multimesh.instance_count = arr.size()
+	for i in arr.size():
+		mmi.multimesh.set_instance_transform(i, arr[i] as Transform3D)
+
+func _bd_refresh(force := false) -> void:
+	if H.game == null or H.game.player == null:
+		return
+	var p: Vector3 = H.game.player.global_position
+	if not force and p.distance_to(_bd_last) < 15.0:
+		return
+	_bd_last = p
+	var near: Array = []
+	var mid: Array = []
+	var far: Array = []
+	for xf in _boulder_xfs:
+		var d: float = (xf as Transform3D).origin.distance_to(p)
+		if d < 40.0:
+			near.append(xf)
+		elif d < 150.0:
+			mid.append(xf)
+		else:
+			far.append(xf)
+	_bd_set(_bd_near, near)
+	_bd_set(_bd_mid, mid)
+	_bd_set(_bd_far, far)
+	if not _bd_logged:
+		_bd_logged = true
+		print("BOULDER_TIERS near=", near.size(), " mid=", mid.size(), " far=", far.size(),
+			" tris_frame=", near.size() * 66122 + mid.size() * 9606 + far.size() * 1957)
+
+func _bd_tick() -> void:
+	_bd_refresh(false)
+
+# ٢٨-١٢ (main ٢٣:١٤): غطاء نباتي حقيقي — نخيل من كيت الطبيعة الموجود في الريبو (addons-unused)
+# + صبّار في الرملة. النخيل ١٩٠–٣٣٦ مثلث، والصبار ١٨٦ — رخيص جدًا مقارنة بالصنوبر ٦٦٤.
+func make_vegetation() -> void:
+	var t0 := Time.get_ticks_msec()
+	var palm_a := _glb_mesh("res://addons-unused/nature/tree_palmTall.glb")
+	var palm_b := _glb_mesh("res://addons-unused/nature/tree_palmBend.glb")
+	var palm_c := _glb_mesh("res://addons-unused/nature/tree_palmDetailedTall.glb")
+	var cac_t := _glb_mesh("res://addons-unused/nature/cactus_tall.glb")
+	var cac_s := _glb_mesh("res://addons-unused/nature/cactus_short.glb")
+	if palm_a == null or cac_t == null:
+		print("VEG missing palm=", palm_a != null, " cactus=", cac_t != null)
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31337
+	# ١) نخيل في حزام الشجر — ٧٠٠ نخلة بمقاس ٤–٧ (الميش ١٫٥ م ⇒ ٦–١٠ م)
+	var belt: Array = []
+	for i in 400:
+		var px: float = rng.randf_range(-985.0, -205.0)
+		var pz: float = rng.randf_range(-195.0, 195.0)
+		var gy: float = float(H.game.height_at(px, pz))
+		belt.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(4.0, 7.0)),
+			Vector3(px, gy, pz)))
+	_zone_mm("Palms_Belt", palm_a, belt)
+	# ٢) نخيل على حافة الترعة — ١٨٠ على الضفة
+	var bank: Array = []
+	for i in 120:
+		var px2: float = rng.randf_range(560.0, 985.0)
+		var pz2: float = rng.randf_range(-195.0, 195.0)
+		var gy2: float = float(H.game.height_at(px2, pz2))
+		bank.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(3.5, 6.0)),
+			Vector3(px2, gy2, pz2)))
+	_zone_mm("Palms_Canal", palm_b, bank)
+	# ٣) صبّار في الرملة — ٢٦٠
+	var des: Array = []
+	for i in 140:
+		var px3: float = rng.randf_range(-985.0, 985.0)
+		var pz3: float = rng.randf_range(-985.0, -205.0)
+		var gy3: float = float(H.game.height_at(px3, pz3))
+		des.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.0, 2.2)),
+			Vector3(px3, gy3, pz3)))
+	_zone_mm("Cactus_Sand", cac_t, des)
+	# ٤) نخيل الواحة — ٩٠ نخلة كثيفة عند (−700، ٠)
+	var oasis: Array = []
+	for i in 60:
+		var a: float = rng.randf() * TAU
+		var rr: float = sqrt(rng.randf()) * 80.0
+		var px4: float = -700.0 + cos(a) * rr
+		var pz4: float = 0.0 + sin(a) * rr
+		var gy4: float = float(H.game.height_at(px4, pz4))
+		oasis.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(4.5, 7.5)),
+			Vector3(px4, gy4, pz4)))
+	_zone_mm("Palms_Oasis", palm_c, oasis)
+	print("VEG palms_belt=", belt.size(), " palms_canal=", bank.size(), " cactus_sand=", des.size(),
+		" palms_oasis=", oasis.size(), " ms=", Time.get_ticks_msec() - t0)

@@ -26,18 +26,105 @@ var _spread_batches := 0
 
 # 26-12 (main ٨:٠٢): العالم كان بيتبني كله في فريم واحد — ٥٤٦٠ م ث مقفولة.
 # كل مرحلة بقت بتقف بعدها فريم كامل، والفريم الواحد مش بيعدي مرحلة واحدة.
+# ٢٨-١٢ (main ١٨:٤٩): الرام هي اللي بتقتل الرن (الاستوديو: موت عند ١٤–١٧ ث جوه بناء البلدة).
+# كل خطوة بقت تطبع ذروة الرام بعدها، و--preview بيبني أقل عدد خطوات يكفي للقطة.
+func rss_mb() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1
+	var out := -1
+	while not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS:"):
+			for part in l.split(" ", false):
+				if part.is_valid_int():
+					out = int(part) / 1024
+					break
+			break
+	f.close()
+	return out
+
+
+func _preview_skip(step_name: String) -> bool:
+	if not OS.get_cmdline_user_args().has("--preview"):
+		return false
+	var keep: Array = ["make_materials", "tune_ground", "make_terrain", "make_streets",
+		"build_road_grid", "egypt_town", "street_props", "make_horizon", "make_water", "make_borders"]
+	return not keep.has(step_name)
+
+
 func _step(step_name: String, fn: Callable) -> void:
+	if _preview_skip(step_name):
+		print("BUILD skip=", step_name, " rss_mb=", rss_mb(), " reason=preview")
+		return
+	var rss0 := rss_mb()
 	var t := Time.get_ticks_msec()
 	await fn.call()
 	var took := Time.get_ticks_msec() - t
 	if took > max_step_ms:
 		max_step_ms = took
-	print("BUILD step=", step_name, " ms=", took, " at=", Time.get_ticks_msec())
+	print("BUILD step=", step_name, " ms=", took, " rss_mb=", rss_mb(), " drss_mb=", rss_mb() - rss0, " at=", Time.get_ticks_msec())
 	# 26-12 (main ٨:١٢): فريم بين كل خطوة بيزوّد الإجمالي (كل فريم على الجهاز ~١٥٠ مللي).
 	# بنقف فريم بس لما الخطوة نفسها عدّت ٣٠ مللي — الباقي بيكمل في نفس الفريم.
 	if took > 30:
 		_spread_batches += 1
 		await H.game.get_tree().process_frame
+
+
+func _mesh_tris(m: Mesh) -> int:
+	if m == null:
+		return 0
+	var t := 0
+	for si in m.get_surface_count():
+		var arr := m.surface_get_arrays(si)
+		if arr.is_empty():
+			continue
+		var ia = arr[Mesh.ARRAY_INDEX]
+		if ia != null:
+			t += (ia as PackedInt32Array).size() / 3
+		else:
+			var va = arr[Mesh.ARRAY_VERTEX]
+			if va != null:
+				t += (va as PackedVector3Array).size() / 3
+	return t
+
+
+func _tri_budget() -> void:
+	var cache: Dictionary = {}
+	var rows: Array = []
+	for n in H.find_children("*", "Node3D", true, false):
+		var t := 0
+		var cnt := 1
+		var nm := String(n.name)
+		if n is MultiMeshInstance3D:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			if mm == null or mm.mesh == null:
+				continue
+			var k := mm.mesh.get_instance_id()
+			if not cache.has(k):
+				cache[k] = _mesh_tris(mm.mesh)
+			t = int(cache[k])
+			cnt = mm.instance_count
+		elif n is MeshInstance3D:
+			var m2 := (n as MeshInstance3D).mesh
+			if m2 == null:
+				continue
+			var k2 := m2.get_instance_id()
+			if not cache.has(k2):
+				cache[k2] = _mesh_tris(m2)
+			t = int(cache[k2])
+		else:
+			continue
+		if t <= 0:
+			continue
+		rows.append([t * cnt, nm, t, cnt])
+	rows.sort_custom(func(a, b): return int(a[0]) > int(b[0]))
+	var tot := 0
+	for r in rows:
+		tot += int(r[0])
+	for i in mini(20, rows.size()):
+		print("TRIBUDGET ", i + 1, " node=", rows[i][1], " tris=", rows[i][2], " copies=", rows[i][3], " total=", rows[i][0])
+	print("TRIBUDGET_TOTAL tris=", tot, " nodes=", rows.size())
 
 
 func run(g):
@@ -84,6 +171,10 @@ func run(g):
 		var _tp = load("res://scripts/world/town_props.gd").new()
 		_tp.H = H
 		await _step("town_props", _tp.make_town_props)
+	# ٢٨-١٢ (main ١٩:٢٢): الملف كان موجود ومش بيتنادى من أي حتة — بقى خطوة.
+	if _egy_fail == 0 and not OS.get_cmdline_user_args().has("--caravanserai"):
+		var _sp = load("res://scripts/world/street_props.gd").new(H)
+		await _step("street_props", _sp.make_street_props)
 	await _step("make_horizon", H._scenery.make_horizon)
 	await _step("far_mountains", H._scenery.make_far_mountains)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
@@ -151,7 +242,79 @@ func run(g):
 	H.mem_report()
 	H.map_shot()
 	H.build_surface_grid()
+	# ٢٨-١٢ (main ٢٠:٤٨): عدّاد حصص المثلثات — لكل عقدة: المثلثات × عدد النسخ.
+	if OS.get_cmdline_user_args().has("--tribudget") or OS.get_cmdline_user_args().has("--preview"):
+		_tri_budget()
 	H._draw_report_later()
+	# ٢٨-١٢ (main ٢١:١٣): الكادر الرسمي — من الأرض في البلدة بتبص على البركان.
+	# كاميرا (٣٢٥، أرض+١٫٦، ٠) → (٠، ١٥٠، ٠) · FOV ٧٥ · ١٢٨٠×٧٢٠ · نهار بـ--dayamb.
+	# ٢٨-١٢ (main ٢١:٢٠): الكادر ميتصوّرش هنا — البيئة والشمس بيتعملوا بعد ما البناء يرجع.
+	# فبنبدأ التصوير ونرجع فورًا، والتصوير يستنى البيئة والشمس.
+	if OS.get_cmdline_user_args().has("--heroshot"):
+		_heroshot_begin()
+		return
+	# ٢٨-١٢ (main ٢٣:١٤): كادر الغطاء النباتي — من الأرض في حزام الشجر، بيستنى البيئة والشمس.
+	if OS.get_cmdline_user_args().has("--vegshot"):
+		_vegshot()
+		return
+	# ٢٨-١٢ (main ٢١:٤٩): خريطة الارتفاعات — بنقرا نفس دالة الميش (ground_h) على شبكة ٥١٢.
+	if OS.get_cmdline_user_args().has("--coltest"):
+		_coltest()
+	if OS.get_cmdline_user_args().has("--heightmap"):
+		_heightmap()
+		return
+	# ٢٨-١٢ (main ٢١:٤٣): اختبار حقيقي لسلسلة الصخر — اللاعب بيتنقل جوّه الأرض الصخرية
+	# وبنسجّل الحصص من موقعه الفعلي (مش من موضع مزوّر).
+	if OS.get_cmdline_user_args().has("--bdtest"):
+		_bd_test()
+		return
+	# ٢٨-١٢ (main ٢٠:٣٢): كادر من فوق للعبة نفسها — بعد البناء وقبل أي حاجة تانية.
+	if OS.get_cmdline_user_args().has("--zoneshot"):
+		var sv := SubViewport.new()
+		sv.size = Vector2i(1600, 1600)
+		sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		sv.world_3d = H.get_world_3d()
+		var cam := Camera3D.new()
+		cam.fov = 60.0
+		cam.near = 1.0
+		cam.far = 6000.0
+		cam.position = Vector3(0.0, 2100.0, 0.0)
+		cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		sv.add_child(cam)
+		cam.current = true
+		H.add_child(sv)
+		for _i in 8:
+			await H.game.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var img := sv.get_texture().get_image()
+		img.save_png("/workspace/shots/game_topdown.png")
+		# ٢٨-١٢ (main ٢٠:٥٤): كادر أرضي في حزام الشجر — إثبات إن ظل الشجر القريب لسه موجود.
+		var sv2 := SubViewport.new()
+		sv2.size = Vector2i(1280, 720)
+		sv2.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		sv2.world_3d = H.get_world_3d()
+		var cam2 := Camera3D.new()
+		cam2.fov = 75.0
+		cam2.near = 0.1
+		cam2.far = 3000.0
+		cam2.position = Vector3(-190.0, float(H.game.height_at(-190.0, 0.0)) + 1.6, 0.0)
+		cam2.rotation_degrees = Vector3(-8.0, 90.0, 0.0)
+		sv2.add_child(cam2)
+		cam2.current = true
+		H.add_child(sv2)
+		for _j in 6:
+			await H.game.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var img2 := sv2.get_texture().get_image()
+		img2.save_png("/workspace/shots/game_trees.png")
+		print("TREESHOT saved size=", img2.get_size())
+		print("ZONESHOT saved size=", img.get_size(),
+			" draws=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+		H.game.get_tree().quit()
+		return
 	await H.game.get_tree().process_frame
 	await H.game.get_tree().process_frame
 	print("BUILD_SPREAD batches=", _spread_batches, " max_frame_ms=", max_step_ms, " total_ms=", Time.get_ticks_msec() - _bt0)
@@ -205,3 +368,181 @@ func _city_facades() -> void:
 		(mmi as MultiMeshInstance3D).material_override = H._city.make_facade_mat(n % 3)
 		n += 1
 	print("CITY_FACADE sets=", n, " names=", names)
+
+
+# ٢٨-١٢ (main ٢١:٢٠): مصوّر الكادر الرسمي — بيستنى WorldEnvironment والشمس، بعدها يصوّر ويخرج.
+func _heroshot_begin() -> void:
+	var hv := SubViewport.new()
+	hv.size = Vector2i(1280, 720)
+	hv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	hv.world_3d = H.get_world_3d()
+	H.add_child(hv)
+	var hc := Camera3D.new()
+	hc.fov = 75.0
+	hc.near = 0.1
+	hc.far = 8000.0
+	hc.position = Vector3(325.0, float(H.game.height_at(325.0, 0.0)) + 1.6, 0.0)
+	hv.add_child(hc)
+	hc.look_at(Vector3(0.0, 150.0, 0.0), Vector3.UP)
+	hc.current = true
+	_heroshot_capture(hv, hc)
+
+
+func _heroshot_capture(hv: SubViewport, hc: Camera3D) -> void:
+	var t0 := Time.get_ticks_msec()
+	var ok := false
+	while Time.get_ticks_msec() - t0 < 40000:
+		await H.game.get_tree().process_frame
+		var w3: World3D = H.get_world_3d()
+		if w3 != null and w3.environment != null and not H.get_tree().get_nodes_in_group("sun").is_empty():
+			ok = true
+			break
+	print("HEROWAIT ok=", ok, " ms=", Time.get_ticks_msec() - t0,
+		" env=", H.get_world_3d().environment != null, " suns=", H.get_tree().get_nodes_in_group("sun").size())
+	for _k in 3:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var _ev: Environment = H.get_world_3d().environment
+	if _ev != null:
+		print("HEROENV tonemap=", _ev.tonemap_mode, " exp=", snappedf(_ev.tonemap_exposure, 0.01),
+			" amb_src=", _ev.ambient_light_source, " amb_energy=", snappedf(_ev.ambient_light_energy, 0.01),
+			" amb_sky=", snappedf(_ev.ambient_light_sky_contribution, 0.01),
+			" amb_col=", _ev.ambient_light_color, " bg=", _ev.background_mode)
+	var himg := hv.get_texture().get_image()
+	var hday := OS.get_cmdline_user_args().has("--dayamb")
+	var hname := "hero_day.png" if hday else "hero_night.png"
+	himg.save_png("/workspace/shots/" + hname)
+	print("HEROSHOT saved ", hname, " size=", himg.get_size(), " cam=", hc.position,
+		" look=(0,150,0) fov=", hc.fov, " dayamb=", hday,
+		" draws=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+	H.game.get_tree().quit()
+
+
+func _bd_test() -> void:
+	var t0 := Time.get_ticks_msec()
+	while (H.game == null or H.game.player == null) and Time.get_ticks_msec() - t0 < 60000:
+		await H.game.get_tree().process_frame
+	if H.game == null or H.game.player == null:
+		print("BDTEST no_player")
+		H.game.get_tree().quit()
+		return
+	var _spots: Array = []
+	if not H._scenery._boulder_xfs.is_empty():
+		var _o: Vector3 = (H._scenery._boulder_xfs[0] as Transform3D).origin
+		var _o2: Vector3 = (H._scenery._boulder_xfs[40] as Transform3D).origin
+		_spots = [Vector3(_o.x, 0.0, _o.z), Vector3(_o2.x, 0.0, _o2.z), Vector3(0.0, 0.0, 300.0)]
+		print("BDTEST boulder0=", snappedf(_o.x, 0.1), ",", snappedf(_o.z, 0.1), " boulder40=", snappedf(_o2.x, 0.1), ",", snappedf(_o2.z, 0.1))
+	for spot in _spots:
+		var gy: float = float(H.game.height_at(spot.x, spot.z))
+		H.game.player.global_position = Vector3(spot.x, gy + 1.2, spot.z)
+		for _i in 6:
+			await H.game.get_tree().process_frame
+		var p: Vector3 = H.game.player.global_position
+		print("BDTEST at=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1), " tiers_logged=", H._scenery._bd_logged)
+		H._scenery._bd_logged = false
+		H._scenery._bd_refresh(true)
+		for _j in 3:
+			await H.game.get_tree().process_frame
+	print("BDTEST done")
+	H.game.get_tree().quit()
+
+
+func _heightmap() -> void:
+	var n := 512
+	var half: float = float(H.HALF)
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var hs := PackedFloat32Array()
+	hs.resize(n * n)
+	var lo := 1e9
+	var hi := -1e9
+	for iz in n:
+		for ix in n:
+			var wx: float = -half + (float(ix) + 0.5) / float(n) * half * 2.0
+			var wz: float = -half + (float(iz) + 0.5) / float(n) * half * 2.0
+			var h: float = H._terrain.ground_h(wx, wz)
+			hs[iz * n + ix] = h
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	for iz in n:
+		for ix in n:
+			var h: float = hs[iz * n + ix]
+			# شرائط ارتفاع ثابتة عشان الفروق الصغيرة تبان (الخريطة فيها جبل ٢٧٥ م بيغسل الباقي)
+			var c: Color
+			if h < 0.0:
+				c = Color(0.16, 0.34, 0.48).lerp(Color(0.78, 0.72, 0.52), clampf((h + 12.0) / 12.0, 0.0, 1.0))
+			elif h < 6.0:
+				c = Color(0.78, 0.72, 0.52).lerp(Color(0.72, 0.62, 0.42), h / 6.0)
+			elif h < 14.0:
+				c = Color(0.72, 0.62, 0.42).lerp(Color(0.66, 0.47, 0.30), (h - 6.0) / 8.0)
+			elif h < 30.0:
+				c = Color(0.66, 0.47, 0.30).lerp(Color(0.72, 0.58, 0.44), (h - 14.0) / 16.0)
+			else:
+				c = Color(0.72, 0.58, 0.44).lerp(Color(0.97, 0.96, 0.94), clampf((h - 30.0) / 45.0, 0.0, 1.0))
+			# تظليل بالتدرّج (hillshade) — الضوء من الشمال الغربي
+			var hx: float = hs[iz * n + mini(ix + 1, n - 1)] - hs[iz * n + maxi(ix - 1, 0)]
+			var hz: float = hs[mini(iz + 1, n - 1) * n + ix] - hs[maxi(iz - 1, 0) * n + ix]
+			var shade: float = clampf(0.72 + (hx * 0.55 - hz * 0.55) * 0.08, 0.35, 1.25)
+			c = Color(c.r * shade, c.g * shade, c.b * shade)
+			img.set_pixel(ix, iz, c)
+	img.save_png("/workspace/shots/heightmap.png")
+	print("HEIGHTMAP saved size=", img.get_size(), " min_m=", snappedf(lo, 0.1), " max_m=", snappedf(hi, 0.1))
+	H.game.get_tree().quit()
+
+
+func _vegshot() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 40000:
+		await H.game.get_tree().process_frame
+		var w3: World3D = H.get_world_3d()
+		if w3 != null and w3.environment != null and not H.get_tree().get_nodes_in_group("sun").is_empty():
+			break
+	print("VEGSHOT env_ready_ms=", Time.get_ticks_msec() - t0)
+	# كاميرا في المشهد الرئيسي نفسه (مش SubViewport) — الـSubViewport كان بيموت العملية.
+	var cam := Camera3D.new()
+	cam.fov = 75.0
+	cam.near = 0.1
+	cam.far = 3000.0
+	cam.position = Vector3(-190.0, float(H.game.height_at(-190.0, 0.0)) + 1.6, 0.0)
+	H.add_child(cam)
+	cam.look_at(Vector3(-120.0, float(H.game.height_at(-120.0, 0.0)) + 4.0, 0.0), Vector3.UP)
+	for _k in 3:
+		cam.current = true
+		await H.game.get_tree().process_frame
+	cam.current = true
+	await RenderingServer.frame_post_draw
+	var img: Image = H.get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/vegshot.png")
+	print("VEGSHOT saved size=", img.get_size(), " cam=", cam.position)
+	H.game.get_tree().quit()
+
+
+func _coltest() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		await H.game.get_tree().process_frame
+		if H.game != null and H.game.player != null and H.find_child("EgyTownBody", true, false) != null:
+			break
+	print("COLTEST ready body=", H.find_child("EgyTownBody", true, false) != null,
+		" player=", H.game != null and H.game.player != null, " ms=", Time.get_ticks_msec() - t0)
+	var space: PhysicsDirectSpaceState3D = H.get_world_3d().direct_space_state
+	var org := Vector3(378.2, float(H.game.height_at(378.2, -73.8)) + 1.5, -73.8)
+	var hits := 0
+	var dirs := 8
+	for i in dirs:
+		var a: float = TAU * float(i) / float(dirs)
+		var to := org + Vector3(cos(a) * 70.0, 0.0, sin(a) * 70.0)
+		var q := PhysicsRayQueryParameters3D.create(org, to)
+		q.collide_with_areas = false
+		var r: Dictionary = space.intersect_ray(q)
+		if r.is_empty():
+			print("COLTEST dir=", i, " NO_HIT within 70m")
+		else:
+			var d: float = org.distance_to(r["position"])
+			var nm: String = "-"
+			if r.get("collider") != null:
+				nm = String((r["collider"] as Node).name)
+			print("COLTEST dir=", i, " hit_m=", snappedf(d, 0.1), " collider=", nm)
+			hits += 1
+	print("COLTEST summary hits=", hits, " of=", dirs, " origin=", org)
+	H.game.get_tree().quit()

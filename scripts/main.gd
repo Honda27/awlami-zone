@@ -30,10 +30,15 @@ const Hud = preload("res://scripts/hud.gd")
 const FusionConfig = preload("res://scripts/fusion_config.gd")
 const GameClock = preload("res://scripts/game_clock.gd")
 
-const HALF = 250.0
+# ٢٨-١٢: بحيرة وسط الخريطة الجديدة — منخفض ناعم + سطح مية
+const LAKE_C := Vector2(-380.0, 380.0)
+const LAKE_R := 130.0
+const LAKE_DEPTH := 11.0
+const LAKE_WATER_Y := -3.0
+const HALF = 700.0  # ٢٨-١٢: ٥٠٠⇒١٤٠٠ م (١٫٩٦ كم²)
 const Field = preload("res://scripts/terrain_field.gd")
 var bot_count := 29
-const RADII = [240.0, 150.0, 85.0, 45.0, 18.0, 3.0]
+const RADII = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
 # 28-12 (main): كان ٥٠+٤٠ — الماتش بيفضل ساكت لحد t=١٢٠ والموت كله في الآخر.
 const WAIT_TIME = 30.0
 # 28-12 (main): الانتظار بعد كل تقليص — بيكبر مع المراحل عشان النهاية ما تبقاش مذبحة.
@@ -3095,6 +3100,11 @@ func _finish(victory: bool, rank: int):
 
 func height_at(x: float, z: float) -> float:
 	var h = Field.height(x, z)
+	# ٢٨-١٢: حوض البحيرة — انحدار ناعم على ١٫٦× نصف القطر (الميش والفيزياء من نفس الدالة)
+	var _ld: float = Vector2(x - LAKE_C.x, z - LAKE_C.y).length()
+	if _ld < LAKE_R * 1.6:
+		var _lt: float = clampf(1.0 - _ld / (LAKE_R * 1.6), 0.0, 1.0)
+		h -= LAKE_DEPTH * _lt * _lt
 	# تسوية أرض البيوت: بالشبكة مش بلف على كل بيوت الخريطة
 	if _house_grid.is_empty():
 		for spot in house_spots:
@@ -3157,6 +3167,26 @@ func snap_to_road(p: Vector3) -> Vector3:
 		if _dd2 < _bd2:
 			_bd2 = _dd2
 			_bs = _pp
+	# ٢٨-١٢ (main ٢٠:٢٤): نختار أبعد نقطة إنزال عن المباني، مش أول واحدة — البلدة
+	# اتنقلت واللاعب كان بيهبط في حارة عرضها ٣ متر.
+	var _best_site: Vector3 = _bs
+	var _best_cl: float = _clearance(_bs)
+	for _e7 in (world.zone_landing_sites as Array):
+		var _pp7: Vector3 = Vector3.ZERO
+		if _e7 is Dictionary:
+			_pp7 = (_e7 as Dictionary).get("pos", Vector3.ZERO) as Vector3
+		elif _e7 is Vector3:
+			_pp7 = _e7 as Vector3
+		if _pp7 == Vector3.ZERO:
+			continue
+		_pp7.y = height_at(_pp7.x, _pp7.z) + 0.2
+		var _cl7: float = _clearance(_pp7)
+		if _cl7 > _best_cl:
+			_best_cl = _cl7
+			_best_site = _pp7
+	if _best_cl > _clearance(_bs):
+		_bs = _best_site
+		print("SPAWN_PICK best_clearance_m=", snappedf(_best_cl, 0.1))
 	# 28-12 (main ٨:٣٥): النقطة كانت بتلزق اللاعب في الحيطة (MOVETEST: ٣ اتجاهات مسدودة
 	# عند ٠.٠ م). بنبعد لغاية ٢.٥ م خلو من أقرب مبنى.
 	if _clearance(_bs) < 2.5:

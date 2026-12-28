@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bs0pykl7xmruk"
-valid=false
+path="res://.godot/imported/moon_rock_01_1k.gltf-4a7a7363ad2f3dbbd916dd4bc960e1df.scn"
 
 [deps]
 
 source_file="res://models/rock/moon_rock_01_1k.gltf"
+dest_files=["res://.godot/imported/moon_rock_01_1k.gltf-4a7a7363ad2f3dbbd916dd4bc960e1df.scn"]
 
 [params]
 
