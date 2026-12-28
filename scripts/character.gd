@@ -667,6 +667,7 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		rig.flash()
 	on_hurt(attacker)
 	if hp <= 0.0:
+		var _hp_before: float = hp
 		hp = 0.0
 		# ===== الإنعاش (قايمة هوندا): الضربة القاتلة بتحوّل اللاعب لـ«منهار» أولًا
 		# لمدة ٣٠ ثانية — بيقدر يزحف ويستنى إنعاش — وبعدها يموت. البوتات بتموت عادي.
@@ -682,6 +683,17 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		downed = false
 		collision_layer = 0
 		chute_mesh.visible = false
+		# 28-12 (main): سطر موت مقيس — مين قتل مين، من كام متر، وبأي سلاح.
+		var _kname: String = "?"
+		var _kd: float = -1.0
+		var _kw: String = ""
+		if attacker != null and is_instance_valid(attacker) and attacker is Node3D:
+			_kname = String((attacker as Node).name)
+			_kd = global_position.distance_to((attacker as Node3D).global_position)
+			if "weapon_id" in attacker:
+				_kw = String(attacker.weapon_id)
+		print("DEATH who=", name, " me=", (self == game.player), " by=", _kname, " dist_m=", snappedf(_kd, 0.1),
+			" weapon=", _kw, " hp_before=", snappedf(_hp_before, 0.1), " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.1))
 		game.on_death(self, attacker)
 
 

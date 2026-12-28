@@ -212,7 +212,17 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 			c7 = Color(0.46, 0.35, 0.23)
 		elif nm7.contains("steel") or nm7.contains("gunmetal") or nm7.contains("metal"):
 			c7 = Color(0.50, 0.52, 0.55)
+		# 28-12 (main): الأسود الخالص مش موجود في الطبيعة. ميش الشارع/الأسفلت بياخد
+		# تكستشر أسفلت دافي بـtriplanar (الـUV بتاع الموديل مش مناسب لتكستشر تاني).
+		var _is_road := nm7.contains("black") or nm7.contains("road") or nm7.contains("asphalt") or nm7.contains("street")
 		var mm7 := StandardMaterial3D.new()
+		if _is_road:
+			var _rtex: Texture2D = load("res://textures/terrain/Asphalt012_clean.jpg")
+			if _rtex != null:
+				mm7.albedo_texture = _rtex
+				mm7.uv1_triplanar = true
+				mm7.uv1_scale = Vector3(0.12, 0.12, 0.12)
+				c7 = Color(0.42, 0.38, 0.33)
 		mm7.albedo_color = c7
 		mm7.roughness = 0.95
 		mm7.emission_enabled = true
