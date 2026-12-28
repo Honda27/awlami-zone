@@ -8,11 +8,13 @@ extends Node3D
 const DayNight = preload("res://scripts/living_world/lw_daynight.gd")
 const Weather = preload("res://scripts/living_world/lw_weather.gd")
 const Life = preload("res://scripts/living_world/lw_npc_life.gd")
+const WorldAudio = preload("res://scripts/living_world/lw_audio.gd")
 
 var H = null            # host = scripts/world.gd
 var dn = null           # DAY_NIGHT_SYSTEM
 var wx = null           # WEATHER_SYSTEM
 var life = null         # NPC_LIFE + ANIMALS(طيور) + VEHICLE(مرور)
+var au = null           # WORLD_AUDIO
 var t := 0.0
 var built := false
 var frames := 0
@@ -37,9 +39,11 @@ func build(host) -> void:
 		rf = Callable(H._roads, "on_road")
 	life = Life.new(self)
 	life.build(self, hf, rf, 48, 10, 18)
+	au = WorldAudio.new(self)
+	au.build(self)
 	built = true
 	build_ms = Time.get_ticks_msec() - t0
-	print("LW_CORE built=", built, " build_ms=", build_ms, " systems=daynight,weather,life")
+	print("LW_CORE built=", built, " build_ms=", build_ms, " systems=daynight,weather,life,audio")
 
 
 func tick(delta: float) -> void:
@@ -53,6 +57,12 @@ func tick(delta: float) -> void:
 	t += delta
 	if life != null:
 		life.tick(delta, t)
+	if au != null:
+		var _ws := (wx.state if wx != null else "clear")
+		var _day := true
+		if dn != null and dn.sky3d != null:
+			_day = dn.sky3d.is_day()
+		au.tick(delta, _ws, _day)
 
 
 func status() -> Dictionary:

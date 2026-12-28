@@ -7,6 +7,7 @@ extends SceneTree
 const DayNight = preload("res://scripts/living_world/lw_daynight.gd")
 const Weather = preload("res://scripts/living_world/lw_weather.gd")
 const Life = preload("res://scripts/living_world/lw_npc_life.gd")
+const WorldAudio = preload("res://scripts/living_world/lw_audio.gd")
 const SHOT_DIR := "/workspace/shots"
 const HOURS := [5.5, 12.0, 22.0]
 const TAGS := ["dawn", "noon", "night"]
@@ -15,6 +16,7 @@ var _host: Node3D
 var _dn
 var _wx
 var _life
+var _au
 var _cam: Camera3D
 var _frames := 0
 var _step := 0
@@ -90,6 +92,8 @@ func _process(_delta: float) -> bool:
 		_wx.build(_dn.env)
 		_life = Life.new(_host)
 		_life.build(_host, Callable(), Callable(), 40, 8, 14)
+		_au = WorldAudio.new(_host)
+		_au.build(_host)
 		return false
 	# المرحلة ١: ثلاث ساعات (فجر/ضهر/ليل)
 	if _step < HOURS.size():
@@ -113,6 +117,7 @@ func _process(_delta: float) -> bool:
 	if _wait < 6:
 		_wait += 1
 		_life.tick(0.05, float(_wait) * 0.05)
+		_au.tick(0.05, "rain", true)
 		return false
 	if not _rain_shot:
 		_rain_shot = true

@@ -61,6 +61,24 @@
     "avg_walk_mps": 1.38,
     "draw_sets": 3
    }
+  },
+  {
+   "asset": "lw_ambience_wind_rain",
+   "kind": "own_work_audio",
+   "provides": "WORLD_AUDIO — طبقات ريح ومطر مولّدة داخل المشروع",
+   "source": "ffmpeg: anoisesrc pink/brown + filters (كود التوليد في سجل الشغل)",
+   "license": "ملك المشروع — مفيش طرف تالت",
+   "installed_path": "sfx/library/ambience/lw_wind_loop.ogg · lw_rain_loop.ogg",
+   "disk_bytes": 198546,
+   "status": "شغال — بيتشغّل ويتظبط مع الطقس والوقت",
+   "measured": {
+    "wind_len_s": 14.0,
+    "rain_len_s": 12.0,
+    "wind_mean_db": -18.3,
+    "wind_max_db": -4.3,
+    "rain_mean_db": -23.0,
+    "rain_max_db": -10.2
+   }
   }
  ]
 }
