@@ -65,8 +65,10 @@ func make_facade_mat(variant: int = 0) -> Material:
 		return _facade_cache[variant]
 	# واجهة مبنى: خرسانة رمادي + شبابيك زجاج غامق، بتتكرر بالـtriplanar.
 	# ٣ تدرجات (رمادي فاتح · رمادي · رمادي دافي) عشان المباني ما تبانش مختومة بنفس الختم.
-	var walls := [Color(0.60, 0.59, 0.57), Color(0.46, 0.45, 0.44), Color(0.56, 0.50, 0.44)]
-	var glass := [Color(0.13, 0.18, 0.24), Color(0.11, 0.15, 0.20), Color(0.14, 0.17, 0.21)]
+	# ٢٨-١٢ (main ٣:٤٢): المدينة كانت خرسانة رمادية. مدن مصرية = رمل وطين محروق.
+	var walls := [Color(0.88, 0.76, 0.56), Color(0.80, 0.68, 0.50), Color(0.92, 0.82, 0.62)]
+	# شبابيك: بني غامق دافي بدل الأزرق الزجاجي
+	var glass := [Color(0.22, 0.17, 0.13), Color(0.18, 0.14, 0.11), Color(0.25, 0.20, 0.15)]
 	var wall_c: Color = walls[variant % walls.size()]
 	var glass_c: Color = glass[variant % glass.size()]
 	var w := 64
@@ -297,6 +299,7 @@ func make_city() -> void:
 	var _skip_idx: Array = []
 	var _nearest := 9999.0
 	var _near300_max := 0.0
+	var _hstat: Array = []
 	for _j in range(mini(cap, _order.size())):
 		var _bb: Dictionary = bl[_order[_j]]
 		var _dd: float = Vector2((float(_bb["center"][0]) - _cx2) * _sc2 - _sx, (float(_bb["center"][1]) - _cy2) * _sc2 - _sz).length()
@@ -332,9 +335,25 @@ func make_city() -> void:
 		var _pn := path.get_file()
 		var _t01: float = float(i % 7) / 6.0
 		if _pn.begins_with("building-skyscraper"):
-			th = lerpf(20.6, 22.4, _t01)
+			# ٢٨-١٢ (main ٣:٥٥): الأبراج كانت ٢٠ دور (دبي). المدن المصرية ٤–٨ أدوار.
+			th = lerpf(13.0, 16.5, _t01)
 		elif _pn.begins_with("low-detail-building"):
 			th = lerpf(12.8, 14.7, _t01)
+		# ٢٨-١٢ (main ٤:٢٣): المدينة كانت كلها نفس الارتفاع ⇒ خط أفق حاد زي قصاصة.
+		# تدرّج بالمسافة من المركز: أطراف ٨–١٢ · وسط ١٤–١٨ · ٤ علامات ٢٢–٢٦ · وواحد عالي
+		# ناحية المقدمة (z موجب) عشان العين تلاقي مقياس للمسافة.
+		var _rad: float = Vector2(x, z).length()
+		if _rad < 90.0:
+			th = lerpf(14.0, 18.0, _t01)
+		elif _rad < 150.0:
+			th = lerpf(12.0, 16.0, _t01)
+		else:
+			th = lerpf(8.0, 12.0, _t01)
+		if i % 97 == 3:
+			th = lerpf(22.0, 26.0, _t01)
+		if z > 120.0 and i % 53 == 7:
+			th = lerpf(20.0, 23.0, _t01)
+		_hstat.append(th)
 		var ps = cache[path]
 		if ps == null:
 			_skip_ps += 1
@@ -613,6 +632,22 @@ func make_city() -> void:
 		print("CITY_LAKE skipped_inside_lake=", _skip_lake, " CITY_SPAWN nearest_building_m=", snappedf(_nearest, 0.1))
 		print("CITY_H min_m=", snappedf(hmin, 0.1), " max_m=", snappedf(hmax, 0.1), " avg_m=", snappedf(hsum / float(placed), 0.1))
 
+
+	if not _hstat.is_empty():
+		var _hs: Array = _hstat.duplicate()
+		_hs.sort()
+		var _lo := 0
+		var _hi := 0
+		var _mid := 0
+		for _v in _hs:
+			if float(_v) < 12.0:
+				_lo += 1
+			elif float(_v) < 19.0:
+				_mid += 1
+			else:
+				_hi += 1
+		print("CITY_HEIGHTS n=", _hs.size(), " min=", snappedf(_hs[0], 0.1), " max=", snappedf(_hs[_hs.size() - 1], 0.1),
+			" under12=", _lo, " 12-19=", _mid, " 19plus=", _hi)
 
 func make_street_buildings() -> void:
 	# 24-12 (قرار main): مبنى حقيقي = ٤ حيطة + سقف + باب من models/buildings،

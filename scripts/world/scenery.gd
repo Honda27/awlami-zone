@@ -758,75 +758,17 @@ func make_palms() -> void:
 	print("PALMS n=", spots.size(), " fronds=", li, " ring=26-236m trunk_h=8.5m")
 
 
-func make_balconies() -> void:
-	# ٢٨-١٢ (main ٣:٤٢ بند ٢): مباني المدينة موديلات GLB مفردة (مش MultiMesh) — البلكون
-	# والقبو بيتحطوا على تحويل المبنى نفسه. كل ٣ مباني بلكون، و٤٥٪ منهم قبو على المدخل.
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(0.90, 0.80, 0.62)
-	bmat.roughness = 0.9
-	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color(0.30, 0.24, 0.18)
-	dmat.roughness = 1.0
-	var boxes: Array = []
-	var arches: Array = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9182
-	var k := 0
-	# مباني المدينة MultiMesh اسمها citychunk (MESHCATS citychunk=61) — مش ميش مفرد.
-	for mmi in H.find_children("*", "MultiMeshInstance3D", true, false):
-		var mname := String(mmi.name).to_lower()
-		if not (mname.contains("city") or mname.contains("chunk")):
-			continue
-		var mm0: MultiMesh = (mmi as MultiMeshInstance3D).multimesh
-		if mm0 == null:
-			continue
-		for ii in mini(mm0.instance_count, 60):
-			var pos: Vector3 = (mmi as MultiMeshInstance3D).global_transform * mm0.get_instance_transform(ii).origin
-			if Vector2(pos.x, pos.z).length() > 210.0:
-				continue
-			k += 1
-			if k % 3 != 0:
-				continue
-			var front: Vector3 = Basis(Vector3.UP, rng.randf() * TAU) * Vector3(1.0, 0.0, 0.0)
-			boxes.append(pos + front * 3.2 + Vector3(0.0, rng.randf_range(2.8, 3.6), 0.0))
-			if rng.randf() < 0.45:
-				arches.append(pos + front * 3.4 + Vector3(0.0, 1.5, 0.0))
-	var bmesh := BoxMesh.new()
-	bmesh.size = Vector3(1.6, 0.35, 0.9)
-	var bmm := MultiMesh.new()
-	bmm.transform_format = MultiMesh.TRANSFORM_3D
-	bmm.mesh = bmesh
-	bmm.instance_count = boxes.size()
-	for i in boxes.size():
-		bmm.set_instance_transform(i, Transform3D(Basis.IDENTITY, boxes[i]))
-	var bn := MultiMeshInstance3D.new()
-	bn.name = "balconies"
-	bn.multimesh = bmm
-	bn.material_override = bmat
-	H.add_child(bn)
-	var amesh := BoxMesh.new()
-	amesh.size = Vector3(1.7, 2.6, 0.5)
-	var amm := MultiMesh.new()
-	amm.transform_format = MultiMesh.TRANSFORM_3D
-	amm.mesh = amesh
-	amm.instance_count = arches.size()
-	for i in arches.size():
-		amm.set_instance_transform(i, Transform3D(Basis.IDENTITY, arches[i]))
-	var an := MultiMeshInstance3D.new()
-	an.name = "door_vaults"
-	an.multimesh = amm
-	an.material_override = dmat
-	H.add_child(an)
-	print("BALCONIES n=", boxes.size(), " door_vaults=", arches.size(), " buildings_scanned=", k)
-
 
 func make_city_tint() -> void:
-	# ٢٨-١٢ (main ٣:٥٥): التلوين المرة اللي فاتت استبدل خامة الـCityChunk بخامة جديدة
-	# فالشبابيك طلعت خضرا والمباني غامقة. التصحيح: نفس خامة الواجهة الأصلية + `alb`
-	# بتاعها (الشبابيك) + لون حيطة رملي فاتح + مطفي (SPECULAR 0.04).
+	# ٢٨-١٢ (main ٤:٢٣): مباني المدينة نوعين:
+	#  • CityChunk_* = MeshInstance3D مدموجة بخامة StandardMaterial3D على `colormap.png`
+	#    (اللون من بالِت الموديل) ⇒ نضرب اللون في رملي دافي.
+	#  • CityFar_* = MultiMesh بخامة zone_facade ⇒ نحطّ `alb` طيني و`tint_mul` رملي.
 	var fsh = load("res://scripts/zone_facade.gdshader")
-	var wall_tex = load("res://textures/wall_plaster.png")
-	var warm := Color(0.97, 0.88, 0.72)
+	var wall_tex = load("res://textures/desert/clay_plaster.jpg")
+	if wall_tex == null:
+		wall_tex = load("res://textures/wall_plaster.png")
+	print("CITY_ALB tex=", "clay_plaster.jpg" if wall_tex != null and String(wall_tex.resource_path).contains("clay") else "wall_plaster.png", " loaded=", wall_tex != null)
 	var sets := 0
 	var insts := 0
 	var colors_fixed := 0
@@ -844,17 +786,16 @@ func make_city_tint() -> void:
 			if wall_tex != null:
 				fm.set_shader_parameter("alb", wall_tex)
 			fm.set_shader_parameter("tile_scale", 0.4)
-			fm.set_shader_parameter("tint_mul", Color(0.72, 0.54, 0.34))  # ٢٨-١٢: ألبيو الواجهة فاتح أوي
+			fm.set_shader_parameter("tint_mul", Color(1.0, 0.86, 0.62))
 			mi3.material_override = fm
 		sets += 1
 		insts += mm3.instance_count
-		# ألوان الإنستانس كانت خضرا (وراثة من الأرض) — بنلوّنها رملي فاتح
 		if mm3.use_colors:
 			for i in mm3.instance_count:
 				var v: float = 0.92 + 0.10 * float((i * 37) % 7) / 6.0
-				mm3.set_instance_color(i, Color(warm.r * v, warm.g * v, warm.b * v))
+				mm3.set_instance_color(i, Color(0.97 * v, 0.88 * v, 0.72 * v))
 				colors_fixed += 1
-	# ميشات مفردة (أرصفة/شوارع): نسخة من الأصل مع لون فاتح ومطفي
+	# ميشات مفردة (CityChunk + أرصفة/شوارع): نسخة من الأصل، لون رملي أغمق، ومطفي
 	var cache2 := {}
 	var singles := 0
 	var skip_words := ["dune", "desertrock", "palm", "minaret", "balcon", "pebble", "track",
@@ -881,7 +822,7 @@ func make_city_tint() -> void:
 		var dup2: StandardMaterial3D = cache2.get(key2)
 		if dup2 == null:
 			dup2 = st2.duplicate() as StandardMaterial3D
-			dup2.albedo_color = Color(0.97, 0.88, 0.72)
+			dup2.albedo_color = Color(0.88, 0.70, 0.48)  # ٢٨-١٢: طيني مش أسمنت
 			dup2.metallic = 0.0
 			dup2.metallic_specular = 0.0
 			dup2.roughness = 1.0
@@ -889,24 +830,30 @@ func make_city_tint() -> void:
 			cache2[key2] = dup2
 		mnode.material_override = dup2
 		singles += 1
-	var untinted: Array = []
-	for nd in H.find_children("*", "GeometryInstance3D", true, false):
-		var g3 := nd as GeometryInstance3D
-		if g3.material_override != null:
+	# CityFar = MultiMesh بخامة zone_facade (مش Standard) ⇒ تلوين عبر بارامترات الشيدر
+	var fixed := 0
+	var cache3 := {}
+	for nd in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm5 := nd as MultiMeshInstance3D
+		var nm5 := String(mm5.name)
+		if not nm5.begins_with("CityFar"):
 			continue
-		if Vector2(g3.global_position.x, g3.global_position.z).length() > 265.0:
+		var mt5: Material = mm5.material_override
+		if mt5 == null or not (mt5 is ShaderMaterial):
 			continue
-		if untinted.size() < 14:
-			var cls := "?"
-			if g3 is MeshInstance3D:
-				var mmx: Mesh = (g3 as MeshInstance3D).mesh
-				if mmx != null and mmx.get_surface_count() > 0:
-					var mt = mmx.surface_get_material(0)
-					cls = "none" if mt == null else String(mt.get_class())
-			untinted.append(String(g3.name) + "/" + cls)
-	print("CITY_UNTINTED n_sample=", untinted.size(), " ", untinted)
+		var key5 := mt5.get_instance_id()
+		var dup5: ShaderMaterial = cache3.get(key5)
+		if dup5 == null:
+			dup5 = (mt5 as ShaderMaterial).duplicate() as ShaderMaterial
+			if wall_tex != null:
+				dup5.set_shader_parameter("alb", wall_tex)
+			dup5.set_shader_parameter("tile_scale", 0.4)
+			dup5.set_shader_parameter("tint_mul", Color(1.0, 0.86, 0.62))
+			cache3[key5] = dup5
+		mm5.material_override = dup5
+		fixed += 1
 	print("CITY_TINT sets=", sets, " instances=", insts, " colors_fixed=", colors_fixed,
-		" singles=", singles, " facade=zone_facade.gdshader alb=wall_plaster.png specular=0.04")
+		" singles=", singles, " far_fixed=", fixed, " specular=0.04")
 
 
 func make_facade_details() -> void:

@@ -455,19 +455,11 @@ func make_streets() -> void:
 		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		swi.material_override = sm
 		H.add_child(swi)
-	# خط منتصف الطرق الأوسع من ٧ م
+	# ٢٨-١٢ (main ٤:٤١): الخط الأبيض الناصع اتشال — طرق ترابية مفيهاش طلاء.
+	# لو احتجنا علامة، تبقى آثار كاوتش أو حجارة (FG_PROPS في scenery.gd).
 	var clm := clst.commit()
 	if clm != null:
-		var cli := MeshInstance3D.new()
-		cli.name = "CenterLines"
-		cli.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # 24-12: ميش واحد بيغطي الخريطة — ظله حساب كامل كل فريم
-		cli.mesh = clm
-		var cm := StandardMaterial3D.new()
-		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		cm.albedo_color = Color(0.93, 0.93, 0.90)
-		cm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		cli.material_override = cm
-		H.add_child(cli)
+		print("CENTERLINE removed segments=", n_cl, " (طريق ترابي)")
 	if _curb_on:
 		var _cm := curb_st.commit()
 		if _cm != null:

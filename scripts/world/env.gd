@@ -58,7 +58,7 @@ func _make_sky():
 	#   ٥٠٠ م:   t=(500-250)/13750=0.0182 ⇒ t^1.6=0.0016 ⇒ ضباب 0.16% (نفاذية 99.8%)
 	#   ٨٧٠٠ م: t=(8700-250)/13750=0.6145 ⇒ t^1.6=0.4586 ⇒ ضباب 45.9% (نفاذية 54.1%) = هالة مش حجب.
 	env.fog_density = 0.0012
-	env.fog_depth_begin = 60.0
+	env.fog_depth_begin = 150.0  # ٢٨-١٢ (main ٤:٢٣): ٦٠ كانت بتغسل المقدمة
 	env.fog_depth_end = 900.0
 	env.fog_depth_curve = 1.0
 	env.fog_aerial_perspective = 0.60
