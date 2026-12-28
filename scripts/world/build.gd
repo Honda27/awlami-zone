@@ -68,11 +68,12 @@ func run(g):
 	# make_zone_map بتحمّل خريطة الخان فوقها ⇒ حاجتين فوق بعض. الخريطة الأول، والمدينة
 	# الإجرائية بتبقى بديل لما الخريطة تفشل بس.
 	# ٢٨-١٢: مع --egypt منحمّلش خريطة الخان عشان البلدة تبان لوحدها في اللقطات.
-	if not OS.get_cmdline_user_args().has("--egypt"):
+	# 28-12 (main): البلدة المصرية هي الافتراضية. خريطة الخان بقت اختيارية بـ--caravanserai.
+	if OS.get_cmdline_user_args().has("--caravanserai"):
 		await _step("make_zone_map", H._zonemap.make_zone_map)
-	# ٢٨-١٢ (main ٦:٣٤): البلدة بالكيت المصري (١٣ موديل) بدل كيت Kenney الأمريكي.
-	# --egypt بيبنيها فوق/بدون خريطة الخان للّقطات.
-	if not H.zone_map_ok or OS.get_cmdline_user_args().has("--egypt"):
+	if OS.get_cmdline_user_args().has("--caravanserai") and H.zone_map_ok:
+		pass
+	else:
 		await _step("egypt_town", H._scenery.make_egypt_town)
 	await _step("make_horizon", H._scenery.make_horizon)
 	await _step("far_mountains", H._scenery.make_far_mountains)
