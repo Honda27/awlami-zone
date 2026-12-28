@@ -405,6 +405,10 @@ func build(uniform: Color):
 		var _bi2: int = int(abs(hash(str(_pb3.name) + str(_pb3.get_instance_id())))) % EGY_BOTS.size()
 		model_path_override = EGY_BOTS[_bi2]
 		print("BOT_EGY model=", model_path_override)
+	# 29-12: الشخصية المختارة من شاشة الاختيار (Settings) توصل للماتش.
+	if model_path_override == "" and String(Settings.character_path) != "":
+		model_path_override = String(Settings.character_path)
+		print("RIG_FROM_SETTINGS path=", model_path_override)
 	print("RIG_BUILD name=", name, " blocky=", blocky, " force_human=", force_human, " parent=", get_parent().name if get_parent() != null else "?")
 	# 28-12 (مهند): واحد بس. لو في موديل مختار، بنبنيه لوحده وبنسيب _build_human خالص.
 	if model_path_override != "" and ResourceLoader.exists(model_path_override):
@@ -891,18 +895,37 @@ func _fore_bone(sk: Skeleton3D, side: String) -> int:
 const UAL_PATH := "res://models/char/ual/rigged_waistcoat.glb"
 const UAL_CLIP := "Pistol_Idle_Loop"
 const UAL_T := 0.30
+const UAL_ENABLED := false
 var _ual_root: Node3D = null
 var _ual_skel: Skeleton3D = null
 var _ual_ap: AnimationPlayer = null
 var _ual_pairs: Array = []
 var _ual_ready := false
 var _ual_printed := false
+# 29-12: نسخة واحدة مشتركة من السترة/الهيكل لكل المقاتلين — كانت بتتحمّل ٣٠ مرة.
+static var _ual_shared_ready := false
+static var _ual_shared_root: Node3D = null
+static var _ual_shared_skel: Skeleton3D = null
+static var _ual_shared_ap: AnimationPlayer = null
 
 
 func _ual_prepare() -> bool:
 	if _ual_ready:
 		return _ual_skel != null
 	_ual_ready = true
+	# 29-12 (main): الريتارجت مش لاقي ولا عظم متطابق مع هيكل شخصياتنا (mixamorig_*)
+	# فالملف بيتحمّل وبياخد ذاكرة وبيعمل صفر. اتقفل — والملف نفسه مكانه في المستودع.
+	if not UAL_ENABLED:
+		if not _ual_printed:
+			_ual_printed = true
+			print("UAL disabled: no bone match")
+		return false
+	if _ual_shared_ready:
+		_ual_root = _ual_shared_root
+		_ual_skel = _ual_shared_skel
+		_ual_ap = _ual_shared_ap
+		return _ual_skel != null
+	_ual_shared_ready = true
 	if not ResourceLoader.exists(UAL_PATH):
 		print("UAL missing path=", UAL_PATH)
 		return false
@@ -911,8 +934,14 @@ func _ual_prepare() -> bool:
 		print("UAL load failed")
 		return false
 	_ual_root = ps.instantiate()
-	add_child(_ual_root)
+	# بتتحط في جذر الشجرة مرة واحدة، مش تحت كل مقاتل
+	var _tree := Engine.get_main_loop() as SceneTree
+	if _tree != null:
+		_tree.root.add_child(_ual_root)
+	else:
+		add_child(_ual_root)
 	_ual_root.visible = false
+	_ual_shared_root = _ual_root
 	_ual_skel = _ual_root.find_child("Skeleton3D", true, false)
 	if _ual_skel == null:
 		for c in _ual_root.find_children("*", "Skeleton3D", true, false):
@@ -960,7 +989,9 @@ func _ual_prepare() -> bool:
 		var ui: int = _ual_skel.find_bone(String(pr[1]))
 		if mi >= 0 and ui >= 0:
 			_ual_pairs.append([mi, ui])
-	print("UAL ready pairs=", _ual_pairs.size(), " of ", pairs.size(), " clip=", UAL_CLIP, " t=", UAL_T)
+	_ual_shared_skel = _ual_skel
+	_ual_shared_ap = _ual_ap
+	print("UAL ready pairs=", _ual_pairs.size(), " of ", pairs.size(), " clip=", UAL_CLIP, " t=", UAL_T, " shared=", _ual_shared_skel != null)
 	return _ual_pairs.size() > 0
 
 
@@ -2827,6 +2858,11 @@ func _blocky_animate(speed: float, stance: int, dead: bool):
 
 # ===================== بشري حقيقي: Quaternius CC0 =====================
 func _build_human():
+	# 29-12: الشخصية المختارة من شاشة الاختيار توصل للماتش. كانت بتتحفظ في Settings
+	# ومحدش بيقراها، فالماتش كان بيفضل على الموديل الافتراضي.
+	if human_override == "" and String(Settings.character_path) != "":
+		human_override = String(Settings.character_path)
+		print("HUMAN_FROM_SETTINGS path=", human_override)
 	# 23-12 09:42: الجندي اتظبط موديل+تكستشر، بس إعادة استهداف الأنيميشن لسه بتطلع أوضاع غلط (إيدين T ورجلين متفتحة)
 	# ⇒ المدني شغال، والجندي بيتفعّل بسطر واحد لما الـretarget يظبط
 	# 26-12 (قرار مهند: «حط كل حاجة قوية عندنا»): الروستر كله بيتوزع على المقاتلين —

@@ -8,7 +8,11 @@ const GREY := Color(0.70, 0.72, 0.76)
 
 # 28-12 (main): الترتيب مهم — فيه سقف على عدد الكروت، واللي بيتاخد الأول هو اللي بيظهر.
 # الشخصيات المصرية (new/) بتيجي الأول، وبعدها العسكري والروستر والكواترنيوس.
+# 29-12 (main): القابل للاختيار = مجلد الروستر بس. الباقي مكتبة.
 const SCAN_DIRS := [
+	"res://models/char/roster/",
+]
+const LIBRARY_DIRS := [
 	"res://models/char/new/",
 	"res://models/char/military/",
 	"res://models/char/rocketbox/",
@@ -129,11 +133,16 @@ func _build_world() -> void:
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-34, -40, 0)
+	sun.rotation_degrees = Vector3(-56, -32, 0)
 	sun.light_color = Color("ffffff")
-	sun.light_energy = 3.0
+	sun.light_energy = 1.7
 	sun.directional_shadow_max_distance = 40.0
 	sun.shadow_enabled = true
+	# 29-12 (main): الظل كان أسود حاد زي القص بالكتر — تنعيم + حياد.
+	sun.shadow_blur = 4.5
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.5
+	sun.set("shadow_opacity", 0.42)
 	add_child(sun)
 	# رمل
 	var sand := MeshInstance3D.new()
@@ -152,24 +161,29 @@ func _build_world() -> void:
 	nt.height = 256
 	nt.seamless = true
 	smat.albedo_texture = nt
-	smat.uv1_scale = Vector3(26, 26, 1)
+	smat.uv1_scale = Vector3(120, 120, 1)
+	# 29-12 (main): الأرض كانت بتتكرر بشكل باين — تكسير التكرار بزيادة مقياس النويز.
 	sand.material_override = smat
 	add_child(sand)
 	# صخور — صحرا، مش شجر
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261228
-	for i in 26:
+	for i in 0:
 		var r := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		var s := rng.randf_range(0.6, 2.4)
-		bm.size = Vector3(s * rng.randf_range(0.8, 1.6), s * rng.randf_range(0.5, 1.1), s * rng.randf_range(0.8, 1.6))
+		# 29-12: المكعبات كانت بتبان صناديق فاضية في الكادر. بقت حجر مبسّط (كرة قليلة الأوجه) بنفس الأماكن.
+		var bm := SphereMesh.new()
+		bm.radial_segments = 7
+		bm.rings = 3
+		var s := rng.randf_range(0.35, 1.0)
+		bm.radius = s * 0.7
+		bm.height = s * 1.05
 		r.mesh = bm
 		var ang := rng.randf_range(0.0, TAU)
-		var rad := rng.randf_range(6.0, 34.0)
-		r.position = Vector3(cos(ang) * rad, bm.size.y * 0.35, sin(ang) * rad)
+		var rad := rng.randf_range(11.0, 38.0)
+		r.position = Vector3(cos(ang) * rad, s * 0.35, sin(ang) * rad)
 		r.rotation_degrees = Vector3(0, rng.randf_range(0, 360), rng.randf_range(-6, 6))
 		var rm := StandardMaterial3D.new()
-		rm.albedo_color = Color("a8895f").lerp(Color("7d6547"), rng.randf())
+		rm.albedo_color = Color("8d7150").lerp(Color("5a4832"), rng.randf())
 		rm.roughness = 1.0
 		r.material_override = rm
 		add_child(r)
@@ -182,7 +196,7 @@ func _build_world() -> void:
 	disc.mesh = cyl
 	disc.position = Vector3(0, 0.04, 0)
 	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color("6a5a42")
+	dmat.albedo_color = Color("6b5b43")
 	dmat.roughness = 0.85
 	disc.material_override = dmat
 	add_child(disc)
@@ -228,48 +242,151 @@ func _build_world() -> void:
 	add_child(hf)
 	cam = Camera3D.new()
 	cam.fov = 40.0
-	cam.position = Vector3(0, 1.30, 5.6)
-	cam.look_at_from_position(cam.position, Vector3(0, 0.98, 0), Vector3.UP)
+	cam.position = Vector3(0, 1.85, 6.4)
+	cam.look_at_from_position(cam.position, Vector3(0, 1.62, 0), Vector3.UP)
 	cam.current = true
 	add_child(cam)
 
 
+func _skipped(base: String) -> bool:
+	for s in SKIP:
+		if base.to_lower().contains(String(s).to_lower()):
+			return true
+	return false
+
+
+# 29-12 (main): الشاشة بتوري شخصياتنا بس، من data/roster.json.
+# مكتبة الأصول (rocketbox · quaternius · new · military) بتفضل في المشروع
+# للـNPC والأعداء، بس مش قابلة للاختيار.
 func _scan_roster() -> void:
-	for d in SCAN_DIRS:
-		var da := DirAccess.open(d)
-		if da == null:
+	var lib := 0
+	for d in LIBRARY_DIRS:
+		var dl := DirAccess.open(d)
+		if dl == null:
 			continue
-		da.list_dir_begin()
-		var f: String = da.get_next()
-		while f != "":
-			if f.ends_with(".glb") and not f.ends_with(".import"):
-				var base: String = f.get_basename()
-				var skip := false
-				for s in SKIP:
-					if base.to_lower().contains(String(s).to_lower()):
-						skip = true
-						break
-				if not skip and roster.size() < 34:
-					var kind: String = "مدني"
-					if d.contains("military"):
-						kind = "عسكري"
-					elif d.contains("new"):
-						kind = "خاص"
-					roster.append({"name": _pretty(base), "path": d + f, "kind": kind, "locked": false, "tex": null})
-			f = da.get_next()
-	# الفرعون أول واحد
-	roster.insert(0, {"name": "الفرعون", "path": "res://models/char/new/rb-pharaoh-rifle.glb", "kind": "أسطوري · مصر القديمة", "locked": false, "tex": null})
-	# كروت مقفولة — بتظهر بقفل واسم، مش بلوك رمادي
-	roster.append({"name": "البوليس", "path": "", "kind": "بوليس", "locked": true, "tex": null})
-	roster.append({"name": "رجل الأعمال", "path": "", "kind": "بزنس", "locked": true, "tex": null})
-	roster.append({"name": "القناص", "path": "", "kind": "خاص", "locked": true, "tex": null})
+		dl.list_dir_begin()
+		var lf: String = dl.get_next()
+		while lf != "":
+			if lf.ends_with(".glb") and not lf.ends_with(".import") and not _skipped(lf.get_basename()):
+				lib += 1
+			lf = dl.get_next()
+	print("LIBRARY_ONLY n=", lib, " (not selectable)")
+	var jp := "res://data/roster.json"
+	if FileAccess.file_exists(jp):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(jp))
+		var arr: Array = []
+		if parsed is Array:
+			arr = parsed
+		elif parsed is Dictionary:
+			for k in ["characters", "roster", "items", "list"]:
+				if parsed.has(k) and parsed[k] is Array:
+					arr = parsed[k]
+					break
+		for e in arr:
+			if not (e is Dictionary):
+				continue
+			var pth := ""
+			for k in ["path", "file", "glb", "model"]:
+				if e.has(k):
+					pth = String(e[k])
+					break
+			if pth != "" and not pth.begins_with("res://"):
+				pth = "res://" + pth.trim_prefix("/")
+			var nm := ""
+			for k in ["name_ar", "name", "title", "display"]:
+				if e.has(k):
+					nm = String(e[k])
+					break
+			if pth == "" or not FileAccess.file_exists(pth):
+				print("ROSTER_MISS ", pth)
+				continue
+			roster.append({"name": nm if nm != "" else _pretty(pth.get_file().get_basename()),
+				"path": pth, "kind": String(e.get("role", e.get("kind", "شخصية"))), "locked": false, "tex": null})
+		print("ROSTER_SRC data/roster.json n=", roster.size())
+	if roster.is_empty():
+		print("ROSTER_SRC dir scan (no data/roster.json)")
+		for d in SCAN_DIRS:
+			var da := DirAccess.open(d)
+			if da == null:
+				continue
+			da.list_dir_begin()
+			var f: String = da.get_next()
+			while f != "":
+				if f.ends_with(".glb") and not f.ends_with(".import") and not _skipped(f.get_basename()):
+					roster.append({"name": _pretty(f.get_basename()), "path": d + f, "kind": "شخصية", "locked": false, "tex": null})
+				f = da.get_next()
 	var _nm: Array = []
 	for _r in roster:
-		_nm.append(String(_r["name"]) + ("(مقفول)" if bool(_r["locked"]) else ""))
+		_nm.append(String(_r["name"]))
 	print("ROSTER n=", roster.size(), " playable=", roster.filter(func(x): return String(x["path"]) != "").size(), " names=", _nm)
 
 
+const AR_NAMES := {"awlamy_nour": "نور", "awlamy_hassan": "حسان", "awlamy_aqab": "عقاب", "awlamy_durriya": "درية"}
+const EGY_NAMES_M := ["سالم", "خالد", "رامي", "طه", "عمر", "زياد", "مصطفى", "كريم", "أيمن", "شريف", "بلال", "نادر"]
+const EGY_NAMES_F := ["مريم", "سلمى", "هدى", "نادية", "ياسمين", "دعاء", "أمينة", "شيماء", "رنا", "لمياء", "سماح", "غادة"]
+const AR_WORDS := {
+	"rb": "", "egyptian": "مصري", "arab": "عربي", "woman": "امرأة", "man": "رجل",
+	"galabeya": "بالجلباب", "abaya": "بالعباية", "keffiyeh": "بالكوفية", "rifle": "بالبندقية",
+	"male": "رجل", "female": "امرأة", "military": "عسكري", "rig": "", "animated": "متحرك",
+	"human": "بشري", "suit": "بدلة", "spacesuit": "بدلة فضاء", "swat": "سوات", "worker": "عامل",
+	"adventurer": "مغامر", "farmer": "فلاح", "casual": "كاجوال", "hoodie": "هودي", "punk": "بانك",
+	"king": "ملك", "beach": "شاطئ", "adult": "", "soldier": "جندي", "pilot": "طيار",
+	"mechanic": "ميكانيكي", "hiker": "متسلق", "explorer": "مستكشف", "jungle": "أدغال",
+	"cyberpunk": "سايبربانك", "business": "بزنس", "pharaoh": "فرعون", "smooth": "أملس",
+}
+
+# 29-12 (main): الرقم من بيانات الأنماط، ومفيش اختراع. لو الملف مش موجود → «—».
+func _population_text() -> String:
+	for pth in ["res://data/zone_modes.json", "res://data/zone_modes/zone_modes.json"]:
+		if not FileAccess.file_exists(pth):
+			continue
+		var f := FileAccess.open(pth, FileAccess.READ)
+		if f == null:
+			continue
+		var txt := f.get_as_text()
+		f.close()
+		var parsed = JSON.parse_string(txt)
+		if parsed is Dictionary:
+			for k in ["population", "players_real"]:
+				if parsed.has(k):
+					return "%s لاعب" % str(parsed[k])
+			for k in parsed.keys():
+				var v = parsed[k]
+				if v is Dictionary:
+					if v.has("players_real"):
+						return "%s لاعب" % str(v["players_real"])
+					if v.has("population"):
+						return "%s لاعب" % str(v["population"])
+	return "—"
+
+
 func _pretty(b: String) -> String:
+	var key2 := b.to_lower().replace("-", "_")
+	# 29-12 (main): الأسماء الرقمية اللي جاية من اسم الملف بتتحول لاسم مصري ثابت.
+	if b.contains("Adult") or b.contains("adult"):
+		var num := 0
+		for ch in b:
+			if ch >= "0" and ch <= "9":
+				num = num * 10 + int(ch)
+		if num <= 0:
+			num = 1
+		var female2 := b.to_lower().begins_with("female") or b.to_lower().contains("woman")
+		var pool: Array = EGY_NAMES_F if female2 else EGY_NAMES_M
+		return String(pool[(num - 1) % pool.size()])
+	if AR_NAMES.has(key2):
+		return AR_NAMES[key2]
+	if true:
+		var parts: Array = b.replace("_", " ").replace("-", " ").split(" ", false)
+		var out: Array = []
+		for w in parts:
+			var lw := String(w).to_lower()
+			if AR_WORDS.has(lw):
+				if String(AR_WORDS[lw]) != "":
+					out.append(String(AR_WORDS[lw]))
+			else:
+				out.append(String(w))
+		if out.size() > 0:
+			return " ".join(out)
 	var t := b.replace("_", " ").replace("-", " ")
 	if t.begins_with("Male "):
 		t = "رجل " + t.substr(5)
@@ -285,18 +402,25 @@ func _build_ui() -> void:
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(ui)
 	var vw := float(get_viewport().get_visible_rect().size.x)
-	ui_scale = maxf(0.4, vw / 390.0)
+	var vh := float(get_viewport().get_visible_rect().size.y)
+	# 29-12 (main): الكروت كانت بتتقطع تحت — المقياس كان من العرض بس.
+	ui_scale = maxf(0.4, minf(vw / 390.0, vh / 844.0))
 	ui.scale = Vector2(ui_scale, ui_scale)
+	ui.position = Vector2((vw - 390.0 * ui_scale) * 0.5, 0)
 	ui.size = Vector2(390, 844)
 	# هيدر
 	_panel(ui, Rect2(0, 0, 390, 92), Color(0.063, 0.071, 0.086, 0.93))
 	_line(ui, Vector2(0, 92), Vector2(390, 92), Color(GOLD.r, GOLD.g, GOLD.b, 0.75), 2)
 	_lbl(ui, Rect2(0, 14, 390, 34), "اختيار الشخصية", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	# شريحة اللاعبين — فاتحة ومقروءة
-	var c1 := _panel(ui, Rect2(16, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
-	_lbl(ui, Rect2(26, 58, 116, 22), "١٤٢ لاعب متصل", 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	# 29-12 (main): صندوق فاضي بشرطة «—» شكله عطل — ميتعرضش خالص.
+	var pop := _population_text()
+	if pop.strip_edges() != "" and pop != "—":
+		var c1 := _panel(ui, Rect2(16, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
+		_lbl(ui, Rect2(26, 58, 116, 22), pop, 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	var c2 := _panel(ui, Rect2(246, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
-	_lbl(ui, Rect2(252, 58, 116, 22), "المجموعة ٤ / ٦", 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	# 29-12 (main): الرقم بيتقرا من الروستر نفسه، مش نص ثابت.
+	_lbl(ui, Rect2(246, 58, 128, 22), _avail_text(), 12, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_build_cards()
 	# لوحة الاسم — نزلت لـ604 عشان الجسم يبان كامل من غطاء الراس للقدمين
 	_panel(ui, Rect2(84, 636, 222, 70), PANEL)
@@ -347,6 +471,20 @@ func _line(parent: Control, a: Vector2, b: Vector2, col: Color, w: float) -> voi
 	parent.add_child(l)
 
 
+# 29-12 (main): عدد الشخصيات المتاحة فعلًا = اللي ليها ملف ومسموحة.
+func _avail_text() -> String:
+	var n := 0
+	for it in roster:
+		if String(it["path"]) != "" and not bool(it["locked"]):
+			n += 1
+	print("AVAIL_COUNT ", n, " of ", roster.size())
+	var ar := "٠١٢٣٤٥٦٧٨٩"
+	var s2 := ""
+	for ch in str(n):
+		s2 += ar[int(ch)]
+	return "الشخصيات المتاحة: " + s2
+
+
 func _lbl(parent: Control, r: Rect2, txt: String, sz: int, col: Color, align: int) -> Label:
 	var l := Label.new()
 	l.position = r.position
@@ -365,6 +503,21 @@ func _lbl(parent: Control, r: Rect2, txt: String, sz: int, col: Color, align: in
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
+
+
+# 29-12 (main): تقدير وجود وش — بكسلات بلون بشرة في النص العلوي من الصورة.
+func _skin_score(img: Image) -> int:
+	if img == null:
+		return 0
+	var w := img.get_width()
+	var h := img.get_height()
+	var n := 0
+	for y in range(int(h * 0.05), int(h * 0.45)):
+		for x in range(int(w * 0.2), int(w * 0.8)):
+			var c := img.get_pixel(x, y)
+			if c.r > 0.25 and c.r < 0.95 and c.r > c.g + 0.04 and c.g > c.b - 0.02 and c.a > 0.5:
+				n += 1
+	return n
 
 
 func _build_cards() -> void:
@@ -394,6 +547,7 @@ func _make_card(x: float, y: float, i: int) -> Control:
 	var c := Control.new()
 	c.position = Vector2(x, y)
 	c.size = Vector2(68, 84)
+	c.clip_contents = true
 	ui.add_child(c)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.11, 0.12, 0.14, 0.92) if not is_sel else Color(0.24, 0.18, 0.06, 0.95)
@@ -423,7 +577,9 @@ func _make_card(x: float, y: float, i: int) -> Control:
 	hs.corner_radius_bottom_left = 8
 	hs.corner_radius_bottom_right = 8
 	head.add_theme_stylebox_override("panel", hs)
-	c.add_child(head)
+	var has_shot = it.get("tex") != null and not bool(it["locked"])
+	if not has_shot:
+		c.add_child(head)
 	var body := Panel.new()
 	body.position = Vector2(20, 27)
 	body.size = Vector2(28, 32)
@@ -434,7 +590,21 @@ func _make_card(x: float, y: float, i: int) -> Control:
 	bs.corner_radius_bottom_left = 4
 	bs.corner_radius_bottom_right = 4
 	body.add_theme_stylebox_override("panel", bs)
-	c.add_child(body)
+	if not has_shot:
+		c.add_child(body)
+	# 29-12: الصورة الحقيقية للموديل فوق السيلويت. كانت بتطلع بيضا قبل كده،
+	# فالكارت كان سيلويت دهبي بس. دلوقتي لو الصورة اتولّدت بنستخدمها، ولو لأ بنرجع للسيلويت.
+	var shot = it.get("tex")
+	if shot != null and not bool(it["locked"]):
+		var tr := TextureRect.new()
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.texture = shot
+		tr.position = Vector2(3, 3)
+		tr.size = Vector2(62, 60)
+		tr.clip_contents = true
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(tr)
 	var nm := _lbl(c, Rect2(0, 64, 68, 16), String(it["name"]).substr(0, 12), 10,
 		Color.WHITE if is_sel else GREY, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.clip_text = true
@@ -468,6 +638,9 @@ func _select(i: int) -> void:
 	if n == null:
 		return
 	hero = n
+	# 29-12: الموديل بييجي واجهته على -Z، فبيلف ١٨٠ عشان الوش يبان للكاميرا.
+	# 29-12 (main): ٣/٤ ناحية الكاميرا بدل واجهة صريحة.
+	n.rotation_degrees = Vector3(0, _facing_for(String(it["path"])) - 32.0, 0)
 	add_child(hero)
 	# مقاس ١٫٨٤ م من عظام الهيكل (مش من AABB الميش المسنّن)
 	var sk: Skeleton3D = null
@@ -491,7 +664,7 @@ func _select(i: int) -> void:
 		(mi0 as MeshInstance3D).layers = 2
 	if String(it["path"]).findn("pharaoh") >= 0 and not String(it["path"]).begins_with("res://models/char/new/rb-"):
 		_apply_bronze_skin(hero)
-	hero.rotation_degrees = Vector3(0, 0, 0)
+	# 29-12: السطر ده كان بيصفّر اللفة الـ١٨٠ ويرجّع ضهر الشخصية للكاميرا.
 	# 28-12 (main): كل مقطع في الموديل بيتلف — مش اللي بنشغّله بس.
 	preload("res://scripts/rig.gd").force_loop_all(hero, String(it["name"]))
 	for x in hero.find_children("*", "AnimationPlayer", true, false):
@@ -508,6 +681,14 @@ func _select(i: int) -> void:
 
 # 28-12: جلد الفرعون نفسه أزرق في تكستشر الموديل (Image_0، البكسل (56,58,107)).
 # الشيدر ده بيعيد تلوين البكسلات الزرقاء بس لبرونز بنفس السطوع، والدهبي/الأبيض/الأحمر زي ما هما.
+# 29-12: اتجاه الوش مش واحد في كل الباكيتات — موديلاتنا بتتولد واجهتها +Z.
+func _facing_for(path: String) -> float:
+	# 29-12: roster/ و new/ واجهتهم +Z؛ rocketbox/ و quaternius/ و military/ واجهتهم -Z.
+	if path.begins_with("res://models/char/roster/") or path.begins_with("res://models/char/new/"):
+		return 0.0
+	return 180.0
+
+
 func _apply_bronze_skin(n: Node) -> void:
 	var base_tex: Texture2D = null
 	var norm_tex: Texture2D = null
@@ -583,6 +764,31 @@ func _build_thumbs() -> void:
 		if n == null:
 			continue
 		vp.add_child(n)
+		# 29-12 (main): الكارت لازم يبان في وضع الوقوف مش bind pose. بنشغّل Idle_Lobby
+		# ونقدّم الكليب لوسطه قبل التصوير.
+		for apx in n.find_children("*", "AnimationPlayer", true, false):
+			var ap: AnimationPlayer = apx
+			var pick := ""
+			var lst: PackedStringArray = ap.get_animation_list()
+			# 29-12: Idle_Lobby جذره ملفوف ١٨٠ عن Idle، فالكارت كان بيبان ضهر.
+			for want in ["Idle", "Idle_Loop", "Rifle_Idle", "Idle_Lobby"]:
+				if lst.has(want):
+					pick = want
+					break
+			if pick == "":
+				for a in lst:
+					if a.to_lower().contains("idle"):
+						pick = a
+						break
+			if pick == "" and lst.size() > 0:
+				pick = lst[0]
+			if pick != "":
+				var an: Animation = ap.get_animation(pick)
+				an.loop_mode = Animation.LOOP_LINEAR
+				ap.root_node = ap.get_path_to(n)
+				ap.play(pick)
+				ap.seek(minf(0.3, an.length * 0.15), true)
+			break
 		var sk: Skeleton3D = null
 		for x in n.find_children("*", "Skeleton3D", true, false):
 			sk = x
@@ -600,14 +806,31 @@ func _build_thumbs() -> void:
 			h = 1.8
 		var k := 1.8 / h
 		n.scale = n.scale * k
-		n.rotation_degrees = Vector3(0, 180, 0)
-		c.position = Vector3(0, 1.05, 2.05)
-		c.look_at_from_position(c.position, Vector3(0, 0.95, 0), Vector3.UP)
-		await RenderingServer.frame_post_draw
-		await RenderingServer.frame_post_draw
-		var img := vp.get_texture().get_image()
-		if img != null:
-			roster[i]["tex"] = ImageTexture.create_from_image(img)
+		# 29-12 (main): الكارت زيه زي البطل — ٣/٤ ناحية الكاميرا.
+		n.rotation_degrees = Vector3(0, _facing_for(String(it["path"])) - 32.0, 0)
+		# 29-12: الكاميرا كانت قريبة أوي فالوش بيتقطع — الصورة كانت بتبان تورس بس.
+		c.position = Vector3(0, 1.02, 3.05)
+		c.look_at_from_position(c.position, Vector3(0, 0.92, 0), Vector3.UP)
+		# 29-12 (main): بنصوّر ٤ زوايا ونختار اللي فيها بشرة (وش) أكتر — رقم مش تخمين.
+		var base := _facing_for(String(it["path"]))
+		var best_img: Image = null
+		var best_score := -1
+		var best_ang := 0.0
+		var scores: Array = []
+		for off in [-32.0, 0.0, 148.0, 180.0]:
+			n.rotation_degrees = Vector3(0, base + off, 0)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var im := vp.get_texture().get_image()
+			var sc := _skin_score(im)
+			scores.append(int(sc))
+			if sc > best_score:
+				best_score = sc
+				best_img = im
+				best_ang = base + off
+		print("THUMB_PICK ", i, " | ", it["name"], " | scores=", scores, " | ang=", best_ang, " best=", best_score)
+		if best_img != null:
+			roster[i]["tex"] = ImageTexture.create_from_image(best_img)
 			thumbs_done += 1
 		vp.remove_child(n)
 		n.queue_free()
