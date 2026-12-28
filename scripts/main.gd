@@ -809,6 +809,71 @@ func _match60() -> void:
 	get_tree().quit()
 
 
+func _loottest() -> void:
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _tgt = nearest_loot(player.global_position, 500.0)
+	if _tgt == null:
+		print("LOOTTEST no_crate")
+		get_tree().quit()
+		return
+	player.global_position = Vector3(_tgt.x + 1.0, _tgt.y + 0.3, _tgt.z)
+	player.velocity = Vector3.ZERO
+	for _i in 12:
+		await get_tree().process_frame
+	var _n0: int = loot.size()
+	var _in_reach: bool = loot_in_reach(player.global_position) != null
+	var _hp0: float = player.hp
+	pickup_near(player)
+	for _i2 in 20:
+		await get_tree().process_frame
+	print("LOOTTEST crate=true in_reach=", _in_reach, " loot_before=", _n0, " loot_after=", loot.size(),
+		" opened=", loot.size() != _n0, " hp_before=", snappedf(_hp0, 0.1), " hp_after=", snappedf(player.hp, 0.1),
+		" weapon=", String(player.weapon))
+	get_tree().quit()
+
+
+func _combattest() -> void:
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _bt = null
+	for _f in fighters:
+		if _f != null and is_instance_valid(_f) and not _f.dead:
+			_bt = _f
+			break
+	if _bt == null:
+		print("COMBATTEST no_bot")
+		get_tree().quit()
+		return
+	var _bp: Vector3 = _bt.global_position
+	player.global_position = Vector3(_bp.x + 15.0, height_at(_bp.x + 15.0, _bp.z) + 0.3, _bp.z)
+	player.velocity = Vector3.ZERO
+	for _i in 12:
+		await get_tree().process_frame
+	var _bhp0: float = _bt.hp
+	var _php0: float = player.hp
+	var _hits := 0
+	var _t_end := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < _t_end:
+		if player.try_fire(_bt.global_position + Vector3(0, 1.0, 0)):
+			_hits += 1
+		await get_tree().process_frame
+	print("COMBATTEST bot_hp_before=", snappedf(_bhp0, 0.1), " bot_hp_after=", snappedf(_bt.hp, 0.1),
+		" player_hp_after=", snappedf(player.hp, 0.1), " hits=", _hits, " bot_dead=", _bt.dead,
+		" dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1))
+	get_tree().quit()
+
+
 func _play60() -> void:
 	# 28-12 (main): جولة ٦٠ ثانية مبرمجة — يمشي · يفتح صندوق · ياخد سلاح · يشتبك.
 	var _t0 := Time.get_ticks_msec()
@@ -824,6 +889,8 @@ func _play60() -> void:
 		await get_tree().process_frame
 	print("DRAWS total=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 	var _walked := 0.0
+	var _block_n := 0
+	var _strafe := 1
 	var _crates := 0
 	var _weapon := String(player.weapon) if player.weapon != null else "none"
 	var _fights := 0
@@ -840,8 +907,18 @@ func _play60() -> void:
 					_phase = 1
 				else:
 					var _dir := Vector3(_tgt.x - player.global_position.x, 0.0, _tgt.z - player.global_position.z).normalized()
-					player.move_and_collide(_dir * 0.09)
-					_walked += 0.09
+					# لو خبطنا في حيطة، نلف حوالينها بدل ما نقف ونزن.
+					var _col: Variant = player.move_and_collide(_dir * 0.09)
+					if _col != null:
+						_block_n += 1
+						if _block_n > 6:
+							_strafe = 1 if (_block_n / 6) % 2 == 0 else -1
+							_dir = Vector3(-_dir.z * float(_strafe), 0.0, _dir.x * float(_strafe))
+							player.move_and_collide(_dir * 0.09)
+							_walked += 0.09
+					else:
+						_block_n = 0
+						_walked += 0.09
 		elif _phase == 1:
 			var _before := String(player.weapon) if player.weapon != null else "none"
 			pickup_near(player)
@@ -1444,7 +1521,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1472,6 +1549,10 @@ func _ready():
 		_match60.call_deferred()
 	if OS.get_cmdline_user_args().has("--play60"):
 		_play60.call_deferred()
+	if OS.get_cmdline_user_args().has("--loottest"):
+		_loottest.call_deferred()
+	if OS.get_cmdline_user_args().has("--combattest"):
+		_combattest.call_deferred()
 	if OS.get_cmdline_user_args().has("--shots3"):
 		_shots3.call_deferred()
 	if OS.get_cmdline_user_args().has("--hudshot"):
