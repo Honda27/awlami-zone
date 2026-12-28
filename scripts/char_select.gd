@@ -1,0 +1,428 @@
+extends Node3D
+# 28-12 (مهند): شاشة اختيار الشخصية. عالم اللعبة نفسه (صحرا) + الفرعون في النص
+# + شبكة شخصيات على الجنبين بصور حقيقية من نفس الموديلات، والمقفول بقفل واسمه.
+
+const GOLD := Color("bc8a13")
+const PANEL := Color(0.086, 0.094, 0.114, 0.88)
+const GREY := Color(0.70, 0.72, 0.76)
+
+const SCAN_DIRS := [
+	"res://models/char/military/",
+	"res://models/char/rocketbox/",
+	"res://models/char/quaternius/",
+	"res://models/char/new/",
+]
+const SKIP := ["soldier_anim", "Military_Static", "Military_Walk", "soldier_mixamo_rigged",
+	"monster", "animated_human", "pharaoh", "army_soldier"]
+
+var roster: Array = []      # {name, path, kind, locked, tex}
+var sel := 0
+var hero: Node3D = null
+var hero_ap: AnimationPlayer = null
+var cam: Camera3D = null
+var ui: Control = null
+var ui_scale := 1.0
+var thumbs_done := 0
+var cards: Array = []
+var name_lbl: Label = null
+var kind_lbl: Label = null
+var desc_lbl: Label = null
+var count_lbl: Label = null
+
+
+func _ready() -> void:
+	_build_world()
+	_scan_roster()
+	_build_ui()
+	await get_tree().process_frame
+	_select(0)
+	_build_thumbs()
+
+
+func _build_world() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color("3f6ea8")
+	sm.sky_horizon_color = Color("d9c49a")
+	sm.ground_horizon_color = Color("c9ad7f")
+	sm.ground_bottom_color = Color("8a6f4a")
+	sm.sun_angle_max = 18.0
+	sky.sky_material = sm
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
+	e.fog_enabled = true
+	e.fog_light_color = Color("d8c39c")
+	e.fog_density = 0.004
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_exposure = 1.0
+	we.environment = e
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-34, -40, 0)
+	sun.light_color = Color("fff2dc")
+	sun.light_energy = 2.2
+	sun.shadow_enabled = true
+	add_child(sun)
+	# رمل
+	var sand := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(160, 160)
+	sand.mesh = pm
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color("c2a578")
+	smat.roughness = 0.95
+	sand.material_override = smat
+	add_child(sand)
+	# صخور — صحرا، مش شجر
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261228
+	for i in 26:
+		var r := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var s := rng.randf_range(0.6, 2.4)
+		bm.size = Vector3(s * rng.randf_range(0.8, 1.6), s * rng.randf_range(0.5, 1.1), s * rng.randf_range(0.8, 1.6))
+		r.mesh = bm
+		var ang := rng.randf_range(0.0, TAU)
+		var rad := rng.randf_range(6.0, 34.0)
+		r.position = Vector3(cos(ang) * rad, bm.size.y * 0.35, sin(ang) * rad)
+		r.rotation_degrees = Vector3(0, rng.randf_range(0, 360), rng.randf_range(-6, 6))
+		var rm := StandardMaterial3D.new()
+		rm.albedo_color = Color("a8895f").lerp(Color("7d6547"), rng.randf())
+		rm.roughness = 1.0
+		r.material_override = rm
+		add_child(r)
+	# منصة صغيرة — مش بيدستال عملاق
+	var disc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.25
+	cyl.bottom_radius = 1.32
+	cyl.height = 0.08
+	disc.mesh = cyl
+	disc.position = Vector3(0, 0.04, 0)
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color("8d7a5c")
+	dmat.roughness = 0.85
+	disc.material_override = dmat
+	add_child(disc)
+	cam = Camera3D.new()
+	cam.fov = 40.0
+	cam.position = Vector3(0, 1.30, 5.6)
+	cam.look_at_from_position(cam.position, Vector3(0, 0.98, 0), Vector3.UP)
+	cam.current = true
+	add_child(cam)
+
+
+func _scan_roster() -> void:
+	for d in SCAN_DIRS:
+		var da := DirAccess.open(d)
+		if da == null:
+			continue
+		da.list_dir_begin()
+		var f: String = da.get_next()
+		while f != "":
+			if f.ends_with(".glb") and not f.ends_with(".import"):
+				var base: String = f.get_basename()
+				var skip := false
+				for s in SKIP:
+					if base.to_lower().contains(String(s).to_lower()):
+						skip = true
+						break
+				if not skip and roster.size() < 22:
+					var kind: String = "مدني"
+					if d.contains("military"):
+						kind = "عسكري"
+					elif d.contains("new"):
+						kind = "خاص"
+					roster.append({"name": _pretty(base), "path": d + f, "kind": kind, "locked": false, "tex": null})
+			f = da.get_next()
+	# الفرعون أول واحد
+	roster.insert(0, {"name": "الفرعون", "path": "res://models/char/new/pharaoh_fixed.glb", "kind": "أسطوري · مصر القديمة", "locked": false, "tex": null})
+	# كروت مقفولة — بتظهر بقفل واسم، مش بلوك رمادي
+	roster.append({"name": "البوليس", "path": "", "kind": "بوليس", "locked": true, "tex": null})
+	roster.append({"name": "رجل الأعمال", "path": "", "kind": "بزنس", "locked": true, "tex": null})
+	roster.append({"name": "القناص", "path": "", "kind": "خاص", "locked": true, "tex": null})
+
+
+func _pretty(b: String) -> String:
+	var t := b.replace("_", " ").replace("-", " ")
+	if t.begins_with("Male "):
+		t = "رجل " + t.substr(5)
+	elif t.begins_with("Female "):
+		t = "امرأة " + t.substr(7)
+	return t
+
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Control.new()
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(ui)
+	var vw := float(get_viewport().get_visible_rect().size.x)
+	ui_scale = maxf(0.4, vw / 390.0)
+	ui.scale = Vector2(ui_scale, ui_scale)
+	ui.size = Vector2(390, 844)
+	# هيدر
+	_panel(ui, Rect2(0, 0, 390, 92), Color(0.063, 0.071, 0.086, 0.93))
+	_line(ui, Vector2(0, 92), Vector2(390, 92), Color(GOLD.r, GOLD.g, GOLD.b, 0.75), 2)
+	_lbl(ui, Rect2(0, 14, 390, 34), "اختيار الشخصية", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	# شريحة اللاعبين — فاتحة ومقروءة
+	var c1 := _panel(ui, Rect2(16, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
+	_lbl(ui, Rect2(26, 58, 116, 22), "١٤٢ لاعب متصل", 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var c2 := _panel(ui, Rect2(246, 56, 128, 26), Color(0.24, 0.27, 0.32, 0.95))
+	_lbl(ui, Rect2(252, 58, 116, 22), "المجموعة ٤ / ٦", 13, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	_build_cards()
+	# لوحة الاسم — نزلت لـ604 عشان الجسم يبان كامل من غطاء الراس للقدمين
+	_panel(ui, Rect2(84, 604, 222, 80), PANEL)
+	_line(ui, Vector2(84, 604), Vector2(306, 604), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 2)
+	name_lbl = _lbl(ui, Rect2(84, 610, 222, 34), "الفرعون", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	kind_lbl = _lbl(ui, Rect2(84, 644, 222, 30), "أسطوري · مصر القديمة", 13, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	# الشرائح — أكبر وفيهم شريط امتلاء
+	var stats := [["سرعة", 0.78], ["درع", 0.92], ["دقة", 0.85]]
+	var x0 := 195.0 - (3.0 * 112.0) / 2.0
+	for i in stats.size():
+		var x: float = x0 + i * 112.0
+		_panel(ui, Rect2(x, 684, 104, 50), Color(0.10, 0.11, 0.13, 0.9))
+		_lbl(ui, Rect2(x + 8, 686, 88, 20), String(stats[i][0]), 13, GREY, HORIZONTAL_ALIGNMENT_RIGHT)
+		var bar_bg := _panel(ui, Rect2(x + 8, 714, 88, 10), Color(0.20, 0.22, 0.26, 1.0))
+		var fill := _panel(ui, Rect2(x + 8, 714, 88.0 * float(stats[i][1]), 10), GOLD)
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# الفراغ اللي تحت — وصف + عدد الشخصيات المتاحة
+	_panel(ui, Rect2(0, 742, 390, 34), Color(0.05, 0.06, 0.07, 0.75))
+	desc_lbl = _lbl(ui, Rect2(16, 756, 358, 18), "حارس الصحراء — يتحرك أسرع على الرمل ودرعه بيقلل الضرر ١٢٪", 11, Color(0.80, 0.83, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
+	count_lbl = _lbl(ui, Rect2(16, 740, 358, 18), "١٩ شخصية متاحة", 12, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	# أزرار
+	var okb := _panel(ui, Rect2(202, 784, 152, 50), GOLD)
+	_lbl(ui, Rect2(202, 784, 152, 50), "تأكيد", 23, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
+	var bkb := _panel(ui, Rect2(36, 784, 150, 50), Color(0.15, 0.16, 0.19, 0.95))
+	_lbl(ui, Rect2(36, 784, 150, 50), "رجوع", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _panel(parent: Control, r: Rect2, col: Color) -> Panel:
+	var p := Panel.new()
+	p.position = r.position
+	p.size = r.size
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.corner_radius_top_left = 6
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_left = 6
+	sb.corner_radius_bottom_right = 6
+	p.add_theme_stylebox_override("panel", sb)
+	parent.add_child(p)
+	return p
+
+
+func _line(parent: Control, a: Vector2, b: Vector2, col: Color, w: float) -> void:
+	var l := Line2D.new()
+	l.points = PackedVector2Array([a, b])
+	l.width = w
+	l.default_color = col
+	parent.add_child(l)
+
+
+func _lbl(parent: Control, r: Rect2, txt: String, sz: int, col: Color, align: int) -> Label:
+	var l := Label.new()
+	l.position = r.position
+	l.size = r.size
+	l.text = txt
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	var fnt: Font = load("res://assets/fonts/Tajawal-Bold.ttf")
+	if fnt != null:
+		l.add_theme_font_override("font", fnt)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _build_cards() -> void:
+	for c in cards:
+		if is_instance_valid(c):
+			c.queue_free()
+	cards.clear()
+	var left := 0
+	var right := 0
+	for i in roster.size():
+		var x := 8.0 if (i % 2 == 0) else 314.0
+		var idx := left if (i % 2 == 0) else right
+		if i % 2 == 0:
+			left += 1
+		else:
+			right += 1
+		var y := 106.0 + idx * 92.0
+		if y > 106.0 + 3 * 92.0 + 4.0:
+			continue
+		var card := _make_card(x, y, i)
+		cards.append(card)
+
+
+func _make_card(x: float, y: float, i: int) -> Control:
+	var it: Dictionary = roster[i]
+	var is_sel := i == sel
+	var c := Control.new()
+	c.position = Vector2(x, y)
+	c.size = Vector2(68, 84)
+	ui.add_child(c)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.11, 0.12, 0.14, 0.92) if not is_sel else Color(0.24, 0.18, 0.06, 0.95)
+	bg.corner_radius_top_left = 7
+	bg.corner_radius_top_right = 7
+	bg.corner_radius_bottom_left = 7
+	bg.corner_radius_bottom_right = 7
+	bg.border_width_left = 2 if is_sel else 1
+	bg.border_width_top = 2 if is_sel else 1
+	bg.border_width_right = 2 if is_sel else 1
+	bg.border_width_bottom = 2 if is_sel else 1
+	bg.border_color = GOLD if is_sel else Color(0.27, 0.29, 0.33)
+	var p := Panel.new()
+	p.size = Vector2(68, 84)
+	p.add_theme_stylebox_override("panel", bg)
+	c.add_child(p)
+	var tr := TextureRect.new()
+	tr.position = Vector2(4, 4)
+	tr.size = Vector2(60, 58)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture = it["tex"]
+	c.add_child(tr)
+	var nm := _lbl(c, Rect2(0, 64, 68, 16), String(it["name"]).substr(0, 12), 10,
+		Color.WHITE if is_sel else GREY, HORIZONTAL_ALIGNMENT_CENTER)
+	nm.clip_text = true
+	if bool(it["locked"]):
+		var lk := _lbl(c, Rect2(0, 4, 68, 58), "🔒", 22, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		lk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tr.modulate = Color(0.25, 0.26, 0.3, 1.0)
+	return c
+
+
+# ---------- اختيار الشخصية ----------
+func _select(i: int) -> void:
+	if roster.is_empty():
+		return
+	sel = clampi(i, 0, roster.size() - 1)
+	var it: Dictionary = roster[sel]
+	if name_lbl != null:
+		name_lbl.text = String(it["name"])
+	if kind_lbl != null:
+		kind_lbl.text = String(it["kind"])
+	if hero != null and is_instance_valid(hero):
+		hero.queue_free()
+		hero = null
+		hero_ap = null
+	if String(it["path"]) == "" or not FileAccess.file_exists(String(it["path"])):
+		return
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(ProjectSettings.globalize_path(String(it["path"])), st) != OK:
+		return
+	var n := d.generate_scene(st)
+	if n == null:
+		return
+	hero = n
+	add_child(hero)
+	# مقاس ١٫٨٤ م من عظام الهيكل (مش من AABB الميش المسنّن)
+	var sk: Skeleton3D = null
+	for x in hero.find_children("*", "Skeleton3D", true, false):
+		sk = x
+		break
+	var h := 0.0
+	if sk != null:
+		var lo := 1.0e9
+		var hi := -1.0e9
+		for b in sk.get_bone_count():
+			var py: float = (sk.global_transform * sk.get_bone_global_pose(b).origin).y
+			lo = minf(lo, py)
+			hi = maxf(hi, py)
+		h = hi - lo
+	if h > 0.2:
+		var k := 1.84 / h
+		hero.scale = hero.scale * k
+	hero.position = Vector3(0, 0.08, 0)
+	hero.rotation_degrees = Vector3(0, 0, 0)
+	for x in hero.find_children("*", "AnimationPlayer", true, false):
+		hero_ap = x
+		break
+	if hero_ap != null:
+		for an in ["Rifle_Idle", "Idle", "Idle_Loop", "ual/Idle_Loop"]:
+			if hero_ap.has_animation(an):
+				hero_ap.play(an)
+				hero_ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+				break
+	_build_cards()
+
+
+# ---------- صور حقيقية لكل شخصية ----------
+func _build_thumbs() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(120, 116)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.own_world_3d = true
+	add_child(vp)
+	var c := Camera3D.new()
+	c.fov = 32.0
+	vp.add_child(c)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_color = Color(0, 0, 0, 0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.75, 0.75, 0.78)
+	env.ambient_light_energy = 1.1
+	we.environment = env
+	vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-18, -35, 0)
+	sun.light_energy = 1.6
+	vp.add_child(sun)
+	for i in roster.size():
+		var it: Dictionary = roster[i]
+		if bool(it["locked"]) or String(it["path"]) == "" or not FileAccess.file_exists(String(it["path"])):
+			continue
+		var d := GLTFDocument.new()
+		var st := GLTFState.new()
+		if d.append_from_file(ProjectSettings.globalize_path(String(it["path"])), st) != OK:
+			continue
+		var n := d.generate_scene(st)
+		if n == null:
+			continue
+		vp.add_child(n)
+		var sk: Skeleton3D = null
+		for x in n.find_children("*", "Skeleton3D", true, false):
+			sk = x
+			break
+		var h := 0.0
+		if sk != null:
+			var lo := 1.0e9
+			var hi := -1.0e9
+			for b in sk.get_bone_count():
+				var py: float = (sk.global_transform * sk.get_bone_global_pose(b).origin).y
+				lo = minf(lo, py)
+				hi = maxf(hi, py)
+			h = hi - lo
+		if h < 0.2:
+			h = 1.8
+		var k := 1.8 / h
+		n.scale = n.scale * k
+		n.rotation_degrees = Vector3(0, 180, 0)
+		c.position = Vector3(0, 1.05, 2.05)
+		c.look_at_from_position(c.position, Vector3(0, 0.95, 0), Vector3.UP)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		if img != null:
+			roster[i]["tex"] = ImageTexture.create_from_image(img)
+			thumbs_done += 1
+		vp.remove_child(n)
+		n.queue_free()
+		if thumbs_done % 4 == 0:
+			_build_cards()
+	print("CHARSELECT thumbs=", thumbs_done, " roster=", roster.size())
+	_build_cards()

@@ -17,6 +17,7 @@ const GrassMod = preload("res://scripts/world/grass.gd")
 const MaterialsMod = preload("res://scripts/world/materials.gd")
 const SceneryMod = preload("res://scripts/world/scenery.gd")
 const ZonemapMod = preload("res://scripts/world/zonemap.gd")
+const InteriorMod = preload("res://scripts/world/interior.gd")
 const HALF = 1035.0
 
 func _init() -> void:
@@ -32,6 +33,7 @@ func _init() -> void:
 	_materials = MaterialsMod.new(self)
 	_scenery = SceneryMod.new(self)
 	_zonemap = ZonemapMod.new(self)
+	_interior = InteriorMod.new(self)
 const Field = preload("res://scripts/terrain_field.gd")
 const Kit = preload("res://scripts/kit.gd")
 const CHUNKS = 4
@@ -43,7 +45,6 @@ var terrain_ms := 0
 var house_stats := {}
 
 var game
-var _interior
 # 23-12: طبقة إضاءة خاصة باللوت — ضوء تعبئة بيضرب اللوت بس، مش المشهد
 const LOOT_LAYER_BIT := 4
 var mats = {}
@@ -59,6 +60,11 @@ var _water = null  # وحدة water (scripts/world/water.gd)
 var _loot = null  # وحدة loot (scripts/world/loot.gd)
 var _roads = null  # وحدة roads (scripts/world/roads.gd)
 var _city = null  # وحدة city (scripts/world/city.gd)
+# 28-12 (خطأ vc291): build.gd بيسند H._interior لكن world.gd مكانش معرّفها خالص،
+# فجودوت بيرمي «Invalid assignment of property _interior on Node3D (world.gd)».
+# الحل الجذري: تعريف صريح غير مقيّد (Variant) زي باقي الوحدات (_city/_roads/_loot)
+# + إنشاؤها في نفس مكان إنشاء باقي الوحدات. مش تحايل ومش نوع مخصوص لوحدة واحدة.
+var _interior = null  # وحدة interior (scripts/world/interior.gd)
 var tree_count = 0
 var rock_count = 0
 var grass_count = 0
