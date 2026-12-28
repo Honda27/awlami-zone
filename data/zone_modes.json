@@ -1,0 +1,773 @@
+{
+ "version": 2,
+ "note": "كل رقم نمط في اللعبة عايش هنا. الكود مابيعرفش رقم واحد من نفسه. النسخة ٢٫٢ — ٢٩ ديسمبر ٢٠٢٦.",
+ "map": {
+  "size_m": 2070,
+  "half_extent_m": 990,
+  "safe_radius_m": 985,
+  "area_km2": 3.92,
+  "volcano": {
+   "name": "فوهة",
+   "x": 0,
+   "z": 0
+  },
+  "regions": [
+   "البلدة المصرية",
+   "الرملة المفتوحة",
+   "الأرض الصخرية",
+   "حزام الشجر",
+   "حافة الترعة"
+  ]
+ },
+ "players_cap": 100,
+ "players_cap_evidence": "MAX_PLAYERS=100 في scripts/net.gd (كوميت 0820a2d) — تشغيل ١٠٠ لاعب: ٧٦٧ ميجا · ٩٢٬٧٦٣ object · ٣٨٪ من ميزانية الجهاز",
+ "density_note": "١٠٠ لاعب ÷ ٣٫٩٢ كم² = ٢٥٫٥ لاعب/كم²",
+ "default_family": "normal",
+ "default_format": "solo",
+ "ranked_entry_matches": 10,
+ "rank_points": {
+  "win": 60,
+  "top10": 25,
+  "per_kill": 12,
+  "kill_cap": 5,
+  "top_n": 10
+ },
+ "tiers": [
+  {
+   "id": "trainee",
+   "name": "تلميذ",
+   "rp": 0,
+   "entry_cost": 0
+  },
+  {
+   "id": "sanayei",
+   "name": "صنايعي",
+   "rp": 400,
+   "entry_cost": 0
+  },
+  {
+   "id": "usta",
+   "name": "أسطى",
+   "rp": 900,
+   "entry_cost": 10
+  },
+  {
+   "id": "moallem",
+   "name": "معلّم",
+   "rp": 1600,
+   "entry_cost": 20
+  },
+  {
+   "id": "pasha",
+   "name": "باشا",
+   "rp": 2500,
+   "entry_cost": 30
+  },
+  {
+   "id": "pasha_awwal",
+   "name": "باشا أول",
+   "rp": 3600,
+   "entry_cost": 40
+  },
+  {
+   "id": "legend",
+   "name": "أسطورة الحتة",
+   "rp": 5000,
+   "entry_cost": 60
+  }
+ ],
+ "season": {
+  "weeks": 8,
+  "split_weeks": 4,
+  "soft_reset_tiers_down": 1,
+  "finale_days": 1,
+  "season_file": "res://data/zone_season.json"
+ },
+ "circles_superseded_spec_v2": {
+  "count": 6,
+  "first_radius_m": 650,
+  "damage_min": 1,
+  "damage_max": 20,
+  "note": "تصميم النسخة ٢ — اتنقل هنا بعد قرار مدير اللعبة. مش متشال، ومش مستخدم."
+ },
+ "formats": [
+  {
+   "id": "solo",
+   "name": "لوحدك",
+   "family": "normal",
+   "players": 100,
+   "teams": 100,
+   "minutes": 14,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_m": 985.0,
+    "final_radius_m": 22.5,
+    "damage_min": 0.4,
+    "damage_max": 9.0,
+    "damage_unit": "percent_per_second",
+    "window_minutes": 12,
+    "shrink_ratio": 0.583,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 985.0,
+      "at_seconds": 0,
+      "damage_percent": 0.4
+     },
+     {
+      "i": 1,
+      "radius_m": 574.1,
+      "at_seconds": 103,
+      "damage_percent": 1.63
+     },
+     {
+      "i": 2,
+      "radius_m": 334.6,
+      "at_seconds": 206,
+      "damage_percent": 2.86
+     },
+     {
+      "i": 3,
+      "radius_m": 195.0,
+      "at_seconds": 309,
+      "damage_percent": 4.09
+     },
+     {
+      "i": 4,
+      "radius_m": 113.7,
+      "at_seconds": 411,
+      "damage_percent": 5.31
+     },
+     {
+      "i": 5,
+      "radius_m": 66.2,
+      "at_seconds": 514,
+      "damage_percent": 6.54
+     },
+     {
+      "i": 6,
+      "radius_m": 38.6,
+      "at_seconds": 617,
+      "damage_percent": 7.77
+     },
+     {
+      "i": 7,
+      "radius_m": 22.5,
+      "at_seconds": 720,
+      "damage_percent": 9.0
+     }
+    ],
+    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق"
+  },
+  {
+   "id": "duo",
+   "name": "الاتنين",
+   "family": "normal",
+   "players": 100,
+   "teams": 50,
+   "minutes": 14,
+   "revive": {
+    "type": "teammate",
+    "after_seconds": 4,
+    "uses": 0
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_m": 985.0,
+    "final_radius_m": 22.5,
+    "damage_min": 0.4,
+    "damage_max": 9.0,
+    "damage_unit": "percent_per_second",
+    "window_minutes": 12,
+    "shrink_ratio": 0.583,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 985.0,
+      "at_seconds": 0,
+      "damage_percent": 0.4
+     },
+     {
+      "i": 1,
+      "radius_m": 574.1,
+      "at_seconds": 103,
+      "damage_percent": 1.63
+     },
+     {
+      "i": 2,
+      "radius_m": 334.6,
+      "at_seconds": 206,
+      "damage_percent": 2.86
+     },
+     {
+      "i": 3,
+      "radius_m": 195.0,
+      "at_seconds": 309,
+      "damage_percent": 4.09
+     },
+     {
+      "i": 4,
+      "radius_m": 113.7,
+      "at_seconds": 411,
+      "damage_percent": 5.31
+     },
+     {
+      "i": 5,
+      "radius_m": 66.2,
+      "at_seconds": 514,
+      "damage_percent": 6.54
+     },
+     {
+      "i": 6,
+      "radius_m": 38.6,
+      "at_seconds": 617,
+      "damage_percent": 7.77
+     },
+     {
+      "i": 7,
+      "radius_m": 22.5,
+      "at_seconds": 720,
+      "damage_percent": 9.0
+     }
+    ],
+    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب"
+  },
+  {
+   "id": "squad",
+   "name": "الشلّة",
+   "family": "normal",
+   "players": 100,
+   "teams": 25,
+   "minutes": 16,
+   "revive": {
+    "type": "kiosk",
+    "after_seconds": 0,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_m": 985.0,
+    "final_radius_m": 22.5,
+    "damage_min": 0.4,
+    "damage_max": 9.0,
+    "damage_unit": "percent_per_second",
+    "window_minutes": 12,
+    "shrink_ratio": 0.583,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 985.0,
+      "at_seconds": 0,
+      "damage_percent": 0.4
+     },
+     {
+      "i": 1,
+      "radius_m": 574.1,
+      "at_seconds": 103,
+      "damage_percent": 1.63
+     },
+     {
+      "i": 2,
+      "radius_m": 334.6,
+      "at_seconds": 206,
+      "damage_percent": 2.86
+     },
+     {
+      "i": 3,
+      "radius_m": 195.0,
+      "at_seconds": 309,
+      "damage_percent": 4.09
+     },
+     {
+      "i": 4,
+      "radius_m": 113.7,
+      "at_seconds": 411,
+      "damage_percent": 5.31
+     },
+     {
+      "i": 5,
+      "radius_m": 66.2,
+      "at_seconds": 514,
+      "damage_percent": 6.54
+     },
+     {
+      "i": 6,
+      "radius_m": 38.6,
+      "at_seconds": 617,
+      "damage_percent": 7.77
+     },
+     {
+      "i": 7,
+      "radius_m": 22.5,
+      "at_seconds": 720,
+      "damage_percent": 9.0
+     }
+    ],
+    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "rule_six_words": "كشك: إرجاع واحد لكل فريق"
+  },
+  {
+   "id": "arena",
+   "name": "الحوش",
+   "family": "arena",
+   "players": 16,
+   "teams": 2,
+   "minutes": 8,
+   "kill_target": 40,
+   "respawn_seconds": 3,
+   "circles": {
+    "count": 0
+   },
+   "region": "البلدة المصرية",
+   "ranked": false,
+   "bots_fill": false,
+   "loadout": "fixed",
+   "rule_six_words": "٤٠ قتلة أو ٨ دقايق"
+  },
+  {
+   "id": "ash",
+   "name": "تحت الرماد",
+   "family": "event",
+   "players": 100,
+   "teams": 100,
+   "minutes": 14,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_m": 985.0,
+    "final_radius_m": 22.5,
+    "damage_min": 0.4,
+    "damage_max": 9.0,
+    "damage_unit": "percent_per_second",
+    "window_minutes": 12,
+    "shrink_ratio": 0.583,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 985.0,
+      "at_seconds": 0,
+      "damage_percent": 0.4
+     },
+     {
+      "i": 1,
+      "radius_m": 574.1,
+      "at_seconds": 103,
+      "damage_percent": 1.63
+     },
+     {
+      "i": 2,
+      "radius_m": 334.6,
+      "at_seconds": 206,
+      "damage_percent": 2.86
+     },
+     {
+      "i": 3,
+      "radius_m": 195.0,
+      "at_seconds": 309,
+      "damage_percent": 4.09
+     },
+     {
+      "i": 4,
+      "radius_m": 113.7,
+      "at_seconds": 411,
+      "damage_percent": 5.31
+     },
+     {
+      "i": 5,
+      "radius_m": 66.2,
+      "at_seconds": 514,
+      "damage_percent": 6.54
+     },
+     {
+      "i": 6,
+      "radius_m": 38.6,
+      "at_seconds": 617,
+      "damage_percent": 7.77
+     },
+     {
+      "i": 7,
+      "radius_m": 22.5,
+      "at_seconds": 720,
+      "damage_percent": 9.0
+     }
+    ],
+    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "event": true,
+   "modifiers": {
+    "lava": {
+     "origin": "فوهة",
+     "every_seconds": 60,
+     "grow_m": 45
+    }
+   },
+   "rule_six_words": "لافا بتقفل الأرض كل دقيقة"
+  },
+  {
+   "id": "soiree",
+   "name": "السهرة",
+   "family": "event",
+   "players": 100,
+   "teams": 100,
+   "minutes": 14,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_m": 985.0,
+    "final_radius_m": 22.5,
+    "damage_min": 0.4,
+    "damage_max": 9.0,
+    "damage_unit": "percent_per_second",
+    "window_minutes": 12,
+    "shrink_ratio": 0.583,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 985.0,
+      "at_seconds": 0,
+      "damage_percent": 0.4
+     },
+     {
+      "i": 1,
+      "radius_m": 574.1,
+      "at_seconds": 103,
+      "damage_percent": 1.63
+     },
+     {
+      "i": 2,
+      "radius_m": 334.6,
+      "at_seconds": 206,
+      "damage_percent": 2.86
+     },
+     {
+      "i": 3,
+      "radius_m": 195.0,
+      "at_seconds": 309,
+      "damage_percent": 4.09
+     },
+     {
+      "i": 4,
+      "radius_m": 113.7,
+      "at_seconds": 411,
+      "damage_percent": 5.31
+     },
+     {
+      "i": 5,
+      "radius_m": 66.2,
+      "at_seconds": 514,
+      "damage_percent": 6.54
+     },
+     {
+      "i": 6,
+      "radius_m": 38.6,
+      "at_seconds": 617,
+      "damage_percent": 7.77
+     },
+     {
+      "i": 7,
+      "radius_m": 22.5,
+      "at_seconds": 720,
+      "damage_percent": 9.0
+     }
+    ],
+    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "event": true,
+   "modifiers": {
+    "night": {
+     "visibility_pct": 60,
+     "hearing_multiplier": 2.0
+    }
+   },
+   "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×"
+  },
+  {
+   "id": "dugri",
+   "name": "دُغري",
+   "family": "event",
+   "players": 100,
+   "teams": 100,
+   "minutes": 9,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_m": 985.0,
+    "final_radius_m": 22.5,
+    "damage_min": 0.4,
+    "damage_max": 9.0,
+    "damage_unit": "percent_per_second",
+    "window_minutes": 12,
+    "shrink_ratio": 0.583,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 985.0,
+      "at_seconds": 0,
+      "damage_percent": 0.4
+     },
+     {
+      "i": 1,
+      "radius_m": 574.1,
+      "at_seconds": 103,
+      "damage_percent": 1.63
+     },
+     {
+      "i": 2,
+      "radius_m": 334.6,
+      "at_seconds": 206,
+      "damage_percent": 2.86
+     },
+     {
+      "i": 3,
+      "radius_m": 195.0,
+      "at_seconds": 309,
+      "damage_percent": 4.09
+     },
+     {
+      "i": 4,
+      "radius_m": 113.7,
+      "at_seconds": 411,
+      "damage_percent": 5.31
+     },
+     {
+      "i": 5,
+      "radius_m": 66.2,
+      "at_seconds": 514,
+      "damage_percent": 6.54
+     },
+     {
+      "i": 6,
+      "radius_m": 38.6,
+      "at_seconds": 617,
+      "damage_percent": 7.77
+     },
+     {
+      "i": 7,
+      "radius_m": 22.5,
+      "at_seconds": 720,
+      "damage_percent": 9.0
+     }
+    ],
+    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث",
+    "speed_multiplier": 2
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "event": true,
+   "modifiers": {
+    "loot_bonus_pct": 50
+   },
+   "rule_six_words": "٩ دقايق ودوائر بضعف السرعة"
+  }
+ ],
+ "families": [
+  {
+   "id": "normal",
+   "name": "عادي",
+   "formats": [
+    "solo",
+    "duo",
+    "squad"
+   ],
+   "desc": "من غير رتبة — للتعلم واللعب مع أصحاب"
+  },
+  {
+   "id": "ranked",
+   "name": "مصنّف",
+   "formats": [
+    "solo",
+    "duo",
+    "squad"
+   ],
+   "desc": "الرقم اللي بيتحسب",
+   "overrides": {
+    "ranked": true,
+    "bots_fill": false,
+    "kill_cap": 5,
+    "circles": {
+     "count": 8,
+     "final_circle": true,
+     "first_radius_m": 800.0,
+     "final_radius_m": 22.5,
+     "damage_min": 0.4,
+     "damage_max": 9.0,
+     "damage_unit": "percent_per_second",
+     "window_minutes": 12,
+     "shrink_ratio": 0.6,
+     "table": [
+      {
+       "i": 0,
+       "radius_m": 800.0,
+       "at_seconds": 0,
+       "damage_percent": 0.4
+      },
+      {
+       "i": 1,
+       "radius_m": 480.3,
+       "at_seconds": 103,
+       "damage_percent": 1.63
+      },
+      {
+       "i": 2,
+       "radius_m": 288.4,
+       "at_seconds": 206,
+       "damage_percent": 2.86
+      },
+      {
+       "i": 3,
+       "radius_m": 173.1,
+       "at_seconds": 309,
+       "damage_percent": 4.09
+      },
+      {
+       "i": 4,
+       "radius_m": 104.0,
+       "at_seconds": 411,
+       "damage_percent": 5.31
+      },
+      {
+       "i": 5,
+       "radius_m": 62.4,
+       "at_seconds": 514,
+       "damage_percent": 6.54
+      },
+      {
+       "i": 6,
+       "radius_m": 37.5,
+       "at_seconds": 617,
+       "damage_percent": 7.77
+      },
+      {
+       "i": 7,
+       "radius_m": 22.5,
+       "at_seconds": 720,
+       "damage_percent": 9.0
+      }
+     ],
+     "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+    },
+    "entry_after_matches": 10
+   }
+  },
+  {
+   "id": "arena",
+   "name": "ساحة",
+   "formats": [
+    "arena"
+   ],
+   "desc": "٨ دقايق وقتال صافي"
+  },
+  {
+   "id": "event",
+   "name": "حدث",
+   "formats": [
+    "ash",
+    "soiree",
+    "dugri"
+   ],
+   "desc": "نمط الأسبوع",
+   "rotation_source": "res://data/zone_season.json"
+  }
+ ],
+ "ranked_unlock_matches": 10,
+ "ladder": [
+  {
+   "id": "trainee",
+   "name": "تلميذ",
+   "rp": 0,
+   "entry_cost": 0
+  },
+  {
+   "id": "sanayei",
+   "name": "صنايعي",
+   "rp": 400,
+   "entry_cost": 0
+  },
+  {
+   "id": "usta",
+   "name": "أسطى",
+   "rp": 900,
+   "entry_cost": 10
+  },
+  {
+   "id": "moallem",
+   "name": "معلّم",
+   "rp": 1600,
+   "entry_cost": 20
+  },
+  {
+   "id": "pasha",
+   "name": "باشا",
+   "rp": 2500,
+   "entry_cost": 30
+  },
+  {
+   "id": "pasha_awwal",
+   "name": "باشا أول",
+   "rp": 3600,
+   "entry_cost": 40
+  },
+  {
+   "id": "legend",
+   "name": "أسطورة الحتة",
+   "rp": 5000,
+   "entry_cost": 60
+  }
+ ],
+ "season_split": {
+  "weeks": 8,
+  "split_weeks": 4,
+  "soft_reset_tiers_down": 1,
+  "finale_days": 1
+ }
+}

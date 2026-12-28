@@ -52,6 +52,16 @@ const ZONE_DPS = [0.01, 0.02, 0.05, 0.10, 0.20, 0.40]
 var noise = FastNoiseLite.new()
 var house_spots = []
 var player
+# 29-12: الأنماط والتحديات — مربوطة في main، والأرقام كلها من data/zone_modes.json.
+var mode_rules = null
+var director = null
+var chal_tracker = null
+var chal_rewards = null
+var rp_delta := 0
+var _dist_acc := 0.0
+var _last_pos := Vector3.ZERO
+var _dist_started := false
+var _chal_done: Array = []
 var hud
 
 # 26-12 (main ١:٥٠ م): `hud` بيكون Nil وقت بدء الماتش، فكل نداء عليه بيرمي
@@ -1996,6 +2006,7 @@ func _ready():
 	add_child(_bootlog)
 	_bootlog.boot()
 	_boot_ms = Time.get_ticks_msec()
+	_setup_modes()
 	if OS.get_cmdline_user_args().has("--dmgdbg"):
 		_dmgdbg.call_deferred()
 		return
@@ -2115,6 +2126,16 @@ func _ready():
 	env_node.name = "Env"
 	add_child(env_node)
 	env_node.build(self)
+	# 29-12: قياس الضباب والكاميرا الفعليين — الكادر بيقارن قبل/بعد من السطر ده.
+	var _we0 = env_node.get("world_env")
+	if _we0 != null:
+		var _e0: Environment = (_we0 as WorldEnvironment).environment if _we0 is WorldEnvironment else _we0
+		if _e0 != null:
+			var _cf := -1.0
+			var _cv := get_viewport().get_camera_3d()
+			if _cv != null:
+				_cf = _cv.far
+			print("ENVFOG begin=%.1f end=%.1f density=%.4f cam_far=%.1f" % [_e0.fog_depth_begin, _e0.fog_depth_end, _e0.fog_density, _cf])
 	_load_progress("البيئة")
 	await get_tree().process_frame
 	_make_sounds()
@@ -2133,6 +2154,8 @@ func _ready():
 	_hide_loading()
 	if OS.get_cmdline_user_args().has("--endshot"):
 		_endshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--borderprobe"):
+		_borderprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--nakamascore"):
 		var nk := get_node_or_null("/root/Nakama")
 		print("NAKAMA selftest hook nk=", nk != null, " args=", OS.get_cmdline_user_args())
@@ -2547,7 +2570,104 @@ var _face_cam: Camera3D = null
 var _face_dir := Vector3.ZERO
 
 
+func _borderprobe() -> void:
+	# 29-12: قياس مساحة اللعب الفعلية + مشي ٥٠٠ م في ٤ اتجاهات.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 25000:
+		await get_tree().process_frame
+	var half: float = HALF - 45.0
+	var inside := 0
+	var total: int = house_spots.size()
+	var maxax := 0.0
+	for sp in house_spots:
+		var p3: Vector3 = sp if sp is Vector3 else Vector3.ZERO
+		maxax = maxf(maxax, maxf(absf(p3.x), absf(p3.z)))
+		if absf(p3.x) <= half and absf(p3.z) <= half:
+			inside += 1
+	print("BORDERPROBE half_m=%.1f houses_total=%d inside=%d outside=%d pct_outside=%.1f max_abs_m=%.1f player=%s" % [
+		half, total, inside, total - inside,
+		(100.0 * float(total - inside) / maxf(1.0, float(total))), maxax,
+		str(player.global_position.round()) if player != null else "none"])
+	var dirs := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+	for d in 4:
+		var dir: Vector3 = dirs[d]
+		var o: Vector3 = player.global_position if player != null else Vector3.ZERO
+		var prev: float = height_at(o.x, o.z)
+		var blocks := 0
+		var maxstep := 0.0
+		var endh := prev
+		for i in range(1, 101):
+			var q: Vector3 = o + dir * (5.0 * float(i))
+			var h: float = height_at(q.x, q.z)
+			var dh: float = absf(h - prev)
+			if dh > 3.0:
+				blocks += 1
+			maxstep = maxf(maxstep, dh)
+			prev = h
+			endh = h
+		print("BORDERWALK dir=%d walked_m=500.0 end_h=%.1f max_step_m=%.2f blocks=%d end_xz=%.0f,%.0f" % [
+			d, endh, maxstep, blocks, o.x + dir.x * 500.0, o.z + dir.z * 500.0])
+	get_tree().quit()
+
+
+func _setup_modes() -> void:
+	# النمط: من اختيار اللاعب لو موجود، وإلا الافتراضي من الملف (normal/solo).
+	mode_rules = load("res://scripts/modes/mode_rules.gd").new()
+	if not mode_rules.load_file():
+		print("MODES load_failed fallback=solo")
+		return
+	var fam := str(Engine.get_meta("awlamy_family", ""))
+	var mid := str(Engine.get_meta("awlamy_mode", ""))
+	if mid == "":
+		mid = str(mode_rules.default_mode().get("id", "solo"))
+	director = load("res://scripts/modes/match_director.gd").new()
+	add_child(director)
+	var ok: bool = director.setup(mode_rules, mid, fam)
+	print("MODES director_ready=", ok, " mode=", director.mode_id(), " family=", director.family(),
+		" cap=", director.player_cap(), " secs=", director.match_seconds(), " ranked=", director.is_ranked(),
+		" chosen=", (fam != "" or str(Engine.get_meta("awlamy_mode", "")) != ""))
+	Net.max_players = director.player_cap()
+	chal_tracker = load("res://scripts/challenges/challenge_tracker.gd").new()
+	print("CHAL ready=", chal_tracker.setup(), " lvl=", chal_tracker.season_level())
+	chal_rewards = load("res://scripts/challenges/challenge_rewards.gd").new()
+	print("REW ready=", chal_rewards.setup(), " bal=", chal_rewards.balance())
+	_check_mode_fields()
+
+
+func _check_mode_fields() -> void:
+	# 29-12: الحقول الحرجة في الملفين — أي حقل ناقص بيتطبع بالاسم.
+	var miss: Array = []
+	var mp := "res://data/zone_modes.json"
+	var md = JSON.parse_string(FileAccess.get_file_as_string(mp))
+	if typeof(md) == TYPE_DICTIONARY:
+		for k in ["formats", "families", "players_cap", "rank_points", "default_format", "default_family", "ranked_unlock_matches", "ladder", "season_split"]:
+			if not md.has(k):
+				miss.append("modes." + k)
+	else:
+		miss.append("modes.file")
+	var cp := "res://data/zone_challenges.json"
+	var cd = JSON.parse_string(FileAccess.get_file_as_string(cp))
+	if typeof(cd) == TYPE_DICTIONARY:
+		for k in ["daily", "weekly", "season", "economy", "reset"]:
+			if not cd.has(k):
+				miss.append("challenges." + k)
+		if cd.has("reset") and not (cd["reset"] as Dictionary).has("hour"):
+			miss.append("challenges.reset.hour")
+	else:
+		miss.append("challenges.file")
+	print("MISSING_FIELD n=", miss.size(), " list=", miss)
+
+
 func _process(delta):
+	if player != null and not player.dead:
+		if not _dist_started:
+			_dist_started = true
+			_last_pos = player.global_position
+		else:
+			var _d: float = player.global_position.distance_to(_last_pos)
+			if _d > 0.0 and _d < 5.0:
+				_dist_acc += _d
+			_last_pos = player.global_position
 	if Net.started and not over:
 		if OS.get_cmdline_user_args().has("--match60"):
 			_match60_tick()
@@ -2865,6 +2985,10 @@ func on_death(victim, attacker):
 		_feed_add("%s قتل %s%s%s" % [an, vn, wtxt, htag])
 	if player and attacker == player and victim != player:
 		add_points(PTS_KILL, "kill")
+		if chal_tracker != null:
+			var _kd: Array = chal_tracker.on_event("kills", 1)
+			if not _kd.is_empty():
+				print("CHAL done=", _kd)
 	var alive = alive_count()
 	if alive == 2 and player and not player.dead:
 		Sfx.announce("final-two")
@@ -3058,6 +3182,21 @@ func _finish(victory: bool, rank: int):
 		add_points(pr, "place=" + str(rank))
 	won = victory
 	place = rank
+	# 29-12: RP والتحديات قبل الكتابة — الأرقام من ModeRules مش من الكود.
+	if mode_rules != null:
+		rp_delta = int(mode_rules.match_points(rank + 1, int(player.kills) if player != null else 0))
+		add_points(rp_delta, "rp")
+		print("RP match delta=", rp_delta, " total=", points, " tier=", str(mode_rules.rank_tier(points).get("name", "")))
+	var _done: Array = []
+	if chal_tracker != null:
+		_done.append_array(chal_tracker.on_event("survive_seconds", int(match_time)))
+		_done.append_array(chal_tracker.on_event("distance_m", int(_dist_acc)))
+		_done.append_array(chal_tracker.on_event("placement", rank + 1))
+		_done.append_array(chal_tracker.on_event("wins", 1 if victory else 0))
+		_chal_done = _done.duplicate()
+		print("CHAL match done=", _done.size(), " ids=", _done, " lvl=", chal_tracker.season_level())
+	if chal_rewards != null:
+		print("REW match coins=", chal_rewards.grant_match(not _done.is_empty(), victory), " bal=", chal_rewards.balance())
 	# 28-12: كاتب match_summary.json + شاشة النتائج — الملف كان بيتقرا ومفيش حد بيكتبه.
 	_write_match_summary(victory, rank)
 	_show_results()
@@ -3072,13 +3211,21 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 		{"key": "kills", "label": "قتلات", "value": k, "of": 0},
 		{"key": "alive", "label": "فضلوا", "value": al, "of": 0},
 		{"key": "seconds", "label": "المدة", "value": secs, "of": 0},
-		{"key": "points", "label": "النقاط", "value": points, "of": 0},
+		{"key": "rp", "label": "RP الماتش", "value": rp_delta, "of": 0},
+		{"key": "rp_total", "label": "إجمالي RP", "value": points, "of": 0},
+		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": 0},
 		{"key": "level", "label": "المستوى", "value": level, "of": 0},
-		{"key": "matches", "label": "ماتشات", "value": matches, "of": 0},
-		{"key": "wins", "label": "انتصارات", "value": wins, "of": 0},
 	]
+	var _done_ids: Array = _chal_done.duplicate()
+	var _today_ids: Array = []
+	if chal_tracker != null:
+		_today_ids = chal_tracker.completed_ids()
 	var d := {"victory": victory, "kills": k, "place": rank + 1, "alive": al, "seconds": secs,
-		"points": points, "level": level, "matches": matches, "wins": wins, "display": rows}
+		"points": points, "level": level, "matches": matches, "wins": wins,
+		"rp": rp_delta, "rp_total": points, "mode": (director.mode_id() if director != null else "solo"),
+		"family": (director.family() if director != null else ""),
+		"ranked": (director.is_ranked() if director != null else false),
+		"challenges_done": _done_ids, "challenges_today": _today_ids, "display": rows}
 	var f := FileAccess.open("user://match_summary.json", FileAccess.WRITE)
 	if f == null:
 		print("SUMMARY write_failed")

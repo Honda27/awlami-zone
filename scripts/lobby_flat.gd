@@ -13,6 +13,8 @@ const BORDER := Color("#4a3f2c")
 const FIRE := Color("#a3562f")
 
 var t := 0.0
+var base_yaw := 0.0
+var _faces: Array = []
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
@@ -50,20 +52,63 @@ func _make_viewport() -> void:
 	rim.light_energy = 1.1
 	rim.light_color = Color(0.55, 0.68, 0.95)
 	_vp.add_child(rim)
+	# ٢٩-١٢ (main ٠٠:٣٥): إضاءة اللوبي كانت غامقة على الشخصية — ضوء أمامي فوق ناحية الكاميرا.
+	var face := OmniLight3D.new()
+	face.position = Vector3(0.55, 2.20, 1.55)
+	face.light_energy = 1.35
+	face.omni_range = 7.0
+	face.light_color = Color(1.0, 0.95, 0.88)
+	_vp.add_child(face)
 	_cam = Camera3D.new()
-	_cam.position = Vector3(0, 1.15, 2.9)
+	_cam.position = Vector3(0, 1.15, 3.2)
+	# ٢٩-١٢ (main ٠٠:٣٣): كادر قرّيب للراس عشان نحكم على الوش/الكاب
+	for ah in OS.get_cmdline_user_args():
+		if String(ah) == "--lobbyhead":
+			_cam.position = Vector3(0, 1.58, 1.05)
 	_cam.fov = 42.0
 	_vp.add_child(_cam)
 	_cam.current = true
-	_cam.look_at(Vector3(0, 1.0, 0))
+	if "--lobbyhead" in OS.get_cmdline_user_args():
+		_cam.look_at(Vector3(0, 1.56, 0))
+	else:
+		_cam.look_at(Vector3(0, 0.95, 0))
 	print("LOBBYVP cam_pos=", _cam.position, " current=", _cam.current, " vp=", _vp.size)
+	_load_faces()
 	_load_char()
 
 
+func _load_faces() -> void:
+	for n in ["nour", "hassan", "aqab", "durriya"]:
+		var pth := "res://assets/ui/faces/%s.png" % n
+		if not FileAccess.file_exists(pth):
+			_faces.append(null)
+			continue
+		var im := Image.load_from_file(ProjectSettings.globalize_path(pth))
+		_faces.append(ImageTexture.create_from_image(im) if im != null else null)
+
+
 func _load_char() -> void:
-	var cands := ["res://models/char/soldier.glb", "res://models/soldier.glb"]
+	# ٢٨-١٢ (main ٢٣:٣٥): شخصية مصرية من الروستر — مش الجندي الغربي، ومعاها Idle حقيقي.
+	# ٢٩-١٢ (main ٠٠:٢١): الروستر بتاعنا — ٤ شخصيات، نفس الريج، فيها Idle_Lobby.
+	base_yaw = 0.0
+	for ay in OS.get_cmdline_user_args():
+		var sy := String(ay)
+		if sy.begins_with("--lobbyyaw="): base_yaw = deg_to_rad(float(sy.substr(11)))
+	var cands := ["res://models/char/roster/Awlamy_Nour.glb", "res://models/char/roster/Awlamy_Hassan.glb",
+		"res://models/char/roster/Awlamy_Aqab.glb", "res://models/char/roster/Awlamy_Durriya.glb",
+		"res://models/char/pharaoh.glb"]
+	# ٢٩-١٢: اختيار شخصية بكادر معيّن (لأخذ كادر لكل واحد من الأربعة)
+	for a in OS.get_cmdline_user_args():
+		var sa := String(a)
+		if sa.begins_with("--lobbychar="):
+			var cp := sa.substr(12)
+			if cp.begins_with("res://"):
+				cands.push_front(cp)
+			else:
+				cands.push_front("res://models/char/roster/" + cp)
 	for c in cands:
-		if not ResourceLoader.exists(c):
+		# ٢٩-١٢: ملفات GLB مش محتاجة استيراد — الفحص بالمسار نفسه مش بـResourceLoader.
+		if not FileAccess.file_exists(c):
 			continue
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
@@ -89,16 +134,60 @@ func _load_char() -> void:
 				best_t = tt
 				best = mm
 		var box := AABB()
-		if best != null:
-			# ٢٨-١٢: المقاس الحقيقي = الـtransform الكامل، مش get_aabb المحلي (ده اللي ضلّلني قبل كده).
-			box = best.global_transform * best.get_aabb()
-		if box.size.y > 0.01:
-			var s := 1.8 / box.size.y
-			player_model.scale = Vector3(s, s, s)
-			var ctr := box.position + box.size * 0.5
-			player_model.position = Vector3(-ctr.x * s, -box.position.y * s, -ctr.z * s)
-			print("LOBBY best_mesh tris=", best_t, " aabb=", box.size, " scale=", s, " pos=", player_model.position)
-		print("LOBBY char=", c, " size=", box.size, " scale=", player_model.scale)
+		var first := true
+		for mi2 in player_model.find_children("*", "MeshInstance3D", true, false):
+			var mm2 := (mi2 as MeshInstance3D)
+			if mm2.mesh == null:
+				continue
+			var b2: AABB = mm2.global_transform * mm2.get_aabb()
+			box = b2 if first else box.merge(b2)
+			first = false
+		# ٢٩-١٢: موديلات roster بتتقاس صح على مقياس ~١٫٤٥ مع نزول ٠٫٦ م (اتأكد بالكادر)
+		var forced := 1.45
+		var yoff := -0.80
+		for a in OS.get_cmdline_user_args():
+			var sa := String(a)
+			if sa.begins_with("--lobbyscale="): forced = float(sa.substr(13))
+			if sa.begins_with("--lobbyy="): yoff = float(sa.substr(9))
+		var s := (1.8 / maxf(box.size.y, 0.0001)) if forced <= 0.0 else forced
+		player_model.scale = Vector3(s, s, s)
+		player_model.position = Vector3(0.0, yoff, 0.0)
+		# ٢٩-١٢ (main ٠٠:٢٩): الموديل جاي ضهره للكاميرا — نلفّه ١٨٠° يبان الوش.
+		player_model.rotation = Vector3(0.0, base_yaw, 0.0)
+		print("LOBBY scale=", s, " yoff=", yoff, " raw_aabb_size=", box.size, " raw_aabb_pos=", box.position)
+		# ٢٩-١٢ (main ٠٠:٢٩): الشرايط البيضا المكسّرة — الـGLB كل مواده doubleSided=true
+		# وطبقات القميص فوق الجسم متطابقة ⇒ الوش الخلفي بيتزاحم مع الأمامي (z-fighting).
+		# بنرجّع الوش الواحد (CULL_BACK) لكل سطح.
+		for mi3 in player_model.find_children("*", "MeshInstance3D", true, false):
+			var m3 := mi3 as MeshInstance3D
+			if m3.mesh == null: continue
+			for si in m3.mesh.get_surface_count():
+				var mat3 = m3.get_active_material(si)
+				if mat3 is BaseMaterial3D:
+					var d3: BaseMaterial3D = (mat3 as BaseMaterial3D).duplicate()
+					d3.cull_mode = BaseMaterial3D.CULL_BACK
+					m3.set_surface_override_material(si, d3)
+			# ٢٩-١٢ (main ٠٠:٣٣): بديل الـCULL_BACK — نبعّد طبقة القميص ٢٪ عن الجسم
+			# بدل ما نلغي الوش الخلفي، عشان التقاطع (z-fighting) يروح من أصله.
+			for mi4 in player_model.find_children("*", "MeshInstance3D", true, false):
+				var m4 := mi4 as MeshInstance3D
+				if m4 == null or m4.mesh == null: continue
+				if m4.mesh.get_surface_count() >= 4:
+					m4.scale = Vector3(1.02, 1.02, 1.02)
+		var ap := player_model.find_children("*", "AnimationPlayer", true, false)
+		var played := ""
+		if ap.size() > 0:
+			var pl := ap[0] as AnimationPlayer
+			var order := ["idle_lobby", "idle", "rifle_idle"]
+			for want in order:
+				for nm in pl.get_animation_list():
+					if String(nm).to_lower() == want:
+						pl.play(String(nm))
+						played = String(nm)
+						break
+				if played != "":
+					break
+		print("LOBBY char=", c, " size=", box.size, " scale=", player_model.scale, " anim=", played)
 		return
 	print("LOBBY char=none")
 
@@ -106,7 +195,9 @@ func _load_char() -> void:
 func _process(delta: float) -> void:
 	t += delta
 	if player_model != null:
-		player_model.rotation.y = t * 0.6
+		# ٢٩-١٢ (main ٠٠:٢٩): كانت بتلف ٣٦٠° فبتدّي الضهر للكاميرا. دلوقتي الوش ثابت
+		# ناحية الكاميرا مع تمايل خفيف ±20° بس.
+		player_model.rotation.y = base_yaw + sin(t * 0.4) * 0.35
 	queue_redraw()
 
 
@@ -116,9 +207,10 @@ func _box(r: Rect2, col: Color, r2: int = 0) -> void:
 		draw_rect(r, BORDER, false, float(r2))
 
 
-func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
+	# ٢٨-١٢: لازم عرض محدود — بـ-1 النص العربي بيتسحب بره الكادر (اتقيس في كادرين).
 	var f := ThemeDB.fallback_font
-	draw_string(f, pos, s, align, -1, size, col)
+	draw_string(f, pos, s, align, width, size, col)
 
 
 func _draw() -> void:
@@ -139,17 +231,20 @@ func _draw() -> void:
 		draw_circle(Vector2(cx, cy), rr, Color(GOLD.r, GOLD.g, GOLD.b, a))
 	# الشخصية
 	if _vp != null and _vp.get_texture() != null:
-		var tw := 380.0
+		# ٢٨-١٢: الكادر أعلى وأصغر — الرجلين كانت بتتقاطع مع خانات الفريق وزرار ابدأ.
+		var tw := 300.0
 		var th := tw * 640.0 / 560.0
-		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, cy - th * 0.58, tw, th), false)
+		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, h * 0.10, tw, th * 0.72), false)
 	# الشريط العلوي
 	var tb := Rect2(0, 0, w, 54)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
 	draw_line(Vector2(0, 54), Vector2(w, 54), BORDER, 2.0)
-	_txt(Vector2(18, 34), "🪙 1,240", 20, GOLD)
-	_txt(Vector2(w * 0.30, 34), "الرتبة: ذهبي II", 20, TEXT)
-	_txt(Vector2(w * 0.58, 34), "الموسم 3 · 12 يوم", 20, TEXT)
-	_txt(Vector2(w - 150, 34), "مهند", 20, GOLD)
+	# ٢٨-١٢: النص العربي بيتسحب لليسار من نقطة الرسم ⇒ كل ليبل بنقطة = حده اليمين.
+	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
+	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
+	_txt(Vector2(w - 470, 34), "الرتبة: ذهبي II", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
+	_txt(Vector2(w * 0.5 - 150, 34), "الموسم 3 · 12 يوم", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
+	_txt(Vector2(18, 34), "1,240 🪙", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 160)
 	# شريط الأحداث
 	var eb := Rect2(0, 58, w, 30)
 	_box(eb, Color(0.09, 0.07, 0.06, 0.95))
@@ -158,29 +253,43 @@ func _draw() -> void:
 	# أصحاب شمال
 	var fx := 22.0
 	var fy := 108.0
-	_txt(Vector2(fx, fy - 8), "الأصحاب · 4/6", 18, GOLD)
+	_txt(Vector2(fx, fy - 8), "الأصحاب · 4/6", 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
 	for i in 4:
 		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
 		_box(r, Color(0.08, 0.08, 0.09, 0.88), 1)
-		draw_circle(Vector2(fx + 27, fy + 27 + float(i) * 62.0), 18, Color(0.22, 0.20, 0.17))
-		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), ["سيف", "نور", "كريم", "مصطفى"][i], 17, TEXT)
-		_txt(Vector2(fx + 54, fy + 45 + float(i) * 62.0), "أونلاين · جاهز", 13, Color(0.55, 0.75, 0.5))
+		var cc := Vector2(fx + 27, fy + 27 + float(i) * 62.0)
+		draw_circle(cc, 18, Color(0.22, 0.20, 0.17))
+		# ٢٩-١٢ (main ٠٠:٣٦): وشوش الأربع شخصيات في دواير الأصحاب
+		if i < _faces.size() and _faces[i] != null:
+			draw_texture_rect(_faces[i], Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
+		_txt(Vector2(fx + 12, fy + 26 + float(i) * 62.0), ["سيف", "نور", "كريم", "مصطفى"][i], 17, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 200)
+		_txt(Vector2(fx + 12, fy + 45 + float(i) * 62.0), "أونلاين · جاهز", 13, Color(0.55, 0.75, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 200)
 	# مودات يمين
 	var mx := w - 258.0
-	_txt(Vector2(mx, 100), "المودات", 18, GOLD)
+	_txt(Vector2(mx, 100), "المودات", 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
 	for i in 3:
-		var r2 := Rect2(mx, 108.0 + float(i) * 84.0, 236, 74)
+		var r2 := Rect2(mx, 108.0 + float(i) * 74.0, 236, 66)
 		_box(r2, Color(0.09, 0.08, 0.09, 0.9), 1)
-		draw_rect(Rect2(mx, 108.0 + float(i) * 84.0, 4, 74), GOLD if i == 0 else BORDER, true)
-		_txt(Vector2(mx + 14, 134.0 + float(i) * 84.0), ["حرب الشوارع", "صندوق الليل", "سباق الرمل"][i], 17, TEXT)
-		_txt(Vector2(mx + 14, 156.0 + float(i) * 84.0), ["٦٤ لاعب · جولة", "٣ جولات · جوائز", "تحمّل · سرعة"][i], 13, Color(0.7, 0.65, 0.58))
+		draw_rect(Rect2(mx, 108.0 + float(i) * 74.0, 4, 66), GOLD if i == 0 else BORDER, true)
+		_txt(Vector2(mx + 10, 132.0 + float(i) * 74.0), ["حرب الشوارع", "صندوق الليل", "سباق الرمل"][i], 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(mx + 10, 152.0 + float(i) * 74.0), ["٦٤ لاعب · جولة", "٣ جولات · جوائز", "تحمّل · سرعة"][i], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	# أربع خانات فريق
 	var sq := Rect2(w * 0.5 - 190, h - 156, 380, 56)
 	for i in 4:
 		var r3 := Rect2(sq.position.x + float(i) * 96.0, sq.position.y, 88, 56)
 		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
 		draw_circle(r3.position + Vector2(44, 22), 13, Color(0.20, 0.18, 0.15))
-		_txt(r3.position + Vector2(22, 50), "خانة %d" % (i + 1), 11, Color(0.6, 0.56, 0.5))
+		_txt(r3.position + Vector2(4, 50), "خانة %d" % (i + 1), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80)
+	# كارت الموسم — بيملا الفراغ تحت يمين
+	var sr := Rect2(w - 258.0, h - 190.0, 236, 116)
+	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
+	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
+	_txt(Vector2(sr.position.x + 10, sr.position.y + 26), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ م مشي · +٤٠"]
+	for i in 3:
+		_txt(Vector2(sr.position.x + 10, sr.position.y + 50 + float(i) * 20.0), ch[i], 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	_txt(Vector2(sr.position.x + 10, sr.position.y + 108), "RP ٤٥ / ١٨٠", 13, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+
 	# زرار ابدأ
 	var bw := 300.0
 	var br := Rect2(w * 0.5 - bw * 0.5, h - 84, bw, 62)

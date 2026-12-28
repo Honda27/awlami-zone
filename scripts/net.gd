@@ -3,6 +3,8 @@ extends Node
 
 const PORT = 24545
 const MAX_PLAYERS = 100
+# 29-12: السقف بييجي من data/zone_modes.json (MatchDirector) — الثابت ده fallback بس.
+var max_players := MAX_PLAYERS
 # 27-12: كل أسماء الأسلحة اللي اللعبة بتستخدمها — find() مايرجعش -1 فيكسر البتات.
 const WEAPON_IDS = ["pistol", "ar", "smg", "sniper", "shotgun", "lmg"]
 const AIRS = ["ground", "plane", "fall", "chute"]
@@ -105,7 +107,7 @@ func open(as_mode: String, ip: String = "", role: String = ""):
 	if as_mode == "client":
 		err = peer.create_client(ip.strip_edges(), PORT)
 	else:
-		err = peer.create_server(PORT, MAX_PLAYERS if as_mode == "server" else MAX_PLAYERS - 1)
+		err = peer.create_server(PORT, max_players if as_mode == "server" else max_players - 1)
 	if err != OK:
 		Sfx.flat("notifications/error")
 		_say("مش قادر أفتح الاتصال (%d)" % err)
@@ -234,7 +236,7 @@ func _physics_process(delta):
 	_sync_bodies()
 	if mode == "server" and not started and roster.size() >= 2:
 		countdown = GameClock.remaining_s(_countdown_until_ms)
-		if countdown <= 0.0 or roster.size() >= MAX_PLAYERS:
+		if countdown <= 0.0 or roster.size() >= max_players:
 			start_match()
 	if not online() or not started or game == null:
 		return

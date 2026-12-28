@@ -48,7 +48,12 @@ func make_borders() -> void:
 	H.add_child(body)
 	var _area: float = (2.0 * _r) * (2.0 * _r)
 	var _map: float = (2.0 * _half) * (2.0 * _half)
-	print("BORDER shape=square half_m=", snappedf(_r, 0.1), " segments=", segs,
+	var _sp: Vector3 = Vector3.ZERO
+	if H.game.get("player") != null and is_instance_valid(H.game.player):
+		_sp = H.game.player.global_position
+	var _dsp := maxf(absf(_sp.x), absf(_sp.z))
+	print("BORDER radius_m=", snappedf(_r, 1.0), " segments=", segs, " dist_from_spawn_m=", snappedf(_r - _dsp, 1.0),
+		" shape=square half_m=", snappedf(_r, 0.1), " segments=", segs,
 		" playable_m2=", int(_area), " map_m2=", int(_map),
 		" pct_of_map=", snappedf(_area / _map * 100.0, 1))
 
