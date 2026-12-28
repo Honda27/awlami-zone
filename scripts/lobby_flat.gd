@@ -81,7 +81,53 @@ func _make_viewport() -> void:
 		_cam.look_at(Vector3(0, 0.95, 0))
 	print("LOBBYVP cam_pos=", _cam.position, " current=", _cam.current, " vp=", _vp.size)
 	_load_faces()
+	_load_progress()
 	_load_char()
+
+
+var _rp := 0
+var _rp_next := 0
+var _ladder: Array = []
+
+
+func _ar(x: String) -> String:
+	# أرقام عربية-هندية: صفر لاتيني في جملة عربية مرفوض.
+	var out := ""
+	for ch in x:
+		var i := "0123456789".find(ch)
+		out += "٠١٢٣٤٥٦٧٨٩"[i] if i >= 0 else ch
+	return out
+
+
+func _load_progress() -> void:
+	# نقاط الرتبة من الملف المحفوظ — نفس اللي main.gd بيكتبه (user://awlami_points.json).
+	_rp = 0
+	if FileAccess.file_exists("user://awlami_points.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
+		if typeof(d) == TYPE_DICTIONARY:
+			_rp = int(d.get("points", 0))
+	var md = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+	if typeof(md) == TYPE_DICTIONARY and md.has("ladder"):
+		_ladder = md["ladder"]
+	_rp_next = 0
+	for row in _ladder:
+		var need := int(row.get("rp", row.get("from_rp", 0)))
+		if need > _rp:
+			_rp_next = need
+			break
+	if _rp_next == 0 and not _ladder.is_empty():
+		_rp_next = int((_ladder[_ladder.size() - 1] as Dictionary).get("rp", 0))
+	print("LOBBY_RP rp=", _rp, " next=", _rp_next, " ladder_rows=", _ladder.size())
+
+
+func _tier_name() -> String:
+	var nm := ""
+	for row in _ladder:
+		if int(row.get("rp", row.get("from_rp", 0))) <= _rp:
+			nm = str(row.get("name", nm))
+		else:
+			break
+	return nm if nm != "" else "عادي"
 
 
 func _load_faces() -> void:
@@ -246,9 +292,13 @@ func _draw() -> void:
 		var top := 56.0
 		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, top, tw, th), false)
 		# أرضية بظل تحت الرجلين — الشخصية كانت بتبان طايرة.
+		# ٢٩-١٢: ظل متدرّج (٧ حلقات بتذوب) بدل بيضاوي حاد الحواف.
 		draw_set_transform(Vector2(cx, top + th + 4.0), 0.0, Vector2(1.0, 0.20))
-		draw_circle(Vector2.ZERO, 96.0, Color(0.0, 0.0, 0.0, 0.42))
-		draw_circle(Vector2.ZERO, 70.0, Color(0.0, 0.0, 0.0, 0.30))
+		var rings := 7
+		for k in rings:
+			var f := float(k) / float(rings)
+			var rr2 := 96.0 * (1.0 - f * 0.75)
+			draw_circle(Vector2.ZERO, rr2, Color(0.0, 0.0, 0.0, 0.06 + f * 0.02))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# الشريط العلوي
 	var tb := Rect2(0, 0, w, 54)
@@ -257,7 +307,7 @@ func _draw() -> void:
 	# ٢٨-١٢: النص العربي بيتسحب لليسار من نقطة الرسم ⇒ كل ليبل بنقطة = حده اليمين.
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
 	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
-	_txt(Vector2(w - 470, 34), "الرتبة: ذهبي II", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
+	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	_txt(Vector2(w * 0.5 - 150, 34), "الموسم 3 · 12 يوم", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
 	_txt(Vector2(18, 34), "1,240", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 96)
 	# ٢٩-١٢: الأيقونة كانت جلايف ناقص في الخط (مربع فاضي) — بقت دايرة مرسومة.
@@ -307,7 +357,7 @@ func _draw() -> void:
 	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ م مشي · +٤٠"]
 	for i in 3:
 		_txt(Vector2(sr.position.x + 10, sr.position.y + 54 + float(i) * 20.0), ch[i], 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	_txt(Vector2(sr.position.x + 10, sr.position.y + 118), "٤٥ / ١٨٠ نقطة رتبة", 13, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	_txt(Vector2(sr.position.x + 10, sr.position.y + 118), "%s / %s نقطة رتبة" % [_ar(str(_rp)), _ar(str(_rp_next))], 13, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 
 	# زرار ابدأ
 	var bw := 300.0

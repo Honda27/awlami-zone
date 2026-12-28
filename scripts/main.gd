@@ -35,7 +35,7 @@ const LAKE_C := Vector2(-380.0, 380.0)
 const LAKE_R := 130.0
 const LAKE_DEPTH := 11.0
 const LAKE_WATER_Y := -3.0
-const HALF = 700.0  # ٢٨-١٢: ٥٠٠⇒١٤٠٠ م (١٫٩٦ كم²)
+const HALF = 1035.0  # 29-12: تجربة توحيد مع world.gd
 const Field = preload("res://scripts/terrain_field.gd")
 var bot_count := 29
 const RADII = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
@@ -2156,6 +2156,8 @@ func _ready():
 		_endshot.call_deferred()
 	if OS.get_cmdline_user_args().has("--borderprobe"):
 		_borderprobe.call_deferred()
+	if OS.get_cmdline_user_args().has("--texshot"):
+		_texshot.call_deferred()
 	if OS.get_cmdline_user_args().has("--nakamascore"):
 		var nk := get_node_or_null("/root/Nakama")
 		print("NAKAMA selftest hook nk=", nk != null, " args=", OS.get_cmdline_user_args())
@@ -2568,6 +2570,28 @@ func _adapt_physics(avg_frame_ms: float) -> void:
 
 var _face_cam: Camera3D = null
 var _face_dir := Vector3.ZERO
+
+
+func _texshot() -> void:
+	# ٢٩-١٢: كاميرا ثابتة على نفس الزاوية — كادرين (--oldtex / جديد) بنفس المكان.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player == null:
+		print("TEXSHOT no_player")
+		get_tree().quit()
+		return
+	var tx := 298.0
+	var tz := -106.0
+	player.global_position = Vector3(tx, height_at(tx, tz) + 1.8, tz)
+	player.yaw = 0.6
+	player.pitch = -0.12
+	await get_tree().create_timer(2.0).timeout
+	var oldt := OS.get_cmdline_user_args().has("--oldtex")
+	print("TEXSHOT at=", tx, ",", tz, " oldtex=", oldt, " pos=", player.global_position.round())
+	_shots3_grab("tex_new" if not oldt else "tex_old")
+	await get_tree().create_timer(0.5).timeout
+	get_tree().quit()
 
 
 func _borderprobe() -> void:

@@ -171,6 +171,19 @@ func make_materials():
 				H.mats["wall_b"].normal_texture = brn
 			H.mats["wall_b"].uv1_scale = Vector3(0.38, 0.38, 0.38)
 		print("REALWALL plaster=", pl != null, " bricks=", br != null, " ms=", snappedf((Time.get_ticks_usec() - _mt0) / 1000.0, 0.1))
+	# ٢٩-١٢ (main ٠٠:٤٤): خامات Poly Haven 1k (CC0) — مقياس حقيقي بالمتر، مش تكرار عشوائي.
+	# ٤٫٠ م للحيطان والأرض · ٢٫٠ م للتفاصيل. اتطفّي بـ--oldtex للمقارنة (كادر قبل/بعد).
+	if not OS.get_cmdline_user_args().has("--oldtex"):
+		_ph(H.mats["wall"], "damaged_plaster", 4.0)
+		_ph(H.mats["wall_b"], "painted_plaster_wall", 4.0)
+		_ph(H.mats["wall_c"], "grey_plaster", 4.0)
+		_ph(H.mats["plinth"], "brushed_concrete", 2.0)
+		H.mats["asphalt"] = tex_mat("res://assets/textures/polyhaven/asphalt_02/Diffuse_1k.jpg", 2.0, Color(1, 1, 1), 0.92)
+		H.mats["brick_pave"] = tex_mat("res://assets/textures/polyhaven/brick_pavement_02/Diffuse_1k.jpg", 2.0, Color(1, 1, 1), 0.9)
+		H.mats["sand"] = tex_mat("res://assets/textures/polyhaven/coast_sand_01/Diffuse_1k.jpg", 4.0, Color(1, 1, 1), 0.98)
+		H.mats["metal_plate"] = tex_mat("res://assets/textures/polyhaven/metal_plate/Diffuse_1k.jpg", 2.0, Color(1, 1, 1), 0.45)
+		H.mats["plank"] = tex_mat("res://assets/textures/polyhaven/brown_planks_07/Diffuse_1k.jpg", 2.0, Color(1, 1, 1), 0.9)
+		print("PH_TEX wall=damaged_plaster wall_b=painted_plaster_wall wall_c=grey_plaster plinth=brushed_concrete scale_wall=4.0 scale_detail=2.0")
 	print("WALLTEX path=", H.mats["wall"].albedo_texture.resource_path if H.mats["wall"].albedo_texture != null else "NULL", " tex=", H.mats["wall"].albedo_texture, " brick=", H.mats["wall_b"].albedo_texture)
 	if OS.get_cmdline_user_args().has("--flatwall"):
 		H.mats["wall"] = material(Color(0.105, 0.101, 0.091), 0.94, 0.0, 0.05)
@@ -207,3 +220,19 @@ func make_materials():
 
 
 # ---------- الأرض ----------
+
+# ٢٩-١٢: يربط خامة Poly Haven (Diffuse + Normal) على مادة موجودة، بمقياس بالمتر.
+func _ph(m: BaseMaterial3D, name: String, scale_m: float) -> void:
+	if m == null:
+		return
+	var d := TexL.tex("res://assets/textures/polyhaven/%s/Diffuse_1k.jpg" % name)
+	if d == null:
+		return
+	m.albedo_texture = d
+	var n := TexL.tex("res://assets/textures/polyhaven/%s/nor_gl_1k.jpg" % name)
+	m.normal_enabled = n != null
+	if n != null:
+		m.normal_texture = n
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(scale_m, scale_m, scale_m)
