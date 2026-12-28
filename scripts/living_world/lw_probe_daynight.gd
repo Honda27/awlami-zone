@@ -6,6 +6,7 @@ extends SceneTree
 
 const DayNight = preload("res://scripts/living_world/lw_daynight.gd")
 const Weather = preload("res://scripts/living_world/lw_weather.gd")
+const Life = preload("res://scripts/living_world/lw_npc_life.gd")
 const SHOT_DIR := "/workspace/shots"
 const HOURS := [5.5, 12.0, 22.0]
 const TAGS := ["dawn", "noon", "night"]
@@ -13,12 +14,14 @@ const TAGS := ["dawn", "noon", "night"]
 var _host: Node3D
 var _dn
 var _wx
+var _life
 var _cam: Camera3D
 var _frames := 0
 var _step := 0
 var _wait := 0
 var _rain_done := false
 var _rain_shot := false
+var _life_shot := false
 
 
 func _initialize() -> void:
@@ -85,6 +88,8 @@ func _process(_delta: float) -> bool:
 		_dn.build()
 		_wx = Weather.new(_host)
 		_wx.build(_dn.env)
+		_life = Life.new(_host)
+		_life.build(_host, Callable(), Callable(), 40, 8, 14)
 		return false
 	# المرحلة ١: ثلاث ساعات (فجر/ضهر/ليل)
 	if _step < HOURS.size():
@@ -107,10 +112,19 @@ func _process(_delta: float) -> bool:
 		return false
 	if _wait < 6:
 		_wait += 1
+		_life.tick(0.05, float(_wait) * 0.05)
 		return false
 	if not _rain_shot:
 		_rain_shot = true
 		_shot("rain", 14.0)
+		return false
+	if not _life_shot:
+		_life_shot = true
+		_wx.set_state("clear")
+		_dn.set_hour(16.5)
+		for _i in 40:
+			_life.tick(0.08, float(_i) * 0.08)
+		_shot("life", 16.5)
 		return false
 	print("LWPROBE done frames=", _frames)
 	return true

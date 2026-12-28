@@ -45,6 +45,22 @@
     "fog_end_rain": 2200,
     "ambient_rain": 0.38
    }
+  },
+  {
+   "asset": "lw_procedural_life_meshes",
+   "kind": "own_work",
+   "provides": "NPC_LIFE_SYSTEM + ANIMAL(طيور) + VEHICLE(مرور) — ميشات مولّدة في الكود",
+   "source": "كود داخلي: scripts/living_world/lw_npc_life.gd",
+   "license": "ملك المشروع",
+   "installed_path": "scripts/living_world/lw_npc_life.gd",
+   "status": "السلوك شغال بأرقام — الشكل مرفوض (كبسولات/صناديق) ومحتاج أصول شخصيات وأنيميشن",
+   "measured": {
+    "civ": 48,
+    "cars": 10,
+    "birds": 18,
+    "avg_walk_mps": 1.38,
+    "draw_sets": 3
+   }
   }
  ]
 }

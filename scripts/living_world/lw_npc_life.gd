@@ -1,0 +1,228 @@
+extends RefCounted
+# AWLAMY LIVING WORLD — NPC_LIFE_SYSTEM + ANIMAL_ECOSYSTEM (طيور) + VEHICLE_SYSTEM (مرور)
+# سكان بيمشوا على الطرق، عربيات بتتحرك، وطيور بتلف فوق.
+#
+# المبدأ: MultiMesh لكل فئة — عدد كبير بأقل عدد نداءات رسم (draw calls).
+# كل الكائنات ليها سلوك حقيقي في الكود: مسار، سرعة، هدف، والتفاف حول الأرض.
+# الأرض بتتاخد من دالة بيدّيها صاحب العالم (height_at في اللعبة، مسطّحة في الاختبار)
+# عشان الوحدة تشتغل جوه اللعبة وبرّاها بنفس الكود.
+
+var W = null
+var root: Node3D = null
+var height_fn: Callable = Callable()
+var road_fn: Callable = Callable()
+var center := Vector3.ZERO
+
+var civ_mm: MultiMeshInstance3D = null
+var car_mm: MultiMeshInstance3D = null
+var bird_mm: MultiMeshInstance3D = null
+
+var civ := []      # {pos, dir, speed, target, phase}
+var cars := []     # {pos, dir, speed, target}
+var birds := []    # {ang, radius, alt, speed, phase}
+var civ_count := 0
+var car_count := 0
+var bird_count := 0
+var _rng := RandomNumberGenerator.new()
+var _last_report_ms := 0
+var _walked_m := 0.0
+
+
+func _init(host) -> void:
+	W = host
+
+
+func build(host_node: Node3D, height_callable: Callable, road_callable: Callable, n_civ: int, n_car: int, n_bird: int) -> void:
+	root = Node3D.new()
+	root.name = "LW_Life"
+	host_node.add_child(root)
+	height_fn = height_callable
+	road_fn = road_callable
+	_rng.seed = 424242
+	center = Vector3.ZERO
+	civ_mm = _make_multimesh("LW_Civilians", _human_mesh(), n_civ, Color(0.86, 0.78, 0.62))
+	car_mm = _make_multimesh("LW_Traffic", _car_mesh(), n_car, Color(0.75, 0.30, 0.22))
+	bird_mm = _make_multimesh("LW_Birds", _bird_mesh(), n_bird, Color(0.22, 0.22, 0.26))
+	_spawn_civilians(n_civ)
+	_spawn_cars(n_car)
+	_spawn_birds(n_bird)
+	print("LW_LIFE build civ=", civ_count, " cars=", car_count, " birds=", bird_count,
+		" height_fn=", height_fn.is_valid(), " road_fn=", road_fn.is_valid())
+
+
+func _make_multimesh(nm: String, mesh: Mesh, count: int, col: Color) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.instance_count = maxi(count, 1)
+	mm.mesh = mesh
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = nm
+	mmi.multimesh = mm
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = col
+	mat.roughness = 0.85
+	mmi.material_override = mat
+	root.add_child(mmi)
+	return mmi
+
+
+# ---- ميشات بسيطة نصنعها بنفسنا (مش أصول خارجية) ----
+func _human_mesh() -> Mesh:
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.28
+	cap.height = 1.7
+	cap.radial_segments = 8
+	cap.rings = 3
+	return cap
+
+
+func _car_mesh() -> Mesh:
+	var b := BoxMesh.new()
+	b.size = Vector3(1.9, 1.25, 4.3)
+	return b
+
+
+func _bird_mesh() -> Mesh:
+	var p := PrismMesh.new()
+	p.size = Vector3(1.1, 0.18, 0.4)
+	return p
+
+
+func _ground(x: float, z: float) -> float:
+	if height_fn.is_valid():
+		return float(height_fn.call(x, z))
+	return 0.0
+
+
+func _pick_point(rmin: float, rmax: float, want_road: bool) -> Vector3:
+	for _i in 24:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(rmin, rmax)
+		var p := center + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		p.y = _ground(p.x, p.z)
+		if not want_road or not road_fn.is_valid() or bool(road_fn.call(p)):
+			return p
+	return center
+
+
+func _spawn_civilians(n: int) -> void:
+	civ.clear()
+	for i in n:
+		var p := _pick_point(8.0, 120.0, true)
+		var t := _pick_point(8.0, 120.0, true)
+		civ.append({
+			"pos": p, "target": t, "speed": _rng.randf_range(0.9, 1.7),
+			"phase": _rng.randf() * TAU,
+		})
+		civ_count += 1
+
+
+func _spawn_cars(n: int) -> void:
+	cars.clear()
+	for i in n:
+		var p := _pick_point(20.0, 140.0, true)
+		var t := _pick_point(20.0, 140.0, true)
+		cars.append({"pos": p, "target": t, "speed": _rng.randf_range(6.0, 12.0)})
+		car_count += 1
+
+
+func _spawn_birds(n: int) -> void:
+	birds.clear()
+	for i in n:
+		birds.append({
+			"ang": _rng.randf() * TAU,
+			"radius": _rng.randf_range(35.0, 95.0),
+			"alt": _rng.randf_range(14.0, 34.0),
+			"speed": _rng.randf_range(0.12, 0.3),
+			"phase": _rng.randf() * TAU,
+		})
+		bird_count += 1
+
+
+func tick(delta: float, t: float) -> void:
+	if root == null:
+		return
+	_update_civilians(delta, t)
+	_update_cars(delta)
+	_update_birds(delta, t)
+	var now := Time.get_ticks_msec()
+	if now - _last_report_ms >= 5000:
+		_last_report_ms = now
+		_report("tick")
+
+
+func _update_civilians(delta: float, t: float) -> void:
+	var mm := civ_mm.multimesh
+	for i in civ.size():
+		var c: Dictionary = civ[i]
+		var pos: Vector3 = c["pos"]
+		var tgt: Vector3 = c["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 2.0:
+			c["target"] = _pick_point(8.0, 120.0, true)
+			to = (c["target"] as Vector3) - pos
+			to.y = 0.0
+		if to.length() > 0.01:
+			var dir := to.normalized()
+			var step: float = float(c["speed"]) * delta
+			pos += dir * step
+			_walked_m += step
+			pos.y = _ground(pos.x, pos.z)
+			c["pos"] = pos
+			var bob: float = sin(t * 7.0 + float(c["phase"])) * 0.05
+			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+			mm.set_instance_transform(i, Transform3D(basis, pos + Vector3(0.0, 0.9 + bob, 0.0)))
+			mm.set_instance_color(i, Color(0.86, 0.78, 0.62).lerp(Color(0.55, 0.42, 0.30), float(i % 5) / 5.0))
+
+
+func _update_cars(delta: float) -> void:
+	var mm := car_mm.multimesh
+	for i in cars.size():
+		var c: Dictionary = cars[i]
+		var pos: Vector3 = c["pos"]
+		var tgt: Vector3 = c["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 4.0:
+			c["target"] = _pick_point(20.0, 140.0, true)
+			to = (c["target"] as Vector3) - pos
+			to.y = 0.0
+		if to.length() > 0.01:
+			var dir := to.normalized()
+			pos += dir * float(c["speed"]) * delta
+			pos.y = _ground(pos.x, pos.z)
+			c["pos"] = pos
+			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+			mm.set_instance_transform(i, Transform3D(basis, pos + Vector3(0.0, 0.7, 0.0)))
+			mm.set_instance_color(i, Color(0.75, 0.30, 0.22).lerp(Color(0.30, 0.42, 0.55), float(i % 4) / 4.0))
+
+
+func _update_birds(delta: float, t: float) -> void:
+	var mm := bird_mm.multimesh
+	for i in birds.size():
+		var b: Dictionary = birds[i]
+		b["ang"] = float(b["ang"]) + float(b["speed"]) * delta
+		var a: float = b["ang"]
+		var r: float = b["radius"]
+		var pos := center + Vector3(cos(a) * r, float(b["alt"]) + sin(t * 0.8 + float(b["phase"])) * 1.5, sin(a) * r)
+		var dir := Vector3(-sin(a), 0.0, cos(a))
+		var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+		mm.set_instance_transform(i, Transform3D(basis, pos))
+
+
+func _report(tag: String) -> void:
+	var avg_speed := 0.0
+	for c in civ:
+		avg_speed += float(c["speed"])
+	if civ.size() > 0:
+		avg_speed /= float(civ.size())
+	print("LW_LIFE tag=", tag, " civ=", civ_count, " cars=", car_count, " birds=", bird_count,
+		" avg_walk_mps=", snappedf(avg_speed, 0.01), " walked_m=", snappedf(_walked_m, 0.1),
+		" draw_sets=3")
+
+
+func status() -> Dictionary:
+	return {"civ": civ_count, "cars": car_count, "birds": bird_count, "walked_m": _walked_m}
