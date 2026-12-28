@@ -159,7 +159,8 @@ func run(g):
 			print("NEARMESH ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1),
 				" surf=", _m2.mesh.get_surface_count(), " shadow=", _m2.cast_shadow, " ", _info)
 		print("NEARMESH done")
-		H.game.get_tree().quit()
+		if not OS.get_cmdline_user_args().has("--shots3"):
+			H.game.get_tree().quit()
 	H.name_unnamed_nodes()
 	H.merge_unnamed_statics()
 	H.hide_probe()
