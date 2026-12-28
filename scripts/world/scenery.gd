@@ -1164,8 +1164,10 @@ func make_foreground_props() -> void:
 # مش توزيع عشوائي: محاور شوارع ثابتة، صفوف مبانٍ على المحاور، جامع ومأذنة في النص
 # كعلامة من بعيد، بازار على شارع السوق، قصبة على الحدود. الكثافة عالية في النص.
 const EGY_DIR := "res://models/buildings/egyptian/"
-const EGY_MODELS := ["egy-house-01", "egy-house-02", "egy-house-03", "arab-house-01",
-	"arab-house-02", "arab-villa", "windcatcher", "town-building"]
+# ٢٨-١٢ (main ٩:٥٩): الكيت المصري النهائي — ١٩ أصل (بدل كيت المدينة المتوسطي).
+const EGY_MODELS := ["egy-house-01", "egy-house-02", "egy-house-03", "egy-house-04",
+	"egy-house-05", "egy-house-06", "egy-house-07", "egy-house-08",
+	"egy-rural-01", "egy-rural-02", "egy-wall-01", "egy-ruin-01", "egy-ruin-02"]
 
 
 var _egy_atlas_tex: Texture2D = null
@@ -1258,41 +1260,77 @@ func _egy_scan(roots: Array) -> void:
 
 func make_egypt_town() -> void:
 	var t0 := Time.get_ticks_msec()
-	# ---- تحميل الموديلات وقت التشغيل (تكستشر مدمج جوه كل GLB) ----
-	var protos := {}
-	# ٢٨-١٢ (main ٩:٥٢): الكيت بيتغيّر — بنحلّ الدور لاسم ملف موجود بدل ما نتشبّث بالاسم.
-	var _avail: Array = []
-	var _da := DirAccess.open(EGY_DIR)
-	if _da != null:
-		for _f in _da.get_files():
-			if _f.ends_with(".glb"):
-				_avail.append(_f.trim_suffix(".glb"))
-	for nm in EGY_MODELS:
-		var _pick := ""
-		if _avail.has(nm):
-			_pick = nm
+	# ٢٨-١٢ (main ٩:٥٥): كيت ٢٠٢٦ — ١٩ أصل في جدول واحد. ده الربط الوحيد بين «أنهي أصل» و«فين».
+	var EGY_KIT: Array = [
+		{"name": "egy-house-01", "role": "house", "tris": 504},
+		{"name": "egy-house-02", "role": "house", "tris": 744},
+		{"name": "egy-house-03", "role": "house", "tris": 648},
+		{"name": "egy-house-04", "role": "house", "tris": 696},
+		{"name": "egy-house-05", "role": "house", "tris": 636},
+		{"name": "egy-house-06", "role": "house", "tris": 888},
+		{"name": "egy-house-07", "role": "house", "tris": 624},
+		{"name": "egy-house-08", "role": "house", "tris": 540},
+		{"name": "egy-mosque-01", "role": "landmark", "pos": Vector3(-46.0, 0.0, -46.0), "scale": 1.0, "tris": 1920, "fallback": "mosque-domed"},
+		{"name": "egy-dome", "role": "landmark", "pos": Vector3(-38.0, 0.0, -52.0), "scale": 1.0, "tris": 880, "fallback": "mosque-small"},
+		{"name": "egy-dome-02", "role": "landmark", "pos": Vector3(-54.0, 0.0, -38.0), "scale": 1.0, "tris": 3200, "fallback": "mosque-small"},
+		{"name": "egy-minaret", "role": "landmark", "pos": Vector3(-40.0, 0.0, -40.0), "scale": 1.0, "tris": 872, "fallback": "minaret"},
+		{"name": "egy-minaret-02", "role": "landmark", "pos": Vector3(-52.0, 0.0, -52.0), "scale": 1.0, "tris": 1116, "fallback": "minaret"},
+		{"name": "egy-bazaar-01", "role": "landmark", "pos": Vector3(-30.0, 0.0, 62.0), "scale": 1.0, "repeat": 3, "step": 26.0, "tris": 1128, "fallback": "bazaar"},
+		{"name": "egy-wall-01", "role": "landmark", "pos": Vector3(-52.0, 0.0, -34.0), "scale": 1.0, "repeat": 4, "step": 8.0, "tris": 240, "fallback": "wall-01"},
+		{"name": "egy-rural-01", "role": "edge", "tris": 416},
+		{"name": "egy-rural-02", "role": "edge", "tris": 352},
+		{"name": "egy-ruin-01", "role": "edge", "tris": 204},
+		{"name": "egy-ruin-02", "role": "edge", "tris": 232},
+	]
+	var kit_house: Array = []
+	var kit_land: Array = []
+	var kit_edge: Array = []
+	var _res := 0
+	var _fb := 0
+	var _old_i := 0
+	for _e in EGY_KIT:
+		var _role: String = str(_e["role"])
+		var _nm: String = str(_e["name"])
+		var _nd = _glb_scene(EGY_DIR + _nm + ".glb")
+		if _nd == null:
+			_fb += 1
+			if _role == "house" and _old_i < EGY_MODELS.size():
+				_nm = str(EGY_MODELS[_old_i])
+				_old_i += 1
+				_nd = _glb_scene(EGY_DIR + _nm + ".glb")
+			elif _role == "landmark":
+				_nm = str(_e.get("fallback", "mosque-domed"))
+				_nd = _glb_scene(EGY_DIR + _nm + ".glb")
+			else:
+				continue
+		if _nd == null:
+			continue
+		_res += 1
+		var _bbx: AABB = _egy_aabb(_nd)
+		var _row := {"name": _nm, "node": _nd, "role": _role,
+			"dims": Vector2(maxf(_bbx.size.x, 1.0), maxf(_bbx.size.z, 1.0))}
+		for _k9 in ["pos", "scale", "repeat", "step"]:
+			if _e.has(_k9):
+				_row[_k9] = _e[_k9]
+		if _role == "house":
+			kit_house.append(_row)
+		elif _role == "landmark":
+			kit_land.append(_row)
 		else:
-			var _fam: String = String(nm).split("-")[0]
-			for _c in _avail:
-				if String(_c).begins_with(_fam):
-					_pick = String(_c)
-					break
-		if _pick == "":
-			print("EGY_KIT role=", nm, " file=none")
-			print("EGY missing=", nm)
-			continue
-		var nd = _glb_scene(EGY_DIR + _pick + ".glb")
-		if nd == null:
-			print("EGY_KIT role=", nm, " file=", _pick, " load=FAILED")
-			print("EGY missing=", nm)
-			continue
-		print("EGY_KIT role=", nm, " file=", _pick)
-		protos[nm] = nd
+			kit_edge.append(_row)
+	print("EGY_KIT rows=", EGY_KIT.size(), " resolved=", _res, " fallback=", _fb,
+		" houses=", kit_house.size(), " landmarks=", kit_land.size(), " edge=", kit_edge.size(),
+		" multimesh_expected=", kit_house.size() + kit_land.size() + kit_edge.size() + 1)
+	var protos := {}
+	for _hr in kit_house:
+		protos[str((_hr as Dictionary)["name"])] = (_hr as Dictionary)["node"]
 	if protos.is_empty():
 		print("EGY no_models")
 		return
 	var specials := {}
-	for nm2 in ["mosque-domed", "mosque-small", "minaret", "bazaar", "kasbah", "nile-village", "tent-01", "wall-01", "door-01"]:
+	for nm2 in ["egy-mosque-01", "egy-minaret", "egy-minaret-02", "egy-dome", "egy-dome-02",
+		"egy-bazaar-01", "mosque-domed", "mosque-small", "minaret", "bazaar", "kasbah",
+		"nile-village", "tent-01", "wall-01", "door-01"]:
 		var nd2 = _glb_scene(EGY_DIR + nm2 + ".glb")
 		if nd2 != null:
 			specials[nm2] = nd2
@@ -1301,13 +1339,19 @@ func make_egypt_town() -> void:
 	for nm3 in protos.keys():
 		var bb3: AABB = _egy_aabb(protos[nm3])
 		dims[nm3] = Vector2(maxf(bb3.size.x, 1.0), maxf(bb3.size.z, 1.0))
+	# ٢٨-١٢ (main ٩:٥٠): مصفوفة أصول واحدة. «أنهي بيت» = بيانات هنا، «فين البيت» = حلقة التوزيع.
+	# كيت جديد ⇒ نغيّر الأسماء في EGY_MODELS بس؛ التوزيع (مواضع/دوران/مقياس/لون) ما يتلمسش.
+	var HOUSE_KIT: Array = kit_house
+	# العلامات: اسم + مكان ثابت + مقياس. مش عشوائي — القبة والمأذنة والمسجد مكانهم محدد.
+	var LANDMARK_KIT: Array = kit_land
+	print("EGY_KIT houses=", HOUSE_KIT.size(), " landmark_entries=", LANDMARK_KIT.size())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261
 	# ---- شبكة بلوكات: بلوك ٢٠ م + شارع ٦٫٥ م (main ٦:٥٩: ٦–٧ م) ----
 	var block := 20.0
 	var street_w := 6.5
 	var pitch := block + street_w
-	var nblk := 4
+	var nblk := 12
 	var span := float(nblk) * block + float(nblk + 1) * street_w
 	var org := -span * 0.5
 	var buckets := {}
@@ -1325,12 +1369,19 @@ func make_egypt_town() -> void:
 			var bx: float = org + street_w + float(bi) * pitch
 			var bz: float = org + street_w + float(bj) * pitch
 			# كل بلوك: ٤ حواف، كل حافة صف بيوت ملزوقة وواجهتها على الشارع
+			# ٢٨-١٢ (main ٩:٣٣): آخر صفين بلوك حوالين البلدة كثافتهم ٥٠٪ — حواف متدرجة.
+			var _outer: bool = (bi < 2 or bi >= nblk - 2 or bj < 2 or bj >= nblk - 2)
 			for edge in 4:
 				var along_x := (edge == 0 or edge == 1)
 				var ln: float = block
 				var t := 0.0
 				while t < ln - 2.0:
-					var nm5: String = keys[rng.randi() % keys.size()]
+					var _hk: Dictionary = HOUSE_KIT[rng.randi() % HOUSE_KIT.size()]
+					var nm5: String = str(_hk["name"])
+					if _outer and rng.randf() < 0.45:
+						var dw9: float = (dims[nm5] as Vector2).x if along_x else (dims[nm5] as Vector2).y
+						t += dw9 + rng.randf_range(0.4, 2.0)
+						continue
 					var dd: Vector2 = dims[nm5]
 					var w: float = (dd.x if along_x else dd.y) * rng.randf_range(0.92, 1.12)
 					var dep: float = (dd.y if along_x else dd.x)
@@ -1360,8 +1411,6 @@ func make_egypt_town() -> void:
 					var hx: float = float(H.game.height_at(px, pz))
 					(buckets[nm5] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(px, hx, pz)))
 					placed += 1
-					if H.game != null:
-						H.game.house_spots.append(Vector3(px, hx, pz))
 					# house_spots registration (main 7:40)
 					if H.game != null and H.game.get("house_spots") != null:
 						(H.game.house_spots as Array).append(Vector3(px, hx, pz))
@@ -1382,27 +1431,20 @@ func make_egypt_town() -> void:
 						doors_placed += 1
 				rows += 1
 	# ---- العلامات في الصحرا حوالين القلب ----
-	if specials.has("mosque-domed"):
-		marks.append([specials["mosque-domed"], Vector3(-46.0, 0.0, -46.0), 1.7])
-	if specials.has("minaret"):
-		marks.append([specials["minaret"], Vector3(-40.0, 0.0, -54.0), 1.0])
-	if specials.has("mosque-small"):
-		marks.append([specials["mosque-small"], Vector3(48.0, 0.0, 34.0), 1.3])
-	if specials.has("bazaar"):
-		for i in 3:
-			marks.append([specials["bazaar"], Vector3(-30.0 + float(i) * 26.0, 0.0, 62.0), 1.2])
-	if specials.has("kasbah"):
-		marks.append([specials["kasbah"], Vector3(72.0, 0.0, -70.0), 1.8])
-	if specials.has("nile-village"):
-		marks.append([specials["nile-village"], Vector3(-86.0, 0.0, 78.0), 1.4])
-	if specials.has("tent-01"):
-		var tents: Array = [Vector3(40.0, 0.0, -34.0), Vector3(58.0, 0.0, -22.0), Vector3(-62.0, 0.0, 18.0), Vector3(24.0, 0.0, 74.0), Vector3(-18.0, 0.0, -80.0)]
-		for tp in tents:
-			marks.append([specials["tent-01"], tp, 1.0])
-	if specials.has("wall-01"):
-		for wi in 4:
-			var wp: Vector3 = Vector3(-52.0 + float(wi) * 7.0, 0.0, -34.0)
-			marks.append([specials["wall-01"], wp, 1.0])
+	# ٢٨-١٢ (main ٩:٥٠): العلامات من الجدول — مفيش if لكل نوع.
+	var _lm_n := 0
+	for _lk in LANDMARK_KIT:
+		var _ln: String = str(_lk["name"])
+		if not specials.has(_ln):
+			continue
+		var _lp: Vector3 = _lk["pos"] as Vector3
+		var _lsc: float = float(_lk["scale"])
+		var _rep: int = int(_lk.get("repeat", 1))
+		var _stp: float = float(_lk.get("step", 0.0))
+		for _ri in _rep:
+			marks.append([specials[_ln], _lp + Vector3(_stp * float(_ri), 0.0, 0.0), _lsc])
+			_lm_n += 1
+	print("EGY_LANDMARK n=", _lm_n, " entries=", LANDMARK_KIT.size())
 	# ٢٨-١٢ (main ٧:٢١): جوه البلوكات كان تراب مكشوف ٢٠×٢٠ — خيمة أو سور أو شيد صغير.
 	var fill_tents := 0
 	var fill_walls := 0
@@ -1448,6 +1490,11 @@ func make_egypt_town() -> void:
 		if merged == null:
 			continue
 		var _mt := merged.surface_get_material(0)
+		# ٢٨-١٢ (main ٩:٠٤): البيوت كانت بيضا ثلجية — تنت طوب لبن دافي.
+		if _mt is BaseMaterial3D:
+			var _warm: StandardMaterial3D = (_mt as BaseMaterial3D).duplicate() as StandardMaterial3D
+			_warm.albedo_color = Color(0.95, 0.85, 0.70)
+			_mt = _warm
 		var _tx := "none"
 		if _mt is BaseMaterial3D and (_mt as BaseMaterial3D).albedo_texture != null:
 			_tx = str((_mt as BaseMaterial3D).albedo_texture.resource_path)
@@ -1463,6 +1510,8 @@ func make_egypt_town() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "EgyTown_" + nm6
 		mmi.multimesh = mm
+		if _mt is Material:
+			mmi.material_override = _mt as Material
 		H.add_child(mmi)
 		added.append(mmi)
 		nodes += 1
@@ -1488,36 +1537,70 @@ func make_egypt_town() -> void:
 			_body.add_child(_cs)
 			_nsh += 1
 		print("EGY_COLLISION model=", nm6, " has_body=true shapes=", _nsh, " size=", _szrep, " instances=", arr6.size())
+	# ٢٨-١٢ (main ٩:٣٣): المعالم والأبواب كانت ١٢١٥ نود منفصل — بقت MultiMesh لكل أصل.
+	var _mgroups: Array = []
+	var _mkey: Dictionary = {}
 	for m in marks:
 		var src: Node3D = m[0]
-		var pos: Vector3 = m[1]
-		var sc: float = m[2]
-		var inst: Node3D = src.duplicate() as Node3D
-		inst.scale = Vector3.ONE * sc
-		var yw: float = 0.0
+		var k9: int = src.get_instance_id()
+		if not _mkey.has(k9):
+			_mkey[k9] = _mgroups.size()
+			_mgroups.append([src, []])
+		var gi9: int = int(_mkey[k9])
+		var sc9: float = m[2]
+		var yw9: float = 0.0
 		if m.size() > 3:
-			yw = float(m[3])
-		inst.rotation = Vector3(0.0, yw, 0.0)
-		inst.position = Vector3(pos.x, float(H.game.height_at(pos.x, pos.z)), pos.z)
-		H.add_child(inst)
-		added.append(inst)
+			yw9 = float(m[3])
+		var pos9: Vector3 = m[1]
+		var xf9 := Transform3D(Basis(Vector3.UP, yw9).scaled(Vector3.ONE * sc9),
+			Vector3(pos9.x, float(H.game.height_at(pos9.x, pos9.z)), pos9.z))
+		((_mgroups[gi9] as Array)[1] as Array).append(xf9)
+	var _madded := 0
+	for _g9 in _mgroups:
+		var _gsrc: Node3D = (_g9 as Array)[0]
+		var _garr: Array = (_g9 as Array)[1]
+		if _garr.is_empty():
+			continue
+		var _gmis: Array = _gsrc.find_children("*", "MeshInstance3D", true, false)
+		if _gmis.is_empty():
+			continue
+		var _gmesh: Mesh = (_gmis[0] as MeshInstance3D).mesh
+		if _gmesh == null:
+			continue
+		var _gmm := MultiMesh.new()
+		_gmm.transform_format = MultiMesh.TRANSFORM_3D
+		_gmm.mesh = _gmesh
+		_gmm.instance_count = _garr.size()
+		for _gj in _garr.size():
+			_gmm.set_instance_transform(_gj, _garr[_gj] as Transform3D)
+		var _gmi2 := MultiMeshInstance3D.new()
+		_gmi2.name = "EgyMark_" + str(_madded)
+		_gmi2.multimesh = _gmm
+		var _gmt: Material = (_gmis[0] as MeshInstance3D).get_active_material(0)
+		if _gmt != null:
+			_gmi2.material_override = _gmt
+		H.add_child(_gmi2)
+		_madded += 1
 		nodes += 1
-		# ٢٨-١٢ (main ٩:١٨): العلامات (مسجد/مأذنة/بازار/خيام) — كوليدر من AABB لو مفيش.
-		var _own: int = inst.find_children("*", "StaticBody3D", true, false).size()
-		if _own == 0:
-			var _ab: AABB = _egy_aabb(inst)
-			var _lb := StaticBody3D.new()
-			_lb.name = "EgyMarkCol"
-			_lb.collision_layer = 1
-			_lb.collision_mask = 0
-			var _cs2 := CollisionShape3D.new()
-			var _bs2 := BoxShape3D.new()
-			_bs2.size = _ab.size
-			_cs2.shape = _bs2
-			_cs2.transform = Transform3D(Basis.IDENTITY, _ab.get_center())
-			_lb.add_child(_cs2)
-			inst.add_child(_lb)
-		print("EGY_COLLISION model=mark", " own_bodies=", _own, " added=", (_own == 0))
+		# ٢٨-١٢ (main ٩:١٨): كوليدر لكل نسخة من ميش المعالم — MultiMesh مالهوش كوليدر.
+		var _gbb: AABB = _gmesh.get_aabb()
+		var _gbody := StaticBody3D.new()
+		_gbody.name = "EgyMarkCol_" + str(_madded)
+		_gbody.collision_layer = 1
+		_gbody.collision_mask = 0
+		H.add_child(_gbody)
+		var _gsh := 0
+		for _gj2 in _garr.size():
+			var _xf3: Transform3D = _garr[_gj2] as Transform3D
+			var _sc4: Vector3 = _xf3.basis.get_scale()
+			var _bs3 := BoxShape3D.new()
+			_bs3.size = Vector3(absf(_gbb.size.x * _sc4.x), absf(_gbb.size.y * _sc4.y), absf(_gbb.size.z * _sc4.z))
+			var _cs3 := CollisionShape3D.new()
+			_cs3.shape = _bs3
+			_cs3.transform = Transform3D(_xf3.basis.orthonormalized(), _xf3 * _gbb.get_center())
+			_gbody.add_child(_cs3)
+			_gsh += 1
+		print("EGY_COLLISION model=mark_", _madded, " has_body=true shapes=", _gsh)
 	var dmin := 9999.0
 	for nm7 in buckets.keys():
 		for xf7 in buckets[nm7]:
@@ -1527,37 +1610,196 @@ func make_egypt_town() -> void:
 	_egy_scan(added)
 	print("EGY_TOWN houses=", placed, " landmarks=", marks.size(), " multimesh=", nodes,
 		" ms=", Time.get_ticks_msec() - t0, " block=", block, " street=", street_w, " span=", span, " rows=", rows)
-	# ٢٨-١٢ (main ٧:٤٤): نقط الإنزال جوه الشبكة في نص الشارع (قرار main) — خلو ٣–٤ م.
+	# ٢٨-١٢ (main ٩:٣٣): النقط الست معتمدة من main — مثبتة بالإحداثيات، مش بتتحسب تاني
+	# عشان أي تغيير في كثافة البيوت ما يحركهاش. بنطبع الخلو لكل نقطة كدليل.
 	var _sites: Array = []
-	var _sp: Array = [-26.5, 0.0, 26.5]
-	var _picks: Array = [0, 2, 4, 5, 6, 8]
-	for _pi in _picks:
-		var _ix: int = int(_pi) % 3
-		var _iz: int = int(_pi) / 3
-		var _px: float = float(_sp[_ix])
-		var _pz: float = float(_sp[_iz])
-		var _cl: float = 9999.0
-		var _w60: int = 0
-		for _nk in buckets.keys():
-			var _dd: Vector2 = dims[_nk]
-			for _xf in (buckets[_nk] as Array):
-				var _o: Vector3 = (_xf as Transform3D).origin
-				var _cx: float = clampf(_px, _o.x - _dd.x * 0.5, _o.x + _dd.x * 0.5)
-				var _cz: float = clampf(_pz, _o.z - _dd.y * 0.5, _o.z + _dd.y * 0.5)
-				var _d: float = Vector2(_px - _cx, _pz - _cz).length()
-				_cl = minf(_cl, _d)
-				if Vector2(_px - _o.x, _pz - _o.z).length() <= 60.0:
-					_w60 += 1
-		var _py: float = float(H.game.height_at(_px, _pz))
-		_sites.append({"ar": "نقطة إنزال", "pos": Vector3(_px, _py, _pz), "r": 8.0, "parts": 1})
-		print("EGY_SITE i=", _pi, " x=", snappedf(_px, 0.1), " z=", snappedf(_pz, 0.1),
-			" from_center_m=", snappedf(Vector2(_px, _pz).length(), 0.1),
-			" clear_m=", snappedf(_cl, 0.1), " within60=", _w60)
+	var _pin: Array = [Vector2(0.0, -53.0), Vector2(-106.0, -53.0), Vector2(-26.5, -106.0),
+		Vector2(106.0, -53.0), Vector2(53.0, 106.0), Vector2(-53.0, 106.0)]
+	for _k6 in _pin.size():
+		var _pv: Vector2 = _pin[_k6]
+		var _cl6: float = 9999.0
+		for _nk6 in buckets.keys():
+			var _dd6: Vector2 = dims[_nk6]
+			for _xf6 in (buckets[_nk6] as Array):
+				var _o6: Vector3 = (_xf6 as Transform3D).origin
+				var _qx6: float = clampf(_pv.x, _o6.x - _dd6.x * 0.5, _o6.x + _dd6.x * 0.5)
+				var _qz6: float = clampf(_pv.y, _o6.z - _dd6.y * 0.5, _o6.z + _dd6.y * 0.5)
+				_cl6 = minf(_cl6, Vector2(_pv.x - _qx6, _pv.y - _qz6).length())
+		var _nm6: String = "المركز" if _k6 == 0 else "نقطة"
+		_sites.append({"ar": _nm6, "pos": Vector3(_pv.x, float(H.game.height_at(_pv.x, _pv.y)), _pv.y), "r": 8.0, "parts": 1})
+		print("EGY_SITE i=", _k6, " x=", snappedf(_pv.x, 0.1), " z=", snappedf(_pv.y, 0.1),
+			" from_center_m=", snappedf(Vector2(_pv.x, _pv.y).length(), 0.1), " clear_m=", snappedf(_cl6, 0.1))
 	if not _sites.is_empty():
 		H.zone_landing_sites = _sites
-	print("EGY_SITES n=", _sites.size(), " town_center=0,0 span=", span)
+	print("EGY_SITES n=", _sites.size(), " town_span=", span, " nblk=", nblk, " pinned=true")
+	# ٢٨-١٢ (main ١٠:٠٢): بوابة `town_ready` اتشالت في باتش الخريطة — رجّعتها.
+	# من غيرها الإنزال بيرجع للمركز (0,0) بدل نقط البلدة الست.
 	H.set_meta("town_ready", true)
 	print("TOWN_READY sites=", _sites.size())
+
+	# ٢٨-١٢ (main ٩:٣٣): صخور وكثبان صغيرة في الفراغ بين بيوت الصفين الخارجيين.
+	var _hgrid: Dictionary = {}
+	for _hs7 in (H.game.house_spots as Array):
+		var _hv7: Vector3 = _hs7 as Vector3
+		var _gk7 := Vector2i(int(floor(_hv7.x / 8.0)), int(floor(_hv7.z / 8.0)))
+		if not _hgrid.has(_gk7):
+			_hgrid[_gk7] = []
+		((_hgrid[_gk7] as Array)).append(_hv7)
+	var _rk := SphereMesh.new()
+	_rk.radius = 1.0
+	_rk.height = 2.0
+	_rk.radial_segments = 6
+	_rk.rings = 3
+	var _rkm := StandardMaterial3D.new()
+	_rkm.albedo_color = Color(0.62, 0.53, 0.40)
+	_rkm.roughness = 1.0
+	var _rkt: Array = []
+	var _core7: float = (block + street_w) * 2.0
+	var _half7: float = span * 0.5
+	var _tries7: int = 0
+	while _rkt.size() < 150 and _tries7 < 3000:
+		_tries7 += 1
+		var _rx7: float = rng.randf_range(-_half7, _half7)
+		var _rz7: float = rng.randf_range(-_half7, _half7)
+		if maxf(absf(_rx7), absf(_rz7)) < _half7 - _core7:
+			continue
+		var _ok7 := true
+		var _gk8 := Vector2i(int(floor(_rx7 / 8.0)), int(floor(_rz7 / 8.0)))
+		for _dx8 in range(-1, 2):
+			for _dz8 in range(-1, 2):
+				var _cell8: Variant = _hgrid.get(Vector2i(_gk8.x + _dx8, _gk8.y + _dz8))
+				if _cell8 == null:
+					continue
+				for _hv8 in (_cell8 as Array):
+					var _v8: Vector3 = _hv8 as Vector3
+					if Vector2(_rx7 - _v8.x, _rz7 - _v8.z).length() < 3.4:
+						_ok7 = false
+						break
+				if not _ok7:
+					break
+			if not _ok7:
+				break
+		if not _ok7:
+			continue
+		var _sc7: float = rng.randf_range(1.8, 4.5)
+		var _ry7: float = float(H.game.height_at(_rx7, _rz7))
+		_rkt.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(
+			Vector3(_sc7, _sc7 * rng.randf_range(0.45, 0.85), _sc7)),
+			Vector3(_rx7, _ry7 + _sc7 * 0.2, _rz7)))
+	if not _rkt.is_empty():
+		var _rmm := MultiMesh.new()
+		_rmm.transform_format = MultiMesh.TRANSFORM_3D
+		_rmm.mesh = _rk
+		_rmm.instance_count = _rkt.size()
+		for _ri7 in _rkt.size():
+			_rmm.set_instance_transform(_ri7, _rkt[_ri7] as Transform3D)
+		var _rmi := MultiMeshInstance3D.new()
+		_rmi.name = "egy_edge_rocks"
+		_rmi.multimesh = _rmm
+		_rmi.material_override = _rkm
+		H.add_child(_rmi)
+		nodes += 1
+	print("EGY_ROCKS n=", _rkt.size(), " tries=", _tries7)
+	# ٢٨-١٢ (main ٩:٥٥): الريف والأطلال — مش بيوت شارع. متباعدين على الأطراف، مش في صفوف.
+	var _edge_pts: Array = []
+	var _edge_nodes := 0
+	if not kit_edge.is_empty():
+		for _er in kit_edge:
+			var _ed: Dictionary = _er as Dictionary
+			var _emi: Array = []
+			var _try2 := 0
+			while _emi.size() < 3 and _try2 < 400:
+				_try2 += 1
+				var _ex: float = rng.randf_range(-_half7, _half7)
+				var _ez: float = rng.randf_range(-_half7, _half7)
+				if maxf(absf(_ex), absf(_ez)) < _half7 - _core7 * 1.6:
+					continue
+				var _ok9 := true
+				for _pp in _edge_pts:
+					var _pv2: Vector3 = _pp as Vector3
+					if Vector2(_ex - _pv2.x, _ez - _pv2.z).length() < 16.0:
+						_ok9 = false
+						break
+				if not _ok9:
+					continue
+				var _gk9 := Vector2i(int(floor(_ex / 8.0)), int(floor(_ez / 8.0)))
+				for _dx9 in range(-1, 2):
+					for _dz9 in range(-1, 2):
+						var _c9: Variant = _hgrid.get(Vector2i(_gk9.x + _dx9, _gk9.y + _dz9))
+						if _c9 == null:
+							continue
+						for _hv9 in (_c9 as Array):
+							var _v9: Vector3 = _hv9 as Vector3
+							if Vector2(_ex - _v9.x, _ez - _v9.z).length() < 7.0:
+								_ok9 = false
+								break
+						if not _ok9:
+							break
+					if not _ok9:
+						break
+				if not _ok9:
+					continue
+				_edge_pts.append(Vector3(_ex, 0.0, _ez))
+				var _ey9: float = float(H.game.height_at(_ex, _ez))
+				_emi.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(_ex, _ey9, _ez)))
+			if _emi.is_empty():
+				continue
+			var _enode: Node3D = _ed["node"]
+			var _emis: Array = _enode.find_children("*", "MeshInstance3D", true, false)
+			if _emis.is_empty():
+				continue
+			var _emesh: Mesh = (_emis[0] as MeshInstance3D).mesh
+			if _emesh == null:
+				continue
+			var _emm := MultiMesh.new()
+			_emm.transform_format = MultiMesh.TRANSFORM_3D
+			_emm.mesh = _emesh
+			_emm.instance_count = _emi.size()
+			for _ei9 in _emi.size():
+				_emm.set_instance_transform(_ei9, _emi[_ei9] as Transform3D)
+			var _emni := MultiMeshInstance3D.new()
+			_emni.name = "EgyEdge_" + str(_ed["name"])
+			_emni.multimesh = _emm
+			var _emt: Material = (_emis[0] as MeshInstance3D).get_active_material(0)
+			if _emt != null:
+				_emni.material_override = _emt
+			H.add_child(_emni)
+			nodes += 1
+			_edge_nodes += 1
+			print("EGY_EDGE name=", _ed["name"], " n=", _emi.size())
+	print("EGY_EDGE_NODES n=", _edge_nodes, " total_town_nodes=", nodes)
+	var _rings: Array = []
+	_rings.resize(nblk)
+	_rings.fill(0)
+	for _nm8 in buckets.keys():
+		for _xf8 in (buckets[_nm8] as Array):
+			var _v8b: Vector3 = (_xf8 as Transform3D).origin
+			var _rx8: int = clampi(int(floor((_v8b.x + span * 0.5) / pitch)), 0, nblk - 1)
+			var _rz8: int = clampi(int(floor((_v8b.z + span * 0.5) / pitch)), 0, nblk - 1)
+			var _rr8: int = mini(mini(_rx8, _rz8), mini(nblk - 1 - _rx8, nblk - 1 - _rz8))
+			_rings[_rr8] = int(_rings[_rr8]) + 1
+	print("EGY_RING counts_edge_to_core=", _rings)
+	# ٢٨-١٢ (main ٩:٠٠): الترين بيخلص على ٢٥٨ م والسما بتبان تحته كشريط أزرق.
+	# بلاطة رمل كبيرة تحت كل حاجة بتقفل الفراغ ده.
+	var _fpm := PlaneMesh.new()
+	_fpm.size = Vector2(6000.0, 6000.0)
+	var _fmi := MeshInstance3D.new()
+	_fmi.name = "egy_far_ground"
+	_fmi.mesh = _fpm
+	var _fmat := StandardMaterial3D.new()
+	var _ftex: Texture2D = load("res://textures/desert/large_sandstone_blocks_01.jpg")
+	if _ftex != null:
+		_fmat.albedo_texture = _ftex
+	_fmat.uv1_triplanar = true
+	_fmat.uv1_scale = Vector3(0.06, 0.06, 0.06)
+	_fmat.albedo_color = Color(1.05, 0.98, 0.80)
+	_fmat.roughness = 1.0
+	_fmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_fmi.material_override = _fmat
+	_fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fmi.position = Vector3(0.0, float(H.game.height_at(0.0, 0.0)) - 3.0, 0.0)
+	H.add_child(_fmi)
+	print("EGY_FARGROUND size=6000 y=", snappedf(_fmi.position.y, 0.1))
 
 	# ٢٨-١٢ (main ٧:٥٢): ٢٠٠ قطعة أرض في القلب — براميل/صناديق/حوائط منخفضة/عربيات كارو.
 	# اللاعب محتاج يتخبى. كل نوع MultiMesh واحد.

@@ -970,6 +970,31 @@ func _glb_node(path: String) -> Node3D:
 	return doc.generate_scene(st) as Node3D
 
 
+func _recvid() -> void:
+	# ٢٨-١٢ (main ١٠:٠٢): تسجيل فيديو من داخل اللعبة — ffmpeg هنا مفيهوش x11grab.
+	var _dir := "/downloads/vid/frames/"
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 60000:
+		await get_tree().process_frame
+	var _t1 := Time.get_ticks_msec()
+	var _n := 0
+	var _last := -1000
+	while Time.get_ticks_msec() - _t1 < 60000:
+		await get_tree().process_frame
+		var _el: int = Time.get_ticks_msec() - _t1
+		if _el - _last < 80:
+			continue
+		_last = _el
+		await RenderingServer.frame_post_draw
+		var _img := get_viewport().get_texture().get_image()
+		if _img != null:
+			_img.save_png(_dir + "f_%04d.png" % _n)
+			_n += 1
+	print("RECVID frames=", _n, " dir=", _dir)
+	get_tree().quit()
+
+
 func _kitshow() -> void:
 	# ٢٨-١٢ (main ٩:٥٢): مشهد تحقق — الكيت المصري الجديد جنب القديم، بكاميرا اللعب.
 	var _t0 := Time.get_ticks_msec()
@@ -1818,7 +1843,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1852,6 +1877,8 @@ func _ready():
 		_walktest.call_deferred()
 	if OS.get_cmdline_user_args().has("--kitshow"):
 		_kitshow.call_deferred()
+	if OS.get_cmdline_user_args().has("--recvid"):
+		_recvid.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):

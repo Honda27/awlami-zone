@@ -882,6 +882,9 @@ var _pf_fps: float = 0.0
 
 
 func _draw():
+	# ٢٨-١٢: فلاج تشخيصي — نقارن كادر بالـHUD وكادر من غيره عشان نعرف مين بيلوّن المستطيل.
+	if OS.get_cmdline_user_args().has("--nohud"):
+		return
 	# 24-12 (قياس): تثبيت الكاميرا — نفس الموضع والاتجاه كل تشغيل عشان الأرقام تبقى قابلة للمقارنة.
 	# 24-12 (قياس): وضع القياس الثابت — البوتات مخفية تمامًا، فالكادر ثابت بين التشغيلات.
 	# تشخيص البقع الغامقة: نخفي مجسمات ظل الشجر بالكامل.
@@ -1771,12 +1774,22 @@ func _draw():
 			_text(Vector2(mid.x, mid.y + 70), "افتح «" + game.loot_title(item["kind"]) + "»", 26, Color.WHITE, true)
 
 	if touch and not game.over and not p.dead:
-		# سكريم خفيف ورا كلستر الأزرار اليمين: الشجرة أو الحيطة اللي وراها ما تاكلش القراية
+		# ٢٨-١٢ (مهند): كان ٣ مستطيلات سودة متراكبة بـ٥٪ ⇒ حواف حادة باينة زي «مستطيل أبيض
+		# فوق الأرض» في كل كادر. بقى تدرّج ناعم على محورين: مفيش حافة أصلًا، والقراية لسه واضحة.
 		var c0 := Vector2(dsize.x - 330, dsize.y - 430)
 		var c1 := Vector2(dsize.x, dsize.y)
-		for ring in 3:
-			var pad := 18.0 * float(ring)
-			draw_rect(Rect2(c0 + Vector2(-pad, -pad), c1 - c0 + Vector2(pad * 2.0, pad * 2.0)), Color(0, 0, 0, 0.05))
+		var _sw2: float = maxf(c1.x - c0.x, 1.0)
+		var _sh2: float = maxf(c1.y - c0.y, 1.0)
+		var _cells := 12
+		for _iy in _cells:
+			for _ix in _cells:
+				var _tx: float = (float(_ix) + 0.5) / float(_cells)
+				var _ty: float = (float(_iy) + 0.5) / float(_cells)
+				var _aa: float = 0.36 * pow(_ty, 1.7) * pow(_tx, 1.1)
+				if _aa < 0.004:
+					continue
+				draw_rect(Rect2(c0.x + _sw2 * float(_ix) / float(_cells), c0.y + _sh2 * float(_iy) / float(_cells),
+					_sw2 / float(_cells) + 1.0, _sh2 / float(_cells) + 1.0), Color(0, 0, 0, _aa))
 		for b in BUTTONS:
 			if not _btn_live(b[0], p):
 				continue

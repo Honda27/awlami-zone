@@ -96,10 +96,12 @@ func make_materials():
 	# 23-12 (main طلب ١٫٠–٢٫٠، والكادر أثبت العكس): في الشيدر UV = wpos.xz * s،
 	# يعني مقاس البلاطة = ١/s متر. s=1.0 ⇒ بلاطة ١ م ⇒ تكرار أوضح. 0.30 ⇒ ٣٫٣ م.
 	# 27-12 (main): 0.9 ⇒ بلاطة ١٫١ م للتفصيلة القريبة.
-	tm.set_shader_parameter("scale_detail", 1.60)
-	tm.set_shader_parameter("detail_amount", 0.55)
+	# ٢٨-١٢ (مهند): الرمل كان لون واحد فاتح مفيش فيه ولا خط. تفصيلة أدق + بقع ماكرو
+	# أكبر ⇒ الأرض بتتكسر بصريًا والشوارع بقت تبان.
+	tm.set_shader_parameter("scale_detail", 2.05)
+	tm.set_shader_parameter("detail_amount", 0.66)
 	# 24-12: البقع الغامقة كانت من مزج التربة/الصخر (macro) مش من الظل — قِسنا بإطفاء كل الظلال وفضلت.
-	tm.set_shader_parameter("macro_amount", 0.16)
+	tm.set_shader_parameter("macro_amount", 0.34)
 	tm.set_shader_parameter("force_sand", 1.0 if OS.get_cmdline_user_args().has("--egypt") else 0.0)
 	tm.set_shader_parameter("tint_grass", Color(0.86, 0.94, 0.74))
 	# ٢٨-١٢ (main ٨:٤١): الرمل جوه البلدة طلع رمادي (193,190,181) — تنت رمل أدفأ.
