@@ -31,4 +31,13 @@ fetch TokisanGames/Sky3D 6924a09043b021814f96e0e98b63fe4012c7fe59 sky_3d
 fetch kai777123/godot-4-free-rain-vfx ffc25f53da43e8069bd3a6a5710888c0e462f374 nimblux_fx
 fetch seloc0des/godot-weather-lite f674b26f21d2989c98cacd8e1e51846c483583cf godot-weather-lite
 
+# ---- حيوانات Quaternius (CC0) — glTF ببافر مدمج، مفيش import مطلوب ----
+ANIM_DIR="$ROOT/models/living/animals"
+mkdir -p "$ANIM_DIR"
+for a in Husky ShibaInu Donkey Cow; do
+  if [ -f "$ANIM_DIR/$a.gltf" ]; then echo "SKIP animal $a"; continue; fi
+  curl -sSL -o "$ANIM_DIR/$a.gltf" "https://raw.githubusercontent.com/Tekh-ops/Ultimate-Animated-Animals-July-2021/HEAD/glTF/$a.gltf" || exit 1
+  echo "OK animal $a $(stat -c%s "$ANIM_DIR/$a.gltf") B"
+done
+
 echo "DONE — التراخيص: addons/sky_3d/LICENSE.txt (MIT) · addons/nimblux_fx/LICENSE (MIT) · addons/godot-weather-lite/LICENSE"
