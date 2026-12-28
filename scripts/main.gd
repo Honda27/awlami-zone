@@ -38,7 +38,13 @@ const LAKE_WATER_Y := -3.0
 const HALF = 1035.0  # ٢٩-١٢: موحّد مع world.gd — اللعب ٣٫٩٢ كم² (كان ٧٠٠)
 const Field = preload("res://scripts/terrain_field.gd")
 var bot_count := 29
-const RADII = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
+# ٢٩-١٢: القيم الافتراضية احتياطي فقط — الشغال من data/zone_modes.json (formats[].circles.table).
+const RADII_DEFAULT = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
+var RADII: Array = RADII_DEFAULT.duplicate()
+var ZONE_TABLE: Array = []
+var ZONE_TOTAL_S := 0
+var ZONE_DMG_MIN := 0.0
+var ZONE_DMG_MAX := 0.0
 # 28-12 (main): كان ٥٠+٤٠ — الماتش بيفضل ساكت لحد t=١٢٠ والموت كله في الآخر.
 const WAIT_TIME = 30.0
 # 28-12 (main): الانتظار بعد كل تقليص — بيكبر مع المراحل عشان النهاية ما تبقاش مذبحة.
@@ -1974,6 +1980,11 @@ func _ready():
 	RunLog.boot()
 	call_deferred("_show_prev_log")
 	print("BUILD_TAG ", BuildTag.TAG)
+	# ٢٩-١٢: إعدادات الدائرة من الملف قبل أي استخدام لـRADII
+	_load_zone_cfg()
+	zone_radius = float(RADII[0])
+	from_radius = zone_radius
+	_print_zone_stage()
 	_perf_on = DiagLog.query_param("perf") == "1"
 	# 27-12 (main): تشخيص — ?time_scale=8 في رابط الويب. مفيش باراميتر ⇒ اللعبة زي ما هي.
 	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
@@ -2159,6 +2170,8 @@ func _ready():
 		_borderprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--texshot"):
 		_texshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--topperiod"):
+		_topperiod.call_deferred()
 	if OS.get_cmdline_user_args().has("--screensize"):
 		_screensize.call_deferred()
 	if OS.get_cmdline_user_args().has("--rostermeas"):
@@ -2584,6 +2597,52 @@ func _adapt_physics(avg_frame_ms: float) -> void:
 
 var _face_cam: Camera3D = null
 var _face_dir := Vector3.ZERO
+
+
+func _topperiod() -> void:
+	# ٢٩-١٢: أعلى ٥ ميش بمساحة الشاشة كل ثانية — عشان العملاق يتقبض عليه في اللحظة اللي يظهر فيها.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player == null:
+		print("TOPPERIOD no_player")
+		get_tree().quit()
+		return
+	var cam: Camera3D = player.cam
+	for _s in 12:
+		await get_tree().create_timer(1.0).timeout
+		var _tops: Array = []
+		for _mi in find_children("*", "MeshInstance3D", true, false):
+			var m2 := _mi as MeshInstance3D
+			if m2 == null or m2.mesh == null or not m2.is_visible_in_tree():
+				continue
+			if String(m2.name).begins_with("Dune") or String(m2.name).begins_with("Terrain") or String(m2.name).begins_with("World_"):
+				continue
+			var ab2: AABB = m2.get_aabb()
+			var mn2 := Vector2(1e9, 1e9)
+			var mx2 := Vector2(-1e9, -1e9)
+			for k2 in 8:
+				var c2 := ab2.position + Vector3(ab2.size.x * float(k2 & 1), ab2.size.y * float((k2 >> 1) & 1), ab2.size.z * float((k2 >> 2) & 1))
+				var sp2: Vector2 = cam.unproject_position(m2.global_transform * c2)
+				mn2 = Vector2(minf(mn2.x, sp2.x), minf(mn2.y, sp2.y))
+				mx2 = Vector2(maxf(mx2.x, sp2.x), maxf(mx2.y, sp2.y))
+			var area: float = maxf(0.0, (mx2.x - mn2.x)) * maxf(0.0, (mx2.y - mn2.y))
+			if area < 200000.0:
+				continue
+			var _res: String = m2.mesh.resource_path if m2.mesh.resource_path != "" else "builtin:" + m2.mesh.get_class()
+			var _anc: String = "?"
+			var n2: Node = m2
+			while n2 != null:
+				if n2 is CharacterBody3D:
+					_anc = String(n2.get_script().resource_path).get_file() if n2.get_script() != null else "?"
+					break
+				n2 = n2.get_parent()
+			_tops.append([area, m2.name, _res, _anc, m2.get_path()])
+		_tops.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+		for _j in mini(5, _tops.size()):
+			var t3: Array = _tops[_j]
+			print("TOPPER t=", _s + 1, " #", _j + 1, " area=", int(t3[0]), " mesh=", t3[1], " res=", t3[2], " actor=", t3[3], " path=", t3[4])
+	get_tree().quit()
 
 
 func _screensize() -> void:
@@ -3631,7 +3690,7 @@ func snap_to_road(p: Vector3) -> Vector3:
 	for _e3 in (world.zone_landing_sites as Array):
 		var _pp: Vector3 = _e3["pos"] if _e3 is Dictionary else (_e3 as Vector3)
 		# 29-12: نقطة إنزال بره الحاجز مرفوضة (±(HALF-45)).
-		if absf(_pp.x) > HALF - 500.0 or absf(_pp.z) > HALF - 500.0:
+		if absf(_pp.x) > HALF - 45.0 or absf(_pp.z) > HALF - 45.0:
 			continue
 		var _dd2: float = Vector2(_pp.x - p.x, _pp.z - p.z).length()
 		if _dd2 < _bd2:
@@ -3649,7 +3708,7 @@ func snap_to_road(p: Vector3) -> Vector3:
 			_pp7 = _e7 as Vector3
 		if _pp7 == Vector3.ZERO:
 			continue
-		if absf(_pp7.x) > HALF - 500.0 or absf(_pp7.z) > HALF - 500.0:
+		if absf(_pp7.x) > HALF - 45.0 or absf(_pp7.z) > HALF - 45.0:
 			continue
 		_pp7.y = height_at(_pp7.x, _pp7.z) + 0.2
 		var _cl7: float = _clearance(_pp7)
@@ -5195,6 +5254,54 @@ func _make_zone():
 	_plan_next_circle()
 
 
+func _load_zone_cfg() -> void:
+	# ٢٩-١٢ (main): الأرقام من الملف، مش من الكود. الفشل بيبان في اللوج كأرقام قديمة.
+	var f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if f == null:
+		print("ZONE_CFG file_missing")
+		return
+	var j = JSON.parse_string(f.get_as_text())
+	f.close()
+	if j == null:
+		print("ZONE_CFG parse_fail")
+		return
+	var fmts: Array = j.get("formats", [])
+	if fmts.is_empty():
+		print("ZONE_CFG no_formats")
+		return
+	var circ: Dictionary = (fmts[0] as Dictionary).get("circles", {})
+	var tbl: Array = circ.get("table", [])
+	if tbl.is_empty():
+		print("ZONE_CFG no_table")
+		return
+	var radii: Array = []
+	for row in tbl:
+		radii.append(float((row as Dictionary).get("radius_m", 0.0)))
+	RADII = radii
+	ZONE_TABLE = tbl
+	ZONE_TOTAL_S = int(circ.get("total_seconds", 0))
+	ZONE_DMG_MIN = float(circ.get("damage_min", 0.0))
+	ZONE_DMG_MAX = float(circ.get("damage_max", 0.0))
+	print("ZONE_CFG stages=", RADII.size(), " total_s=", ZONE_TOTAL_S,
+		" first_m=", snappedf(float(RADII[0]), 0.1), " last_m=", snappedf(float(RADII[RADII.size() - 1]), 0.1),
+		" dmg_min=", snappedf(ZONE_DMG_MIN, 0.1), " dmg_max=", snappedf(ZONE_DMG_MAX, 0.1))
+
+
+func _print_zone_stage() -> void:
+	var _r: float = float(RADII[clampi(zone_stage, 0, RADII.size() - 1)])
+	var _at := 0
+	var _dmg := 0.0
+	if zone_stage < ZONE_TABLE.size():
+		_at = int((ZONE_TABLE[zone_stage] as Dictionary).get("at_seconds", 0))
+		if (ZONE_TABLE[zone_stage] as Dictionary).has("damage"):
+			_dmg = float((ZONE_TABLE[zone_stage] as Dictionary).get("damage"))
+		elif ZONE_TABLE.size() > 1:
+			# ٢٩-١٢: الجدول فيه radius/at فقط — الضرر خطي من damage_min لـdamage_max
+			# على عدد المراحل (١ → ٤٠ على ٨ مراحل = ١ · ٦٫٦ · ١٢٫١ … ٤٠).
+			_dmg = ZONE_DMG_MIN + float(zone_stage) * (ZONE_DMG_MAX - ZONE_DMG_MIN) / float(ZONE_TABLE.size() - 1)
+	print("ZONE_STAGE i=", zone_stage, " radius_m=", snappedf(_r, 0.1), " at_s=", _at, " dmg=", snappedf(_dmg, 0.1))
+
+
 func _plan_next_circle():
 	if zone_stage + 1 >= RADII.size():
 		return
@@ -5228,6 +5335,7 @@ func _update_zone(delta):
 			if zone_timer <= 0.0:
 				shrinking = false
 				zone_stage += 1
+				_print_zone_stage()
 				zone_timer = float(WAIT_BY_STAGE[clampi(zone_stage, 0, WAIT_BY_STAGE.size() - 1)])
 				_plan_next_circle()
 		elif zone_timer <= 0.0:

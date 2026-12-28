@@ -20,7 +20,14 @@
   "world_size_m": 2070,
   "world_half_m": 1035,
   "playable_half_m": 990,
-  "naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي)."
+  "naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي).",
+  "first_circle_rule": "أول دائرة = ٥٠٪ من ضلع الخريطة = 2070 × 0.5 = ١٠٣٥ م = world_half_m — تتحسب وقت التشغيل من HALF",
+  "livik_reference": {
+   "area_km2": 4,
+   "players": 52,
+   "minutes": 15,
+   "source": "PUBG Mobile FAQ 287 — ليفيك أُضيف ٧ يوليو ٢٠٢٠"
+  }
  },
  "players_cap": 100,
  "players_cap_evidence": "MAX_PLAYERS=100 في scripts/net.gd (كوميت 0820a2d) — تشغيل ١٠٠ لاعب: ٧٦٧ ميجا · ٩٢٬٧٦٣ object · ٣٨٪ من ميزانية الجهاز",
@@ -101,7 +108,7 @@
    "name": "لوحدك",
    "family": "normal",
    "teams": 100,
-   "minutes": 14,
+   "minutes": 16,
    "revive": {
     "type": "self",
     "after_seconds": 300,
@@ -110,78 +117,82 @@
    "circles": {
     "count": 8,
     "final_circle": true,
-    "first_radius_m": 985.0,
-    "final_radius_m": 22.5,
-    "damage_min": 0.4,
-    "damage_max": 9.0,
-    "damage_unit": "percent_per_second",
-    "window_minutes": 12,
-    "shrink_ratio": 0.583,
+    "first_radius_ratio": 0.5,
+    "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
+    "first_radius_m": 1035.0,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 40.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6164,
     "table": [
      {
       "i": 0,
-      "radius_m": 985.0,
+      "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_percent": 0.4
+      "damage_hp_per_s": 1.0
      },
      {
       "i": 1,
-      "radius_m": 574.1,
-      "at_seconds": 103,
-      "damage_percent": 1.63
+      "radius_m": 638.0,
+      "at_seconds": 137,
+      "damage_hp_per_s": 6.6
      },
      {
       "i": 2,
-      "radius_m": 334.6,
-      "at_seconds": 206,
-      "damage_percent": 2.86
+      "radius_m": 393.2,
+      "at_seconds": 274,
+      "damage_hp_per_s": 12.1
      },
      {
       "i": 3,
-      "radius_m": 195.0,
-      "at_seconds": 309,
-      "damage_percent": 4.09
+      "radius_m": 242.4,
+      "at_seconds": 411,
+      "damage_hp_per_s": 17.7
      },
      {
       "i": 4,
-      "radius_m": 113.7,
-      "at_seconds": 411,
-      "damage_percent": 5.31
+      "radius_m": 149.4,
+      "at_seconds": 549,
+      "damage_hp_per_s": 23.3
      },
      {
       "i": 5,
-      "radius_m": 66.2,
-      "at_seconds": 514,
-      "damage_percent": 6.54
+      "radius_m": 92.1,
+      "at_seconds": 686,
+      "damage_hp_per_s": 28.9
      },
      {
       "i": 6,
-      "radius_m": 38.6,
-      "at_seconds": 617,
-      "damage_percent": 7.77
+      "radius_m": 56.8,
+      "at_seconds": 823,
+      "damage_hp_per_s": 34.4
      },
      {
       "i": 7,
-      "radius_m": 22.5,
-      "at_seconds": 720,
-      "damage_percent": 9.0
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage_hp_per_s": 40.0
      }
     ],
-    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
    },
    "ranked": false,
    "bots_fill": true,
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق",
-   "max_players": 100
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
    "id": "duo",
    "name": "الاتنين",
    "family": "normal",
    "teams": 50,
-   "minutes": 14,
+   "minutes": 16,
    "revive": {
     "type": "teammate",
     "after_seconds": 4,
@@ -190,78 +201,82 @@
    "circles": {
     "count": 8,
     "final_circle": true,
-    "first_radius_m": 985.0,
-    "final_radius_m": 22.5,
-    "damage_min": 0.4,
-    "damage_max": 9.0,
-    "damage_unit": "percent_per_second",
-    "window_minutes": 12,
-    "shrink_ratio": 0.583,
+    "first_radius_ratio": 0.5,
+    "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
+    "first_radius_m": 1035.0,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 40.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6164,
     "table": [
      {
       "i": 0,
-      "radius_m": 985.0,
+      "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_percent": 0.4
+      "damage_hp_per_s": 1.0
      },
      {
       "i": 1,
-      "radius_m": 574.1,
-      "at_seconds": 103,
-      "damage_percent": 1.63
+      "radius_m": 638.0,
+      "at_seconds": 137,
+      "damage_hp_per_s": 6.6
      },
      {
       "i": 2,
-      "radius_m": 334.6,
-      "at_seconds": 206,
-      "damage_percent": 2.86
+      "radius_m": 393.2,
+      "at_seconds": 274,
+      "damage_hp_per_s": 12.1
      },
      {
       "i": 3,
-      "radius_m": 195.0,
-      "at_seconds": 309,
-      "damage_percent": 4.09
+      "radius_m": 242.4,
+      "at_seconds": 411,
+      "damage_hp_per_s": 17.7
      },
      {
       "i": 4,
-      "radius_m": 113.7,
-      "at_seconds": 411,
-      "damage_percent": 5.31
+      "radius_m": 149.4,
+      "at_seconds": 549,
+      "damage_hp_per_s": 23.3
      },
      {
       "i": 5,
-      "radius_m": 66.2,
-      "at_seconds": 514,
-      "damage_percent": 6.54
+      "radius_m": 92.1,
+      "at_seconds": 686,
+      "damage_hp_per_s": 28.9
      },
      {
       "i": 6,
-      "radius_m": 38.6,
-      "at_seconds": 617,
-      "damage_percent": 7.77
+      "radius_m": 56.8,
+      "at_seconds": 823,
+      "damage_hp_per_s": 34.4
      },
      {
       "i": 7,
-      "radius_m": 22.5,
-      "at_seconds": 720,
-      "damage_percent": 9.0
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage_hp_per_s": 40.0
      }
     ],
-    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
    },
    "ranked": false,
    "bots_fill": true,
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب",
-   "max_players": 100
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
    "id": "squad",
    "name": "الشلّة",
    "family": "normal",
    "teams": 25,
-   "minutes": 16,
+   "minutes": 18,
    "revive": {
     "type": "kiosk",
     "after_seconds": 0,
@@ -270,71 +285,75 @@
    "circles": {
     "count": 8,
     "final_circle": true,
-    "first_radius_m": 985.0,
-    "final_radius_m": 22.5,
-    "damage_min": 0.4,
-    "damage_max": 9.0,
-    "damage_unit": "percent_per_second",
-    "window_minutes": 12,
-    "shrink_ratio": 0.583,
+    "first_radius_ratio": 0.5,
+    "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
+    "first_radius_m": 1035.0,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 40.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6164,
     "table": [
      {
       "i": 0,
-      "radius_m": 985.0,
+      "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_percent": 0.4
+      "damage_hp_per_s": 1.0
      },
      {
       "i": 1,
-      "radius_m": 574.1,
-      "at_seconds": 103,
-      "damage_percent": 1.63
+      "radius_m": 638.0,
+      "at_seconds": 137,
+      "damage_hp_per_s": 6.6
      },
      {
       "i": 2,
-      "radius_m": 334.6,
-      "at_seconds": 206,
-      "damage_percent": 2.86
+      "radius_m": 393.2,
+      "at_seconds": 274,
+      "damage_hp_per_s": 12.1
      },
      {
       "i": 3,
-      "radius_m": 195.0,
-      "at_seconds": 309,
-      "damage_percent": 4.09
+      "radius_m": 242.4,
+      "at_seconds": 411,
+      "damage_hp_per_s": 17.7
      },
      {
       "i": 4,
-      "radius_m": 113.7,
-      "at_seconds": 411,
-      "damage_percent": 5.31
+      "radius_m": 149.4,
+      "at_seconds": 549,
+      "damage_hp_per_s": 23.3
      },
      {
       "i": 5,
-      "radius_m": 66.2,
-      "at_seconds": 514,
-      "damage_percent": 6.54
+      "radius_m": 92.1,
+      "at_seconds": 686,
+      "damage_hp_per_s": 28.9
      },
      {
       "i": 6,
-      "radius_m": 38.6,
-      "at_seconds": 617,
-      "damage_percent": 7.77
+      "radius_m": 56.8,
+      "at_seconds": 823,
+      "damage_hp_per_s": 34.4
      },
      {
       "i": 7,
-      "radius_m": 22.5,
-      "at_seconds": 720,
-      "damage_percent": 9.0
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage_hp_per_s": 40.0
      }
     ],
-    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
    },
    "ranked": false,
    "bots_fill": true,
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "كشك: إرجاع واحد لكل فريق",
-   "max_players": 100
+   "max_players": 100,
+   "minutes_note": "اترفعت من 16 لـ18 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
    "id": "arena",
@@ -361,7 +380,7 @@
    "name": "تحت الرماد",
    "family": "event",
    "teams": 100,
-   "minutes": 14,
+   "minutes": 16,
    "revive": {
     "type": "self",
     "after_seconds": 300,
@@ -370,64 +389,67 @@
    "circles": {
     "count": 8,
     "final_circle": true,
-    "first_radius_m": 985.0,
-    "final_radius_m": 22.5,
-    "damage_min": 0.4,
-    "damage_max": 9.0,
-    "damage_unit": "percent_per_second",
-    "window_minutes": 12,
-    "shrink_ratio": 0.583,
+    "first_radius_ratio": 0.5,
+    "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
+    "first_radius_m": 1035.0,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 40.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6164,
     "table": [
      {
       "i": 0,
-      "radius_m": 985.0,
+      "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_percent": 0.4
+      "damage_hp_per_s": 1.0
      },
      {
       "i": 1,
-      "radius_m": 574.1,
-      "at_seconds": 103,
-      "damage_percent": 1.63
+      "radius_m": 638.0,
+      "at_seconds": 137,
+      "damage_hp_per_s": 6.6
      },
      {
       "i": 2,
-      "radius_m": 334.6,
-      "at_seconds": 206,
-      "damage_percent": 2.86
+      "radius_m": 393.2,
+      "at_seconds": 274,
+      "damage_hp_per_s": 12.1
      },
      {
       "i": 3,
-      "radius_m": 195.0,
-      "at_seconds": 309,
-      "damage_percent": 4.09
+      "radius_m": 242.4,
+      "at_seconds": 411,
+      "damage_hp_per_s": 17.7
      },
      {
       "i": 4,
-      "radius_m": 113.7,
-      "at_seconds": 411,
-      "damage_percent": 5.31
+      "radius_m": 149.4,
+      "at_seconds": 549,
+      "damage_hp_per_s": 23.3
      },
      {
       "i": 5,
-      "radius_m": 66.2,
-      "at_seconds": 514,
-      "damage_percent": 6.54
+      "radius_m": 92.1,
+      "at_seconds": 686,
+      "damage_hp_per_s": 28.9
      },
      {
       "i": 6,
-      "radius_m": 38.6,
-      "at_seconds": 617,
-      "damage_percent": 7.77
+      "radius_m": 56.8,
+      "at_seconds": 823,
+      "damage_hp_per_s": 34.4
      },
      {
       "i": 7,
-      "radius_m": 22.5,
-      "at_seconds": 720,
-      "damage_percent": 9.0
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage_hp_per_s": 40.0
      }
     ],
-    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
    },
    "ranked": false,
    "bots_fill": true,
@@ -442,14 +464,15 @@
     }
    },
    "rule_six_words": "لافا بتقفل الأرض كل دقيقة",
-   "max_players": 100
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
    "id": "soiree",
    "name": "السهرة",
    "family": "event",
    "teams": 100,
-   "minutes": 14,
+   "minutes": 16,
    "revive": {
     "type": "self",
     "after_seconds": 300,
@@ -458,64 +481,67 @@
    "circles": {
     "count": 8,
     "final_circle": true,
-    "first_radius_m": 985.0,
-    "final_radius_m": 22.5,
-    "damage_min": 0.4,
-    "damage_max": 9.0,
-    "damage_unit": "percent_per_second",
-    "window_minutes": 12,
-    "shrink_ratio": 0.583,
+    "first_radius_ratio": 0.5,
+    "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
+    "first_radius_m": 1035.0,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 40.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6164,
     "table": [
      {
       "i": 0,
-      "radius_m": 985.0,
+      "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_percent": 0.4
+      "damage_hp_per_s": 1.0
      },
      {
       "i": 1,
-      "radius_m": 574.1,
-      "at_seconds": 103,
-      "damage_percent": 1.63
+      "radius_m": 638.0,
+      "at_seconds": 137,
+      "damage_hp_per_s": 6.6
      },
      {
       "i": 2,
-      "radius_m": 334.6,
-      "at_seconds": 206,
-      "damage_percent": 2.86
+      "radius_m": 393.2,
+      "at_seconds": 274,
+      "damage_hp_per_s": 12.1
      },
      {
       "i": 3,
-      "radius_m": 195.0,
-      "at_seconds": 309,
-      "damage_percent": 4.09
+      "radius_m": 242.4,
+      "at_seconds": 411,
+      "damage_hp_per_s": 17.7
      },
      {
       "i": 4,
-      "radius_m": 113.7,
-      "at_seconds": 411,
-      "damage_percent": 5.31
+      "radius_m": 149.4,
+      "at_seconds": 549,
+      "damage_hp_per_s": 23.3
      },
      {
       "i": 5,
-      "radius_m": 66.2,
-      "at_seconds": 514,
-      "damage_percent": 6.54
+      "radius_m": 92.1,
+      "at_seconds": 686,
+      "damage_hp_per_s": 28.9
      },
      {
       "i": 6,
-      "radius_m": 38.6,
-      "at_seconds": 617,
-      "damage_percent": 7.77
+      "radius_m": 56.8,
+      "at_seconds": 823,
+      "damage_hp_per_s": 34.4
      },
      {
       "i": 7,
-      "radius_m": 22.5,
-      "at_seconds": 720,
-      "damage_percent": 9.0
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage_hp_per_s": 40.0
      }
     ],
-    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
    },
    "ranked": false,
    "bots_fill": true,
@@ -529,7 +555,8 @@
     }
    },
    "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×",
-   "max_players": 100
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
    "id": "dugri",
@@ -545,65 +572,69 @@
    "circles": {
     "count": 8,
     "final_circle": true,
-    "first_radius_m": 985.0,
-    "final_radius_m": 22.5,
-    "damage_min": 0.4,
-    "damage_max": 9.0,
-    "damage_unit": "percent_per_second",
-    "window_minutes": 12,
-    "shrink_ratio": 0.583,
+    "first_radius_ratio": 0.5,
+    "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
+    "first_radius_m": 1035.0,
+    "final_radius_m": 35.0,
+    "total_seconds": 480,
+    "seconds_per_stage": 69,
+    "damage_min": 1.0,
+    "damage_max": 40.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6164,
     "table": [
      {
       "i": 0,
-      "radius_m": 985.0,
+      "radius_m": 1035.0,
       "at_seconds": 0,
-      "damage_percent": 0.4
+      "damage_hp_per_s": 1.0
      },
      {
       "i": 1,
-      "radius_m": 574.1,
-      "at_seconds": 103,
-      "damage_percent": 1.63
+      "radius_m": 638.0,
+      "at_seconds": 69,
+      "damage_hp_per_s": 6.6
      },
      {
       "i": 2,
-      "radius_m": 334.6,
-      "at_seconds": 206,
-      "damage_percent": 2.86
+      "radius_m": 393.2,
+      "at_seconds": 137,
+      "damage_hp_per_s": 12.1
      },
      {
       "i": 3,
-      "radius_m": 195.0,
-      "at_seconds": 309,
-      "damage_percent": 4.09
+      "radius_m": 242.4,
+      "at_seconds": 206,
+      "damage_hp_per_s": 17.7
      },
      {
       "i": 4,
-      "radius_m": 113.7,
-      "at_seconds": 411,
-      "damage_percent": 5.31
+      "radius_m": 149.4,
+      "at_seconds": 274,
+      "damage_hp_per_s": 23.3
      },
      {
       "i": 5,
-      "radius_m": 66.2,
-      "at_seconds": 514,
-      "damage_percent": 6.54
+      "radius_m": 92.1,
+      "at_seconds": 343,
+      "damage_hp_per_s": 28.9
      },
      {
       "i": 6,
-      "radius_m": 38.6,
-      "at_seconds": 617,
-      "damage_percent": 7.77
+      "radius_m": 56.8,
+      "at_seconds": 411,
+      "damage_hp_per_s": 34.4
      },
      {
       "i": 7,
-      "radius_m": 22.5,
-      "at_seconds": 720,
-      "damage_percent": 9.0
+      "radius_m": 35.0,
+      "at_seconds": 480,
+      "damage_hp_per_s": 40.0
      }
     ],
-    "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث",
-    "speed_multiplier": 2
+    "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص",
+    "speed_multiplier": 2,
+    "speed_note": "الزون كله ٨ دقايق (نص الـ١٦) — السرعة ناتجة من الجدول نفسه، مش مضاعف بيتطبّق في الكود"
    },
    "ranked": false,
    "bots_fill": true,
@@ -614,7 +645,8 @@
     "loot_bonus_pct": 50
    },
    "rule_six_words": "٩ دقايق ودوائر بضعف السرعة",
-   "max_players": 100
+   "max_players": 100,
+   "minutes_note": "٩ دقايق × سرعة دوائر ٢ = ٨ دقايق زون فعلية"
   }
  ],
  "families": [
@@ -644,66 +676,70 @@
     "circles": {
      "count": 8,
      "final_circle": true,
+     "first_radius_ratio": 0.5,
+     "first_radius_formula": "world_size_m × 0.5 (= world_half_m)",
      "first_radius_m": 800.0,
-     "final_radius_m": 22.5,
-     "damage_min": 0.4,
-     "damage_max": 9.0,
-     "damage_unit": "percent_per_second",
-     "window_minutes": 12,
-     "shrink_ratio": 0.6,
+     "final_radius_m": 35.0,
+     "total_seconds": 960,
+     "seconds_per_stage": 137,
+     "damage_min": 1.0,
+     "damage_max": 40.0,
+     "damage_unit": "hp_per_second",
+     "shrink_ratio": 0.6395,
      "table": [
       {
        "i": 0,
        "radius_m": 800.0,
        "at_seconds": 0,
-       "damage_percent": 0.4
+       "damage_hp_per_s": 1.0
       },
       {
        "i": 1,
-       "radius_m": 480.3,
-       "at_seconds": 103,
-       "damage_percent": 1.63
+       "radius_m": 511.6,
+       "at_seconds": 137,
+       "damage_hp_per_s": 6.6
       },
       {
        "i": 2,
-       "radius_m": 288.4,
-       "at_seconds": 206,
-       "damage_percent": 2.86
+       "radius_m": 327.2,
+       "at_seconds": 274,
+       "damage_hp_per_s": 12.1
       },
       {
        "i": 3,
-       "radius_m": 173.1,
-       "at_seconds": 309,
-       "damage_percent": 4.09
+       "radius_m": 209.2,
+       "at_seconds": 411,
+       "damage_hp_per_s": 17.7
       },
       {
        "i": 4,
-       "radius_m": 104.0,
-       "at_seconds": 411,
-       "damage_percent": 5.31
+       "radius_m": 133.8,
+       "at_seconds": 549,
+       "damage_hp_per_s": 23.3
       },
       {
        "i": 5,
-       "radius_m": 62.4,
-       "at_seconds": 514,
-       "damage_percent": 6.54
+       "radius_m": 85.6,
+       "at_seconds": 686,
+       "damage_hp_per_s": 28.9
       },
       {
        "i": 6,
-       "radius_m": 37.5,
-       "at_seconds": 617,
-       "damage_percent": 7.77
+       "radius_m": 54.7,
+       "at_seconds": 823,
+       "damage_hp_per_s": 34.4
       },
       {
        "i": 7,
-       "radius_m": 22.5,
-       "at_seconds": 720,
-       "damage_percent": 9.0
+       "radius_m": 35.0,
+       "at_seconds": 960,
+       "damage_hp_per_s": 40.0
       }
      ],
-     "source": "قرار مدير اللعبة ٢٨ ديسمبر ١١:٢٥ م — ٨ مراحل تبدأ من حد الملعب، منحنى ببجي ٠٫٤٪→٩٪/ث"
+     "source": "Livik ٤ كم²/٥٢/~١٥ د (PUBG Mobile FAQ 287) · Erangel أول دائرة ٥٠٪ من ضلع الخريطة · قرار الأب ٢٩ ديسمبر ١:٤٠ ص"
     },
-    "entry_after_matches": 10
+    "entry_after_matches": 10,
+    "circles_note": "المصنّف بيضغط أبدر: أول دائرة ٨٠٠ م بدل ١٠٣٥"
    }
   },
   {
@@ -844,5 +880,13 @@
    "why": "رقم البوتات (١٢) كان مخترع؛ الصح في الكود main.gd:40 bot_count = 29. والبلوك كان بيانات ميتة: lobby_flat.gd مش بيتحمّل، ودوال mode_rules اللي بتقراه صفر نداء.",
    "instead": "players_source + max_players"
   }
- ]
+ ],
+ "players_target": {
+  "value": 52,
+  "status": "هدف تصميمي — مش قيمة شغالة",
+  "why": "Livik: ٤ كم² · ٥٢ لاعب · ~١٥ دقيقة (PUBG Mobile FAQ 287)",
+  "gate": "مش بيترفع قبل قياس أداء على جهاز حقيقي؛ القياس الحالي على سيرفر سوفتوير-رندر",
+  "runtime_source": "main.gd:40 bot_count"
+ },
+ "circles_vs_match_rule": "مدة الزون ≤ مدة الماتش دايمًا. العادي/المصنّف ١٦ دقيقة زون · الشلّة ١٨ · دُغري ٩ بسرعة ٢×"
 }

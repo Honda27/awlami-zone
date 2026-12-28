@@ -646,8 +646,9 @@ func _update_arc():
 
 func jump_from_plane():
 	if air == "plane":
-		# ٢٩-١٢: نقطة النزول بتتحصر جوه مربع مركزي — ٥٠٠ م مشي في أي اتجاه تفضل جوه الخريطة.
-		var _lim: float = 535.0
+		# ٢٩-١٢ (main): كان ٥٣٥ م = HALF-500، فمنطقة الهبوط كانت ١٠٧٠×١٠٧٠ م = ٢٩٪ من الخريطة.
+		# بقت HALF-45 = ٩٩٠ م — الحاجز على الحرف بس، زي ما التعليق القديم كان بيقول.
+		var _lim: float = 990.0
 		var _gp: Vector3 = global_position
 		if absf(_gp.x) > _lim or absf(_gp.z) > _lim:
 			var _np := Vector3(clampf(_gp.x, -_lim, _lim), _gp.y, clampf(_gp.z, -_lim, _lim))
