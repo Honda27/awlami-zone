@@ -2450,24 +2450,40 @@ func snap_to_road(p: Vector3) -> Vector3:
 		print("SNAP_ZONECLAMP from_dist=", snappedf(_d3, 0.1), " to_dist=", snappedf(_max3, 0.1), " radius=", snappedf(float(zone_radius), 0.1))
 	# 24-12 (عيب في الكادر): اللاعب كان بينزل في حارة ضيقة والحيطة على نص متر من الكاميرا.
 	# بنختار من نقاط الطريق القريبة أبعد نقطة عن أقرب مبنى (≥ ٦ م).
+	# 28-12 (main ٧:٣٩): الكود القديم كان بيدوّر على **أفصل** نقطة (clearance ≥ ١٢ م)
+	# فكان بينزل اللاعب في الصحرا. الجديد بيدوّر على **أكثف** نقطة: أقرب عدد مبانٍ
+	# في دايرة ٦٠ م، بشرط مسافة فاضية ٢.٥ م بس عشان ينزل ويقف.
 	if house_spots.size() > 0:
 		var _best2 := best
-		var _clear := _clearance(best)
-		if _clear < 12.0:
-			for e2 in (world.street_roads as Array):
-				for q2 in (e2[0] as Array):
-					var cand := Vector3((q2 as Vector2).x, 0.0, (q2 as Vector2).y)
-					if cand.distance_to(best) > 45.0:
-						continue
-					var cc := _clearance(cand)
-					if cc > _clear:
-						_clear = cc
-						_best2 = cand
-			if _best2 != best:
-				print("SPAWN_CLEAR from=", snappedf(_clearance(best), 0.1), " to=", snappedf(_clear, 0.1))
-				best = _best2
-		print("SPAWN_CLEAR m=", snappedf(_clearance(best), 0.1), " target=12 houses=", house_spots.size(),
-			" city=", (world.building_spots as Array).size() if world != null else 0)
+		var _bestscore := -1.0
+		var _cands: Array = [best]
+		for e2 in (world.street_roads as Array):
+			for q2 in (e2[0] as Array):
+				var cand := Vector3((q2 as Vector2).x, 0.0, (q2 as Vector2).y)
+				if cand.distance_to(best) > 60.0:
+					continue
+				_cands.append(cand)
+		for cand2 in _cands:
+			var cc := _clearance(cand2)
+			if cc < 2.5:
+				continue
+			var n60 := 0
+			for h in house_spots:
+				var hp: Vector3 = h if h is Vector3 else Vector3((h as Vector2).x, 0.0, (h as Vector2).y)
+				if Vector2(hp.x - cand2.x, hp.z - cand2.z).length() <= 60.0:
+					n60 += 1
+			var sc := float(n60)
+			if sc > _bestscore:
+				_bestscore = sc
+				_best2 = cand2
+		best = _best2
+		var _n60 := 0
+		for h2 in house_spots:
+			var hp2: Vector3 = h2 if h2 is Vector3 else Vector3((h2 as Vector2).x, 0.0, (h2 as Vector2).y)
+			if Vector2(hp2.x - best.x, hp2.z - best.z).length() <= 60.0:
+				_n60 += 1
+		print("SPAWN_BETWEEN nearest_m=", snappedf(_clearance(best), 0.1), " within60=", _n60,
+			" houses=", house_spots.size(), " pos=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
 	best.y = height_at(best.x, best.z) + 0.2
 	print("SNAP_ROAD dist=", snappedf(sqrt(bd), 0.1), " to=", snappedf(best.x, 0.1), ",", snappedf(best.z, 0.1))
 	return best
