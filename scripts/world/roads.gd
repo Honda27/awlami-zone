@@ -402,8 +402,6 @@ func make_streets() -> void:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# 27-12: أسفلت غامق + خشونة عالية (الأسفلت مش لامع).
 	m.albedo_color = Color(0.235, 0.239, 0.255)
-	if not OS.get_cmdline_user_args().has("--caravanserai"):
-		m.albedo_color = Color(0.725, 0.667, 0.529)
 	m.roughness = 0.90
 	m.metallic = 0.0
 	# 24-12 (دمج الخريطة): الأسفلت كان لون سادة — تكستشر Asphalt012 triplanar
@@ -579,6 +577,9 @@ func make_streets() -> void:
 		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		bmat.albedo_color = Color(0.80, 0.80, 0.82)
+		# ٢٨-١٢ (main ٨:٥١): StreetBase بلا إضاءة بلون رمادي-مزرق = بلاطة مسطحة في نص البلدة.
+		if int(H.map_variant) == 0:
+			bmat.albedo_color = Color(0.72, 0.67, 0.55)
 		if asph_tex != null:
 			bmat.albedo_texture = asph_tex
 			bmat.uv1_triplanar = true

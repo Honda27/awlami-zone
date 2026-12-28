@@ -24,6 +24,9 @@ uniform vec3 tint_grass : source_color = vec3(0.80, 0.90, 0.62);
 uniform vec3 tint_dirt : source_color = vec3(0.76, 0.72, 0.60);
 uniform vec3 tint_rock : source_color = vec3(0.78, 0.78, 0.74);
 uniform vec3 tint_sand : source_color = vec3(0.72, 0.70, 0.56);
+// ٢٨-١٢ (main ٣:٢٢): تكستشر الرمل متوسطه (146,133,104) — غامق؛ محتاج مكسب.
+uniform float sand_gain = 1.0;
+uniform float force_sand = 0.0;
 uniform float normal_strength = 1.0;
 uniform float detail_amount : hint_range(0.0, 1.0) = 0.16;
 uniform float macro_amount : hint_range(0.0, 1.0) = 0.55;
@@ -91,6 +94,13 @@ void fragment() {
 	w_dirt = max(w_dirt, smoothstep(0.52, 0.78, _n_dirt) * 0.65);
 	w_sand = max(w_sand, smoothstep(0.60, 0.88, _n_sand) * 0.55);
 	w_rock = max(w_rock, smoothstep(0.22, 0.55, _slope));
+	// egypt town: force 100% sand (shader noise re-added dirt after vertex weights)
+	if (force_sand > 0.5) {
+		w_grass = 0.0;
+		w_dirt = 0.0;
+		w_rock = 0.0;
+		w_sand = 1.0;
+	}
 	float _wsum = max(1e-3, w_grass + w_dirt + w_rock + w_sand);
 	w_grass /= _wsum; w_dirt /= _wsum; w_rock /= _wsum; w_sand /= _wsum;
 
@@ -102,7 +112,7 @@ void fragment() {
 
 	vec3 c_grass = tex_break(grass_alb, uv_xz, scale_grass) * tint_grass;
 	vec3 c_dirt = tex_break(dirt_alb, uv_xz, scale_dirt) * tint_dirt;
-	vec3 c_sand = tex_break(sand_alb, uv_xz, scale_sand) * tint_sand;
+	vec3 c_sand = tex_break(sand_alb, uv_xz, scale_sand) * tint_sand * sand_gain;
 
 	float by = pow(abs(n.y), 3.0) + 1e-3;
 	float bx = pow(abs(n.x), 3.0);

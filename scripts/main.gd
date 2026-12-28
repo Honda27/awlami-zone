@@ -3030,6 +3030,7 @@ func _make_environment():
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 120.0
 	sun.shadow_bias = 0.09
+	sun.shadow_opacity = 0.70
 	sun.shadow_normal_bias = 2.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
