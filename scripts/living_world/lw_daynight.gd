@@ -131,6 +131,7 @@ func build() -> void:
 		print("LW_DAYNIGHT stars tex_star=", tex_star != null, " tex_map=", tex_map != null, " tex_noise=", tex_noise != null)
 	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
 	_configure_shadows()
+	_enforce_sky_lights()
 
 	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
 	if sky3d.tod != null:
@@ -179,6 +180,20 @@ func _find_world_env(tree: SceneTree) -> WorldEnvironment:
 func _enforce_sky_lights() -> void:
 	if sky3d == null:
 		return
+	# نسختنا من شيدر السما: نفس الأصل بمعامل ليل مصحّح (النجوم ما كانتش بتظهر بالليل).
+	var want := load("res://scripts/living_world/shaders/lw_sky_compat.gdshader") as Shader
+	if want == null:
+		return
+	if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var em := env.sky.sky_material as ShaderMaterial
+		if em.shader != want:
+			em.shader = want
+			print("LW_SKY_SHADER env=true")
+	if sky3d.sky != null and sky3d.sky.sky_material != null:
+		var sml := sky3d.sky.sky_material as ShaderMaterial
+		if sml.shader != want:
+			sml.shader = want
+			print("LW_SKY_SHADER dome=true")
 	if sky3d.sun != null and sky3d.sun is DirectionalLight3D:
 		var sl := sky3d.sun as DirectionalLight3D
 		sl.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
