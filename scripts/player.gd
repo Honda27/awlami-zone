@@ -831,29 +831,42 @@ func _feel_muzzle() -> void:
 		return
 	if _muzzle_light == null or not is_instance_valid(_muzzle_light):
 		_muzzle_light = OmniLight3D.new()
-		_muzzle_light.omni_range = 4.5
+		_muzzle_light.omni_range = 6.0
 		_muzzle_light.light_energy = 0.0
-		_muzzle_light.light_color = Color(1.0, 0.86, 0.55)
+		_muzzle_light.light_color = Color(1.0, 0.75, 0.3)
 		var host: Node = game if game != null else get_parent()
 		if host != null:
 			host.add_child(_muzzle_light)
 	if _muzzle_light != null and is_instance_valid(_muzzle_light):
 		_muzzle_light.global_position = mz.global_position
-		_muzzle_light.light_energy = 4.0
+		_muzzle_light.light_energy = 3.0
 	# 28-12 (مهند): الوميض كان ضوء بس — مش باين في صورة. بقى كرة صغيرة مشعة عند الماسورة.
 	var host2: Node = game if game != null else get_parent()
 	if host2 != null:
+		# 28-12 (مهند): الوميض مش كورة. كواد صغير متقابل للكاميرا + الضوء هو اللي بيعمل الإحساس.
 		var fl := MeshInstance3D.new()
-		var sm2 := SphereMesh.new()
-		sm2.radius = 0.065
-		sm2.height = 0.13
-		fl.mesh = sm2
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.11, 0.11)
+		fl.mesh = qm
 		var fm := StandardMaterial3D.new()
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fm.albedo_color = Color(1.0, 0.62, 0.14)
-		fm.emission_enabled = true
-		fm.emission = Color(1.0, 0.50, 0.06)
-		fm.emission_energy_multiplier = 7.0
+		fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		fm.no_depth_test = true
+		fm.albedo_color = Color(1.0, 0.75, 0.3)
+		var gt := Gradient.new()
+		gt.set_color(0, Color(1.0, 0.95, 0.80, 1.0))
+		gt.set_color(1, Color(1.0, 0.55, 0.15, 0.0))
+		var gtx := GradientTexture2D.new()
+		gtx.gradient = gt
+		gtx.fill = GradientTexture2D.FILL_RADIAL
+		gtx.fill_from = Vector2(0.5, 0.5)
+		gtx.fill_to = Vector2(1.0, 0.5)
+		gtx.width = 64
+		gtx.height = 64
+		fm.albedo_texture = gtx
 		fl.material_override = fm
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		host2.add_child(fl)

@@ -2925,7 +2925,7 @@ func _scatter_loot():
 			var added := loot.size() > before
 			var pick := false
 			if added:
-				pick = loot_in_reach(loot[loot.size() - 1]["node"].position) != null
+				pick = loot_in_reach(_loot_pos(loot[loot.size() - 1]["node"])) != null
 			if t != "" and has_mm and added and pick:
 				ok += 1
 			print("ITEM ", k, " title=", t, " render=", has_mm, " spawn=", added, " pickup=", pick)
@@ -3320,13 +3320,19 @@ func loot_title(kind: String) -> String:
 	return Player.WEAPONS[kind]["title"]
 
 
+# 28-12 (الاستوديو): العقدة بتترسم تحت أب مش في الأصل، فـ.position (محلي) بيتقارن
+# بموضع اللاعب العالمي ⇒ المسافة غلط والزرار مش بينوّر جنب الصندوق. الحل: global_position.
+func _loot_pos(n: Node3D) -> Vector3:
+	return n.global_position if n.is_inside_tree() else n.position
+
+
 func loot_in_reach(at: Vector3) -> Variant:
 	for item in loot:
 		# ٢٦-١٢ (كراش signal 11): العقدة ممكن تكون اتحررت ولسه في القائمة ⇒ حراسة
 		var _n0 = item.get("node", null)
 		if _n0 == null or not is_instance_valid(_n0):
 			continue
-		if _n0.position.distance_to(at) < 2.2:
+		if _loot_pos(_n0).distance_to(at) < 2.2:
 			return item
 	return null
 
@@ -3338,10 +3344,10 @@ func nearest_loot(at: Vector3, reach: float):
 		var _n1 = item.get("node", null)
 		if _n1 == null or not is_instance_valid(_n1):
 			continue
-		var d = _n1.position.distance_to(at)
+		var d = _loot_pos(_n1).distance_to(at)
 		if d < best_d:
 			best_d = d
-			best = _n1.position
+			best = _loot_pos(_n1)
 	return best
 
 
