@@ -82,9 +82,11 @@ func _make_viewport() -> void:
 	print("LOBBYVP cam_pos=", _cam.position, " current=", _cam.current, " vp=", _vp.size)
 	_load_faces()
 	_load_progress()
+	_load_cards()
 	_load_char()
 
 
+var _cards: Array = []
 var _coins := 0
 var _season_week := 0
 var _season_days := 0
@@ -102,10 +104,59 @@ func _ar(x: String) -> String:
 	return out
 
 
+func _load_cards() -> void:
+	# ٢٩-١٢: العقد من zone_modes.json → lobby_cards.cards + families[] + population.
+	_cards.clear()
+	if not FileAccess.file_exists("res://data/zone_modes.json"):
+		return
+	var md = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	var pop: Dictionary = md.get("population", {})
+	var real_players := int(pop.get("players_real", 0))
+	var fams: Array = md.get("families", [])
+	var allf: Array = md.get("formats", [])
+	var contract: Array = (md.get("lobby_cards", {}) as Dictionary).get("cards", [])
+	var order: Array = []
+	for c in contract:
+		order.append(str(c.get("family", "")))
+	if order.is_empty():
+		for f in fams:
+			order.append(str(f.get("id", "")))
+	for fid in order:
+		var fam := {}
+		for f2 in fams:
+			if str(f2.get("id", "")) == fid:
+				fam = f2
+				break
+		if fam.is_empty():
+			continue
+		var nm := str(fam.get("name", fid))
+		var sub := ""
+		var fids: Array = fam.get("formats", [])
+		if not fids.is_empty():
+			var want := str(fids[0])
+			for f in allf:
+				if str(f.get("id", "")) == want:
+					var fld := str(f.get("players_field", ""))
+					var pl := 0
+					if fld == "players_real":
+						pl = real_players
+					else:
+						pl = int(f.get("max_players", 0))
+					var mi := int(f.get("minutes", 0))
+					sub = "%s لاعب · %s دقيقة" % [_ar(str(pl)), _ar(str(mi))]
+					break
+		_cards.append({"name": nm, "sub": sub, "family": fid})
+	for _c in _cards:
+		print("LOBBY_CARD family=", _c["family"], " name=", _c["name"], " sub=[", _c["sub"], "]")
+	print("LOBBY_CARDS n=", _cards.size(), " players_real=", real_players)
+
+
 func _season_line() -> String:
 	# ٢٩-١٢: أرقام الموسم من الملف — لو null مفيش رقم في الشاشة.
 	if _season_week <= 0:
-		return "الموسم لسه ما بدأش"
+		return "· الموسم لسه ما بدأش"
 	return "الموسم %s · %s يوم" % [_ar(str(_season_week)), _ar(str(_season_days))]
 
 
@@ -333,8 +384,8 @@ func _draw() -> void:
 	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	_txt(Vector2(w - 470, 48), _ar(str(_rp)) + " / " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 230)
-	_txt(Vector2(w * 0.5 - 150, 34), _season_line(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
-	_txt(Vector2(18, 34), _ar(str(_coins)), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 96)
+	_txt(Vector2(w * 0.5 - 250, 34), _season_line(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
+	_txt(Vector2(18, 34), _ar(str(_coins)), 24, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)
 	# ٢٩-١٢: الأيقونة كانت جلايف ناقص في الخط (مربع فاضي) — بقت دايرة مرسومة.
 	draw_circle(Vector2(132, 26), 10.0, Color(0.85, 0.70, 0.32))
 	draw_circle(Vector2(132, 26), 7.0, Color(0.62, 0.48, 0.18))
@@ -357,23 +408,19 @@ func _draw() -> void:
 			draw_texture_rect(_faces[i], Rect2(cc - Vector2(21, 21), Vector2(42, 42)), false)
 		_txt(Vector2(fx + 12, fy + 26 + float(i) * 62.0), ["سيف", "نور", "كريم", "مصطفى"][i], 17, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 200)
 		_txt(Vector2(fx + 12, fy + 45 + float(i) * 62.0), "أونلاين · جاهز", 13, Color(0.55, 0.75, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 200)
-	# مودات يمين
+	# ٢٩-١٢: كروت العائلات من data/zone_modes.json — صفر نص مكتوب هنا.
 	var mx := w - 258.0
 	_txt(Vector2(mx, 100), "المودات", 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
-	for i in 3:
-		var r2 := Rect2(mx, 108.0 + float(i) * 74.0, 236, 66)
+	for i in _cards.size():
+		var cd: Dictionary = _cards[i]
+		var cy2 := 108.0 + float(i) * 62.0
+		var r2 := Rect2(mx, cy2, 236, 56)
 		_box(r2, Color(0.09, 0.08, 0.09, 0.9), 1)
-		draw_rect(Rect2(mx, 108.0 + float(i) * 74.0, 4, 66), GOLD if i == 0 else BORDER, true)
-		_txt(Vector2(mx + 10, 132.0 + float(i) * 74.0), ["حرب الشوارع", "صندوق الليل", "سباق الرمل"][i], 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-		_txt(Vector2(mx + 10, 152.0 + float(i) * 74.0), ["٦٤ لاعب · جولة", "٣ جولات · جوائز", "تحكم · سرعة"][i], 14, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	# أربع خانات فريق
-	var sq := Rect2(w * 0.5 - 190, h - 156, 380, 56)
-	for i in 4:
-		var r3 := Rect2(sq.position.x + float(3 - i) * 96.0, sq.position.y, 88, 56)
-		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
-		draw_circle(r3.position + Vector2(44, 17), 12, Color(0.26, 0.23, 0.19))
-		_txt(r3.position + Vector2(4, 34), "فاضي", 12, Color(0.78, 0.73, 0.64), HORIZONTAL_ALIGNMENT_CENTER, 80)
-		_txt(r3.position + Vector2(4, 50), "خانة " + _ar(str(i + 1)), 10, Color(0.55, 0.51, 0.46), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		# علامة «مختار» على اليمين — RTL.
+		draw_rect(Rect2(mx + 232, cy2, 4, 56), GOLD if i == 0 else BORDER, true)
+		_txt(Vector2(mx + 10, cy2 + 24), str(cd.get("name", "")), 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(mx + 10, cy2 + 44), str(cd.get("sub", "")), 13, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	# ٢٩-١٢: الخانات الأربع الفاضية اتشالت — زراير ميتة من غير وظيفة.
 	# كارت الموسم — بيملا الفراغ تحت يمين
 	var sr := Rect2(w - 258.0, h - 200.0, 236, 130)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)

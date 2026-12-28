@@ -80,6 +80,20 @@ func list_families() -> Array:
 	return out
 
 
+## عدد اللاعبين اللي بيتعرض ويُحسب في الماتش. مش سقف الشبكة.
+func players_to_show(mode: Dictionary) -> int:
+	var field := String(mode.get("players_field", ""))
+	if field == "fixed":
+		return int(mode.get("fixed_players", 0))
+	if field == "players_real":
+		return int(data.get("population", {}).get("players_real", 0))
+	return int(mode.get("max_players", 0))
+
+
+func population() -> Dictionary:
+	return data.get("population", {})
+
+
 func is_unlocked(mode_id: String, family: String, stats: Dictionary) -> bool:
 	var m := get_mode(mode_id, family)
 	if m.is_empty():
@@ -131,10 +145,65 @@ func default_mode() -> Dictionary:
 
 
 func season_week() -> int:
-	var sp := String(data.get("season", {}).get("season_file", ""))
-	if sp == "" or not FileAccess.file_exists(sp):
+	var parsed = _season_data()
+	if parsed.is_empty():
 		return 1
+	var w = parsed.get("week", null)
+	if w == null:
+		var season: Dictionary = parsed.get("season", {})
+		w = season.get("week", null)
+	if w == null or typeof(w) == TYPE_NIL:
+		return 1
+	return int(w)
+
+
+## حدث الأسبوع كامل (اسم · نمط · عملة · سطر القاعدة) — من ملف الموسم.
+func current_week_event() -> Dictionary:
+	var parsed = _season_data()
+	if parsed.is_empty():
+		return {}
+	var w := season_week()
+	for e in parsed.get("weeks", []):
+		if int(e.get("week", -1)) == w:
+			return e
+	return {}
+
+
+## أي نمط حدث الأسبوع ده. الأولوية: weeks[].event_format → top-level event_format → الدوران.
+func event_format_for_week() -> String:
+	var ev := current_week_event()
+	var fmt := String(ev.get("event_format", ""))
+	if fmt == "":
+		var parsed = _season_data()
+		fmt = String(parsed.get("event_format", ""))
+		if fmt == "":
+			var season: Dictionary = parsed.get("season", {})
+			fmt = String(season.get("event_format", ""))
+	if fmt != "" and _formats.has(fmt):
+		return fmt
+	var rot := _rotation()
+	var fallback: Array = rot.get("fallback_order", [])
+	if fallback.is_empty():
+		return ""
+	var w := season_week()
+	return String(fallback[(w - 1) % fallback.size()])
+
+
+func _rotation() -> Dictionary:
+	for fam in data.get("families", []):
+		if fam.has("rotation"):
+			return fam["rotation"]
+	return {}
+
+
+func _season_data() -> Dictionary:
+	var sp := String(data.get("season", {}).get("season_file", ""))
+	if sp == "":
+		var rot := _rotation()
+		sp = String(rot.get("source", ""))
+	if sp == "" or not FileAccess.file_exists(sp):
+		return {}
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(sp))
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return 1
-	return int(parsed.get("week", 1))
+		return {}
+	return parsed

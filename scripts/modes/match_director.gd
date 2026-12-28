@@ -25,7 +25,10 @@ func family() -> String:
 
 
 func player_cap() -> int:
-	return int(mode.get("players", 0))
+	# ٢٩-١٢: مفيش مفتاح players في الملف — السقف من max_players (شبكة)، والعدد الحقيقي من players_field.
+	if mode.has("players"):
+		return int(mode.get("players", 0))
+	return int(mode.get("max_players", 0))
 
 
 func team_count() -> int:

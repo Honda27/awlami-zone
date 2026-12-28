@@ -3,7 +3,6 @@
  "note": "كل رقم نمط في اللعبة عايش هنا. الكود مابيعرفش رقم واحد من نفسه. النسخة ٢٫٢ — ٢٩ ديسمبر ٢٠٢٦.",
  "map": {
   "size_m": 2070,
-  "half_extent_m": 990,
   "safe_radius_m": 985,
   "area_km2": 3.92,
   "volcano": {
@@ -17,7 +16,11 @@
    "الأرض الصخرية",
    "حزام الشجر",
    "حافة الترعة"
-  ]
+  ],
+  "world_size_m": 2070,
+  "world_half_m": 1035,
+  "playable_half_m": 990,
+  "naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي)."
  },
  "players_cap": 100,
  "players_cap_evidence": "MAX_PLAYERS=100 في scripts/net.gd (كوميت 0820a2d) — تشغيل ١٠٠ لاعب: ٧٦٧ ميجا · ٩٢٬٧٦٣ object · ٣٨٪ من ميزانية الجهاز",
@@ -30,7 +33,9 @@
   "top10": 25,
   "per_kill": 12,
   "kill_cap": 5,
-  "top_n": 10
+  "top_n": 10,
+  "max_per_match": 120,
+  "max_per_match_note": "كسب ٦٠ + ٥ قتلات × ١٢ = ١٢٠. أي رقم أكبر من ده في شاشة النتائج مش من البيانات."
  },
  "tiers": [
   {
@@ -95,7 +100,6 @@
    "id": "solo",
    "name": "لوحدك",
    "family": "normal",
-   "players": 100,
    "teams": 100,
    "minutes": 14,
    "revive": {
@@ -169,13 +173,14 @@
    "bots_fill": true,
    "kill_cap": 0,
    "loadout": "progressive",
-   "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق"
+   "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق",
+   "max_players": 100,
+   "players_field": "humans"
   },
   {
    "id": "duo",
    "name": "الاتنين",
    "family": "normal",
-   "players": 100,
    "teams": 50,
    "minutes": 14,
    "revive": {
@@ -249,13 +254,14 @@
    "bots_fill": true,
    "kill_cap": 0,
    "loadout": "progressive",
-   "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب"
+   "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب",
+   "max_players": 100,
+   "players_field": "humans"
   },
   {
    "id": "squad",
    "name": "الشلّة",
    "family": "normal",
-   "players": 100,
    "teams": 25,
    "minutes": 16,
    "revive": {
@@ -329,13 +335,14 @@
    "bots_fill": true,
    "kill_cap": 0,
    "loadout": "progressive",
-   "rule_six_words": "كشك: إرجاع واحد لكل فريق"
+   "rule_six_words": "كشك: إرجاع واحد لكل فريق",
+   "max_players": 100,
+   "players_field": "humans"
   },
   {
    "id": "arena",
    "name": "الحوش",
    "family": "arena",
-   "players": 16,
    "teams": 2,
    "minutes": 8,
    "kill_target": 40,
@@ -347,13 +354,16 @@
    "ranked": false,
    "bots_fill": false,
    "loadout": "fixed",
-   "rule_six_words": "٤٠ قتلة أو ٨ دقايق"
+   "rule_six_words": "٤٠ قتلة أو ٨ دقايق",
+   "max_players": 16,
+   "players_field": "fixed",
+   "fixed_players": 16,
+   "fixed_players_source": "٨ ضد ٨ — مقاس ببجي الرسمي في TDM (pubg.com/en/game-info/arcade/tdm)"
   },
   {
    "id": "ash",
    "name": "تحت الرماد",
    "family": "event",
-   "players": 100,
    "teams": 100,
    "minutes": 14,
    "revive": {
@@ -435,13 +445,14 @@
      "grow_m": 45
     }
    },
-   "rule_six_words": "لافا بتقفل الأرض كل دقيقة"
+   "rule_six_words": "لافا بتقفل الأرض كل دقيقة",
+   "max_players": 100,
+   "players_field": "humans"
   },
   {
    "id": "soiree",
    "name": "السهرة",
    "family": "event",
-   "players": 100,
    "teams": 100,
    "minutes": 14,
    "revive": {
@@ -522,13 +533,14 @@
      "hearing_multiplier": 2.0
     }
    },
-   "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×"
+   "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×",
+   "max_players": 100,
+   "players_field": "humans"
   },
   {
    "id": "dugri",
    "name": "دُغري",
    "family": "event",
-   "players": 100,
    "teams": 100,
    "minutes": 9,
    "revive": {
@@ -607,7 +619,9 @@
    "modifiers": {
     "loot_bonus_pct": 50
    },
-   "rule_six_words": "٩ دقايق ودوائر بضعف السرعة"
+   "rule_six_words": "٩ دقايق ودوائر بضعف السرعة",
+   "max_players": 100,
+   "players_field": "humans"
   }
  ],
  "families": [
@@ -716,7 +730,19 @@
     "dugri"
    ],
    "desc": "نمط الأسبوع",
-   "rotation_source": "res://data/zone_season.json"
+   "rotation_source": "res://data/zone_season.json",
+   "rotation": {
+    "source": "res://data/zone_season.json",
+    "week_field": "week",
+    "week_field_alt": "season.week",
+    "format_field": "event_format",
+    "fallback_order": [
+     "ash",
+     "soiree",
+     "dugri"
+    ],
+    "note": "ملف الموسم ملك وكيل الأحداث. لو مفيش event_format، الدوران يمشي على ترتيب fallback_order بأسبوع الموسم."
+   }
   }
  ],
  "ranked_unlock_matches": 10,
@@ -769,5 +795,57 @@
   "split_weeks": 4,
   "soft_reset_tiers_down": 1,
   "finale_days": 1
+ },
+ "lobby_cards": {
+  "source": "zone_modes.json",
+  "rule": "كل كارت في اللوبي بيقرا من families[] — مفيش نص ولا رقم مكتوب في الكود",
+  "cards": [
+   {
+    "family": "normal",
+    "title_key": "name",
+    "formats_key": "formats"
+   },
+   {
+    "family": "ranked",
+    "title_key": "name",
+    "formats_key": "formats"
+   },
+   {
+    "family": "arena",
+    "title_key": "name",
+    "formats_key": "formats"
+   },
+   {
+    "family": "event",
+    "title_key": "name",
+    "formats_key": "formats"
+   }
+  ],
+  "number_fields": [
+   "players",
+   "minutes",
+   "rule_six_words"
+  ]
+ },
+ "legacy_lobby_names": {
+  "status": "archive_only",
+  "reason": "أسماء اخترعها الاستوديو في كود اللوبي، ومهند مش طالبها، وأحداث الموسم عندها أسماء من ملف القصة — فمفيش مصدرين للأسماء.",
+  "names": [
+   "حرب الشوارع",
+   "صندوق الليل",
+   "سباق الرمل"
+  ],
+  "display": false
+ },
+ "population": {
+  "max_players": 100,
+  "bots": 12,
+  "humans": 1,
+  "players_real": 13,
+  "players_real_status": "مؤقت — ١ إنسان + ١٢ بوت (أمر البوتات ٢٨ ديسمبر). الرقم النهائي هو اللي الأداء يقيسه، مش رقم مكتوب هنا.",
+  "source": "user://match_config.json → {humans, bots}",
+  "rule": "الشاشة تعرض humans («١») أو بالنص الصريح «١ لاعب · ١٢ بوت». البوتات مش بتتحسب «متصل» أبدًا. players_real مرجع للأداء بس — مش للعرض.",
+  "display_field": "humans",
+  "display_template": "{humans} لاعب · {bots} بوت"
  }
 }

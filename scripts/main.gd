@@ -2610,6 +2610,37 @@ func _borderprobe() -> void:
 		maxax = maxf(maxax, maxf(absf(p3.x), absf(p3.z)))
 		if absf(p3.x) <= half and absf(p3.z) <= half:
 			inside += 1
+	# ٢٩-١٢: ندوّر على نقطة إنزال تحقق شرط «٥٠٠ م في ٤ اتجاهات فوق الصفر».
+	var _cands := [Vector3(0,0,0), Vector3(300,0,0), Vector3(-300,0,0), Vector3(0,0,300), Vector3(0,0,-300),
+		Vector3(200,0,200), Vector3(-200,0,-200), Vector3(400,0,0), Vector3(0,0,400)]
+	var _best_p := Vector3.ZERO
+	var _best_min := -999.0
+	for _c in _cands:
+		var _c3: Vector3 = _c
+		var _mn := 999.0
+		for _d in [Vector3(1,0,0), Vector3(-1,0,0), Vector3(0,0,1), Vector3(0,0,-1)]:
+			for _i in range(1, 101):
+				var _q: Vector3 = _c3 + (_d as Vector3) * (5.0 * float(_i))
+				_mn = minf(_mn, height_at(_q.x, _q.z))
+		print("SPAWNSCAN at=%.0f,%.0f min_h_500m=%.2f" % [_c3.x, _c3.z, _mn])
+		if _mn > _best_min:
+			_best_min = _mn
+			_best_p = _c3
+	print("SPAWNSCAN best=%.0f,%.0f min_h=%.2f" % [_best_p.x, _best_p.z, _best_min])
+	# ٢٩-١٢: الاختبار الحقيقي — اللاعب يقف ٦٠ فريم في كل نقطة نهاية.
+	var _dirs4 := [Vector3(1,0,0), Vector3(-1,0,0), Vector3(0,0,1), Vector3(0,0,-1)]
+	for _k in 4:
+		var _pt: Vector3 = player.global_position + (_dirs4[_k] as Vector3) * 500.0
+		_pt.y = height_at(_pt.x, _pt.z) + 2.0
+		player.global_position = _pt
+		player.velocity = Vector3.ZERO
+		var _y0 := _pt.y
+		var _v0: float = player.velocity.y
+		for _f in 60:
+			await get_tree().physics_frame
+		print("LANDTEST dir=%d floor=%s y0=%.2f y1=%.2f vy0=%.2f vy1=%.2f dy=%.3f xz=%.0f,%.0f" % [
+			_k, str(player.is_on_floor()), _y0, player.global_position.y, _v0, player.velocity.y,
+			player.global_position.y - _y0, player.global_position.x, player.global_position.z])
 	print("BORDERPROBE half_m=%.1f houses_total=%d inside=%d outside=%d pct_outside=%.1f max_abs_m=%.1f player=%s" % [
 		half, total, inside, total - inside,
 		(100.0 * float(total - inside) / maxf(1.0, float(total))), maxax,
