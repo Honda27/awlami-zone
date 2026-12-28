@@ -231,6 +231,41 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 		m7.material_override = mm7
 		fixed_dark += 1
 	print("MERGEDDARK fixed=", fixed_dark, " merged_nodes=", merged.get_child_count())
+	# 28-12 (main): ميش الشارع (m_black) لونه 0.24 رمادي غامق من غير تكستشر ⇒ بيبان أسود.
+	# بيدّي أسفلت دافي بـtriplanar. مش بنلمس باقي المجموعات.
+	var _road_fixed := 0
+	var _rtex2: Texture2D = load("res://textures/terrain/Asphalt012_clean.jpg")
+	for mi9 in merged.get_children():
+		var m9 := mi9 as MeshInstance3D
+		if m9 == null:
+			continue
+		var nm9 := String(m9.name).to_lower()
+		if not (nm9.contains("black") or nm9.contains("road") or nm9.contains("asphalt") or nm9.contains("street")):
+			continue
+		var rm := StandardMaterial3D.new()
+		rm.albedo_color = Color(0.52, 0.46, 0.38)
+		if _rtex2 != null:
+			rm.albedo_texture = _rtex2
+			rm.uv1_triplanar = true
+			rm.uv1_scale = Vector3(0.12, 0.12, 0.12)
+		rm.roughness = 0.95
+		m9.material_override = rm
+		_road_fixed += 1
+	print("MERGEDROAD fixed=", _road_fixed, " tex=", _rtex2 != null)
+	# 28-12 (main): تشخيص — خامة كل مجموعة بعد التعديل: مين لسه أسود ومن غير تكستشر.
+	for mi8 in merged.get_children():
+		var m8 := mi8 as MeshInstance3D
+		if m8 == null or m8.mesh == null:
+			continue
+		var mat8 = m8.material_override
+		if mat8 == null:
+			mat8 = m8.mesh.surface_get_material(0)
+		var col8 := Color(1, 1, 1)
+		var tex8 := false
+		if mat8 is BaseMaterial3D:
+			col8 = (mat8 as BaseMaterial3D).albedo_color
+			tex8 = (mat8 as BaseMaterial3D).albedo_texture != null
+		print("MERGEDMAT ", m8.name, " albedo=", col8, " tex=", tex8, " override=", m8.material_override != null)
 	# تصادم حقيقي
 	if solid_faces.size() > 0:
 		var shape := ConcavePolygonShape3D.new()
