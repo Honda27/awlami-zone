@@ -114,7 +114,7 @@
     "cow.glb": 128084,
     "parrot.glb": 154124
    },
-   "status": "شغال: ٨ حيوانات بتتحرك بأنيميشن walk — الشكل مكعبات (Kenney) مش AAA",
+   "status": "مرفوض — شكل المكعبات مش مقبول (قرار main ٢٨ ديسمبر)",
    "measured": {
     "animals": 8,
     "clips": [
@@ -124,6 +124,39 @@
      "run"
     ],
     "disk_bytes": 566916
+   },
+   "rejected": true
+  },
+  {
+   "asset": "quaternius_ultimate_animals",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — Husky · ShibaInu · Donkey · Cow (١٢–١٣ أنيميشن لكل حيوان)",
+   "source": "https://github.com/Tekh-ops/Ultimate-Animated-Animals-July-2021 (نفس باك Quaternius Ultimate Animated Animals، يوليو ٢٠٢١)",
+   "license": "CC0 1.0 — نص الرخصة في الحزمة (License.txt: LowPoly Models by @Quaternius, CC0 1.0 Universal)",
+   "installed_path": "models/living/animals/",
+   "files": {
+    "Husky.gltf": 3059366,
+    "ShibaInu.gltf": 2894532,
+    "Donkey.gltf": 3564278,
+    "Cow.gltf": 3114196
+   },
+   "status": "شغال في الكادر — الكلب/الحمار/البقرة بأنيميشن Walk",
+   "measured": {
+    "clips": [
+     "Attack",
+     "Death",
+     "Eating",
+     "Gallop",
+     "Gallop_Jump",
+     "Idle",
+     "Idle_2",
+     "Idle_Headlow",
+     "Idle_HitReact_Left",
+     "Idle_HitReact_Right",
+     "Jump_toIdle",
+     "Walk"
+    ],
+    "embedded_buffers": true
    }
   }
  ]

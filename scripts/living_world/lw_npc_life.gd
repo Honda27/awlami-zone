@@ -31,10 +31,12 @@ var hero_walk_clips := ["Rifle_Walk", "Walk", "walk"]
 var hero_count := 0
 var animals := []
 var animal_count := 0
+# Quaternius Ultimate Animated Animals (CC0) — ١٢–١٣ أنيميشن لكل حيوان
 const ANIMAL_PATHS := [
-	"res://models/living/animals/dog.glb",
-	"res://models/living/animals/cat.glb",
-	"res://models/living/animals/cow.glb",
+	"res://models/living/animals/Husky.gltf",
+	"res://models/living/animals/ShibaInu.gltf",
+	"res://models/living/animals/Donkey.gltf",
+	"res://models/living/animals/Cow.gltf",
 ]
 var hero_fail := 0
 var car_count := 0
@@ -144,7 +146,7 @@ func _spawn_animals(n: int) -> void:
 		node.global_position = p
 		var ap := _find_anim(node)
 		if ap != null:
-			for clip in ["walk", "Walk"]:
+			for clip in ["Walk", "walk", "Gallop"]:
 				if ap.has_animation(clip):
 					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 					ap.play(clip)
