@@ -2647,11 +2647,11 @@ func _screensize() -> void:
 				owner_name = String(n2.get_script().resource_path).get_file() if n2.get_script() != null else "?"
 				break
 			n2 = n2.get_parent()
-		_tops.append([area, m2.name, m2.get_path(), owner_name, m2.mesh.get_surface_count()])
+		_tops.append([area, m2.name, m2.get_path(), owner_name, m2.mesh.resource_path if m2.mesh.resource_path != "" else "builtin:" + m2.mesh.get_class()])
 	_tops.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
 	for _j in mini(5, _tops.size()):
 		var t3: Array = _tops[_j]
-		print("TOP%d area_px2=%d mesh=%s owner=%s surf=%d path=%s" % [_j + 1, int(t3[0]), t3[1], t3[3], t3[4], t3[2]])
+		print("TOP%d area_px2=%d mesh=%s owner=%s mesh_res=%s path=%s" % [_j + 1, int(t3[0]), t3[1], t3[3], t3[4], t3[2]])
 	_shots3_grab("screen")
 	get_tree().quit()
 

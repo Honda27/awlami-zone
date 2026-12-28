@@ -169,11 +169,11 @@ func make_street_props() -> void:
 		{"n": "crates_b", "f": "prop_crates_b", "w": 0.45},
 		{"n": "boxes", "f": "prop_boxes", "w": 0.45},
 		{"n": "containers", "f": "prop_containers", "w": 0.30},
-		{"n": "umbrella", "f": "prop_umbrella", "w": 0.22},
+		{"n": "umbrella", "f": "prop_umbrella", "w": 0.22, "wall_only": true},
 		{"n": "cart_lod", "f": "prop_cart_lod", "w": 0.10},
 		{"n": "ac_unit", "f": "prop_ac_unit_lod", "w": 0.35},
-		{"n": "neon_a", "f": "prop_neon_a_blank", "w": 0.18},
-		{"n": "neon_c", "f": "prop_neon_c_blank", "w": 0.18},
+		{"n": "neon_a", "f": "prop_neon_a_blank", "w": 0.18, "wall_only": true},
+		{"n": "neon_c", "f": "prop_neon_c_blank", "w": 0.18, "wall_only": true},
 	]
 	var buckets: Array = []
 	var mats: Array = []
@@ -194,6 +194,13 @@ func make_street_props() -> void:
 		# هندستها تحت أو فوق نقطة الأصل، فكانت بتغرق أو تطير.
 		(_k as Dictionary)["miny"] = ((_g[0] as Mesh).get_aabb().position.y if _g[0] != null else 0.0)
 
+	# ٢٩-١٢ (main): التلاتة دول مش أرض — اللافتتين min_y ٠٫٤٠/٠٫٣٠ والمظلة على واجهة محل.
+	# على الأرض بيبقوا طايرين ومقلوبين، فبيتشالوا من التوزيع الأرضي لحد ما نوع تركيب الحيطة يتعمل.
+	var _wall_only := 0
+	for _kw in kinds:
+		if bool((_kw as Dictionary).get("wall_only", false)):
+			_wall_only += 1
+	print("PROP skipped wall_only=", _wall_only)
 	var spots := 0
 	for _hs in (H.game.house_spots as Array):
 		if rng.randf() > 0.92:
@@ -231,6 +238,8 @@ func make_street_props() -> void:
 				if _r <= 0.0:
 					_pick = _ki
 					break
+			if bool((kinds[_pick] as Dictionary).get("wall_only", false)):
+				continue
 			if (kinds[_pick] as Dictionary).get("mesh", null) == null:
 				continue
 			var _mesh: Mesh = (kinds[_pick] as Dictionary)["mesh"]
