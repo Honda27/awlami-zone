@@ -1232,14 +1232,19 @@ func make_egypt_town() -> void:
 	var t0 := Time.get_ticks_msec()
 	# ---- تحميل الموديلات وقت التشغيل (تكستشر مدمج جوه كل GLB) ----
 	var protos := {}
+	var _miss := 0
 	for nm in EGY_MODELS:
 		var nd = _glb_scene(EGY_DIR + nm + ".glb")
 		if nd == null:
 			print("EGY missing=", nm)
+			_miss += 1
 			continue
 		protos[nm] = nd
-	if protos.is_empty():
-		print("EGY no_models")
+	# 28-12 (main ٧:٣٦): ممنوع fallback صامت. لو الموديل ناقص البناء يفشل ويطلع error.
+	if _miss > 0:
+		print("BUILD FAILED step=egypt_town missing=", _miss, " of=", EGY_MODELS.size(), " dir=", EGY_DIR)
+		push_error("egypt_town: %d model(s) missing in %s" % [_miss, EGY_DIR])
+		H.set_meta("egypt_failed", _miss)
 		return
 	var specials := {}
 	for nm2 in ["mosque-domed", "mosque-small", "minaret", "bazaar", "kasbah", "nile-village", "tent-01", "wall-01"]:

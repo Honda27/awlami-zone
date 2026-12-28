@@ -71,16 +71,22 @@ func run(g):
 	# 28-12 (main): البلدة المصرية هي الافتراضية. خريطة الخان بقت اختيارية بـ--caravanserai.
 	if OS.get_cmdline_user_args().has("--caravanserai"):
 		await _step("make_zone_map", H._zonemap.make_zone_map)
+	var _egy_fail := 0
 	if OS.get_cmdline_user_args().has("--caravanserai") and H.zone_map_ok:
 		pass
 	else:
 		await _step("egypt_town", H._scenery.make_egypt_town)
+		if H.has_meta("egypt_failed"):
+			_egy_fail = int(H.get_meta("egypt_failed"))
+			print("BUILD FAILED step=egypt_town missing=", _egy_fail, " fallback=off")
 	await _step("make_horizon", H._scenery.make_horizon)
 	await _step("far_mountains", H._scenery.make_far_mountains)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
 	# ٢٨-١٢ (main ٧:٠٤): مع --egypt مفيش مدينة إجرائية Kenney — كانت بتتبني فوق البلدة
 	# المصرية وده اللي كان بيطلّع بيوت في نص البلوكات.
-	if (not H.zone_map_ok and not OS.get_cmdline_user_args().has("--egypt")) or OS.get_cmdline_user_args().has("--housemodels"):
+	if _egy_fail > 0:
+		print("BUILD FAILED no_fallback=kenney_houses")
+	elif (not H.zone_map_ok and not OS.get_cmdline_user_args().has("--egypt")) or OS.get_cmdline_user_args().has("--housemodels"):
 		await _step("make_houses", H._city.make_houses)
 	if OS.get_cmdline_user_args().has("--housemodels"):
 		await _step("make_street_buildings", H._city.make_street_buildings)
