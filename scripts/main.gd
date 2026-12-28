@@ -2629,6 +2629,8 @@ func _screensize() -> void:
 		var m2 := _mi as MeshInstance3D
 		if m2 == null or m2.mesh == null or not m2.is_visible_in_tree():
 			continue
+		if String(m2.name).begins_with("Dune") or String(m2.name).begins_with("Terrain"):
+			continue
 		var ab2: AABB = m2.get_aabb()
 		var mn2 := Vector2(1e9, 1e9)
 		var mx2 := Vector2(-1e9, -1e9)
