@@ -299,7 +299,8 @@ var grass_on_road := 0
 # 24-12 (قرار main): الخريطة فيها الشارع الواحد مقسوم لمسارات متوازية على ٠٫٣٨ م.
 # بندمج المسارات المتوازية (أقل من ٢ م وزاوية ±١٥°) في طريق واحد.
 # عشب قريب كثيف: حلقة متحركة حوالين اللاعب — كثافة عالية في 35 م، وتتحدّث لما اللاعب يتحرك
-const NEAR_GRASS_COUNT := 10000
+# 28-12 (main): صحرا — النجيل المخفّض (كان ١٠٠٠٠ وبيغطي الكادر أخضر)
+const NEAR_GRASS_COUNT := 800
 var near_grass_count := NEAR_GRASS_COUNT
 const NEAR_GRASS_RADIUS := 84.0
 var near_grass_mm: MultiMesh

@@ -47,7 +47,11 @@ func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: fl
 	var broad: float = (H.Field.macro(x * 0.35 + 400.0, z * 0.35 - 220.0) - 0.5) * 2.0
 	var w_dirt: float = maxf(smoothstep(0.20, 0.44, slope) * (1.0 - w_rock), smoothstep(0.74, 0.94, m) * 0.28)
 	w_dirt = clampf(w_dirt + maxf(0.0, broad) * 0.20 * (1.0 - w_rock - w_sand), 0.0, 1.0)
-	var w_grass: float = maxf(0.0, 1.0 - w_sand - w_rock - w_dirt)
+	# 28-12 (main): صحرا مصر — مفيش عشب في التلوين. حصة العشب بتتحول رمل وتراب.
+	var _g: float = maxf(0.0, 1.0 - w_sand - w_rock - w_dirt)
+	var w_grass: float = 0.0
+	w_sand = clampf(w_sand + _g * 0.90, 0.0, 1.0)
+	w_dirt = clampf(w_dirt + _g * 0.10, 0.0, 1.0)
 	var sum: float = w_grass + w_dirt + w_rock + w_sand + 1e-4
 	return Color(w_grass / sum, w_dirt / sum, w_rock / sum, 1.0 + (m - 0.5) * 0.36 + broad * 0.10)
 

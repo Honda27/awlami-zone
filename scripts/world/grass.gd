@@ -90,7 +90,8 @@ func make_grass():
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = card
-	mm.instance_count = int(round(10000.0 * H.world_density))
+	# 28-12 (main): صحرا — نجيل بعيد مخفّض من ١٠٠٠٠ لـ٦٠٠
+	mm.instance_count = int(round(600.0 * H.world_density))
 	H.grass_mm = mm
 	H.grass_count = mm.instance_count
 	H.grass_on_road = 0
