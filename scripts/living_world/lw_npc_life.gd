@@ -55,7 +55,10 @@ func build(host_node: Node3D, height_callable: Callable, road_callable: Callable
 	_spawn_civilians(n_civ)
 	_spawn_cars(n_car)
 	_spawn_birds(n_bird)
-	_spawn_heroes(10)
+	var _nh := 10
+	if OS.get_cmdline_user_args().has("--lwlight"):
+		_nh = 2
+	_spawn_heroes(_nh)
 	print("LW_LIFE build civ=", civ_count, " cars=", car_count, " birds=", bird_count,
 		" heroes=", hero_count, " hero_fail=", hero_fail,
 		" height_fn=", height_fn.is_valid(), " road_fn=", road_fn.is_valid())

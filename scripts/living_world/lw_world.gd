@@ -38,7 +38,14 @@ func build(host) -> void:
 	if H != null and H._roads != null and H._roads.has_method("on_road"):
 		rf = Callable(H._roads, "on_road")
 	life = Life.new(self)
-	life.build(self, hf, rf, 48, 10, 18)
+	var _lc := 48
+	var _lcar := 10
+	var _lb := 18
+	if OS.get_cmdline_user_args().has("--lwlight"):
+		_lc = 12
+		_lcar = 4
+		_lb = 6
+	life.build(self, hf, rf, _lc, _lcar, _lb)
 	au = WorldAudio.new(self)
 	au.build(self)
 	built = true
@@ -48,7 +55,7 @@ func build(host) -> void:
 
 # كادر من داخل الماتش — تحت العلم --lwshot. بيصوّر من كاميرا مؤقتة جنب أقرب شخصية
 # حقيقية، لأن كاميرا اللاعب ساعتها بتكون في السما (براشوت) ومش بتبان الناس.
-var _shot_at := 3.0
+var _shot_at := 6.0
 var _shot_stage := 0
 var _shot_cam: Camera3D = null
 var _prev_cam: Camera3D = null
@@ -80,6 +87,10 @@ func _maybe_shot() -> void:
 		var vp0 := get_viewport()
 		if vp0 != null:
 			cam = vp0.get_camera_3d()
+		if cam == null and H != null and H.game != null and H.game.player != null:
+			var pc = H.game.player.get("cam")
+			if pc is Camera3D:
+				cam = pc
 		if cam == null:
 			print("LWSHOT FAIL no_player_cam")
 			_shot_stage = 3
