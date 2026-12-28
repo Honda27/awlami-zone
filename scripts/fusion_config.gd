@@ -19,4 +19,4 @@ static func supported() -> bool:
 
 
 static func unsupported_notice() -> String:
-	return "اللعب الجماعي محتاج جهاز أحدث (64-بت). على الجهاز ده تقدر تلعب مع البوتات."
+	return "اللعب الجماعي محتاج جهاز أحدث (٦٤ بت). على الجهاز ده تقدر تلعب مع البوتات."

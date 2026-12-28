@@ -219,7 +219,7 @@ func build(width: float, height: float) -> void:
 	# الرئيسية
 	var p_home := _panel_box(body, Rect2(10, 122, W - 20.0, 96), Color(0.09, 0.11, 0.15, 0.88))
 	_label(p_home, Vector2(12, 10), "الموسم الأول · أسبوع ٣", 14, C_TEXT)
-	_label(p_home, Vector2(12, 34), "أعلى مركز: #٤٧ · ماتشات: ٢٨ · إصابات: ٩١", 12, C_DIM)
+	_label(p_home, Vector2(12, 34), "أعلى مركز: ٤٧ · ماتشات: ٢٨ · إصابات: ٩١", 12, C_DIM)
 	_label(p_home, Vector2(12, 60), "المكافأة اليومية جاهزة", 12, C_GOLD)
 
 	# المتجر — بطاقات حقيقية، الشراء محتاج موافقة (مش بيتم هنا)
@@ -253,7 +253,7 @@ func build(width: float, height: float) -> void:
 		var sb2 := _btn(card2, Rect2(5, 86, cw2 - 10.0, 24), "", "plus", "button_rectangle_depth_gradient", Color(0.18, 0.24, 0.34))
 		slots[String(sd[0])] = {"btn": sb2, "icon": icn, "equipped": String(sd[0]) == "gun", "name": String(sd[1])}
 		sb2.pressed.connect(_on_slot.bind(String(sd[0])))
-	_label(p_gear, Vector2(8, 140), "اضغط + على أي خانة تتسلّح أو تتقفل", 10, C_DIM)
+	_label(p_gear, Vector2(8, 140), "دوس + على أي خانة تتسلّح أو تتقفل", 10, C_DIM)
 
 	# الإعدادات — كل زر بيغيّر حاجة حقيقية
 	var p_set := _panel_box(body, Rect2(10, 122, W - 20.0, 190), Color(0.09, 0.11, 0.15, 0.88))

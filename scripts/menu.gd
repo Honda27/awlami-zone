@@ -25,6 +25,7 @@ var busy = false
 var leaf_mat
 var bark_mat
 # 24-12 (مراجع زون): حالة السبلاش — شريط تقدم حقيقي + سقف زمني + تخطي
+var _play_dock: VBoxContainer = null
 var _splash_layer: CanvasLayer = null
 var _splash_fill: ColorRect = null
 var _splash_pct: Label = null
@@ -252,6 +253,8 @@ func _make_ground():
 	pmi.mesh = platform
 	pmi.material_override = pm
 	pmi.position = Vector3(-1.15, 0.15, 0.35)
+	# 28-12 (مهند): الفرعون على الأرض مش على بلوك — المنصة مش بتترسم.
+	pmi.visible = false
 	add_child(pmi)
 
 	var cs1 = MeshInstance3D.new()
@@ -283,6 +286,7 @@ func _make_ground():
 	tmi.mesh = top_disc
 	tmi.material_override = tm
 	tmi.position = Vector3(-1.15, 0.305, 0.35)
+	tmi.visible = false
 	add_child(tmi)
 
 	var ring = TorusMesh.new()
@@ -302,6 +306,7 @@ func _make_ground():
 	rmi.material_override = rm
 	rmi.position = Vector3(-1.15, 0.318, 0.35)
 	rmi.scale = Vector3(1.0, 0.30, 1.0)
+	rmi.visible = false
 	add_child(rmi)
 
 
@@ -407,6 +412,16 @@ func _grass_ring(center: Vector3, r0: float, r1: float, count: int, smin: float,
 	add_child(mmi)
 
 
+# 28-12 (مهند): السعف مادة خضراء بسيطة (مش تكستشر ورق) — عشان النخلة تتقري من أول نظرة.
+func _frond_material():
+	var m = StandardMaterial3D.new()
+	m.albedo_color = Color(0.30, 0.46, 0.17)
+	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
 func _leaf_material():
 	var m = StandardMaterial3D.new()
 	# ٢٦-١٢: ورق PBR حقيقي CC0 — polyhaven.com/a/forest_leaves_02
@@ -496,6 +511,7 @@ func _make_trees():
 	bark_mat = _bark_material()
 	var crown = _crown_mesh()
 	var blob_mat = _blob_material()
+	var _frond_mat = _frond_material()
 	var trunk = CylinderMesh.new()
 	trunk.top_radius = 0.10
 	trunk.bottom_radius = 0.30
@@ -503,14 +519,19 @@ func _make_trees():
 	trunk.radial_segments = 8
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 8080
-	for i in 14:
-		var ang = -PI * 0.85 + i * 0.13 + rng.randf_range(-0.04, 0.04)
-		var dist = rng.randf_range(20.0, 42.0)
-		var base = Vector3(cos(ang) * dist, 0, sin(ang) * dist - 4.0)
-		var s = rng.randf_range(0.60, 1.25)
-		var tw = rng.randf_range(0.13, 0.26)
-		var bw = rng.randf_range(0.52, 0.82)
-		var th = rng.randf_range(2.7, 3.7)
+	# 28-12 (مهند): نخيل وأكاسيا وشجيرات جافة بتوزيع عشوائي — مش صف صنوبر أوروبي.
+	# ٢٠ شجرة: ١٢ نخلة + ٨ أكاسيا قصيرة، زوايا ومسافات عشوائية حوالين الساحة.
+	for i in 9:
+		# الكاميرا عند z=+9.6 وبتبص ناحية -Z. الشجر لازم يقع في المخروط اللي قدامها،
+		# وإلا بيتولد كله ورا الكاميرا ومش بيبان (ده اللي حصل في الجولة الأولى).
+		var ang = rng.randf_range(-0.42, 0.42)
+		var dist = rng.randf_range(19.0, 44.0)
+		var base = Vector3(-1.15 + sin(ang) * dist, 0, 9.6 - cos(ang) * dist)
+		var s = rng.randf_range(0.75, 1.30)
+		var is_palm: bool = i < 6
+		var tw = rng.randf_range(0.07, 0.09) if is_palm else rng.randf_range(0.10, 0.16)
+		var bw = rng.randf_range(0.13, 0.18) if is_palm else rng.randf_range(0.22, 0.32)
+		var th = rng.randf_range(6.4, 7.6) if is_palm else rng.randf_range(2.2, 3.0)
 		var tk = CylinderMesh.new()
 		tk.top_radius = tw
 		tk.bottom_radius = bw
@@ -518,16 +539,34 @@ func _make_trees():
 		tk.radial_segments = 9
 		var lean = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.07))
 		var rot = lean * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
+		if i < 4:
+			print("TREE i=", i, " palm=", is_palm, " base=", base, " th=", snappedf(th, 0.01), " s=", snappedf(s, 0.01))
 		var t1 = MeshInstance3D.new()
 		t1.mesh = tk
 		t1.material_override = bark_mat
 		t1.transform = Transform3D(rot, base + Vector3(0, th * 0.5 * s, 0))
 		add_child(t1)
-		var t2 = MeshInstance3D.new()
-		t2.mesh = crown
-		t2.material_override = leaf_mat
-		t2.transform = Transform3D(rot, base)
-		add_child(t2)
+		var top_y: float = th * s
+		if is_palm:
+			# سعف: ٩ كواد طويل مائل لتحت حوالين قمة الجذع
+			for fi in 7:
+				var fa: float = TAU * float(fi) / 9.0 + rng.randf_range(-0.18, 0.18)
+				var fp := BoxMesh.new()
+				fp.size = Vector3(2.3 * s, 0.05 * s, 0.34 * s)
+				var fmi := MeshInstance3D.new()
+				fmi.mesh = fp
+				fmi.material_override = _frond_mat
+				fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var fb := Basis(Vector3.UP, fa) * Basis(Vector3.RIGHT, -0.55)
+				fmi.transform = Transform3D(fb, base + Vector3(0, top_y, 0) + Vector3(cos(fa), 0, sin(fa)) * 1.0 * s)
+				add_child(fmi)
+		else:
+			var t2 = MeshInstance3D.new()
+			t2.mesh = crown
+			t2.material_override = leaf_mat
+			t2.scale = Vector3(0.62, 0.14, 0.62)
+			t2.transform = Transform3D(rot, base + Vector3(0, top_y * 0.92, 0))
+			add_child(t2)
 		var bq = PlaneMesh.new()
 		bq.size = Vector2(11.0 * s, 8.6 * s)
 		var bm = MeshInstance3D.new()
@@ -579,7 +618,10 @@ func _make_hero():
 	# 28-12 (main): الهيرو المرئي في المنيو كان Military_Rig (Bip01، ٨٠ عظمة، ١٥ كليب)
 	# وده اللي كان بيظهر في وضع A — مش اللوبي. الفرعون المصحّح هو اللي أوزانه سليمة
 	# (٥٢ عظمة، ١١ كليب جوّاه). البدائل بالترتيب لو الملف مش موجود.
-	var path := "res://models/char/new/pharaoh_fixed.glb"
+	# 28-12 (مهند): اللي واقف في اللوبي لازم يكون نفس اللي بيلعب — rb-pharaoh-rifle.
+	var path := "res://models/char/new/rb-pharaoh-rifle.glb"
+	if not ResourceLoader.exists(path):
+		path = "res://models/char/new/pharaoh_fixed.glb"
 	if not ResourceLoader.exists(path):
 		path = "res://models/char/new/army_soldier.glb"
 	if not ResourceLoader.exists(path):
@@ -654,13 +696,21 @@ func _make_hero():
 	# 28-12 (main): العمودي هو الأساس. العرضي بياخد نفس قيم العمودي في x/z
 	# وبس pos.y بيتظبط على سطح البيدستال — من غير أي تجارب كاميرا.
 	if _portrait:
-		_fit_hero_to_screen(inst, 0.60, 0.90)
+		_fit_hero_to_screen(inst, 0.42, 0.86)
 	else:
 		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
 		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
 		inst.scale = Vector3(2.9, 2.9, 2.9)
 		inst.position = Vector3(-1.15, 1.60, -1.4)
 		print("HERO_LAND fixed scale=3.2 pos=", inst.position)
+	# 28-12 (مهند): الفرعون واقف على الأرض بظل — مش على بلوك عائم.
+	if _hero_pedestal != null and is_instance_valid(_hero_pedestal):
+		_hero_pedestal.visible = false
+	var _fy := _hero_feet_y(inst)
+	if _fy > -900.0:
+		inst.position.y -= _fy
+		print("HERO_GROUND feet_before=", snappedf(_fy, 0.01), " y_after=", snappedf(inst.position.y, 0.01))
+	_hero_refit.call_deferred(inst)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
@@ -853,6 +903,8 @@ func _make_hero():
 	pmi.material_override = pmat
 	add_child(pmi)
 	_hero_pedestal = pmi
+	# 28-12 (مهند): الفرعون على الأرض مش على بلوك.
+	pmi.visible = false
 	pmi.position = Vector3(-1.15, 0.80, -1.4)
 	print("HERO_PEDESTAL h=1.60 top_y=1.60 r=0.80")
 	# ٢٦-١٢: الموديل الواقعي طلع سيلويت أسود في الكادر — ضوء بورتريه أمامي مخصص للهيرو.
@@ -971,11 +1023,12 @@ func _make_ui():
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# ٢٤-١٢ (main ١٠:٥٦): «صناعة HONDA» كان في الركن العلوي فوق الشمال وباين خارج التنسيق.
 	# بقى ختم صغير أسفل شمال، بعيد عن العنوان وعن شريط الفريق.
-	sub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	# 28-12 (مهند): كان متراكب مع سطر التراخيص تحت. بقى تحت العنوان على الشمال.
+	sub.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	sub.offset_left = 12
 	sub.offset_right = 170
-	sub.offset_top = -26
-	sub.offset_bottom = -6
+	sub.offset_top = 50
+	sub.offset_bottom = 70
 	root.add_child(sub)
 
 	# 22-12: إسناد إلزامي — بيانات الخرائط من OpenStreetMap (ODbL). سطر صغير مش تقيل.
@@ -1014,11 +1067,11 @@ func _make_ui():
 	# فكل الواجهة كانت مزنوقة فوق وبره الشاشة ٣٠ بكسل. بقت نسبية: ٦٪ هامش وتمركز عند ٣٦٪.
 	# 27-12: زرار ابدأ تحت شمال زي ببجي (٣٪–١٨٪ عرضًا، ٧٩٪–٩٠٪ طولًا).
 	box.anchor_left = 0.03
-	box.anchor_right = 0.18
+	box.anchor_right = 0.40
 	# ٢٤-١٢ (main ١٠:٥٦): العامود كان يبدأ عند ٢٠٪ (٧٨px) وسطر «باتل رويال…» عند ٨٠–١٠٨px،
 	# فشريط الأوضاع وسطر الخريطة كانوا مرسومين فوقه. بقى يبدأ تحت السطر عند ٢٨.٥٪.
-	box.anchor_top = 0.79
-	box.anchor_bottom = 0.90
+	box.anchor_top = 0.60
+	box.anchor_bottom = 0.76
 	box.offset_left = 0
 	box.offset_right = 0
 	box.offset_top = 0
@@ -1099,14 +1152,30 @@ func _make_ui():
 	# فالعامود كله بيتصغّر لـ٣٢٪ والكلام يتداخل. بقى سطر واحد ٢٠px.
 	var hdrlab = Label.new()
 	hdrlab.text = "الخريطة: " + ZP.map_ar + "  |  منطقة الهبوط: " + ZP.chosen_name()
-	hdrlab.add_theme_font_size_override("font_size", 15)
+	hdrlab.add_theme_font_size_override("font_size", 17)
 	hdrlab.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
 	hdrlab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	hdrlab.add_theme_constant_override("outline_size", 3)
 	hdrlab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if font:
 		hdrlab.add_theme_font_override("font", font)
-	box.add_child(hdrlab)
+	# 28-12 (مهند): سطر الخريطة كان متراكب مع شريط الأوضاع في العمود الضيق.
+	# بقى شريط بعرض الشاشة فوق أزرار المناطق بالظبط.
+	# خلفية داكنة تحت السطر — على الرمل الفاتح الخط الذهبي بيغرق.
+	var hdr_chip := PanelContainer.new()
+	hdr_chip.add_theme_stylebox_override("panel", _box_style(Color(0.07, 0.09, 0.12, 0.92), Color(1.0, 0.86, 0.5, 0.6)))
+	hdr_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr_chip.add_child(hdrlab)
+	hdrlab.add_theme_constant_override("outline_size", 0)
+	root.add_child(hdr_chip)
+	hdr_chip.anchor_left = 0.08
+	hdr_chip.anchor_right = 0.92
+	hdr_chip.anchor_top = 1.0
+	hdr_chip.anchor_bottom = 1.0
+	hdr_chip.offset_left = 0.0
+	hdr_chip.offset_right = 0.0
+	hdr_chip.offset_top = -232.0
+	hdr_chip.offset_bottom = -198.0
 
 	var grid = GridContainer.new()
 	# ٢٤-١٢: ٣ أعمدة × ٢ صفوف بدل ٢×٣ — يوفر ~٥٠px من ارتفاع العامود
@@ -1123,17 +1192,18 @@ func _make_ui():
 	grid.anchor_bottom = 1.0
 	grid.offset_left = 0.0
 	grid.offset_right = 0.0
-	grid.offset_top = -110.0
-	grid.offset_bottom = -6.0
+	# 28-12 (مهند): المناطق فوق زرار البدء مش تحته.
+	grid.offset_top = -196.0
+	grid.offset_bottom = -84.0
 	var site_btns: Array = []
 	for si in ZP.SITES.size():
 		var idx: int = si
 		var sb = Button.new()
 		sb.text = ZP.SITES[si]
-		sb.custom_minimum_size = Vector2(0, 24)
+		sb.custom_minimum_size = Vector2(0, 34)
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sb.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sb.add_theme_font_size_override("font_size", 12)
+		sb.add_theme_font_size_override("font_size", 14)
 		sb.clip_text = true
 		if font:
 			sb.add_theme_font_override("font", font)
@@ -1167,10 +1237,10 @@ func _make_ui():
 	for a in actions:
 		var b = Button.new()
 		b.text = a[0]
-		b.custom_minimum_size = Vector2(0, 40)
+		b.custom_minimum_size = Vector2(0, 64 if a[2] else 40)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_theme_font_size_override("font_size", 22 if a[2] else 20)
+		b.add_theme_font_size_override("font_size", 30 if a[2] else 20)
 		if font:
 			b.add_theme_font_override("font", font)
 		b.add_theme_color_override("font_color", Color(0.09, 0.08, 0.05) if a[2] else Color(0.92, 0.94, 0.97))
@@ -1191,7 +1261,20 @@ func _make_ui():
 			tw.tween_property(b, "scale", Vector2.ONE, 0.10)
 		)
 		b.pressed.connect(_on_press.bind(a[1]))
-		box.add_child(b)
+		# 28-12 (مهند): الزرار الأساسي في اللعبة = أكبر حاجة في الشاشة وفي نصها تحت.
+		# عرض ٨٠٪ (١٠٪–٩٠٪) وارتفاع ٦٤ بكسل، وعلى ١٢ بكسل من تحت.
+		if _play_dock == null:
+			_play_dock = VBoxContainer.new()
+			_play_dock.anchor_left = 0.10
+			_play_dock.anchor_right = 0.90
+			_play_dock.anchor_top = 1.0
+			_play_dock.anchor_bottom = 1.0
+			_play_dock.offset_left = 0.0
+			_play_dock.offset_right = 0.0
+			_play_dock.offset_top = -76.0
+			_play_dock.offset_bottom = -12.0
+			root.add_child(_play_dock)
+		_play_dock.add_child(b)
 
 	var soon := Label.new()
 	# ٢٤-١٢ (قرار مهند): على armv7 بنسيب اللعبة شغالة بالبوتات، وبنقول للمستخدم إن الجماعي محتاج جهاز أحدث.
@@ -2035,7 +2118,7 @@ func _chest_state() -> Dictionary:
 func _chest_label() -> String:
 	var left := CHEST_COOLDOWN - (int(Time.get_unix_time_from_system()) - int(_chest_state()["last_open"]))
 	if left <= 0:
-		return "جاهز — دوس افتح"
+		return "جاهز — دوس عشان تفتح"
 	var h := left / 3600
 	var m := (left % 3600) / 60
 	return "بعد " + str(h) + " س " + str(m) + " د"
@@ -2166,17 +2249,17 @@ func _make_lobby_rail(root: Control) -> void:
 	var items := [
 		["البريد", "mail"], ["الإعدادات", "settings"], ["الرتبة", "rank"],
 		["المتجر", "store"], ["المهام", "missions"], ["الأصدقاء", "friends"],
-		["الترخيصات", "lic"], ["الخصوصية", "priv"],
+		["التراخيص", "lic"], ["الخصوصية", "priv"],
 	]
 	for it in items:
 		var b := Button.new()
 		b.text = it[0]
-		b.custom_minimum_size = Vector2(144, 26)
+		b.custom_minimum_size = Vector2(144, 36)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# 23-12: واجهة عربية — النص على اليمين مش الشمال
 		b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.text_direction = Control.TEXT_DIRECTION_RTL
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 17)
 		if font:
 			b.add_theme_font_override("font", font)
 		b.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
@@ -2234,7 +2317,7 @@ func _panel_rows(kind: String) -> Array:
 		"store":
 			rows.append(["رصيدك", str(pr["points"]) + " نقطة"])
 			rows.append(["الصندوق المجاني", _chest_label(), "chest"])
-			rows.append(["محتوى الصندوق", "شخصية (٤٠٪) أو ١٠٠‑٤٠٠ نقطة | المكرر يتحول نقاط"])
+			rows.append(["محتوى الصندوق", "شخصية (٤٠٪) أو ١٠٠‑٤٠٠ نقطة | المكرر يتحوّل لنقاط"])
 			rows.append(["صناديق الماتشات", str(pr.get("chests", 0)) + " صندوق"])
 			for l in _chest_state().get("log", []).slice(0, 2):
 				rows.append(["آخر فتح", str(l)])
@@ -2248,15 +2331,15 @@ func _panel_rows(kind: String) -> Array:
 			var m := int(pr["matches"])
 			var w := int(pr["wins"])
 			var cl: Array = _missions_state()["claimed"]
-			var defs := [["kills25", "اقتل 25 واحدًا", mini(kills, 25), 25, 150],
-				["matches5", "العب 5 ماتشات", mini(m, 5), 5, 100],
-				["win1", "اكسب ماتش واحدة", mini(w, 1), 1, 200]]
+			var defs := [["kills25", "اقتل ٢٥", mini(kills, 25), 25, 150],
+				["matches5", "العب ٥ ماتشات", mini(m, 5), 5, 100],
+				["win1", "اكسب ماتش", mini(w, 1), 1, 200]]
 			# بند ٩٣ + ٩٩: أسبوعية وموسمية — نفس مسار الاستلام بمفتاح مختلف
 			var wk := _week_str()
 			var wcl: Array = _missions_state_key("week").get("claimed", [])
-			defs.append(["wk_matches20", "العب 20 ماتش (أسبوعي)", mini(m, 20), 20, 400])
-			defs.append(["wk_kills100", "اقتل 100 (أسبوعي)", mini(kills, 100), 100, 600])
-			defs.append(["season_50", "مهام الموسم: 50 قتلة", mini(kills, 50), 50, 800])
+			defs.append(["wk_matches20", "العب ٢٠ ماتش (أسبوعي)", mini(m, 20), 20, 400])
+			defs.append(["wk_kills100", "اقتل ١٠٠ (أسبوعي)", mini(kills, 100), 100, 600])
+			defs.append(["season_50", "مهام الموسم: ٥٠ قتل", mini(kills, 50), 50, 800])
 			var _done_n := 0
 			var _rew_sum := 0
 			for _d0 in defs:
@@ -2363,7 +2446,7 @@ func _open_panel(kind: String) -> void:
 	box.add_theme_constant_override("separation", 8)
 	_panel_layer.add_child(box)
 	var titles := {"rank": "الرتبة والتقدم", "store": "المتجر", "missions": "المهام", "friends": "الأصدقاء",
-		"lic": "الترخيصات", "priv": "الخصوصية", "mail": "البريد"}
+		"lic": "التراخيص", "priv": "الخصوصية", "mail": "البريد"}
 	var t := Label.new()
 	t.text = str(titles.get(kind, kind))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2636,14 +2719,14 @@ func _make_squad_panel(root: Control) -> void:
 	col.add_theme_constant_override("separation", 4)
 	root.add_child(col)
 	_squad_head = Label.new()
-	_squad_head.add_theme_font_size_override("font_size", 15)
+	_squad_head.add_theme_font_size_override("font_size", 22)
 	_squad_head.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
 	_squad_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if font:
 		_squad_head.add_theme_font_override("font", font)
 	col.add_child(_squad_head)
 	_ready_btn = Button.new()
-	_ready_btn.custom_minimum_size = Vector2(182, 28)
+	_ready_btn.custom_minimum_size = Vector2(182, 40)
 	_ready_btn.add_theme_font_size_override("font_size", 15)
 	_ready_btn.text_direction = Control.TEXT_DIRECTION_RTL
 	_ready_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2672,13 +2755,13 @@ func _refresh_squad() -> void:
 	for i in n:
 		var row := PanelContainer.new()
 		row.set_meta("slot", true)
-		row.custom_minimum_size = Vector2(182, 30)
+		row.custom_minimum_size = Vector2(182, 40)
 		row.add_theme_stylebox_override("panel", _rail_style(
 			Color(0.10, 0.13, 0.18, 0.90) if i == 0 else Color(0.08, 0.10, 0.14, 0.80),
 			Color(1.0, 0.86, 0.5, 0.95) if i == 0 else Color(0.7, 0.75, 0.85, 0.45)))
 		var lb := Label.new()
 		lb.text = names[i]
-		lb.add_theme_font_size_override("font_size", 14)
+		lb.add_theme_font_size_override("font_size", 22)
 		lb.add_theme_color_override("font_color", Color(0.93, 0.95, 0.98))
 		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if font:
@@ -2686,6 +2769,9 @@ func _refresh_squad() -> void:
 		row.add_child(lb)
 		_squad_head.get_parent().add_child(row)
 		_squad_head.get_parent().move_child(row, _squad_head.get_index() + 1 + i)
+	# 28-12 (مهند): في الفردي مفيش حد تجهّزله — الزرار كان بيبان صندوق فاضي.
+	if _ready_btn != null:
+		_ready_btn.visible = n > 1
 	_ready_btn.text = "جاهز ✓" if _ready_state else "جاهز"
 	_ready_btn.add_theme_stylebox_override("normal", _rail_style(
 		Color(0.13, 0.42, 0.22, 0.95) if _ready_state else Color(0.16, 0.20, 0.26, 0.95),
@@ -2916,6 +3002,40 @@ func _hero_bone_frac(inst: Node3D, cam: Camera3D) -> float:
 
 
 var _last_foot_frac := 0.0
+
+
+# 28-12 (مهند): القياس كان بيحصل قبل ما النافذة تاخد مقاسها (٣٩٠×٨٤٤)،
+# فالنسبة بتطلع صح في اللوج وغلط على الشاشة. بنعيد القياس بعد فريمين.
+func _hero_refit(inst: Node3D) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(inst):
+		return
+	# 0.42 على العظام = ~٠٫٥٥ من الشاشة على الميش (العظمة بتقيس من الرقبة، والحِتة فوقها
+	# هي التاج — قياسها لوحده بيكبّر الجسم).
+	_fit_hero_to_screen(inst, 0.42, 0.80)
+	var fy := _hero_feet_y(inst)
+	if fy > -900.0:
+		inst.position.y -= fy
+	var cam2: Camera3D = get_viewport().get_camera_3d()
+	print("HERO_REFIT frac=", snappedf(_hero_bone_frac(inst, cam2), 0.001), " foot=", snappedf(_last_foot_frac, 0.001),
+		" pos=", inst.position, " scale=", snappedf(inst.scale.x, 0.001), " vp=", get_viewport().get_visible_rect().size)
+
+
+func _hero_feet_y(inst: Node3D) -> float:
+	var best := 1e9
+	var found := false
+	for sk in inst.find_children("*", "Skeleton3D", true, false):
+		var s := sk as Skeleton3D
+		if s == null:
+			continue
+		for i in s.get_bone_count():
+			var p: Vector3 = (s.global_transform * s.get_bone_global_pose(i)).origin
+			best = minf(best, p.y)
+			found = true
+	if not found:
+		return -1000.0
+	return best
 
 
 func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -> void:

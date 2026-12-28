@@ -23,18 +23,18 @@ const WEAPONS = {
 	# 23-12 (main ١١:٠٧): الذخيرة كانت بتتولد في اللوت ومفيش لها مدخل في WEAPONS،
 	# فـ give_weapon() كانت بتقع بـ "Invalid access to property or key 'ammo_40mm'".
 	# الحل من الجذر: كل نوع ذخيرة بقى له spec كامل، و"ammo_only" بيمنعه يتحط كسلاح.
-	"ammo_556": {"title": "ذخيرة 5.56 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_762": {"title": "ذخيرة 7.62 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_9mm": {"title": "ذخيرة 9 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_45": {"title": "ذخيرة .45 مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_556": {"title": "ذخيرة ٥٫٥٦ مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_762": {"title": "ذخيرة ٧٫٦٢ مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_9mm": {"title": "ذخيرة ٩ مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_45": {"title": "ذخيرة ٠٫٤٥ مم", "mag": 30, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
 	"ammo_12g": {"title": "ذخيرة شوزن", "mag": 12, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_300": {"title": "ذخيرة .300 مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_50": {"title": "ذخيرة .50 مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_40mm": {"title": "قنبلة ٤٠", "mag": 6, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_300": {"title": "ذخيرة ٠٫٣٠٠ مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_50": {"title": "ذخيرة ٠٫٥٠ مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_40mm": {"title": "قنبلة ٤٠ مم", "mag": 6, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
 	"ammo_60mm": {"title": "قذيفة هاون", "mag": 4, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
 	"ammo_arrow": {"title": "سهم", "mag": 12, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
 	"ammo_flare": {"title": "صاروخ إشارة", "mag": 3, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
-	"ammo_4570": {"title": "ذخيرة .45-70 مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
+	"ammo_4570": {"title": "ذخيرة ٠٫٤٥–٧٠ مم", "mag": 10, "dmg": 0.0, "rate": 0.1, "spread": 0.0, "reload": 0.0, "auto": false, "fov": 55.0, "kick": 0.0, "len": 0.0, "prime": 1.0, "ammo_only": true},
 }
 const HEIGHTS = [1.8, 1.25, 0.65]
 
@@ -696,6 +696,13 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		downed = false
 		collision_layer = 0
 		chute_mesh.visible = false
+		var _kname: String = "?"
+		var _kd: float = -1.0
+		if attacker != null and is_instance_valid(attacker) and attacker is Node3D:
+			_kname = String((attacker as Node).name)
+			_kd = global_position.distance_to((attacker as Node3D).global_position)
+		print("DEATH who=", name, " me=", (self == game.player), " by=", _kname, " dist_m=", snappedf(_kd, 0.1),
+			" t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.1))
 		game.on_death(self, attacker)
 
 
@@ -710,7 +717,7 @@ var _fall_last_ms := 0
 
 func fall_with_chute(_delta: float, move: Vector3):
 	var ground = game.height_at(global_position.x, global_position.z)
-	if air == "fall" and global_position.y - ground < 45.0:
+	if (air == "fall" and global_position.y - ground < 45.0) or air == "chute":
 		open_chute()
 	var sink = 9.0 if air == "chute" else 38.0
 	# ٢٤-١٢: قياس منحدر السقوط — كل ١٠ فريمات نطبع الارتفاع والزمن عشان نعرف ليه المقيس ٧٫٤ م/ث والمكتوب ٣٨.
@@ -786,15 +793,24 @@ func fall_with_chute(_delta: float, move: Vector3):
 
 
 func open_chute():
-	if air == "fall":
-		air = "chute"
-		if game != null and self == game.player:
-			Sfx.enter_scene("parachute")
-		Sfx.play("gameplay/chute_open", global_position, -2.0)
-		if game != null and self == game.player:
-			Sfx.chute_air(true)
-		print("CHUTE_OPEN at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1))
+	# 28-12 (main): البوتات بتتولد على air = "chute" مباشرةً (bot.gd) وبترجع من هنا
+	# فالقبة كانت تفضل مخفية والنازل يبان نقطة سودا. الدالة بقت تقبل الحالتين،
+	# والصوت والطبع بيحصلوا مرة واحدة بس (وقت الانتقال من "fall").
+	if air != "fall" and air != "chute":
+		return
+	var _fresh: bool = air == "fall"
+	air = "chute"
+	if not chute_mesh.visible:
 		chute_mesh.visible = true
+		print("CHUTE_SHOW who=", name, " y=", snappedf(global_position.y, 0.1), " fresh=", _fresh)
+	if not _fresh:
+		return
+	if game != null and self == game.player:
+		Sfx.enter_scene("parachute")
+	Sfx.play("gameplay/chute_open", global_position, -2.0)
+	if game != null and self == game.player:
+		Sfx.chute_air(true)
+	print("CHUTE_OPEN at_ms=", Time.get_ticks_msec(), " y=", snappedf(global_position.y, 0.1))
 
 
 func keep_inside_map():

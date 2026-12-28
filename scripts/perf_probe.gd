@@ -177,7 +177,7 @@ func _finish() -> void:
 func summary_text() -> String:
 	if report.is_empty():
 		return "لا يوجد قياس"
-	return "أقل %d · متوسط %d · أقصى %d fps\nرام %d MB · فيديو %d MB\nإطارات تحت 30: %d من %d\nأسوأ إطار %d ms · %d draw call" % [
+	return "أقل %d · متوسط %d · أقصى %d fps\nرام %d MB · فيديو %d MB\nإطارات تحت ٣٠: %d من %d\nأسوأ إطار %d ms · %d draw call" % [
 		report["fps_min"], report["fps_avg"], report["fps_max"],
 		report["ram_peak_mb"], report["vram_peak_mb"],
 		report["frames_below_30"], report["frames"],

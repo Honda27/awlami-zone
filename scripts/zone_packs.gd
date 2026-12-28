@@ -285,7 +285,7 @@ func _sha_ok(path: String, expected: String) -> bool:
 func _show_progress_ui(pack: String) -> void:
 	if _progress_ui != null and is_instance_valid(_progress_ui):
 		_progress_ui.visible = true
-		_label.text = "جاري تحميل %s" % pack
+		_label.text = "بيتحمّل %s" % pack
 		return
 	var layer := CanvasLayer.new()
 	layer.layer = 90
@@ -298,7 +298,7 @@ func _show_progress_ui(pack: String) -> void:
 	layer.add_child(box)
 	_label = Label.new()
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.text = "جاري تحميل %s" % pack
+	_label.text = "بيتحمّل %s" % pack
 	box.add_child(_label)
 	_bar = ProgressBar.new()
 	_bar.min_value = 0

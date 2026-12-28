@@ -80,7 +80,7 @@ func online() -> bool:
 func _audio_connected() -> void:
 	Sfx.enter_scene("lobby")
 	Sfx.flat("notifications/message")
-	_say("اتوصلت.. مستني البداية")
+	_say("اتصلت.. مستني البداية")
 
 
 func _say(text: String):

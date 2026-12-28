@@ -174,7 +174,7 @@ func _ready():
 	# فالأزرار مش بتترسم خالص، والكادر يطلع من غير أزرار ونحكم غلط.
 	if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--touch"):
 		touch = true
-	say("اضغط مسافة عشان تنزل من الطيارة" if not touch else "دوس زر «انزل» عشان تنزل من الطيارة")
+	say("دوس مسافة عشان تنزل من الطيارة" if not touch else "دوس زر «انزل» عشان تنزل من الطيارة")
 
 
 func feed_add(text: String):
@@ -198,6 +198,10 @@ var hit_numbers: Array = []
 
 # 22-12: رقم الضرر بيطلع من مكان الإصابة ويطير لفوق
 func hit_number(dmg: float, head: bool, kill: bool):
+	if game != null:
+		game._f60_hits += 1
+		if kill:
+			game._f60_kills += 1
 	if kill:
 		Sfx.kill_confirm()
 	hit_numbers.push_front({"v": dmg, "head": head, "kill": kill, "left": 1.1, "y": 0.0})
@@ -388,7 +392,7 @@ func _process(delta):
 		message_left = 999.0
 	# 22-12: تلميح «اضغط مسافة عشان تنزل» مالوش لازمة بعد ما ينزل
 	if game != null and game.player != null and game.player.air != "plane":
-		if message.begins_with("اضغط مسافة") or message.begins_with("دوس زر") or message.begins_with("اللاعب جاهز"):
+		if message.begins_with("دوس مسافة") or message.begins_with("دوس زر") or message.begins_with("اللاعب جاهز"):
 			message_left = 0.0
 	message_left -= wdt
 	for e in feed:
@@ -1079,7 +1083,9 @@ func _draw():
 		# بيتبدلوا في السياق العربي. بقت «ترتيبك ٨» من غير علامة #.
 		# 28-12 (مهند): الترتيب لازم يبان «من كام» — مش رقم لوحده.
 		var _tot: int = maxi(1, game.fighters.size())
-		var title = ("الفوز ليك! — الأول من %d" % _tot) if game.won else ("خلصت اللعبة — ترتيبك %d من %d" % [game.place, _tot])
+		# 28-12 (مهند): الترتيب هو أهم رقم في الشاشة — سطر لوحده بخط ٧٢.
+		var title: String = "الفوز ليك!" if game.won else "خلصت اللعبة"
+		var rankline: String = ("الأول من %s" % ar_digits(str(_tot))) if game.won else ("ترتيبك %s من %s" % [ar_digits(str(game.place)), ar_digits(str(_tot))])
 		var secs := int(game.match_time)
 		# 23-12 (main ١١:٥٨): «قتلت ٠» كانت بتترسم نقطة عربية بتتقري «٠٠» مع النقطة اللي
 		# جنبها. القاعدة المسجلة: الصفر المنفرد يترسم شرطة. اتطبقت هنا على القتل والزمن.
@@ -1096,26 +1102,28 @@ func _draw():
 		# 23-12 (main ١١:٤٧): «Enter للعب تاني» كانت تعليمة كيبورد على موبايل.
 		# على اللمس مفيش نص تعليمة خالص — زرارين حقيقيين بدالها.
 		# 24-12 (main ٤:٢٣): «Enter» كلمة إنجليزية جوّه العربي — بقت «اضغط للعب تاني».
-		var line3 := "" if touch else "اضغط للعب تاني"
+		var line3 := "" if touch else "دوس تلعب تاني"
 		# 22-12: اللوحة كانت ٦٨٠ ثابتة والسطور أطول منها — بقت على قد أطول سطر
-		var wmax: float = maxf(_text_size(title, 48).x, maxf(_text_size(line2, 30).x, maxf(_text_size(line2b, 26).x, _text_size(line3, 28).x)))
+		var wmax: float = maxf(_text_size(rankline, 72).x, maxf(_text_size(title, 48).x, maxf(_text_size(line2, 30).x, maxf(_text_size(line2b, 26).x, _text_size(line3, 28).x))))
 		var pw: float = maxf(680.0, wmax + 72.0)
 		# 23-12 (main ١١:٥٨): البانل كان شبه شفاف (0.46×1.25 = 57٪) فالمباني السودة كانت
 		# بتبان من ورا النص. بقى 0.70×1.25 = 87.5٪ + حدود ٣ بكسل واضحة، والنص يتقاس
 		# بتباين WCAG ≥ 4.5:1 على الخلفية اللي وراه.
-		var _epr := Rect2(mid.x - pw * 0.5, mid.y - 70, pw, 250)
+		# 28-12: البانل اتطوّل من ٢٥٠ لـ٢٩٠ عشان سطر الترتيب (٧٢) والتوقيع.
+		var _epr := Rect2(mid.x - pw * 0.5, mid.y - 70, pw, 300)
 		# 23-12: تيكستشر Kenney بيرسم بشفافية، والمباني السودة كانت لسه بتبان من ورا النص.
 		# مستطيل معتم 94٪ الأول، وبعده التيكستشر — فالخلفية معتمة فعلًا مش على الورق.
 		draw_rect(_epr, Color(0.035, 0.045, 0.055, 0.94), true)
 		_panel(_epr, 0.70, 22)
 		draw_rect(_epr, Color(1.0, 0.84, 0.38, 0.92), false, 3.0)
-		_text(Vector2(mid.x, mid.y - 20), title, 48, Color(1, 0.8, 0.25), true)
-		_text(Vector2(mid.x, mid.y + 34), line2, 30, Color(0.92, 0.95, 1.0), true)
-		_text(Vector2(mid.x, mid.y + 72), line2b, 26, Color(0.55, 1.0, 0.62), true)
+		_text(Vector2(mid.x, mid.y - 34), title, 48, Color(1, 0.8, 0.25), true)
+		_text(Vector2(mid.x, mid.y + 30), rankline, 72, Color(1, 0.88, 0.45), true)
+		_text(Vector2(mid.x, mid.y + 92), line2, 30, Color(0.92, 0.95, 1.0), true)
+		_text(Vector2(mid.x, mid.y + 130), line2b, 26, Color(0.55, 1.0, 0.62), true)
 		if not touch:
-			_text(Vector2(mid.x, mid.y + 112), line3, 28, Color.WHITE, true)
+			_text(Vector2(mid.x, mid.y + 168), line3, 28, Color.WHITE, true)
 		# 24-12 (main ٤:٢٣): التوقيع كان إنجليزي — بقى عربي (HONDA اسم علم بس).
-		_text(Vector2(mid.x, mid.y + 150), "أولامي زون • صناعة HONDA", 26, Color(0.8, 0.8, 0.8), true)
+		_text(Vector2(mid.x, mid.y + 204), "أولامي زون • صناعة HONDA", 26, Color(0.8, 0.8, 0.8), true)
 		# 23-12 (main ١١:٤٧): شاشة النهاية على اللمس — زرارين حقيقيين 100×100 بكسل
 		# («لعب تاني» و«خروج») بدل «Enter للعب تاني» وبدل «دوس في أي حتة».
 		# القياس: 100 ≥ 88 (أقل مساحة لمس مريحة)، والمسافة بينهم 24.
@@ -1124,7 +1132,7 @@ func _draw():
 			# 190 وحدة × 0.462 = 87.8 بكسل حقيقي (المطلوب ≥88) — 100 وحدة كانت بتطلع 46 بس.
 			var bw2: float = 190.0
 			var bgap: float = 40.0
-			var by: float = mid.y + 190.0
+			var by: float = mid.y + 252.0
 			_end_play_rect = Rect2(mid.x - bw2 - bgap * 0.5, by, bw2, bw2)
 			_end_exit_rect = Rect2(mid.x + bgap * 0.5, by, bw2, bw2)
 			var bt2 := _kt("Grey/Default/button_rectangle_depth_flat.png")
@@ -1258,7 +1266,7 @@ func _draw():
 	_ammo_rect_cache = ar
 	_panel(ar, 0.68, 16)
 	if p.reload_left > 0.0:
-		ammo = "بيعمّر... %.1f" % p.reload_left
+		ammo = "بيعمّر... " + ar_digits("%.1f" % p.reload_left).replace(".", "٫")
 	var ax := _ammo_rect_cache
 	var acx := ax.position.x + ax.size.x * 0.5
 	# 22-12: أرقام الذخيرة أكبر من الكلام (نفس قاعدة العدّادات)
@@ -1310,7 +1318,7 @@ func _draw():
 	var heal_n: int = int(p.heal_count())
 	if p.heal_left > 0.0:
 		draw_rect(Rect2(acx - 98, ax.position.y - 60, 196, 36), Color(0.02, 0.06, 0.03, 0.62), true)
-		_text(Vector2(acx, ax.position.y - 40), "بتتعالج... %.1f" % p.heal_left, 26, Color(0.80, 1.0, 0.80), true)
+		_text(Vector2(acx, ax.position.y - 40), ar_digits("بتتعالج... %.1f" % p.heal_left).replace(".", "٫"), 26, Color(0.80, 1.0, 0.80), true)
 	# 22-12: البار بقى ٣٠ بكسل والنص جواه في النص بالظبط (كان ٢٤ والخط ٢٦ فالنص كان بيتقص)
 	# 23-12: عرض البار كان ٢٥٠ وحدة ⇒ ٤٤٠ بكسل على ٣٩٠ (بره الشاشة). بقى نسبة من العرض.
 	var bar := Rect2(ax.position.x + 22, _hp_bar_y(), minf(250.0, size.x * 0.52), 18)
@@ -1491,7 +1499,7 @@ func _draw():
 	var _g: float = 8.0 / _hsc
 	var _mx: float = _mg()
 	var _info_bottom: float = _info_panel.position.y + _info_panel.size.y
-	var _outside: bool = Vector2(p.global_position.x, p.global_position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground"
+	var _outside: bool = Vector2(p.position.x, p.position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground"
 	if OS.get_cmdline_user_args().has("--hudwarn"):
 		_outside = true
 	var _dps_b: int = int(1.0 + float(game.zone_stage) * 2.0)
@@ -1515,7 +1523,7 @@ func _draw():
 	_circle_rect = zr
 	_panel(zr, 0.66, 10)
 	_row_right(zr.position.x + zr.size.x - 14.0, zr.position.y + zr.size.y * 0.5, zparts)
-	if (Vector2(p.global_position.x, p.global_position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground") or OS.get_cmdline_user_args().has("--warnforce"):
+	if (Vector2(p.position.x, p.position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground") or OS.get_cmdline_user_args().has("--warnforce"):
 		var dps := int(1.0 + float(game.zone_stage) * 2.0)
 		# 22-12 (عيب مظاهر مقيس): التحذير كان أحمر على رمل بيج — مش مقروء، وبيركب على
 		# اللوحة العلوية. بقى على لوحة داكنة ونص فاتح، وتحت شريط الدائرة على طول.
@@ -1996,7 +2004,7 @@ func _draw_map(p):
 		_arc_clip(mid + game.zone_center * k, game.zone_radius * k, Color(0.3, 0.6, 1.0), 2.0, mrect)
 	if game.zone_stage + 1 < game.RADII.size() and game.RADII[game.zone_stage + 1] < game.HALF:
 		_arc_clip(mid + game.next_center * k, game.RADII[game.zone_stage + 1] * k, Color.WHITE, 1.0, mrect)
-	var me = mid + Vector2(p.global_position.x, p.global_position.z) * k
+	var me = mid + Vector2(p.position.x, p.position.z) * k
 	# 23-12 (main ١١:٠٠): العلامة كانت بتتقص على حد الخريطة (نص المثلث بره المستطيل) —
 	# الحصر بقى بمسافة ٩ بكسل جوه الحد عشان العلامة تبان كاملة.
 	me = me.clamp(origin + Vector2(9, 9), origin + Vector2(span - 9, span - 9))

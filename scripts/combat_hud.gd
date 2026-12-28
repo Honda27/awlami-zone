@@ -29,7 +29,7 @@ func _ready() -> void:
 	info.add_theme_font_size_override("font_size", 30)
 	_place(root, feed, Control.PRESET_TOP_LEFT, Vector2(20, 100))
 
-	info.text = "دم 100 | rifle 30/120"
+	info.text = "دم ١٠٠ | بندقية ٣٠/١٢٠"
 
 	fire_button = _button(root, "اضرب", Vector2(-200, -220), Vector2(160, 160))
 	_bind(fire_button, _start_fire)

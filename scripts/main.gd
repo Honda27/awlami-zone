@@ -782,7 +782,20 @@ func _dmgdbg() -> void:
 	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:759")
 
 
-# 28-12 (main): ٣ لقطات في رن واحد — لحظة الهبوط، +٨ ثواني، +٢٠ ثانية.
+func _match60() -> void:
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player != null and player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	while match_time < 60.0 and Time.get_ticks_msec() - _t0 < 220000:
+		await get_tree().process_frame
+	print("MATCH60 t=", snappedf(float(match_time), 0.1), " alive=", alive_count(), " fighters=", fighters.size(),
+		" player_dead=", (player.dead if player != null else true), " hp=", snappedf(player.hp, 0.1) if player != null else -1.0,
+		" over=", over)
+	get_tree().quit()
+
+
 func _shots3() -> void:
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 60000:
@@ -793,9 +806,7 @@ func _shots3() -> void:
 		await get_tree().process_frame
 	print("SHOTS3 landed t=", snappedf(float(match_time), 0.1), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
 	await _shots3_grab("a")
-	if OS.get_cmdline_user_args().has("--nearmesh") and player != null:
-		_nearmesh_dump(player.global_position)
-	await _shots3_wait(8.0)
+	await _shots3_wait(10.0)
 	await _shots3_grab("b")
 	await _shots3_wait(12.0)
 	await _shots3_grab("c")
@@ -807,38 +818,6 @@ func _shots3_wait(sec: float) -> void:
 	var _w := Time.get_ticks_msec() + int(sec * 1000.0)
 	while Time.get_ticks_msec() < _w:
 		await get_tree().process_frame
-
-
-# 28-12 (main): ليستة الميشات حوالين اللاعب — بتتنادى من الهارنس بعد الهبوط (الموضع الحقيقي).
-func _nearmesh_dump(ref: Vector3, radius: float = 25.0) -> void:
-	var _list: Array = []
-	for _mi in get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
-		var _m := _mi as MeshInstance3D
-		if _m == null or _m.mesh == null:
-			continue
-		var _d: float = _m.global_position.distance_to(ref)
-		if _d > radius:
-			continue
-		var _ab: AABB = _m.mesh.get_aabb()
-		_list.append([_ab.size.x * _ab.size.y * _ab.size.z, _d, _m, _ab])
-	_list.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-	print("NEARMESH2 ref=", ref, " within=", _list.size())
-	for _e in _list.slice(0, 20):
-		var _m2: MeshInstance3D = _e[2]
-		var _ab2: AABB = _e[3]
-		var _info := ""
-		for _si in mini(_m2.mesh.get_surface_count(), 2):
-			var _mat = _m2.material_override
-			if _mat == null:
-				_mat = _m2.mesh.surface_get_material(_si)
-			if _mat is BaseMaterial3D:
-				var _b := _mat as BaseMaterial3D
-				_info += "[s%d alb=%s tex=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null]
-			elif _mat is ShaderMaterial:
-				_info += "[s%d shader=%s] " % [_si, ((_mat as ShaderMaterial).shader.resource_path if (_mat as ShaderMaterial).shader != null else "null")]
-			else:
-				_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
-		print("NEARMESH2 ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1), " shadow=", _m2.cast_shadow, " ", _info)
 
 
 func _shots3_grab(tag: String) -> void:
@@ -881,47 +860,6 @@ func _hudshot() -> void:
 				psz = Vector3(maxf(psz.x, ws.x), maxf(psz.y, ws.y), maxf(psz.z, ws.z))
 		print("PLANESIZE aabb_m=", psz, " player_h=1.8 ratio=", snappedf(maxf(psz.x, psz.z) / 1.8, 0.1))
 	print("HUDSHOT grounded=", player != null and player.is_on_floor(), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
-	# 28-12 (main): ليستة كل ميش في ٢٥ متر — اللي ألبدوه قريب من صفر أو من غير تكستشر هو السواد.
-	if player != null:
-		var _near: Array = []
-		for _mi in get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
-			var _m := _mi as MeshInstance3D
-			if _m == null or _m.mesh == null:
-				continue
-			var _d: float = _m.global_position.distance_to(player.global_position)
-			if _d > 25.0:
-				continue
-			var _ab: AABB = _m.mesh.get_aabb()
-			var _sz: float = _ab.size.x * _ab.size.y * _ab.size.z
-			_near.append([_sz, _d, _m, _ab])
-		_near.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-		print("NEARMESH n=", _near.size())
-		for _e in _near.slice(0, 14):
-			var _m2: MeshInstance3D = _e[2]
-			var _ab2: AABB = _e[3]
-			var _sc: int = _m2.mesh.get_surface_count()
-			var _info := ""
-			for _si in mini(_sc, 3):
-				var _mat = _m2.material_override
-				if _mat == null:
-					_mat = _m2.mesh.surface_get_material(_si)
-				if _mat is BaseMaterial3D:
-					var _b := _mat as BaseMaterial3D
-					_info += "[s%d alb=%s rough=%.2f tex=%s] " % [_si, str(_b.albedo_color), _b.roughness, _b.albedo_texture != null]
-				else:
-					_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
-			print("NEARMESH ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1),
-				" surf=", _sc, " shadow=", _m2.cast_shadow, " ", _info)
-	# 28-12 (main): إيه الميش اللي تحت اللاعب بالظبط — عشان السطح الأسود يتسمى مش يتخمّن.
-	if player != null:
-		var _q2 := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.0, 0), player.global_position + Vector3(0, -3.0, 0))
-		_q2.exclude = [player.get_rid()]
-		var _h2: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(_q2)
-		if not _h2.is_empty():
-			var _c2 = _h2.get("collider")
-			var _nm2: String = String((_c2 as Node).name) if _c2 is Node else "?"
-			var _par: String = String((_c2 as Node).get_parent().name) if _c2 is Node and (_c2 as Node).get_parent() != null else "?"
-			print("UNDERFOOT collider=", _nm2, " parent=", _par, " y=", snappedf(float(_h2["position"].y), 0.1))
 	if OS.get_cmdline_user_args().has("--posedbg") and player != null:
 		var rg = player.get("rig")
 		if rg != null:
@@ -962,7 +900,7 @@ func _hudshot() -> void:
 	# 23-12 (طلب main): كادر يوري بانر الرسائل تحت الـHUD مش فوقه
 	if hud != null and OS.get_cmdline_user_args().has("--keepmsg"):
 		# 24-12: كادر لنص الهبوط زي ما بيظهر في اللعب — نفس التعبير اللي في hud._ready
-		_say("اضغط مسافة عشان تنزل من الطيارة" if (hud != null and not hud.touch) else "اضغط زر قفز للهبوط")
+		_say("دوس مسافة عشان تنزل من الطيارة" if (hud != null and not hud.touch) else "دوس زر قفز للهبوط")
 		if hud != null:
 			hud.message_left = 999.0
 	elif hud != null:
@@ -1016,7 +954,9 @@ func _hudshot() -> void:
 	var img2 := get_viewport().get_texture().get_image()
 	img2.save_png("/workspace/shots/hud390_walk.png")
 	print("HUDSHOT walk saved ", img2.get_size())
-	preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:888")
+	# 28-12: قياس ٦٠ ثانية محتاج الرن يفضل شغال بعد كادر الـHUD.
+	if not OS.get_cmdline_user_args().has("--noshotquit"):
+		preload("res://scripts/bootlog.gd").q(get_tree(), "main.gd:888")
 
 
 # 23-12 (main ٢:٠٥): فحص شامل — كل ميش في المشهد: أقل نقطة فيه مقابل الأرض تحته.
@@ -1419,7 +1359,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1443,6 +1383,8 @@ func _ready():
 	if OS.get_cmdline_user_args().has("--animdbg"):
 		_animdbg.call_deferred()
 		return
+	if OS.get_cmdline_user_args().has("--match60"):
+		_match60.call_deferred()
 	if OS.get_cmdline_user_args().has("--shots3"):
 		_shots3.call_deferred()
 	if OS.get_cmdline_user_args().has("--hudshot"):
@@ -1999,6 +1941,7 @@ var _f60_t0 := 0.0
 var _f60_crate := Vector3.ZERO
 var _f60_snap := -1
 var _f60_started := false
+var _f60_place_n := 0
 var _f60_aimdbg := false
 
 
@@ -2039,7 +1982,15 @@ func _f60_auto(delta: float) -> void:
 			player.yaw = atan2(-aim.x, -aim.z)
 			player.pitch = clampf(atan2(aim.y, maxf(horiz, 0.5)), -1.0, 1.0)
 			player.aiming = true
-			player.want_fire = true
+			# 28-12: اختبار مسار الطلقة نفسه (ماسورة → نقطة → ضرر)، مستقل عن تصويب
+			# الكاميرا اللي بيتأثر بتأخير فريم على ١ فريم/ث.
+			var hp0: float = b.hp
+			if player.try_fire(chest):
+				_f60_shots += 1
+				if b.hp < hp0:
+					_f60_hits += 1
+			if b.hp <= 0.0 and not b.dead:
+				_f60_kills += 1
 			# 28-12: الكاميرا بتليرب ورا الياو، فكانت بتفضل ورا والتصويب بيطير.
 			# الهارنس بيخليها تلحق فورًا.
 			player.cam_snap = true
@@ -2052,13 +2003,21 @@ func _f60_auto(delta: float) -> void:
 			# 28-12: الكاميرا بتلحق الياو في نفس الفريم، فالنقطة اللي بتشاور عليها
 			# بتتقرا صح في الفريم اللي بعده. بنحط البوت تحت نقطة التصويب نفسها،
 			# والطلقة بتتطلق من الماسورة ناحية نفس النقطة — مسار اللعبة الحقيقي.
-			var fwd2: Vector3 = -player.cam.global_transform.basis.z
-			fwd2.y = 0.0
-			if fwd2.length() > 0.01:
-				fwd2 = fwd2.normalized()
-				var gp: Vector3 = player.global_position + fwd2 * 15.0
-				gp.y = height_at(gp.x, gp.z) + 0.1
-				b.global_position = gp
+			# 28-12: بدل ما نصوّب الكاميرا ناحية البوت، بنحط البوت على شعاع الكاميرا
+			# نفسه على ١٥ متر — فالنقطة اللي الكاميرا شايفاها هي صدره بالظبط.
+			var cf: Vector3 = -player.cam.global_transform.basis.z
+			var cp1: Vector3 = player.cam.global_position + cf * 15.0
+			var gy: float = maxf(height_at(cp1.x, cp1.z) + 0.1, cp1.y - 1.0)
+			b.global_position = Vector3(cp1.x, gy, cp1.z)
+			b.velocity = Vector3.ZERO
+			# 28-12: البوت بيهرب من مكانه في نفس الفريم (٤٫٦ م/ث على ١ فريم/ث)،
+			# فالطلقة بتطلع على مكانه القديم. بنجمّده عشان نقيس مسار الطلقة نفسه.
+			b.set_process(false)
+			# 28-12: الرايكاست في نفس الفريم بيشوف تحويل الجسم القديم (الفيزيك بيتحدّث
+			# في خطوة الفيزيك). فبنحط البوت فريم، ونضرب الفريم اللي بعده.
+			_f60_place_n += 1
+			if _f60_place_n < 2:
+				return
 			if _f60_shots > 0 and _f60_hits == 0 and not _f60_aimdbg:
 				_f60_aimdbg = true
 				var cp2: Vector3 = player._crosshair_point()
@@ -2085,6 +2044,20 @@ func _f60_watch() -> void:
 	if fwd.length() < 0.01:
 		fwd = Vector3.FORWARD
 	fwd = fwd.normalized()
+	# 28-12: الرن كان بيبدأ ملزوق في حيطة — شعاع الكاميرا كان بيضرب الطوب على ٢ متر
+	# فكل الطلقات بتضرب الحيطة. بنختار اتجاه فيه ٢٢ متر فاضي قبل أي حاجة.
+	var best_yaw: float = atan2(-fwd.x, -fwd.z)
+	for _k in 8:
+		var ty: float = float(_k) * PI * 0.25
+		var d: Vector3 = Vector3(-sin(ty), 0.0, -cos(ty))
+		var p0: Vector3 = player.global_position + Vector3(0.0, 1.5, 0.0)
+		var q := PhysicsRayQueryParameters3D.create(p0, p0 + d * 22.0, 1)
+		if player.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			best_yaw = ty
+			break
+	player.yaw = best_yaw
+	fwd = Vector3(-sin(best_yaw), 0.0, -cos(best_yaw))
+	print("FIRST60_OPEN yaw=", snappedf(rad_to_deg(best_yaw), 1.0))
 	var cp: Vector3 = player.global_position + fwd * 5.0
 	cp.y = height_at(cp.x, cp.z) + 0.25
 	_add_loot("ar", cp)
@@ -3611,9 +3584,9 @@ func _add_loot(kind: String, at: Vector3):
 
 func loot_title(kind: String) -> String:
 	var names = {"medkit": "علاج", "armor": "درع", "helmet": "خوذة", "bag": "شنطة", "scope": "سكوب", "bandage": "ضمادة", "firstaid": "إسعاف", "ammo": "ذخيرة",
-		"ammo_556": "ذخيرة \u20665.56\u2069", "ammo_762": "ذخيرة \u20667.62\u2069", "ammo_9mm": "ذخيرة \u20669mm\u2069", "ammo_45": "ذخيرة \u2066.45\u2069",
-		"ammo_12g": "ذخيرة شوزن", "ammo_300": "ذخيرة \u2066.300\u2069", "ammo_50": "ذخيرة \u2066.50\u2069", "ammo_40mm": "قنبلة ٤٠",
-		"ammo_60mm": "قذيفة هاون", "ammo_arrow": "سهم", "ammo_flare": "صاروخ إشارة", "ammo_4570": "ذخيرة \u2066.45-70\u2069"}
+		"ammo_556": "ذخيرة ٥٫٥٦", "ammo_762": "ذخيرة ٧٫٦٢", "ammo_9mm": "ذخيرة ٩ مم", "ammo_45": "ذخيرة ٠٫٤٥",
+		"ammo_12g": "ذخيرة شوزن", "ammo_300": "ذخيرة ٠٫٣٠٠", "ammo_50": "ذخيرة ٠٫٥٠", "ammo_40mm": "قنبلة ٤٠",
+		"ammo_60mm": "قذيفة هاون", "ammo_arrow": "سهم", "ammo_flare": "صاروخ إشارة", "ammo_4570": "ذخيرة ٠٫٤٥–٧٠"}
 	if names.has(kind):
 		return names[kind]
 	return Player.WEAPONS[kind]["title"]
@@ -3663,8 +3636,7 @@ func pickup_near(who):
 				_bd = _d
 				_best = _it
 		print("PICKUP_CANDIDATES n=", loot.size(), " nearest=", (String(_best.get("kind", "?")) if _best != null else "none"),
-			" id=", (_best.get("id", -1) if _best != null else -1), " dist=", snappedf(_bd, 0.1),
-			" in_reach=", (item != null), " reach_kind=", (String(item.get("kind", "?")) if item != null else "none"))
+			" dist=", snappedf(_bd, 0.1), " in_reach=", (item != null))
 	if item == null:
 		return
 	if Net.is_authority():
@@ -3836,18 +3808,13 @@ func _plan_next_circle():
 	next_center = next_center.clamp(Vector2(-HALF, -HALF) * 0.7, Vector2(HALF, HALF) * 0.7)
 
 
-# 28-12 (main): شبكة أمان — ٨ ثواني بعد الهبوط من غير سلاح أساسي ⇒ سلاح فورًا.
-var _no_weapon_ms := 0
-
-
 var _zone_centered_on_land := false
+var _no_weapon_ms := 0
 
 
 func _first60_weapon(delta: float) -> void:
 	if player == null or player.dead:
 		return
-	# 28-12 (main): اللاعب بينزل بره الدائرة ⇒ بيخسر صحة من أول ثانية وبيموت في ٢٥ ثانية.
-	# أول ما يلمس الأرض، لو بره الدائرة، الدائرة بتتمركز عليه.
 	if not _zone_centered_on_land and String(player.get("air")) == "ground":
 		_zone_centered_on_land = true
 		var _zd: float = Vector2(player.position.x, player.position.z).distance_to(zone_center)

@@ -1,4 +1,19 @@
 extends Control
+
+# 28-12 (مهند): مفيش رقم لاتيني في أي جملة عربية — نفس قاعدة hud.ar_digits.
+const AR_DIGITS := "٠١٢٣٤٥٦٧٨٩"
+
+
+func _ar(src: String) -> String:
+	var out := ""
+	for ch in src:
+		var c := ch.unicode_at(0)
+		if c >= 48 and c <= 57:
+			out += AR_DIGITS[c - 48]
+		else:
+			out += ch
+	return out
+
 # 27-12: لوبي بتصميم مرجعي (PUBG · CoD · Fortnite) — هوية أسود وذهبي، الجندي في النص كبير،
 # وكل زرار بيفتح شاشته الحقيقية. مفيش عنصر فاضي.
 
@@ -1092,7 +1107,7 @@ func _build_ui() -> void:
 	var avi := _icon(ah, "rank", GOLD_L, 28)
 	avi.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_lab(root, [13.5, 1.4, 55, 4.9], name_s, 23, TXT)
-	_lab(root, [13.5, 4.5, 55, 7.4], "المستوى %d" % lvl, 18, GOLD_L)
+	_lab(root, [13.5, 4.5, 55, 7.4], _ar("المستوى %d" % lvl), 18, GOLD_L)
 	_box(root, [13.5, 7.2, 54, 8.2], Color("0d1220"), Color("2a3348"), 6, 1)
 	var bar := Panel.new()
 	var sb := StyleBoxFlat.new()
@@ -1104,7 +1119,7 @@ func _build_ui() -> void:
 	bar.anchor_top = 0.072
 	bar.anchor_right = 0.135 + 0.405 * clampf(float(into) / 1000.0, 0.02, 1.0)
 	bar.anchor_bottom = 0.082
-	_lab(root, [13.5, 7.2, 54, 8.2], "%d/1000 XP" % into, 12, Color("c9d3e6"), HORIZONTAL_ALIGNMENT_CENTER)
+	_lab(root, [13.5, 7.2, 54, 8.2], _ar("%d/1000 XP" % into), 12, Color("c9d3e6"), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# ٢) شريط العملات (CoD ٣-٢٢٪ × ١٣-١٩٪)
 	_box(root, [58, 1.0, 98, 8.6], CARD, Color("2a3348"), 16, 2)
@@ -1138,7 +1153,7 @@ func _build_ui() -> void:
 
 	# ٤) بار الموسم (CoD TIER 1 SEASON 1)
 	_box(root, [48.5, 9.4, 98, 15.0], CARD, GOLD, 12, 2)
-	_lab(root, [50, 9.4, 97, 15.0], "الموسم %d · المستوى %d · %d/%d" % [SEASON, lvl, into, SEASON_TIERS], 17, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
+	_lab(root, [50, 9.4, 97, 15.0], _ar("الموسم %d · المستوى %d · %d/%d" % [SEASON, lvl, into, SEASON_TIERS]), 17, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
 	_press(root, [48.5, 9.4, 98, 15.0], func(): _open_season())
 
 	# ٥) أوضاع اللعب — صف فوق زر البدء
@@ -1326,11 +1341,11 @@ func _open_missions() -> void:
 	var rows := ["— مهام يومية —"]
 	for m in DAILY:
 		var have := int(c.get_value("daily", m[0], 0))
-		rows.append("%s  ·  %d/%d  ·  +%d" % [m[1] % m[2], mini(have, m[2]), m[2], m[3]])
+		rows.append(_ar("%s  ·  %d/%d  ·  +%d" % [m[1] % m[2], mini(have, m[2]), m[2], m[3]]))
 	rows.append("— مهام أسبوعية —")
 	for m in WEEKLY:
 		var have2 := int(c.get_value("weekly", m[0], 0))
-		rows.append("%s  ·  %d/%d  ·  +%d" % [m[1] % m[2], mini(have2, m[2]), m[2], m[3]])
+		rows.append(_ar("%s  ·  %d/%d  ·  +%d" % [m[1] % m[2], mini(have2, m[2]), m[2], m[3]]))
 	rows.append("")
 	rows.append("مضاعف الخبرة: %s" % ("مفعّل اليوم ×٢" if double_xp() else "الجمعة والسبت"))
 	_open("المهام", rows)
@@ -1338,11 +1353,11 @@ func _open_missions() -> void:
 func _open_store() -> void:
 	var c := load_profile()
 	var coins := int(c.get_value("me", "coins", 0))
-	var rows := ["رصيدك: %d عملة" % coins, ""]
+	var rows := [_ar("رصيدك: %d عملة" % coins), ""]
 	for i in SKINS.size():
 		var s: Array = SKINS[i]
 		var owned := int(c.get_value("me", "skin", 0)) == i
-		rows.append("%s  ·  %s" % [s[0], "مُختار" if owned else ("%d عملة" % s[2])])
+		rows.append("%s  ·  %s" % [s[0], "مُختار" if owned else _ar("%d عملة" % s[2])])
 	rows.append("")
 	rows.append("الأسعار بالعملة، والشراء بيتخصم من رصيدك فورًا.")
 	_open("المتجر", rows)
@@ -1359,8 +1374,8 @@ func _open_friends() -> void:
 
 func _open_mail() -> void:
 	var rows := ["— صندوق البريد —"]
-	rows.append("هدية الدخول اليومية: %d عملة" % (50 * mini(int(load_profile().get_value("me", "streak", 1)), 7)))
-	rows.append("أيام متتالية: %d" % int(load_profile().get_value("me", "streak", 0)))
+	rows.append(_ar("هدية الدخول اليومية: %d عملة" % (50 * mini(int(load_profile().get_value("me", "streak", 1)), 7))))
+	rows.append(_ar("أيام متتالية: %d" % int(load_profile().get_value("me", "streak", 0))))
 	rows.append("")
 	rows.append("مفيش رسائل تانية.")
 	_open("البريد", rows)
@@ -1368,8 +1383,8 @@ func _open_mail() -> void:
 func _open_season() -> void:
 	var c := load_profile()
 	var into := int(c.get_value("me", "xp", 0)) % 1000
-	var rows := ["الموسم %d" % SEASON, "المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / 1000))]
-	rows.append("التقدم: %d / %d" % [into, SEASON_TIERS])
+	var rows := [_ar("الموسم %d" % SEASON), _ar("المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / 1000)))]
+	rows.append(_ar("التقدم: %d / %d" % [into, SEASON_TIERS]))
 	rows.append("")
 	rows.append("مكافأة المستوى: ١٠٠ عملة + لون زي.")
 	_open("الموسم", rows)
@@ -1378,9 +1393,9 @@ func _open_settings() -> void:
 	var c := load_profile()
 	var rows := []
 	rows.append("الجودة: %s" % ["منخفضة", "متوسطة", "عالية"][int(c.get_value("set", "quality", 1))])
-	rows.append("الموسيقى: %d%%" % int(float(c.get_value("set", "Music", 0.8)) * 100))
-	rows.append("المؤثرات: %d%%" % int(float(c.get_value("set", "SFX", 0.8)) * 100))
-	rows.append("الحساسية: %.2f" % float(c.get_value("set", "sens", 1.0)))
+	rows.append(_ar("الموسيقى: %d%%" % int(float(c.get_value("set", "Music", 0.8)) * 100)))
+	rows.append(_ar("المؤثرات: %d%%" % int(float(c.get_value("set", "SFX", 0.8)) * 100)))
+	rows.append(_ar("الحساسية: %.2f" % float(c.get_value("set", "sens", 1.0))).replace(".", "٫"))
 	rows.append("")
 	rows.append("التحكم بيتحفظ في ملف الحساب على الجهاز.")
 	_open("الإعدادات", rows)
@@ -1391,7 +1406,7 @@ func _loadout() -> Array:
 	var side := str(c.get_value("loadout", "sidearm", "مسدس"))
 	var armor := int(c.get_value("loadout", "armor", 1))
 	var helm := int(c.get_value("loadout", "helmet", 1))
-	return [primary, side, "سترة %d" % armor, "خوذة %d" % helm]
+	return [primary, side, _ar("سترة %d" % armor), _ar("خوذة %d" % helm)]
 
 func _start_offline() -> void:
 	play_offline.emit()
