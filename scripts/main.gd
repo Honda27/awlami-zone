@@ -960,6 +960,67 @@ func _combattest() -> void:
 	get_tree().quit()
 
 
+func _glb_node(path: String) -> Node3D:
+	if not FileAccess.file_exists(path):
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(path), st) != OK:
+		return null
+	return doc.generate_scene(st) as Node3D
+
+
+func _kitshow() -> void:
+	# ٢٨-١٢ (main ٩:٥٢): مشهد تحقق — الكيت المصري الجديد جنب القديم، بكاميرا اللعب.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	var _w := 0
+	while _w < 1200 and player != null and (not player.is_on_floor() or String(player.get("air")) != "ground"):
+		await get_tree().process_frame
+		_w += 1
+	if player == null:
+		print("KITSHOW no_player")
+		get_tree().quit()
+		return
+	var _dir := "res://models/buildings/egyptian/"
+	var _names := ["EgyHouse01", "EgyHouse02", "EgyHouse03", "EgyDome", "EgyMinaret",
+		"egy-house-01", "egy-house-02", "arab-villa"]
+	var _p0: Vector3 = player.global_position
+	var _fw: Vector3 = -player.global_transform.basis.z
+	_fw.y = 0.0
+	_fw = _fw.normalized()
+	var _right := Vector3(-_fw.z, 0.0, _fw.x)
+	var _i := 0
+	for _nm in _names:
+		var _nd := _glb_node(_dir + String(_nm) + ".glb")
+		if _nd == null:
+			print("KITSHOW missing=", _nm)
+			continue
+		var _off: float = -7.0 + 3.6 * float(_i)
+		var _pos: Vector3 = _p0 + _fw * 11.0 + _right * _off
+		_pos.y = float(height_at(_pos.x, _pos.z))
+		_nd.position = _pos
+		_nd.rotation.y = 0.0
+		add_child(_nd)
+		var _ab: AABB = AABB()
+		var _first := true
+		for _mi in _nd.find_children("*", "MeshInstance3D", true, false):
+			var _a2: AABB = (_mi as MeshInstance3D).global_transform * (_mi as MeshInstance3D).get_aabb()
+			_ab = _a2 if _first else _ab.merge(_a2)
+			_first = false
+		print("KITSHOW name=", _nm, " size=", _ab.size.snapped(Vector3(0.01, 0.01, 0.01)),
+			" h_m=", snappedf(_ab.size.y, 0.01), " vs_player=", snappedf(_ab.size.y / 1.7, 0.01),
+			" shadow=", (_nd.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).cast_shadow if _nd.find_children("*", "MeshInstance3D", true, false).size() > 0 else -1)
+		_i += 1
+	print("KITSHOW placed=", _i, " player=", _p0, " fwd=", _fw)
+	for _f2 in 6:
+		await get_tree().process_frame
+	await _shots3_grab("kit")
+	await get_tree().process_frame
+	get_tree().quit()
+
+
 func _walktest() -> void:
 	# ٢٨-١٢ (main ٩:١٨): اللاعب يمشي ناحية أقرب حيطة ٣ ثواني — يقف قبلها ولا يدخلها؟
 	var _t0 := Time.get_ticks_msec()
@@ -1757,7 +1818,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1789,6 +1850,8 @@ func _ready():
 		_movetest.call_deferred()
 	if OS.get_cmdline_user_args().has("--walktest"):
 		_walktest.call_deferred()
+	if OS.get_cmdline_user_args().has("--kitshow"):
+		_kitshow.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):

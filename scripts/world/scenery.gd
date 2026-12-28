@@ -1260,11 +1260,33 @@ func make_egypt_town() -> void:
 	var t0 := Time.get_ticks_msec()
 	# ---- تحميل الموديلات وقت التشغيل (تكستشر مدمج جوه كل GLB) ----
 	var protos := {}
+	# ٢٨-١٢ (main ٩:٥٢): الكيت بيتغيّر — بنحلّ الدور لاسم ملف موجود بدل ما نتشبّث بالاسم.
+	var _avail: Array = []
+	var _da := DirAccess.open(EGY_DIR)
+	if _da != null:
+		for _f in _da.get_files():
+			if _f.ends_with(".glb"):
+				_avail.append(_f.trim_suffix(".glb"))
 	for nm in EGY_MODELS:
-		var nd = _glb_scene(EGY_DIR + nm + ".glb")
-		if nd == null:
+		var _pick := ""
+		if _avail.has(nm):
+			_pick = nm
+		else:
+			var _fam: String = String(nm).split("-")[0]
+			for _c in _avail:
+				if String(_c).begins_with(_fam):
+					_pick = String(_c)
+					break
+		if _pick == "":
+			print("EGY_KIT role=", nm, " file=none")
 			print("EGY missing=", nm)
 			continue
+		var nd = _glb_scene(EGY_DIR + _pick + ".glb")
+		if nd == null:
+			print("EGY_KIT role=", nm, " file=", _pick, " load=FAILED")
+			print("EGY missing=", nm)
+			continue
+		print("EGY_KIT role=", nm, " file=", _pick)
 		protos[nm] = nd
 	if protos.is_empty():
 		print("EGY no_models")
