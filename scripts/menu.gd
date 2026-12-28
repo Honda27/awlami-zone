@@ -639,7 +639,11 @@ func _make_hero():
 	# 28-12 (main): العمودي هو الأساس. العرضي بياخد نفس قيم العمودي في x/z
 	# وبس pos.y بيتظبط على سطح البيدستال — من غير أي تجارب كاميرا.
 	if _portrait:
-		_fit_hero_to_screen(inst, 0.60, 0.90)
+		# 28-12 (main): العمودي بقى ثابت مقيس من vc288 اللي كان صح: scale 4.0
+		# وبعدها ظبط القدمان على ٠٫٨٨ (فوق صف الأزرار) — من غير حلقة تكبير
+		# لأن قياس العظام بيغلط قبل أول فريم مرسوم.
+		inst.scale = Vector3(4.0, 4.0, 4.0)
+		_fit_hero_feet(inst, 0.88)
 	else:
 		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
 		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
@@ -2976,3 +2980,21 @@ func _drawn_frame() -> void:
 		await get_tree().process_frame
 	else:
 		await RenderingServer.frame_post_draw
+
+# 28-12: ظبط موضع الهيرو رأسيًا بس — القدمان على نسبة محددة من ارتفاع الشاشة.
+func _fit_hero_feet(inst: Node3D, foot_target: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for step_i in range(1, 5):
+		var frac: float = _hero_bone_frac(inst, cam)
+		if frac < 0.0:
+			print("HERO_FEET no_bones")
+			return
+		var d: float = foot_target - _last_foot_frac
+		print("HERO_FEET step=", step_i, " frac=", snappedf(frac, 0.001), " foot_frac=", snappedf(_last_foot_frac, 0.001), " d=", snappedf(d, 0.001))
+		if absf(d) <= 0.02:
+			break
+		var body_m: float = 1.84 * inst.scale.y
+		var m_per_frac: float = body_m / maxf(frac, 0.01)
+		inst.position.y -= d * m_per_frac
