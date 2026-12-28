@@ -259,6 +259,24 @@ func _maybe_shot() -> void:
 			" scint=", sm5.get_shader_parameter("star_scintillation"),
 			" moon_en=", sm5.get_shader_parameter("moon_enabled"),
 			" moon_size=", sm5.get_shader_parameter("moon_size"))
+	if OS.get_cmdline_user_args().has("--lwnight"):
+		var w2 := img.get_width()
+		var h2 := img.get_height()
+		var bright2 := 0
+		var mx2 := 0
+		for yy in range(0, int(h2 * 0.45), 2):
+			for xx in range(0, w2, 2):
+				var c2 := img.get_pixel(xx, yy)
+				var lum2 := int(c2.r * 255.0 * 0.299 + c2.g * 255.0 * 0.587 + c2.b * 255.0 * 0.114)
+				if lum2 > mx2:
+					mx2 = lum2
+				if lum2 > 120:
+					bright2 += 1
+		print("LW_NIGHT_SKY scene=game pixels=", int(w2 / 2) * int(h2 * 0.45 / 2), " bright=", bright2, " max_lum=", mx2,
+			" bg_mode=", (dn.env.background_mode if dn != null and dn.env != null else -1))
+	if dn != null and dn.env != null and dn.env.sky != null and dn.env.sky.sky_material is ShaderMaterial:
+		var am := dn.env.sky.sky_material as ShaderMaterial
+		print("LW_ACTIVE_SHADER env=", (am.shader.resource_path if am.shader != null else "null"))
 	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
 		" hour=", snappedf(hour, 0.01), " weather=", (wx.state if wx != null else "clear"),
 		" heroes=", (life.hero_count if life != null else 0),
