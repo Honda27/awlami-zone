@@ -795,6 +795,7 @@ func _match60() -> void:
 		await get_tree().process_frame
 	if player != null and player.has_method("jump_from_plane"):
 		player.jump_from_plane()
+	print("DRAWS total=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 	var _next := 30.0
 	while match_time < 180.0 and Time.get_ticks_msec() - _t0 < 400000:
 		if match_time >= _next:
@@ -805,6 +806,79 @@ func _match60() -> void:
 			print("MATCH60 over t=", snappedf(float(match_time), 0.1), " alive=", alive_count(), " player_dead=", (player.dead if player != null else true))
 			break
 		await get_tree().process_frame
+	get_tree().quit()
+
+
+func _play60() -> void:
+	# 28-12 (main): جولة ٦٠ ثانية مبرمجة — يمشي · يفتح صندوق · ياخد سلاح · يشتبك.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player == null:
+		print("PLAY60 no_player")
+		get_tree().quit()
+		return
+	if player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	print("DRAWS total=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+	var _walked := 0.0
+	var _crates := 0
+	var _weapon := String(player.weapon) if player.weapon != null else "none"
+	var _fights := 0
+	var _t_end := Time.get_ticks_msec() + 60000
+	var _phase := 0
+	while Time.get_ticks_msec() < _t_end and player != null and not player.dead:
+		if _phase == 0:
+			var _tgt = nearest_loot(player.global_position, 220.0)
+			if _tgt == null:
+				_phase = 2
+			else:
+				var _d: float = (Vector2(_tgt.x - player.global_position.x, _tgt.z - player.global_position.z)).length()
+				if _d < 1.8:
+					_phase = 1
+				else:
+					var _dir := Vector3(_tgt.x - player.global_position.x, 0.0, _tgt.z - player.global_position.z).normalized()
+					player.move_and_collide(_dir * 0.09)
+					_walked += 0.09
+		elif _phase == 1:
+			var _before := String(player.weapon) if player.weapon != null else "none"
+			pickup_near(player)
+			_crates += 1
+			await get_tree().process_frame
+			var _after := String(player.weapon) if player.weapon != null else "none"
+			if _after != _before:
+				_weapon = _after
+			_phase = 2
+		else:
+			var _bt = null
+			var _bd := 45.0
+			for _f in fighters:
+				if _f == player or _f == null or not is_instance_valid(_f):
+					continue
+				if _f.dead:
+					continue
+				var _fd: float = _f.global_position.distance_to(player.global_position)
+				if _fd < _bd:
+					_bd = _fd
+					_bt = _f
+			if _bt == null:
+				await get_tree().process_frame
+				continue
+			if _bd > 3.0:
+				var _d2: Vector3 = (_bt.global_position - player.global_position)
+				_d2.y = 0.0
+				player.move_and_collide(_d2.normalized() * 0.09)
+				_walked += 0.09
+			else:
+				player.try_fire(_bt.global_position + Vector3(0, 1.0, 0))
+				_fights += 1
+				await get_tree().process_frame
+		await get_tree().process_frame
+	print("PLAY60 t=", snappedf(match_time, 0.1), " walked_m=", snappedf(_walked, 0.1), " crates_opened=", _crates,
+		" weapon_picked=", _weapon, " fights=", _fights, " hp_end=", snappedf(player.hp, 0.1) if player != null else -1.0,
+		" dead=", player.dead if player != null else true)
 	get_tree().quit()
 
 
@@ -1370,7 +1444,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1396,6 +1470,8 @@ func _ready():
 		return
 	if OS.get_cmdline_user_args().has("--match60"):
 		_match60.call_deferred()
+	if OS.get_cmdline_user_args().has("--play60"):
+		_play60.call_deferred()
 	if OS.get_cmdline_user_args().has("--shots3"):
 		_shots3.call_deferred()
 	if OS.get_cmdline_user_args().has("--hudshot"):

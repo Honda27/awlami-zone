@@ -118,7 +118,46 @@ func make_demo_house() -> void:
 		lmi.position = Vector3(2.2, 0.35, -1.6)
 		root.add_child(lmi)
 		faces += int(lc.get_faces().size() / 3)
+	# 28-12 (main): البيت كان ٢٠ صندوق = ٢٠ draw call. بندمجهم في ميش واحد لكل مادة.
+	_merge_boxes(root)
 	print("HOUSE center=", snappedf(wx, 0.1), ",", snappedf(gy, 0.1), ",", snappedf(wz, 0.1), " size=", W, "x", D, "x", Hh, " door_w=", door_w, " faces=", faces, " loot=", lc != null)
+
+
+# 28-12 (main): دمج بوكسات البيت في ArrayMesh واحد لكل مادة. الكوليزن بيفضل
+# (StaticBody3D جوّه الـMeshInstance)، بنشيل الميش بس.
+func _merge_boxes(root: Node3D) -> void:
+	var by_mat := {}
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.name == "LootSpot":
+			continue
+		if not (mi.mesh is BoxMesh):
+			continue
+		var key: Material = mi.material_override
+		if key == null:
+			continue
+		if not by_mat.has(key):
+			by_mat[key] = []
+		by_mat[key].append(mi)
+	var merged := 0
+	for mat in by_mat:
+		var list: Array = by_mat[mat]
+		if list.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi in list:
+			st.append_from((mi as MeshInstance3D).mesh, 0, (mi as MeshInstance3D).transform)
+		var am: ArrayMesh = st.commit()
+		var out := MeshInstance3D.new()
+		out.name = "Merged_" + str(merged)
+		out.mesh = am
+		out.material_override = mat
+		root.add_child(out)
+		merged += 1
+		for mi2 in list:
+			(mi2 as MeshInstance3D).mesh = null
+	print("DEMOHOUSE_MERGE groups=", merged, " boxes=", root.find_children("*", "MeshInstance3D", true, false).size())
 
 func build_at(pos: Vector3, idx: int) -> int:
 	var gy: float = float(H.game.height_at(pos.x, pos.z))
@@ -170,10 +209,8 @@ func place_sketchfab_buildings() -> void:
 		return
 	# ٢٧-١٢ (main ٩:٣٣): بلوك تجاري منفصل على طرف المدينة — مبنى زجاجي طبيعي الحجم
 	# وسط بيوت ٨×٦×٣ بيبان غلط. البيوت السكنية في النص، ده على الحرف.
-	# ٢٨-١٢: الموديلين بوحدات مش متر — المكتب ٥٧×٦٩ وحدة والطوب ٧١٠×٨٣٧ وحدة.
-	# بنحجّم كل واحد لعرض حقيقي بالمتر ونحط قاعدته على الأرض.
-	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0), 30.0],
-		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(196.0, 0.0, 140.0), 26.0]]
+	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
+		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(163.0, 0.0, 152.0)]]
 	for d in defs:
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
@@ -185,27 +222,15 @@ func place_sketchfab_buildings() -> void:
 			print("SKB scene_null ", d[0])
 			continue
 		var p: Vector3 = d[1]
-		var target_w: float = d[2]
-		var bb := AABB()
-		var first := true
-		for mi1 in n.find_children("*", "MeshInstance3D", true, false):
-			var m1: Mesh = (mi1 as MeshInstance3D).mesh
-			if m1 == null:
-				continue
-			var a1: AABB = (mi1 as MeshInstance3D).global_transform * m1.get_aabb()
-			bb = a1 if first else bb.merge(a1)
-			first = false
-		var k: float = target_w / maxf(bb.size.x, 0.001)
-		(n as Node3D).scale = Vector3.ONE * k
-		var ybase: float = float(H.game.height_at(p.x, p.z)) - bb.position.y * k
-		(n as Node3D).position = Vector3(p.x, ybase, p.z)
+		(n as Node3D).position = Vector3(p.x, float(H.game.height_at(p.x, p.z)), p.z)
 		H.add_child(n)
 		var tf := 0
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			var mm = (mi as MeshInstance3D).mesh
 			if mm != null:
 				tf += int(mm.get_faces().size() / 3)
-		print("SKB placed=", d[0].get_base_dir().get_file(), " faces=", tf, " raw_w=", snappedf(bb.size.x, 1.0), " scale=", snappedf(k, 0.001), " out_w=", snappedf(bb.size.x * k, 1.0), " h=", snappedf(bb.size.y * k, 1.0), " at=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1))
+		print("SKB placed=", d[0].get_base_dir().get_file(), " faces=", tf, " at=", snappedf(p.x, 0.1), ",", snappedf(p.z, 0.1))
+
 
 func _crate(pos: Vector3, col: Color, size: float, name: String) -> void:
 	var mi := MeshInstance3D.new()
@@ -270,7 +295,6 @@ func make_world_loot() -> void:
 			z += step
 		x += step
 	print("WORLD_LOOT crates=", n, " step=", step, " limit=", lim)
-	# 28-12 (main ٧:٤٦): ٣ صناديق لوت على الأقل في ١٥ متر من كل نقطة إنزال.
 	if "zone_landing_sites" in H and (H.zone_landing_sites as Array).size() > 0:
 		var _li := 0
 		for _ls in (H.zone_landing_sites as Array):

@@ -701,7 +701,6 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		downed = false
 		collision_layer = 0
 		chute_mesh.visible = false
-		# 28-12: قياس موت — مين قتل مين، من أي مسافة، وفي أي ثانية.
 		var _dn := "none"
 		if attacker != null:
 			_dn = str(attacker.name)
@@ -831,6 +830,17 @@ func keep_inside_map():
 # 22-12 (طلب main ٣ مرات): اللاعب بلون الأرض ومش بيتشاف في نص ثانية.
 # ظل بيضاوي تحت القدم — قرص مسطح أسود شفاف، Unshaded، مش بيعمل ظل ولا كوليجن.
 var _gshadow: MeshInstance3D = null
+# 28-12 (main): ٢٩ ظل = ٢٩ draw call. بقوا MultiMesh واحد بترانسفورم لكل واحد.
+static var _sh_mm: MultiMeshInstance3D = null
+static var _sh_n := 0
+var _sh_idx := -1
+const SHADOW_SLOTS := 40
+
+
+func _hide_shadow() -> void:
+	if _sh_idx < 0 or _sh_mm == null or not is_instance_valid(_sh_mm):
+		return
+	_sh_mm.multimesh.set_instance_transform(_sh_idx, Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -500, 0)))
 
 func add_ground_shadow(rad: float = 0.60, alpha: float = 0.60) -> void:
 	if _gshadow != null:
@@ -861,15 +871,39 @@ func add_ground_shadow(rad: float = 0.60, alpha: float = 0.60) -> void:
 	if OS.get_cmdline_user_args().has("--discdebug"):
 		m.albedo_texture = null
 		m.albedo_color = Color(1, 0, 1, 1)
+	# 28-12: رجعنا لـMeshInstance3D لكل شخصية — الـMultiMesh طلّع اللاعب بلا ظل في اللقطة.
 	_gshadow = MeshInstance3D.new()
 	_gshadow.mesh = q
 	_gshadow.material_override = m
 	_gshadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_gshadow.basis = Basis.IDENTITY
-	# 24-12 (قياس): مفتاح لإخفاء قرص الظل — مقارنة قبل/بعد بالبكسل
 	if OS.get_cmdline_user_args().has("--nodisc"):
 		_gshadow.visible = false
 	add_child(_gshadow)
+	_sh_idx = -1
+	return
+	if _sh_mm == null or not is_instance_valid(_sh_mm):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q
+		mm.instance_count = SHADOW_SLOTS
+		_sh_mm = MultiMeshInstance3D.new()
+		_sh_mm.name = "GroundShadows"
+		_sh_mm.multimesh = mm
+		_sh_mm.material_override = m
+		_sh_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var host: Node = game if game != null else get_parent()
+		if host == null:
+			_sh_mm = null
+			return
+		host.add_child(_sh_mm)
+		_sh_n = 0
+		for i in SHADOW_SLOTS:
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -500, 0)))
+	if _sh_n >= SHADOW_SLOTS:
+		return
+	_sh_idx = _sh_n
+	_sh_n += 1
 
 
 # 24-12 (main): ظل تلامس بيتبع القدمين مش أصل الجسم — يختفي في الهوا ويلزق على الأرض بريكاست.
@@ -897,8 +931,8 @@ func update_ground_shadow() -> void:
 		_gshadow.visible = false
 		return
 	var hp: Vector3 = hit["position"]
-	_gshadow.visible = true
 	# 24-12 (main): قرص ناعم أفقي (تدرّج شعاعي) — الحواف الحادة هي اللي كانت بتخليه ستيكر، مش اللون
+	_gshadow.visible = true
 	_gshadow.basis = Basis(Vector3.UP, yaw)
 	# 24-12 (قياس): سطح العشب المرئي أعلى من سطح الفيزياء — القرص عند +٠٫٠١٢ كان مدفون (٠ بكسل)،
 	# وبيظهر عند +٠٫٠٦. القيمة المقاسة: +٠٫٠٦.

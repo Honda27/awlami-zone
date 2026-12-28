@@ -79,6 +79,11 @@ func run(g):
 		if H.has_meta("egypt_failed"):
 			_egy_fail = int(H.get_meta("egypt_failed"))
 			print("BUILD FAILED step=egypt_town missing=", _egy_fail, " fallback=off")
+	# 28-12: ٢٠٠ قطعة أرض في قلب البلدة (براميل · صناديق · حواريط · عربيات · حجر).
+	if _egy_fail == 0 and not OS.get_cmdline_user_args().has("--caravanserai"):
+		var _tp = load("res://scripts/world/town_props.gd").new()
+		_tp.H = H
+		await _step("town_props", _tp.make_town_props)
 	await _step("make_horizon", H._scenery.make_horizon)
 	await _step("far_mountains", H._scenery.make_far_mountains)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
