@@ -90,6 +90,7 @@ func _ready():
 	await get_tree().process_frame
 	var _t_g0 := Time.get_ticks_msec()
 	_make_ground()
+	_make_backdrop()
 	print("STEP ground=", Time.get_ticks_msec() - _t_g0, "ms at=", Time.get_ticks_msec())
 	_splash_step("الأرض", 0.30)
 	await get_tree().process_frame
@@ -718,12 +719,12 @@ func _make_hero():
 		var _ab: AABB = (_mi as MeshInstance3D).get_aabb()
 		var _top: float = (_mi as Node3D).position.y + _ab.end.y
 		_nh = maxf(_nh, _top)
-	var _want_h := 1.84
+	var _want_h := 1.34  # ٢٨-١٢ (main ٩:٢١): كان ١٫٨٤ — راسه تحت العنوان ورجليه مقطوعة
 	var _sc := 0.42 if _nh <= 0.001 else (_want_h / _nh)
 	inst.scale = Vector3(_sc, _sc, _sc)
 	print("HERO_HEIGHT_M native=", snappedf(_nh, 0.001), " scale=", snappedf(_sc, 0.001), " height_m=", snappedf(_nh * _sc, 0.01))
 	inst.position = Vector3(-1.15, 0.51, 1.25)
-	inst.rotation.y = 0.0  # يواجه الكاميرا
+	inst.rotation.y = 0.21  # ٢٨-١٢ (main ٩:٢١): ١٢° شمال — البندقية كانت بتقطع وشه
 	# ٢٦-١٢ (عيب مهند: «دهبي بلا تكستشر»): كان فيه material_override دهبي على كل الميش
 	# فطمس تكستشر الـglb. اتشال — الموديل بيرجع لمواده الأصلية. القياس تحت بيعدّ
 	# الميش اللي مادته فيها تكستشر فعلي، ومش بيقول «متكستشر» إلا برقم.
@@ -1015,13 +1016,44 @@ func _make_dust():
 	add_child(p)
 
 
+func _glb_load(path: String) -> Node3D:
+	if not FileAccess.file_exists(path):
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(path), st) != OK:
+		return null
+	return doc.generate_scene(st) as Node3D
+
+
+func _make_backdrop() -> void:
+	# ٢٨-١٢ (main ٩:٢١): اللوبي كان رمل مسطح وسما. بلدة مصرية في الخلفية.
+	var _dir := "res://models/buildings/egyptian/"
+	var _picks := [["egy-house-02", Vector3(-9.5, 0.0, -17.0), 1.5],
+		["arab-house-01", Vector3(-3.0, 0.0, -23.0), 1.7],
+		["windcatcher", Vector3(4.0, 0.0, -19.0), 1.6],
+		["minaret", Vector3(10.0, 0.0, -27.0), 2.1]]
+	var _n := 0
+	for _p in _picks:
+		var _nd := _glb_load(_dir + String(_p[0]) + ".glb")
+		if _nd == null:
+			print("LOBBY_BACKDROP missing=", _p[0])
+			continue
+		_nd.scale = Vector3.ONE * float(_p[2])
+		_nd.position = _p[1]
+		_nd.rotation.y = randf_range(-0.5, 0.5)
+		add_child(_nd)
+		_n += 1
+	print("LOBBY_BACKDROP n=", _n)
+
+
 func _make_camera():
 	cam_pivot = Node3D.new()
 	cam_pivot.position = Vector3(0, 1.05, 0)
 	add_child(cam_pivot)
 	cam = Camera3D.new()
 	cam.fov = 60.0
-	cam.position = Vector3(-1.15, 0.67, 9.6)
+	cam.position = Vector3(-1.15, 0.62, 10.4)  # ٢٨-١٢: بعد شوية عشان فراغ حوالين الفرعون
 	cam.rotation_degrees = Vector3(8.0, 0.0, 0)
 	cam_pivot.add_child(cam)
 	cam.current = true
