@@ -216,6 +216,14 @@ func start_match():
 		print("MATCH_START rejected is_server=", multiplayer.is_server(), " started=", started, " mode=", mode)
 		return
 	var new_seed = randi()
+	# ٢٨-١٢ (main ١:٣٠): سيد ثابت للقياس — من غير `--seed=` كل رن بيطلع بلدة مختلفة،
+	# وأي مقارنة قبل/بعد بتبقى بين بلدتين مش بين نسختين. أداة قياس، مش منطق لعب.
+	for _a in OS.get_cmdline_user_args():
+		if _a.begins_with("--seed="):
+			new_seed = int(_a.substr(7))
+			break
+	if new_seed < 0:
+		new_seed = -new_seed
 	if online():
 		multiplayer.multiplayer_peer.refuse_new_connections = true
 		begin.rpc(new_seed, roster)

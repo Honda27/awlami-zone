@@ -1424,8 +1424,52 @@ func _play60() -> void:
 
 
 func _shots3() -> void:
+	# ٢٨-١٢ (task ١٦:٥٣): كاميرا مقصودة — --cam=x,z,yaw_deg. بتستخدم راى كاست لإيجاد الأرض.
+	for _ca in OS.get_cmdline_user_args():
+		if String(_ca).begins_with("--cam="):
+			var _cp: PackedStringArray = String(_ca).substr(6).split(",")
+			if _cp.size() >= 2:
+				var _cx := float(_cp[0])
+				var _cz := float(_cp[1])
+				var _cyaw := float(_cp[2]) if _cp.size() >= 3 else 0.0
+				var _cw := Time.get_ticks_msec()
+				while player == null and Time.get_ticks_msec() - _cw < 60000:
+					await get_tree().process_frame
+				for _wf2 in 6:
+					await get_tree().process_frame
+				var _gy := 0.0
+				var _w3: World3D = get_viewport().world_3d
+				if _w3 != null:
+					var _q := PhysicsRayQueryParameters3D.create(Vector3(_cx, 400.0, _cz), Vector3(_cx, -200.0, _cz))
+					var _hit: Dictionary = _w3.direct_space_state.intersect_ray(_q)
+					if not _hit.is_empty():
+						_gy = (_hit["position"] as Vector3).y
+				var _cam2 := Camera3D.new()
+				_cam2.fov = 75.0
+				_cam2.far = 1200.0
+				add_child(_cam2)
+				_cam2.global_position = Vector3(_cx, _gy + 2.2, _cz)
+				_cam2.rotation_degrees = Vector3(-4.0, _cyaw, 0.0)
+				_cam2.current = true
+				for _f2 in 12:
+					await get_tree().process_frame
+				print("CAM shot at=", _cx, ",", _cz, " yaw=", _cyaw, " ground_y=", snappedf(_gy, 0.01), " cam_y=", snappedf(_gy + 2.2, 0.01))
+				await _shots3_grab("cam")
+				get_tree().quit()
+				return
 	# ٢٨-١٢ (main ٩:١٢): لقطة عمودية للبلدة — main هيختار نقط الإنزال من الصورة.
 	if OS.get_cmdline_user_args().has("--topdown"):
+		# ٢٨-١٢ (task ٣:٣٥): اللقطة كانت بتتحفظ على شاشة التحميل — نستنى اللاعب ينزل الأول.
+		var _tw := Time.get_ticks_msec()
+		while player == null and Time.get_ticks_msec() - _tw < 60000:
+			await get_tree().process_frame
+		if player != null and player.has_method("jump_from_plane"):
+			player.jump_from_plane()
+		while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _tw < 90000:
+			await get_tree().process_frame
+		for _wf in 12:
+			await get_tree().process_frame
+		print("TOPDOWN ready t=", snappedf(float(match_time), 0.1), " player=", (player != null))
 		var _td := Camera3D.new()
 		_td.projection = Camera3D.PROJECTION_ORTHOGONAL
 		_td.size = 520.0
@@ -2148,7 +2192,11 @@ func _ready():
 	var _cp: String = Settings.character_path
 	# 28-12: على جهاز جديد مفيش settings محفوظة ⇒ لازم افتراضي في الكود،
 	# وإلا اللاعب بيرجع للـRocketbox الجندي (ده اللي التجربة شافته في vc294).
-	if _cp == "" and ResourceLoader.exists("res://models/char/new/rb-pharaoh-rifle.glb"):
+	# ٢٨-١٢ (main ١٧:١٠): الشخصية الحقيقية (mixamo، ١٠ كليبات) بدل الفرعون المبنى بالكود.
+	var _newc := "res://models/char/new/parachutist.glb"
+	if ResourceLoader.exists(_newc):
+		_cp = _newc
+	elif _cp == "" and ResourceLoader.exists("res://models/char/new/rb-pharaoh-rifle.glb"):
 		_cp = "res://models/char/new/rb-pharaoh-rifle.glb"
 	if _cp.contains("pharaoh") and ResourceLoader.exists("res://models/char/new/rb-pharaoh-rifle.glb"):
 		_cp = "res://models/char/new/rb-pharaoh-rifle.glb"

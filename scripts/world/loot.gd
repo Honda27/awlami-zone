@@ -15,10 +15,12 @@ func make_loot_renderers():
 		"pistol": Color(0.280, 0.280, 0.280), "medkit": Color(0.350, 0.070, 0.070), "armor": Color(0.070, 0.193, 0.350), "ammo": Color(0.105, 0.315, 0.140)}
 	var box_mesh = BoxMesh.new()
 	box_mesh.size = Vector3(0.6, 0.18, 0.3)
+	# ٢٨-١٢ (main ١٥:٥٦): الشعاع ٣ م × ١٠٪ كان بيتقرأ من بعيد كعمود شبح في السما.
+	# ١٫٢ م بنفس النسبة (٠٫٤×) = علامة على الأرض، مش عمود.
 	var beam_mesh = CylinderMesh.new()
-	beam_mesh.top_radius = 0.12
-	beam_mesh.bottom_radius = 0.34
-	beam_mesh.height = 3.0
+	beam_mesh.top_radius = 0.05
+	beam_mesh.bottom_radius = 0.14
+	beam_mesh.height = 1.2
 	beam_mesh.radial_segments = 8
 	var crate_detail := false
 	for kind in H.loot_kinds:
@@ -68,7 +70,7 @@ func make_loot_renderers():
 					var ab: AABB = mesh.get_aabb()
 					var longest: float = maxf(ab.size.x, maxf(ab.size.y, ab.size.z))
 					if longest > 0.001:
-						sc = 1.70 / longest
+						sc = 1.25 / longest
 					# 23-12: off من غير ضرب في sc — الأساس b فيه sc أصلاً، فالضرب كان بيطلّع الموديل برة الكادر
 					off = -ab.get_center()
 					# اتجاه موحّد لكل الموديلات: الطويل على X، والتاني على Y، وميل ثابت
@@ -109,9 +111,7 @@ func make_loot_renderers():
 			# 23-12: مادة الموديل metallic=1.0 وrough=1.0 → البندقية بتطلع سودا على الأرض
 			# مادة السلاح (الموديلات من غير تكستشر) — لون مختلف شوية لكل نوع
 			var gmat := StandardMaterial3D.new()
-			# 28-12 (main): الافتراضي كان (0.147,0.150,0.158) — على الرمل بيبان مستطيل أسود.
-			# لون خشب/معدن دافي بدل الأسود.
-			gmat.albedo_color = H.GUN_TINT.get(kind, Color(0.36, 0.29, 0.20))
+			gmat.albedo_color = H.GUN_TINT.get(kind, Color(0.147, 0.150, 0.158))
 			gmat.metallic = 0.05
 			gmat.roughness = 0.60
 			var use_emis: bool = OS.get_cmdline_user_args().has("--emis")
@@ -166,7 +166,8 @@ func make_loot_renderers():
 		var bm = StandardMaterial3D.new()
 		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		bm.albedo_color = Color(col.r, col.g, col.b, 0.22)
+		# ٢٨-١٢ (main ١٥:٥٦): لون واحد هادي لكل الأنواع بدل ألوان النوع، وشفافية ٠٫٠٦
+		bm.albedo_color = Color(0.95, 0.92, 0.84, 0.06)
 		# 24-12: كان CULL_DISABLED ⇒ لو الكاميرا دخلت جوّه الشعاع بيملا الشاشة كلها
 		# كشريط رمادي. CULL_BACK بيخلي الوش الداخلي مايترسمش.
 		bm.cull_mode = BaseMaterial3D.CULL_BACK
@@ -190,26 +191,41 @@ func make_loot_renderers():
 # ⇒ من فوق بيبان مستطيل أخضر فلات. بقى صندوق بحواف وغطا ناتئ وأركان معدنية.
 
 
+func _glb_mesh(path: String) -> Mesh:
+	# موديل حقيقى بدل بناء بالكود — قاعدة main: مفيش أصل بصرى إجرائى.
+	var ps: PackedScene = load(path) as PackedScene
+	if ps == null:
+		return null
+	var inst: Node = ps.instantiate()
+	var mis: Array = inst.find_children("*", "MeshInstance3D", true, false)
+	var m: Mesh = null
+	if not mis.is_empty():
+		m = (mis[0] as MeshInstance3D).mesh
+	inst.queue_free()
+	return m
+
+
 func loot_crate_mesh(sz: Vector3) -> ArrayMesh:
+	# ٢٨-١٢ (main ١٧:١٨): صندوق الغنائم بقى موديل CC0 حقيقى (models/street/street-crate.glb)
+	# متسكّل على مقاس اللوت. مفيش بديل مبنى بالكود لو الموديل مش موجود — بنطبع وبنرجع فاضى.
+	# ٢٨-١٢ (main ١٧:٣٦): صندوق عسكرى واقعى Poly Haven CC0
+	var real: Mesh = _glb_mesh("res://models/loot/old_military_crate.glb")
+	if real == null:
+		print("LOOT crate_model_missing")
+		return ArrayMesh.new()
+	var aabb: AABB = real.get_aabb()
+	var sc := Vector3(sz.x / maxf(aabb.size.x, 0.001), sz.y / maxf(aabb.size.y, 0.001), sz.z / maxf(aabb.size.z, 0.001))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var body := BoxMesh.new()
-	body.size = sz
-	st.append_from(body, 0, Transform3D(Basis.IDENTITY, Vector3.ZERO))
-	var lid := BoxMesh.new()
-	lid.size = Vector3(sz.x * 1.08, sz.y * 0.16, sz.z * 1.08)
-	st.append_from(lid, 0, Transform3D(Basis.IDENTITY, Vector3(0, sz.y * 0.52, 0)))
-	var band := BoxMesh.new()
-	band.size = Vector3(sz.x * 1.03, sz.y * 0.09, sz.z * 1.03)
-	for by in [-0.24, 0.24]:
-		st.append_from(band, 0, Transform3D(Basis.IDENTITY, Vector3(0, sz.y * by, 0)))
-	var post := BoxMesh.new()
-	post.size = Vector3(sz.x * 0.10, sz.y * 1.02, sz.z * 0.10)
-	for px in [-0.45, 0.45]:
-		for pz in [-0.45, 0.45]:
-			st.append_from(post, 0, Transform3D(Basis.IDENTITY, Vector3(sz.x * px, 0, sz.z * pz)))
+	for i in real.get_surface_count():
+		var mt: Material = real.surface_get_material(i)
+		if mt != null:
+			st.set_material(mt)
+		st.append_from(real, i, Transform3D(Basis.IDENTITY.scaled(sc), -aabb.position * sc))
 	st.generate_normals()
-	return st.commit()
+	var out: ArrayMesh = st.commit()
+	print("LOOT crate_model=old_military_crate src=", aabb.size, " scaled_to=", sz, " tris=", (out.get_faces().size() / 3 if out != null else -1))
+	return out
 
 
 # علامة الصندوق: لوحة فاتحة على الغطا + قفل + شرايط جناب — بلون مختلف عشان تبان من بعيد
@@ -433,6 +449,15 @@ func tick_loot():
 			# بنصغّر الشعاع لأقرب من ٤٫٥ م من الكاميرا بدل ما يتشال (يفضل علامة من بعيد).
 			var bc: Camera3D = H.get_viewport().get_camera_3d()
 			var bb2 := Basis.IDENTITY
-			if bc != null and (p - bc.global_position).length() < 4.5:
-				bb2 = Basis.IDENTITY.scaled(Vector3(0.001, 0.001, 0.001))
-			H.loot_beam[kind].set_instance_transform(i, Transform3D(bb2, p + Vector3(0, 1.4, 0)))
+			if bc != null:
+				var _bd: float = (p - bc.global_position).length()
+				# ٢٨-١٢ (main ١٥:٥٩): تلاشي تدريجي ١٨⇒٢٥ م بدل قطع حاد عند ٢٥.
+				# MultiMesh بمادة واحدة مش بيتيح alpha لكل instance، فالتلاشي بالحجم
+				# (١ ⇒ ٠): نفس الإحساس، من غير shader زيادة ولا draw call زيادة.
+				var _fade: float = 1.0 - smoothstep(18.0, 25.0, _bd)
+				if _bd < 4.5 or _fade <= 0.001:
+					bb2 = Basis.IDENTITY.scaled(Vector3(0.001, 0.001, 0.001))
+				elif _fade < 1.0:
+					bb2 = Basis.IDENTITY.scaled(Vector3(_fade, _fade, _fade))
+			# مركز الشعاع بقى ٠٫٦ م (نص الـ١٫٢) بدل ١٫٤
+			H.loot_beam[kind].set_instance_transform(i, Transform3D(bb2, p + Vector3(0, 0.6, 0)))

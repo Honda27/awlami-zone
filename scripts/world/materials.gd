@@ -136,21 +136,21 @@ func make_materials():
 	concrete.roughness = 0.88
 	H.mats["concrete"] = concrete
 	var trim = StandardMaterial3D.new()
-	trim.albedo_color = Color(0.86, 0.85, 0.82)
+	trim.albedo_color = Color(0.20, 0.26, 0.50)  # نيلي: حواف شبابيك وأبواب
 	trim.roughness = 0.7
 	H.mats["trim"] = trim
 	var door = StandardMaterial3D.new()
 	door.albedo_texture = TexL.tex("res://textures/bark.png")
-	door.albedo_color = Color(0.42, 0.28, 0.18)
+	door.albedo_color = Color(0.14, 0.50, 0.48)  # فيروزي: أبواب وشبابيك
 	door.roughness = 0.75
 	door.uv1_scale = Vector3(0.8, 0.8, 0.8)
 	H.mats["door"] = door
-	H.mats["wall"] = tex_mat("res://textures/wall_plaster.png", 0.52, Color(0.82, 0.79, 0.74), 0.94)
-	H.mats["wall_b"] = tex_mat("res://textures/wall_brick.png", 0.62, Color(0.66, 0.60, 0.55), 0.94)
+	H.mats["wall"] = tex_mat("res://textures/wall_plaster.png", 0.52, Color(0.66, 0.40, 0.27), 0.94)  # طيني محروق
+	H.mats["wall_b"] = tex_mat("res://textures/wall_brick.png", 0.62, Color(0.88, 0.85, 0.78), 0.94)  # أبيض جيري
 	H.mats["roof"] = tex_mat("res://textures/roof_concrete.png", 0.32, Color(0.62, 0.62, 0.61), 0.90)
-	H.mats["roof_tile"] = tex_mat("res://textures/roof_tile.png", 0.46, Color(0.55, 0.44, 0.38), 0.86)
+	H.mats["roof_tile"] = tex_mat("res://textures/roof_tile.png", 0.46, Color(0.58, 0.33, 0.22), 0.86)  # قرميدي
 	H.mats["metal"] = tex_mat("res://textures/metal_sheet.png", 0.34, Color(0.60, 0.61, 0.63), 0.42)
-	H.mats["wall_c"] = tex_mat("res://textures/wall_plaster.png", 0.52, Color(0.72, 0.66, 0.58), 0.94)
+	H.mats["wall_c"] = tex_mat("res://textures/wall_plaster.png", 0.52, Color(0.74, 0.60, 0.40), 0.94)  # أوكري رملي
 	H.mats["plinth"] = tex_mat("res://textures/roof_concrete.png", 0.34, Color(0.58, 0.56, 0.52), 0.96)
 	# خامات حيطان حقيقية (ambientCG Plaster001 + Bricks105 · CC0)
 	if not OS.get_cmdline_user_args().has("--oldtex"):

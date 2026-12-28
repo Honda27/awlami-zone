@@ -108,6 +108,9 @@ func run(g):
 	await _step("make_rocks", H._nature.make_rocks)
 	pass
 	await _step("outskirts", H._nature.make_outskirts)
+	# ٢٨-١٢ (main ١٣:٣٣): أجسام صلبة على الأرصفة — ملف منفصل، مش town_props.gd بتاع الاستوديو.
+	var _sp2 = load("res://scripts/world/street_props.gd").new(H)
+	await _step("street_props", _sp2.make_street_props)
 	await _step("palms", H._scenery.make_palms)
 	await _step("minarets", H._scenery.make_minarets)
 	await _step("balconies", H._scenery.make_balconies)

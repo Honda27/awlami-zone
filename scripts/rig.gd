@@ -181,6 +181,9 @@ func _build_from_override(p: String) -> void:
 		# 28-12: أي موديل بنحمّله كليباته بتيجي من غير loop ⇒ بتخلص وبتقف ويرجع bind pose.
 		# الدالة دي عامة على أي موديل، مش على الفرعون بس.
 		_force_loop(anim)
+		_merge_extra_clips(anim)
+		if not OS.get_cmdline_user_args().has("--nolod"):
+			_add_lods(node, sk2)
 		var start := "Idle_Carry"
 		if not anim.has_animation(start):
 			start = "Rifle_Idle"
@@ -242,6 +245,93 @@ static func force_loop_all(root: Node, label: String = "") -> int:
 	if fixed == 0:
 		print("LOOPFIX name=", label, " clips=0 looped=0 NO_ANIMATIONPLAYER")
 	return fixed
+
+
+func _add_lods(model_root: Node, skel: Skeleton3D) -> void:
+	# ٢٨-١٢ (main ١٧:٣٧): LOD ٢٥ م / ٦٠ م — ١٩٠٠٠ تراي قريب، ٨٠٠٠ متوسط، ٣٠٠٠ بعيد.
+	# نفس الهيكل ونفس الـskin، فالميش بيتشكّل بالحركة نفسها.
+	if skel == null:
+		return
+	var mis: Array = model_root.find_children("*", "MeshInstance3D", true, false)
+	if mis.is_empty():
+		return
+	var base_mi := mis[0] as MeshInstance3D
+	if base_mi.skin == null:
+		print("LOD_SKIP no_skin")
+		return
+	base_mi.visibility_range_end = 25.0
+	base_mi.visibility_range_end_margin = 3.0
+	var specs := [["res://models/char/new/parachutist_lod1.glb", 25.0, 60.0, "lod1"],
+		["res://models/char/new/parachutist_lod2.glb", 60.0, 0.0, "lod2"]]
+	var made := 0
+	for sp in specs:
+		var ps: PackedScene = load(String(sp[0])) as PackedScene
+		if ps == null:
+			print("LOD_MISSING ", sp[3])
+			continue
+		var inst: Node = ps.instantiate()
+		var lm: Array = inst.find_children("*", "MeshInstance3D", true, false)
+		if lm.is_empty():
+			inst.queue_free()
+			continue
+		var src := lm[0] as MeshInstance3D
+		var nm := MeshInstance3D.new()
+		nm.name = "Mesh_" + String(sp[3])
+		nm.mesh = src.mesh
+		nm.skin = src.skin
+		nm.visibility_range_begin = float(sp[1])
+		nm.visibility_range_begin_margin = 3.0
+		nm.visibility_range_end = float(sp[2])
+		nm.visibility_range_end_margin = 3.0
+		base_mi.get_parent().add_child(nm)
+		nm.skeleton = nm.get_path_to(skel)
+		nm.transform = base_mi.transform
+		made += 1
+		inst.queue_free()
+	print("LOD_ADDED n=", made, " base_end=25 lod1=25-60 lod2=60+ tris_base=", base_mi.mesh.get_faces().size() / 3)
+
+
+func _merge_extra_clips(ap: AnimationPlayer) -> void:
+	# ٢٨-١٢ (main ١٧:٢٠): ١٨ كليب Mixamo إضافى على نفس المشغل.
+	var dir := "res://models/char/anim/"
+	var names := ["aim_down_sights", "crawling", "crouch_idle", "crouch_walk", "getting_up",
+		"grenade_throw", "hit_reaction", "prone_forward", "vault_over_box", "rifle_idle",
+		"rifle_walk", "rifle_run", "rifle_aiming_idle", "rifle_jump_in_place",
+		"falling_idle", "reloading", "rifle_death", "rifle_walk_to_stop"]
+	var added := 0
+	var failed: Array = []
+	for n in names:
+		var ps: PackedScene = load(dir + String(n) + ".glb") as PackedScene
+		if ps == null:
+			failed.append(String(n) + ":load")
+			continue
+		var inst: Node = ps.instantiate()
+		var aps: Array = inst.find_children("*", "AnimationPlayer", true, false)
+		if aps.is_empty():
+			failed.append(String(n) + ":no_ap")
+			inst.queue_free()
+			continue
+		var src := aps[0] as AnimationPlayer
+		var lst: PackedStringArray = src.get_animation_list()
+		if lst.is_empty():
+			failed.append(String(n) + ":no_clip")
+			inst.queue_free()
+			continue
+		var an: Animation = src.get_animation(lst[0])
+		if an == null:
+			failed.append(String(n) + ":null")
+			inst.queue_free()
+			continue
+		if not ap.has_animation(String(n)):
+			var lib: AnimationLibrary = ap.get_animation_library("")
+			if lib == null:
+				lib = AnimationLibrary.new()
+				ap.add_animation_library("", lib)
+			lib.add_animation(String(n), an.duplicate(true))
+			added += 1
+		inst.queue_free()
+	print("CLIPMERGE added=", added, " failed=", failed, " total=", ap.get_animation_list().size())
+	print("CLIPLIST ", ap.get_animation_list())
 
 
 func _force_loop(ap: AnimationPlayer) -> void:

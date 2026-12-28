@@ -187,8 +187,9 @@ static func _chute_canopy(team: Color) -> ArrayMesh:
 	# 22-12: المظلة كانت أكبر من الشخصية بمرتين — بقت بنسبة واقعية
 	var r_max := 1.30
 	var drop := 0.92
-	var c_a := Color(0.94, 0.94, 0.91)
-	var c_b := team.lightened(0.10)
+	# ٢٨-١٢ (main ١٧:١٢): ألوان المظلة كانت لعب أطفال — زيتي/رملي/رمادي غامق بس.
+	var c_a := Color(0.33, 0.35, 0.25)
+	var c_b := Color(0.50, 0.46, 0.34)
 	for g in gores:
 		var a0 := TAU * float(g) / float(gores)
 		var a1 := TAU * float(g + 1) / float(gores)
@@ -254,45 +255,34 @@ func setup(owner_game, uniform: Color, blocky_idx: int = -1):
 	sound.max_polyphony = 4
 	sound.position.y = 1.4
 	add_child(sound)
-	var canopy = _chute_canopy(uniform)
-	var cm = StandardMaterial3D.new()
-	cm.albedo_texture = TexL.tex("res://textures/chute_fabric.png")
-	cm.vertex_color_use_as_albedo = true
-	cm.albedo_color = Color(1, 1, 1)
-	cm.roughness = 0.85
-	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cm.uv1_scale = Vector3(3.0, 3.0, 1.0)
-	chute_mesh = MeshInstance3D.new()
-	chute_mesh.mesh = canopy
-	chute_mesh.material_override = cm
-	chute_mesh.position.y = 4.0
-	chute_mesh.visible = false
-	add_child(chute_mesh)
-
-	# 24-12: شلت ١٢ ضلع BoxMesh — كانت أطول من القبة (٢.٠٥م) فبتطلع فوق السطح
-	# وبره الحرف. القبة أصلًا ١٢ فص بلونين متبادلين، فالضلوع تكرار + ١٢ draw call.
-	# حبال التعليق: ٦ حبال من حرف المظلة لكتف اللاعب
-	var line_mat = StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.85, 0.86, 0.88)
-	var lines := 6
-	for i in lines:
-		var a: float = TAU * float(i) / float(lines)
-		var from := Vector3(cos(a) * 1.30, -0.92, sin(a) * 1.30)
-		var to := Vector3(cos(a) * 0.30, -2.95, sin(a) * 0.30)
-		var mid := (from + to) * 0.5
-		var d := to - from
-		var ln = CylinderMesh.new()
-		ln.top_radius = 0.025
-		ln.bottom_radius = 0.025
-		ln.height = d.length()
-		ln.radial_segments = 5
-		var lmi = MeshInstance3D.new()
-		lmi.mesh = ln
-		lmi.material_override = line_mat
-		lmi.position = mid
-		lmi.basis = Basis(Quaternion(Vector3.UP, d.normalized()))
-		chute_mesh.add_child(lmi)
-	chute_mesh.rotation_degrees = Vector3(7, 0, 4)
+	# ٢٨-١٢ (main ١٧:٢٠): المظلة بقيت موديل ram-air حقيقى (parachute_ramair.glb) بدل بناء بالكود.
+	# الحزام عند y=0 فى الموديل ⇒ بنحطه عند كتف اللاعب (١٫٥ م). ألوان زيتى/رملى/رمادى غامق.
+	var _cps: PackedScene = load("res://models/char/new/parachute_ramair.glb") as PackedScene
+	var _croot := Node3D.new()
+	_croot.name = "chute_model"
+	if _cps != null:
+		var _cmod: Node3D = _cps.instantiate()
+		_croot.add_child(_cmod)
+		var _pal2: Array = [Color(0.30, 0.32, 0.24), Color(0.48, 0.44, 0.33), Color(0.22, 0.22, 0.21)]
+		var _k2 := 0
+		for _mi in _cmod.find_children("*", "MeshInstance3D", true, false):
+			var _mm := _mi as MeshInstance3D
+			if _mm.mesh == null:
+				continue
+			var _pm := StandardMaterial3D.new()
+			_pm.albedo_color = _pal2[_k2 % _pal2.size()]
+			_pm.roughness = 0.9
+			_pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mm.material_override = _pm
+			_k2 += 1
+		print("CHUTE_MODEL nodes=", _k2)
+	else:
+		print("CHUTE_MODEL missing glb")
+	_croot.position.y = 1.5
+	_croot.visible = false
+	_croot.rotation_degrees = Vector3(7, 0, 4)
+	add_child(_croot)
+	chute_mesh = _croot
 
 
 func set_stance(wanted: int):
