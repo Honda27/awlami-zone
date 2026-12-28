@@ -2159,6 +2159,11 @@ func _ready():
 		_borderprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--texshot"):
 		_texshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--bench"):
+		# ٢٩-١٢: شاشة قياس سعة اللاعبين — مفيش شاشة «إعدادات مطوّر» في الريبو، فالفلاج بيفتحها.
+		var _bs = load("res://scripts/dev/bench_screen.gd").new()
+		get_tree().root.add_child(_bs)
+		print("BENCH opened from --bench")
 	if OS.get_cmdline_user_args().has("--nakamascore"):
 		var nk := get_node_or_null("/root/Nakama")
 		print("NAKAMA selftest hook nk=", nk != null, " args=", OS.get_cmdline_user_args())
