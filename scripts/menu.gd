@@ -649,7 +649,7 @@ func _make_hero():
 		inst.rotation.y = 0.0
 	# 28-12 (main): القياس من الكادر نفسه — النسبة من ارتفاع الفيوبورت الفعلي مش من
 	# مقاس الشاشة. المتصفح بيبني كانفس بمقاس مختلف عن النافذة، فالتقدير اليدوي بيغلط.
-	_fit_hero_to_screen(inst, 0.80)
+	_fit_hero_to_screen(inst, 0.62)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
@@ -2761,19 +2761,35 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 
 # 28-12 (main): تكبير الهيرو لنسبة محددة من ارتفاع الفيوبورت، مقيسة بالإسقاط
 # على الكاميرا نفسها (unproject_position) — مش تقدير.
+# 28-12 (main): تكبير الهيرو لنسبة محددة من ارتفاع الشاشة. القياس من الكادر
+# نفسه: بناخد الـAABB العالمي الحقيقي للميش (مش ارتفاع مفترض) ونسقطه على الكاميرا
+# على نفس الفيوبورت اللي اللعبة بترسم عليه. الحلقة بتصحّح نفسها لحد ٣ دورات.
 func _fit_hero_to_screen(inst: Node3D, target_frac: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		print("HERO_FIT no_camera")
 		return
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	var base: Vector3 = inst.global_position
-	var top: Vector3 = base + Vector3(0.0, 1.84 * inst.scale.y, 0.0)
-	var p1: Vector2 = cam.unproject_position(base)
-	var p2: Vector2 = cam.unproject_position(top)
-	var frac: float = absf(p2.y - p1.y) / maxf(vs.y, 1.0)
-	print("HERO_FIT before frac=", snappedf(frac, 0.001), " viewport=", vs, " scale=", snappedf(inst.scale.y, 0.001))
-	if frac > 0.005:
-		var k: float = target_frac / frac
+	for pass_i in range(1, 4):
+		var box := AABB()
+		var first := true
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			var m3 := mi as MeshInstance3D
+			if m3.mesh == null:
+				continue
+			var g: AABB = m3.global_transform * m3.get_aabb()
+			box = g if first else box.merge(g)
+			first = false
+		if first:
+			print("HERO_FIT no_mesh")
+			return
+		var vs: Vector2 = get_viewport().get_visible_rect().size
+		var p1: Vector2 = cam.unproject_position(Vector3(box.get_center().x, box.position.y, box.get_center().z))
+		var p2: Vector2 = cam.unproject_position(Vector3(box.get_center().x, box.end.y, box.get_center().z))
+		var frac: float = absf(p2.y - p1.y) / maxf(vs.y, 1.0)
+		var k: float = 1.0
+		if frac > 0.005:
+			k = target_frac / frac
+		print("HERO_FIT pass=", pass_i, " frac=", snappedf(frac, 0.001), " k=", snappedf(k, 0.001), " h_m=", snappedf(box.size.y, 0.01), " viewport=", vs)
+		if absf(frac - target_frac) <= target_frac * 0.03 or pass_i == 3:
+			break
 		inst.scale = inst.scale * k
-		print("HERO_FIT after k=", snappedf(k, 0.001), " scale=", snappedf(inst.scale.y, 0.001))
