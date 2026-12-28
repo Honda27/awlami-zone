@@ -85,6 +85,9 @@ func _make_viewport() -> void:
 	_load_char()
 
 
+var _coins := 0
+var _season_week := 0
+var _season_days := 0
 var _rp := 0
 var _rp_next := 0
 var _ladder: Array = []
@@ -99,13 +102,26 @@ func _ar(x: String) -> String:
 	return out
 
 
+func _season_line() -> String:
+	# ٢٩-١٢: أرقام الموسم من الملف — لو null مفيش رقم في الشاشة.
+	if _season_week <= 0:
+		return "الموسم · لسه ما بدأش"
+	return "الموسم %s · %s يوم" % [_ar(str(_season_week)), _ar(str(_season_days))]
+
+
 func _load_progress() -> void:
 	# نقاط الرتبة من الملف المحفوظ — نفس اللي main.gd بيكتبه (user://awlami_points.json).
 	_rp = 0
+	if FileAccess.file_exists("res://data/zone_season.json"):
+		var sd = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_season.json"))
+		if typeof(sd) == TYPE_DICTIONARY and sd.get("week") != null:
+			_season_week = int(sd.get("week", 0))
+			_season_days = int(sd.get("day", 0))
 	if FileAccess.file_exists("user://awlami_points.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
 		if typeof(d) == TYPE_DICTIONARY:
 			_rp = int(d.get("points", 0))
+			_coins = int(d.get("points", 0))
 	var md = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
 	if typeof(md) == TYPE_DICTIONARY and md.has("ladder"):
 		_ladder = md["ladder"]
@@ -294,11 +310,11 @@ func _draw() -> void:
 		# أرضية بظل تحت الرجلين — الشخصية كانت بتبان طايرة.
 		# ٢٩-١٢: ظل متدرّج (٧ حلقات بتذوب) بدل بيضاوي حاد الحواف.
 		draw_set_transform(Vector2(cx, top + th + 4.0), 0.0, Vector2(1.0, 0.20))
-		var rings := 7
+		var rings := 18
 		for k in rings:
 			var f := float(k) / float(rings)
-			var rr2 := 96.0 * (1.0 - f * 0.75)
-			draw_circle(Vector2.ZERO, rr2, Color(0.0, 0.0, 0.0, 0.06 + f * 0.02))
+			var rr2 := 96.0 * (1.0 - f * 0.88)
+			draw_circle(Vector2.ZERO, rr2, Color(0.0, 0.0, 0.0, 0.018 + f * 0.006))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# الشريط العلوي
 	var tb := Rect2(0, 0, w, 54)
@@ -308,8 +324,9 @@ func _draw() -> void:
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
 	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
-	_txt(Vector2(w * 0.5 - 150, 34), "الموسم 3 · 12 يوم", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
-	_txt(Vector2(18, 34), "1,240", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 96)
+	_txt(Vector2(w - 470, 48), _ar(str(_rp)) + " / " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 230)
+	_txt(Vector2(w * 0.5 - 150, 34), _season_line(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
+	_txt(Vector2(18, 34), _ar(str(_coins)), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 96)
 	# ٢٩-١٢: الأيقونة كانت جلايف ناقص في الخط (مربع فاضي) — بقت دايرة مرسومة.
 	draw_circle(Vector2(132, 26), 10.0, Color(0.85, 0.70, 0.32))
 	draw_circle(Vector2(132, 26), 7.0, Color(0.62, 0.48, 0.18))
@@ -344,20 +361,20 @@ func _draw() -> void:
 	# أربع خانات فريق
 	var sq := Rect2(w * 0.5 - 190, h - 156, 380, 56)
 	for i in 4:
-		var r3 := Rect2(sq.position.x + float(i) * 96.0, sq.position.y, 88, 56)
+		var r3 := Rect2(sq.position.x + float(3 - i) * 96.0, sq.position.y, 88, 56)
 		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
 		draw_circle(r3.position + Vector2(44, 17), 12, Color(0.26, 0.23, 0.19))
 		_txt(r3.position + Vector2(4, 34), "فاضي", 12, Color(0.78, 0.73, 0.64), HORIZONTAL_ALIGNMENT_CENTER, 80)
-		_txt(r3.position + Vector2(4, 50), "خانة %d" % (i + 1), 10, Color(0.55, 0.51, 0.46), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		_txt(r3.position + Vector2(4, 50), "خانة " + _ar(str(i + 1)), 10, Color(0.55, 0.51, 0.46), HORIZONTAL_ALIGNMENT_CENTER, 80)
 	# كارت الموسم — بيملا الفراغ تحت يمين
 	var sr := Rect2(w - 258.0, h - 200.0, 236, 130)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
 	_txt(Vector2(sr.position.x + 10, sr.position.y + 26), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ م مشي · +٤٠"]
+	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ متر مشي · +٤٠"]
 	for i in 3:
 		_txt(Vector2(sr.position.x + 10, sr.position.y + 54 + float(i) * 20.0), ch[i], 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	_txt(Vector2(sr.position.x + 10, sr.position.y + 118), "%s / %s نقطة رتبة" % [_ar(str(_rp)), _ar(str(_rp_next))], 13, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+
 
 	# زرار ابدأ
 	var bw := 300.0

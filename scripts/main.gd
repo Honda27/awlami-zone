@@ -2599,6 +2599,7 @@ func _borderprobe() -> void:
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 25000:
 		await get_tree().process_frame
+	_shots3_grab("landing")
 	var half: float = HALF - 45.0
 	var inside := 0
 	var total: int = house_spots.size()
@@ -3386,7 +3387,7 @@ func snap_to_road(p: Vector3) -> Vector3:
 	for _e3 in (world.zone_landing_sites as Array):
 		var _pp: Vector3 = _e3["pos"] if _e3 is Dictionary else (_e3 as Vector3)
 		# 29-12: نقطة إنزال بره الحاجز مرفوضة (±(HALF-45)).
-		if absf(_pp.x) > HALF - 45.0 or absf(_pp.z) > HALF - 45.0:
+		if absf(_pp.x) > HALF - 500.0 or absf(_pp.z) > HALF - 500.0:
 			continue
 		var _dd2: float = Vector2(_pp.x - p.x, _pp.z - p.z).length()
 		if _dd2 < _bd2:
@@ -3404,7 +3405,7 @@ func snap_to_road(p: Vector3) -> Vector3:
 			_pp7 = _e7 as Vector3
 		if _pp7 == Vector3.ZERO:
 			continue
-		if absf(_pp7.x) > HALF - 45.0 or absf(_pp7.z) > HALF - 45.0:
+		if absf(_pp7.x) > HALF - 500.0 or absf(_pp7.z) > HALF - 500.0:
 			continue
 		_pp7.y = height_at(_pp7.x, _pp7.z) + 0.2
 		var _cl7: float = _clearance(_pp7)
@@ -3509,6 +3510,13 @@ func snap_to_road(p: Vector3) -> Vector3:
 		if not _printed:
 			print("GROUND_MAT scene=game name=", str(_gc.name), " albedo=(0,0,0) tex=none")
 	print("SPAWN_CLEARANCE pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " min_m=", snappedf(_minm, 0.01), " blocked_count=", _blocked)
+	# ٢٩-١٢: الإنزال لازم يفضل جوه مربع مركزي عشان ٥٠٠ م مشي في أي اتجاه ما تخرجش من الخريطة.
+	var _lim_sp: float = HALF - 520.0
+	if absf(_bs.x) > _lim_sp or absf(_bs.z) > _lim_sp:
+		var _before := _bs
+		_bs = Vector3(clampf(_bs.x, -_lim_sp, _lim_sp), _bs.y, clampf(_bs.z, -_lim_sp, _lim_sp))
+		_bs.y = height_at(_bs.x, _bs.z) + 0.2
+		print("SPAWN_CLAMP from=%.0f,%.0f to=%.0f,%.0f" % [_before.x, _before.z, _bs.x, _bs.z])
 	print("SPAWN_OK pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " sites=", _sites_n,
 		" town_ready=", _ready, " nearest_house_m=", snappedf(_clearance(_bs), 0.1))
 	return _bs
@@ -4129,7 +4137,7 @@ func _spawn_fighters():
 		Sfx.announce("countdown")
 	plane = Node3D.new()
 	# 29-12: الطيارة كانت بتقلع من بره الحاجز (±655) فاللاعب بينزل بره المربع.
-	var _plane_x: float = -(HALF - 140.0)
+	var _plane_x: float = -(HALF - 520.0)
 	plane.position = Vector3(_plane_x, 165.0, randf_range(-60.0, 60.0))
 	_make_plane_body()
 	add_child(plane)
