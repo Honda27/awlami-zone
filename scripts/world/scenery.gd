@@ -1797,7 +1797,16 @@ func make_egypt_town() -> void:
 	_fmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_fmi.material_override = _fmat
 	_fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fmi.position = Vector3(0.0, float(H.game.height_at(0.0, 0.0)) - 3.0, 0.0)
+	# ٢٨-١٢ (main ١٠:٢٣): البلاطة كانت على -٣ م من ارتفاع المركز — في المنخفضات كانت
+	# بتطلع فوق الترين وتبان مستطيل فاتح في نص الشارع. بقت تحت أدنى نقطة في الخريطة.
+	var _hmin := 99999.0
+	for _gi in 33:
+		for _gj in 33:
+			var _gx: float = -320.0 + 20.0 * float(_gi)
+			var _gz: float = -320.0 + 20.0 * float(_gj)
+			_hmin = minf(_hmin, float(H.game.height_at(_gx, _gz)))
+	print("EGY_FAR_GROUND h_min=", snappedf(_hmin, 0.1), " y=", snappedf(_hmin - 2.0, 0.1))
+	_fmi.position = Vector3(0.0, _hmin - 2.0, 0.0)
 	H.add_child(_fmi)
 	print("EGY_FARGROUND size=6000 y=", snappedf(_fmi.position.y, 0.1))
 

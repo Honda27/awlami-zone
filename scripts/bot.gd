@@ -184,6 +184,10 @@ func _think():
 			d *= 1.6
 		elif other.stance == 1:
 			d *= 1.25
+		# ٢٨-١٢ (main ١٠:٢٥): البوتات كانت بتتخانق مع بعض وتتجاهل اللاعب (hp_end=100 في ٨٠ ثانية).
+		# اللاعب بقى هدف مفضّل لما يبقى في مدى ٤٥ م.
+		if other == game.player and d < 45.0:
+			d *= 0.55
 		if d < best_d and _can_see(other):
 			best = other
 			best_d = d
@@ -218,6 +222,11 @@ func _next_goal() -> Vector3:
 	# 22-12: آخر اللاعبين لازم يتلاقوا — كانوا بيفضلوا يلفوا في دايرة واسعة والجولة مبتخلصش
 	if game.alive_count() <= 4:
 		return game.random_ground_point(game.zone_center, maxf(6.0, game.zone_radius * 0.22))
+	# ٢٨-١٢ (main ١٠:٢٥): لو اللاعب قريب، البوت يقرب منه بدل ما يلف على اللوت.
+	if game.player != null and not game.player.dead:
+		var _dp: float = global_position.distance_to(game.player.global_position)
+		if _dp < 80.0 and randf() < 0.65:
+			return game.player.global_position + Vector3(randf_range(-4.0, 4.0), 0.0, randf_range(-4.0, 4.0))
 	var nearest = game.nearest_loot(global_position, 40.0)
 	if nearest != null and randf() < 0.6:
 		return nearest
