@@ -75,6 +75,12 @@ const HUMAN_MILITARY = "res://models/char/military/Military_Rig.glb"
 const HUMAN_KAYKIT = "res://legacy/models/char/kaykit/Knight.glb"  # اتنقل تحت legacy/ ٢٦-١٢ (مفيش مسح)
 
 # 26-12: روستر الشخصيات المتاح في الشجرة (مقاس: ٨ KayKit + ١٢ Rocketbox).
+const EGY_BOTS := ["res://models/characters/egyptian/egy-man-fellah-v2.glb",
+	"res://models/characters/egyptian/egy-man-guard-v2.glb",
+	"res://models/characters/egyptian/egy-man-youth-v2.glb",
+	"res://models/characters/egyptian/egy-man-elder.glb"]
+
+
 const ROSTER := [
 	# ٢٦-١٢ (قرار مهند: «حط شخصيات حقيقية بجد» + قرار main): الروستر بقى **Rocketbox
 	# الواقعي فقط** (١٢ أفاتار: ٦ رجال + ٦ نساء بالغين، تكستشر بشرة وملابس ١٢٨٠×٧٢٠).
@@ -393,6 +399,12 @@ func _verify_clips() -> bool:
 
 
 func build(uniform: Color):
+	# ٢٨-١٢ (main ١٠:٥٦): البوتات بتاخد موديل مصري قبل أي override.
+	var _pb3 := get_parent()
+	if _pb3 != null and "target" in _pb3:
+		var _bi2: int = int(abs(hash(str(_pb3.name) + str(_pb3.get_instance_id())))) % EGY_BOTS.size()
+		model_path_override = EGY_BOTS[_bi2]
+		print("BOT_EGY model=", model_path_override)
 	print("RIG_BUILD name=", name, " blocky=", blocky, " force_human=", force_human, " parent=", get_parent().name if get_parent() != null else "?")
 	# 28-12 (مهند): واحد بس. لو في موديل مختار، بنبنيه لوحده وبنسيب _build_human خالص.
 	if model_path_override != "" and ResourceLoader.exists(model_path_override):
@@ -2820,6 +2832,12 @@ func _build_human():
 	# 26-12 (قرار مهند: «حط كل حاجة قوية عندنا»): الروستر كله بيتوزع على المقاتلين —
 	# ٨ KayKit + ١٢ Rocketbox = ٢٠ شكل. كل ريـج بياخد التالي في القائمة (ثابت لكل مقاتل).
 	var path := HUMAN_KAYKIT if force_military else HUMAN_CASUAL
+	# ٢٨-١٢ (main ١٠:٥٢): البوتات بقت مصريين — نفس هيكل soldier (٦٦ عظمة) فبيورثوا الأنيميشن.
+	var _pb2 := get_parent()
+	if _pb2 != null and "target" in _pb2:
+		var _bi: int = int(abs(hash(str(_pb2.name) + str(_pb2.get_instance_id())))) % EGY_BOTS.size()
+		path = EGY_BOTS[_bi]
+		print("BOT_EGY model=", path)
 	if human_override != "":
 		path = human_override
 	if force_military:
