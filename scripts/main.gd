@@ -810,69 +810,98 @@ func _match60() -> void:
 
 
 func _loottest() -> void:
+	# 28-12 (main ٨:١٨): مبنقلش اللاعب — بحرك الصندوق للاعب. اللاعب ينزل طبيعي الأول.
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 90000:
 		await get_tree().process_frame
-	if player.has_method("jump_from_plane"):
-		player.jump_from_plane()
-	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
+	# من غير نزول من الطيارة: اللاعب على نقطة الإنزال جوه البلدة.
+	var _w := 0
+	while _w < 1200 and player != null and (not player.is_on_floor() or String(player.get("air")) != "ground"):
 		await get_tree().process_frame
-	var _tgt = nearest_loot(player.global_position, 500.0)
-	if _tgt == null:
+		_w += 1
+	if player == null:
+		print("LOOTTEST no_player")
+		get_tree().quit()
+		return
+	var _pp: Vector3 = player.global_position
+	var _fw: Vector3 = -player.global_transform.basis.z
+	_fw.y = 0.0
+	if _fw.length() < 0.01:
+		_fw = Vector3.FORWARD
+	_fw = _fw.normalized()
+	var _crate_pos: Vector3 = _pp + _fw * 1.2
+	_crate_pos.y = height_at(_crate_pos.x, _crate_pos.z)
+	var _moved = null
+	var _bd: float = 1e9
+	for _it in loot:
+		var _n = _it.get("node", null)
+		if _n == null or not is_instance_valid(_n):
+			continue
+		var _d: float = _loot_pos(_n).distance_to(_pp)
+		if _d < _bd:
+			_bd = _d
+			_moved = _n
+	if _moved == null:
 		print("LOOTTEST no_crate")
 		get_tree().quit()
 		return
-	player.global_position = Vector3(_tgt.x + 1.0, _tgt.y + 1.0, _tgt.z)
-	player.velocity = Vector3.ZERO
-	# نستنى ينزل على الأرض قبل القياس — كان بيقيس وهو طاير على ٦ متر.
-	var _w := 0
-	while _w < 90 and player != null and not player.is_on_floor():
+	_moved.global_position = _crate_pos
+	for _i in 3:
 		await get_tree().process_frame
-		_w += 1
-	player.global_position = Vector3(_tgt.x + 1.0, _tgt.y + 0.6, _tgt.z)
-	for _i in 10:
-		await get_tree().process_frame
-	var _n0: int = loot.size()
 	var _in_reach: bool = loot_in_reach(player.global_position) != null
+	var _n0: int = loot.size()
 	var _hp0: float = player.hp
 	pickup_near(player)
 	for _i2 in 20:
 		await get_tree().process_frame
-	print("LOOTTEST crate=true in_reach=", _in_reach, " loot_before=", _n0, " loot_after=", loot.size(),
-		" opened=", loot.size() != _n0, " hp_before=", snappedf(_hp0, 0.1), " hp_after=", snappedf(player.hp, 0.1),
-		" weapon=", String(player.weapon))
+	print("LOOTTEST player=", _pp, " crate=", _crate_pos, " dist=", snappedf(Vector2(_pp.x - _crate_pos.x, _pp.z - _crate_pos.z).length(), 0.01),
+		" in_reach=", _in_reach, " loot_before=", _n0, " loot_after=", loot.size(), " opened=", loot.size() != _n0,
+		" hp_before=", snappedf(_hp0, 0.1), " hp_after=", snappedf(player.hp, 0.1), " weapon=", String(player.weapon))
 	get_tree().quit()
 
 
 func _combattest() -> void:
+	# 28-12 (main ٨:١٨): البوت بيتحط قدام اللاعب ويتجمّد — اللاعب مبيتحركش.
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 90000:
 		await get_tree().process_frame
 	if player.has_method("jump_from_plane"):
 		player.jump_from_plane()
-	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
+	var _w := 0
+	while _w < 3000 and player != null and (not player.is_on_floor() or String(player.get("air")) != "ground"):
 		await get_tree().process_frame
+		_w += 1
 	var _bt = null
 	for _f in fighters:
-		if _f != null and is_instance_valid(_f) and not _f.dead:
+		if _f != null and is_instance_valid(_f) and not _f.dead and _f != player:
 			_bt = _f
 			break
 	if _bt == null:
 		print("COMBATTEST no_bot")
 		get_tree().quit()
 		return
-	var _bp: Vector3 = _bt.global_position
-	player.global_position = Vector3(_bp.x + 15.0, height_at(_bp.x + 15.0, _bp.z) + 0.3, _bp.z)
-	player.velocity = Vector3.ZERO
-	for _i in 12:
+	var _fw: Vector3 = -player.global_transform.basis.z
+	_fw.y = 0.0
+	_fw = _fw.normalized()
+	var _bp: Vector3 = player.global_position + _fw * 15.0
+	_bp.y = height_at(_bp.x, _bp.z) + 0.1
+	_bt.global_position = _bp
+	_bt.set_physics_process(false)
+	_bt.velocity = Vector3.ZERO
+	for _i in 5:
 		await get_tree().process_frame
+	print("COMBAT_SETUP dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " bot_frozen=true bot_hp=", snappedf(_bt.hp, 0.1))
 	var _bhp0: float = _bt.hp
-	var _php0: float = player.hp
 	var _hits := 0
 	var _t_end := Time.get_ticks_msec() + 3000
+	var _shot := 0
 	while Time.get_ticks_msec() < _t_end:
-		if player.try_fire(_bt.global_position + Vector3(0, 1.0, 0)):
+		var _fired: bool = player.try_fire(_bt.global_position + Vector3(0, 1.0, 0))
+		if _fired:
 			_hits += 1
+			_shot += 1
+			if _shot <= 3 or _shot % 5 == 0:
+				print("SHOT n=", _shot, " dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " hit=", _fired, " bot_hp=", snappedf(_bt.hp, 0.1))
 		await get_tree().process_frame
 	print("COMBATTEST bot_hp_before=", snappedf(_bhp0, 0.1), " bot_hp_after=", snappedf(_bt.hp, 0.1),
 		" player_hp_after=", snappedf(player.hp, 0.1), " hits=", _hits, " bot_dead=", _bt.dead,
