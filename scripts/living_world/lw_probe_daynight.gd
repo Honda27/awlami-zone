@@ -1,13 +1,20 @@
 extends SceneTree
-# AWLAMY LIVING WORLD — AUTOMATED_QA (probe)
-# اختبار وحدة النهار/الليل لوحدها: بيبني Environment زي اللعبة، بيركّب Sky3D،
-# وبيمشي الوقت ويطبع أرقام (شمس/قمر/ساعة/خامة السما) وبعدها يقفل.
-# التشغيل: godot --headless --path . --script scripts/living_world/lw_probe_daynight.gd
+# AWLAMY LIVING WORLD — AUTOMATED_QA (probe + كادر)
+# بيبني بيئة زي اللعبة، بيركّب Sky3D، بيحط أرض ومكعبات عشان الشمس والظل يبانوا،
+# وبيلقط ٣ كادرات (فجر ٥:٣٠ · ضهر ١٢:٠٠ · ليل ٢٢:٠٠) في /workspace/shots.
+# التشغيل: xvfb-run -a godot --path . --rendering-driver opengl3 --script scripts/living_world/lw_probe_daynight.gd
 
 const DayNight = preload("res://scripts/living_world/lw_daynight.gd")
+const SHOT_DIR := "/workspace/shots"
+const HOURS := [5.5, 12.0, 22.0]
+const TAGS := ["dawn", "noon", "night"]
+
 var _host: Node3D
 var _dn
+var _cam: Camera3D
 var _frames := 0
+var _step := 0
+var _wait := 0
 
 
 func _initialize() -> void:
@@ -21,31 +28,85 @@ func _initialize() -> void:
 	env.ambient_light_color = Color(0.55, 0.65, 0.80)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.86, 0.78, 0.62)
+	env.fog_depth_begin = 60.0
+	env.fog_depth_end = 900.0
 	we.environment = env
 	_host.add_child(we)
-	# شمس قديمة زي شمس اللعبة بالحرف (جروب "sun") عشان نتأكد إنها بتتقفل.
 	var old := DirectionalLight3D.new()
 	old.add_to_group("sun")
 	old.light_energy = 1.25
 	_host.add_child(old)
+	_make_ground()
+	_cam = Camera3D.new()
+	_cam.position = Vector3(6.0, 3.2, 12.0)
+	_cam.look_at_from_position(Vector3(6.0, 3.2, 12.0), Vector3(0.0, 1.4, 0.0))
+	_cam.fov = 62.0
+	_host.add_child(_cam)
+	_cam.current = true
 	_dn = DayNight.new(_host)
 	print("LWPROBE env_ready ambient=", env.ambient_light_energy)
 
 
+func _make_ground() -> void:
+	var plane := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(120.0, 120.0)
+	plane.mesh = pm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.62, 0.55, 0.40)
+	gm.roughness = 0.95
+	plane.material_override = gm
+	_host.add_child(plane)
+	# مكعبات بترمي ظل طويل — عشان اتجاه الشمس يبان في الكادر
+	for i in 5:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.2, 1.6 + float(i) * 0.7, 1.2)
+		b.mesh = bm
+		b.position = Vector3(-4.0 + float(i) * 2.2, 0.8 + float(i) * 0.35, -1.0)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.78, 0.72, 0.62)
+		m.roughness = 0.8
+		b.material_override = m
+		_host.add_child(b)
+
+
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames == 1 and _dn != null:
+	if _frames == 1:
 		_dn.build()
-	if _dn != null:
-		_dn.tick(0.016)
-	if _frames == 2:
-		# ٣ ساعات من اليوم على ٣ لقطات: فجر، ضهر، ليل — أرقام مش كلام.
-		_dn.set_hour(5.5)
-	if _frames == 6:
-		_dn.set_hour(12.0)
-	if _frames == 10:
-		_dn.set_hour(22.0)
-	if _frames >= 14:
+		return false
+	if _step >= HOURS.size():
 		print("LWPROBE done frames=", _frames)
 		return true
+	if _wait == 0:
+		_dn.set_hour(HOURS[_step])
+		_wait = 1
+		return false
+	_wait += 1
+	if _wait >= 4:
+		_shot(TAGS[_step], HOURS[_step])
+		_step += 1
+		_wait = 0
 	return false
+
+
+func _shot(tag: String, hour: float) -> void:
+	DirAccess.make_dir_recursive_absolute(SHOT_DIR)
+	RenderingServer.force_draw()
+	var vp := root
+	var img: Image = vp.get_texture().get_image()
+	var path := SHOT_DIR + "/lw_daynight_" + tag + ".png"
+	var err := img.save_png(path)
+	var sun_e := -1.0
+	var moon_e := -1.0
+	if _dn.sky3d != null:
+		sun_e = (_dn.sky3d.sun as DirectionalLight3D).light_energy
+		moon_e = (_dn.sky3d.moon as DirectionalLight3D).light_energy
+	print("LWSHOT tag=", tag, " hour=", hour, " sun_e=", snappedf(sun_e, 0.01), " moon_e=", snappedf(moon_e, 0.01),
+		" is_day=", _dn.sky3d.is_day(), " px=", img.get_width(), "x", img.get_height(),
+		" err=", err, " path=", path)

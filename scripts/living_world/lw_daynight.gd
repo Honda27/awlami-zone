@@ -10,6 +10,7 @@ extends RefCounted
 
 const SKY3D_PATH := "res://addons/sky_3d/src/Sky3D.gd"
 const SKY_SHADER := "res://addons/sky_3d/shaders/SkyMaterial.gdshader"
+const COMPAT_SHADER := "res://addons/sky_3d/shaders/SkyMaterial-Compat.gdshader"
 
 # القاهرة — إحداثيات المنطقة المصرية اللي اللعبة بتبني عليها.
 const LAT_DEG := 30.0444
@@ -20,6 +21,8 @@ var W = null          # منسّق طبقة الحياة
 var sky3d = null      # عقدة Sky3D
 var env = null        # Environment بتاع اللعبة (نفس اللي main.gd عمله)
 var old_sun = null    # شمس اللعبة القديمة — بتتقفل مش بتتشال
+var old_sky_mat = null  # سما اللعبة القديمة — محفوظة كمرجع (قاعدة ١: مفيش حذف)
+var old_sky_path := ""
 var minutes_per_day := 20.0
 var start_hour := 17.25
 var _reported := false
@@ -42,6 +45,12 @@ func build() -> void:
 		print("LW_DAYNIGHT FAIL no_world_environment")
 		return
 	env = we.environment
+	# Sky3D مابيستبدلش سما موجودة (شرطه: sky == null). عشان كده بنشيل سما اللعبة من
+	# الـEnvironment ونسجّلها في أرشيف الوحدة (مفيش حذف — المرجع محفوظ ونرجعها لو العلم اتقفل).
+	if env.sky != null and env.sky.sky_material != null:
+		old_sky_mat = env.sky.sky_material
+		old_sky_path = (old_sky_mat.resource_path if old_sky_mat is Resource else "")
+	env.sky = null
 
 	# شمس اللعبة القديمة: تقفيل بالطفي، ومحفوظة في السجل عشان نرجعها لو اتقفل العلم.
 	var suns := tree.get_nodes_in_group("sun")
@@ -50,7 +59,7 @@ func build() -> void:
 		if old_sun is DirectionalLight3D:
 			(old_sun as DirectionalLight3D).light_energy = 0.0
 			(old_sun as DirectionalLight3D).visible = false
-	print("LW_DAYNIGHT old_sun_off n=", suns.size())
+	print("LW_DAYNIGHT old_sun_off n=", suns.size(), " old_sky_archived=", old_sky_mat != null, " old_sky_path=", old_sky_path)
 
 	var script: Script = load(SKY3D_PATH)
 	if script == null:
@@ -77,6 +86,18 @@ func build() -> void:
 		sky3d.tod.utc = UTC_OFFSET
 		sky3d.tod.current_time = start_hour
 		sky3d.tod.resume()
+	# Godot بيرسم بـgl_compatibility هنا، وشيدر Sky3D الرئيسي بيطلب quarter_res subpass
+	# (Forward+/Mobile بس). SkyDome بيختار نسخة Compat لما مشهد السما يتبني؛ بنضمنها هنا
+	# لو لسه ما اتبنتش، عشان السما متطلعش فاضية.
+	if env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var sm0 := env.sky.sky_material as ShaderMaterial
+		var method := RenderingServer.get_current_rendering_method()
+		if method != "forward_plus":
+			var compat: Shader = load(COMPAT_SHADER)
+			if compat != null and sm0.shader != compat:
+				sm0.shader = compat
+				print("LW_DAYNIGHT shader=compat method=", method)
+	print("LW_DAYNIGHT method=", RenderingServer.get_current_rendering_method())
 	var mat_ok := false
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var sm := env.sky.sky_material as ShaderMaterial
