@@ -649,7 +649,14 @@ func _make_hero():
 		inst.rotation.y = 0.0
 	# 28-12 (main): القياس من الكادر نفسه — النسبة من ارتفاع الفيوبورت الفعلي مش من
 	# مقاس الشاشة. المتصفح بيبني كانفس بمقاس مختلف عن النافذة، فالتقدير اليدوي بيغلط.
-	_fit_hero_to_screen(inst, 0.60 if _portrait else 0.50, 0.90 if _portrait else 0.72)
+	# 28-12 (main): العمودي هو الأساس. العرضي بياخد نفس قيم العمودي في x/z
+	# وبس pos.y بيتظبط على سطح البيدستال — من غير أي تجارب كاميرا.
+	if _portrait:
+		_fit_hero_to_screen(inst, 0.60, 0.90)
+	else:
+		inst.scale = Vector3(2.2, 2.2, 2.2)
+		inst.position = Vector3(-1.15, 1.60, -1.4)
+		print("HERO_LAND fixed scale=2.2 pos=", inst.position)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
@@ -1625,6 +1632,13 @@ func _menushot() -> void:
 	preload("res://scripts/bootlog.gd").q(get_tree(), "menu.gd:1574")
 
 
+# 28-12: ترانسفورم السلاح المحلي على عظمة mixamorig_RightHand (من الاستوديو).
+const GUN_LOCAL := Transform3D(
+	Basis(Vector3(-1.599808, 3.267912, -1.522607),
+		Vector3(3.27351, 2.014645, 0.884471),
+		Vector3(1.510531, -0.904938, -3.529353)),
+	Vector3(-0.03328, 0.121811, 0.412185))
+
 var _hero_skel: Skeleton3D = null
 var _hero_hand := -1
 var _hero_gun: Node3D = null
@@ -1633,17 +1647,7 @@ var _gun_diag := 0
 
 func _process(delta):
 	# 28-12: السلاح على وضع عظمة الإيد اليمين كل فريم (نفس طريقة اللوبي).
-	if _hero_gun != null and _hero_skel != null and _hero_hand >= 0 and is_instance_valid(_hero_gun):
-		var hp: Vector3 = (_hero_skel.global_transform * _hero_skel.get_bone_global_pose(_hero_hand)).origin
-		var fwd: Vector3 = -_hero_skel.global_transform.basis.z.normalized()
-		var up: Vector3 = _hero_skel.global_transform.basis.y.normalized()
-		var right: Vector3 = fwd.cross(up).normalized()
-		up = right.cross(fwd).normalized()
-		var b3 := Basis(right, up, -fwd).scaled(Vector3(_hero_gun_scale, _hero_gun_scale, _hero_gun_scale))
-		_hero_gun.global_transform = Transform3D(b3, hp + up * 0.03 + fwd * 0.10)
-		_gun_diag += 1
-		if _gun_diag % 120 == 0:
-			print("HERO_GUN_LIVE hand=", hp.snapped(Vector3(0.01,0.01,0.01)), " gun=", _hero_gun.global_position.snapped(Vector3(0.01,0.01,0.01)), " hero=", hero.global_position.snapped(Vector3(0.01,0.01,0.01)) if hero != null else "noh")
+	# 28-12: السلاح مربوط كـchild لعظمة الإيد بترانسفورم محلي ثابت — مش بيتحسب كل فريم.
 	t += delta
 	if cam_pivot:
 		cam_pivot.rotation.y = sin(t * 0.18) * 0.12 + 0.10
@@ -2736,11 +2740,14 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 	# عمره ما يختفي مهما كان محتوى البيلد.
 	var gun: Node3D = null
 	var gk := 1.0
-	for _gp in ["res://addons-unused/weapons/modern_tactical_carbine.glb",
+	for _gp in ["res://models/weapons/modern_tactical_carbine.glb",
+			"res://addons-unused/weapons/modern_tactical_carbine.glb",
 			"res://addons-unused/weapons/compact_submachine_gun.glb",
 			"res://addons-unused/weapons/pump_action_shotgun.glb",
 			"res://models/weapons/modern_tactical_carbine.glb"]:
-		if not FileAccess.file_exists(_gp):
+		# 28-12: في الحزمة المصدّرة الملف الخام مش موجود، بس remap الـ.import موجود —
+		# فبنفحص ResourceLoader كمان، مش FileAccess لوحده.
+		if not (ResourceLoader.exists(_gp) or FileAccess.file_exists(_gp)):
 			continue
 		var gscene: PackedScene = load(_gp)
 		if gscene == null:
@@ -2774,11 +2781,18 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 		gun = _fallback_rifle()
 		gk = 1.0
 		print("HERO_GUN src=procedural (مفيش ملف سلاح في البيلد)")
-	inst.add_child(gun)
+	# 28-12 (مهند): الربط النهائي — BoneAttachment3D تحت الـSkeleton3D على عظمة
+	# الإيد اليمين، والسلاح ابنه بترانسفورم محلي ثابت. بيتبع الإيد تلقائيًا.
+	var mount := BoneAttachment3D.new()
+	mount.name = "GunMount"
+	mount.bone_name = sk.get_bone_name(hb)
+	sk.add_child(mount)
+	mount.add_child(gun)
+	gun.transform = GUN_LOCAL
 	_hero_skel = sk
 	_hero_hand = hb
 	_hero_gun = gun
-	_hero_gun_scale = gk
+	_hero_gun_scale = 1.0
 	print("HERO_GUN bone=", sk.get_bone_name(hb), " node=", gun.name, " in_scene=", gun.is_inside_tree())
 	# 28-12: السلاح بيتركّب على العظمة بس مكانه ممكن يقع جوّه الجسم — بنقيس.
 	var _hp: Vector3 = gun.global_position
@@ -2893,3 +2907,71 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -
 		var frac_now: float = _hero_bone_frac(inst, cam)
 		var m_per_frac: float = body_m / maxf(frac_now, 0.01)
 		inst.position.y -= d * m_per_frac
+
+# 28-12 (main): في العرضي الموديل مبيتحركش رأسيًا — القدمان على سطح البيدستال
+# (1.60) واللي بيتحرك هو الكاميرا. حلقة: بُعد الكاميرا لضبط frac، وبعدها ارتفاعها
+# لحد ما الراس تبقى تحت التايتل والقدمان فوق صف الأزرار.
+func _fit_landscape(inst: Node3D) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		print("HERO_LAND no_camera")
+		return
+	var f0: float = _hero_bone_frac(inst, cam)
+	if f0 < 0.0:
+		print("HERO_LAND no_bones")
+		return
+	# ١) القدمان على سطح البيدستال — تعديل واحد، وبعدها الموضع العالمي ثابت.
+	var foot_y: float = _hero_foot_world_y(inst)
+	inst.position.y += (1.60 - foot_y)
+	print("HERO_LAND feet_on_pedestal dy=", snappedf(1.60 - foot_y, 0.01), " pos_y=", snappedf(inst.position.y, 0.01))
+	# ٢) الحجم ببُعد الكاميرا. الحجم الظاهر ∝ 1/البُعد، فالبُعد الجديد = البُعد × frac/الهدف.
+	for pass_i in range(1, 5):
+		var frac: float = _hero_bone_frac(inst, cam)
+		if frac < 0.001:
+			break
+		var dist: float = (inst.global_position - cam.global_position).dot(-cam.global_transform.basis.z)
+		var want: float = dist * (frac / 0.585)
+		print("HERO_LAND pass=", pass_i, " frac=", snappedf(frac, 0.001), " dist=", snappedf(dist, 0.01), " want=", snappedf(want, 0.01))
+		if absf(frac - 0.585) <= 0.03:
+			break
+		cam.position += cam.global_transform.basis.z * (want - dist)
+	# ٣) الارتفاع: القدمان فوق صف الأزرار (هدف ٠٫٨٠ من ارتفاع الشاشة).
+	for pass_i in range(1, 5):
+		_hero_bone_frac(inst, cam)
+		var d: float = 0.80 - _last_foot_frac
+		var dist2: float = (inst.global_position - cam.global_position).dot(-cam.global_transform.basis.z)
+		var vis_h: float = 2.0 * maxf(dist2, 0.1) * tan(deg_to_rad(cam.fov * 0.5))
+		print("HERO_LAND foot step=", pass_i, " foot_frac=", snappedf(_last_foot_frac, 0.001), " d=", snappedf(d, 0.001), " vis_h=", snappedf(vis_h, 0.01))
+		if absf(d) <= 0.03:
+			break
+		# القدمان تحت؟ ننزّل الكاميرا (الحسم: نزول الكاميرا بيرفع الجسم في الكادر).
+		cam.position.y += d * vis_h * 0.5
+	print("HERO_LAND final frac=", snappedf(_hero_bone_frac(inst, cam), 0.001), " foot_frac=", snappedf(_last_foot_frac, 0.001), " head=", snappedf(_hero_head_px(inst, cam), 0.001))
+
+
+func _hero_foot_world_y(inst: Node3D) -> float:
+	var sk: Skeleton3D = null
+	for x in inst.find_children("*", "Skeleton3D", true, false):
+		sk = x
+		break
+	if sk == null:
+		return inst.global_position.y
+	for bi in sk.get_bone_count():
+		var nm := String(sk.get_bone_name(bi)).to_lower()
+		if nm.contains("leftfoot") or nm.contains("rightfoot"):
+			return (sk.global_transform * sk.get_bone_global_pose(bi).origin).y
+	return inst.global_position.y
+
+
+func _hero_head_px(inst: Node3D, cam: Camera3D) -> float:
+	var sk: Skeleton3D = null
+	for x in inst.find_children("*", "Skeleton3D", true, false):
+		sk = x
+		break
+	if sk == null:
+		return 1.0
+	for bi in sk.get_bone_count():
+		if String(sk.get_bone_name(bi)).to_lower().contains("head"):
+			var p: Vector3 = sk.global_transform * sk.get_bone_global_pose(bi).origin
+			return cam.unproject_position(p).y / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	return 1.0
