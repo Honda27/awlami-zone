@@ -272,6 +272,14 @@ func _maybe_shot() -> void:
 					mx2 = lum2
 				if lum2 > 120:
 					bright2 += 1
+		var gb := 0.0
+		var gn := 0
+		for yy2 in range(int(h2 * 0.75), h2, 2):
+			for xx2 in range(0, w2, 2):
+				var c3 := img.get_pixel(xx2, yy2)
+				gb += c3.r * 255.0 * 0.299 + c3.g * 255.0 * 0.587 + c3.b * 255.0 * 0.114
+				gn += 1
+		print("LW_GROUND_LUM mean=", snappedf(gb / float(maxi(gn, 1)), 0.1))
 		print("LW_NIGHT_SKY scene=game pixels=", int(w2 / 2) * int(h2 * 0.45 / 2), " bright=", bright2, " max_lum=", mx2,
 			" bg_mode=", (dn.env.background_mode if dn != null and dn.env != null else -1))
 	if dn != null and dn.env != null and dn.env.sky != null and dn.env.sky.sky_material is ShaderMaterial:
@@ -284,6 +292,30 @@ func _maybe_shot() -> void:
 			" starfield=", m9.get_shader_parameter("starfield_enabled"), " starmap=", m9.get_shader_parameter("starmap_enabled"))
 	if dn != null and dn.star_dome != null:
 		print("LW_STARDOME_STATE vis=", dn.star_dome.is_visible_in_tree(), " pos=", dn.star_dome.global_position, " alpha=", dn.star_mat.albedo_color.a if dn.star_mat != null else -1.0)
+	if life != null and life.hero_nodes.size() > 0:
+		var hn9: Node3D = life.hero_nodes[0]["node"]
+		if hn9 != null and is_instance_valid(hn9):
+			var k9 := 0
+			for mi9 in hn9.find_children("*", "MeshInstance3D", true, false):
+				var m9b := mi9 as MeshInstance3D
+				if m9b.mesh == null:
+					continue
+				for si in m9b.mesh.get_surface_count():
+					var mat9 = m9b.mesh.surface_get_material(si)
+					var has_tex := false
+					var mat_name := "none"
+					if mat9 is StandardMaterial3D:
+						has_tex = (mat9 as StandardMaterial3D).albedo_texture != null
+						mat_name = (mat9 as StandardMaterial3D).resource_name
+					elif mat9 is ShaderMaterial:
+						mat_name = "shader"
+					print("LW_HERO_MAT mi=", m9b.name, " surf=", si, " mat=", mat_name, " tex=", has_tex)
+					k9 += 1
+					if k9 > 8:
+						break
+				if k9 > 8:
+					break
+			print("LW_HERO_MAT checked=", k9)
 	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
 		" hour=", snappedf(hour, 0.01), " weather=", (wx.state if wx != null else "clear"),
 		" heroes=", (life.hero_count if life != null else 0),

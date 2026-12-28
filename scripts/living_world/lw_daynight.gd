@@ -331,7 +331,7 @@ func _make_star_dome() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777001
 	var quad := QuadMesh.new()
-	quad.size = Vector2(9.0, 9.0)
+	quad.size = Vector2(11.0, 11.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1, 1, 1, 1)
@@ -347,7 +347,7 @@ func _make_star_dome() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = quad
-	var count := 900
+	var count := 2500
 	mm.instance_count = count
 	var r := 1500.0
 	for i in count:
