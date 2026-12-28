@@ -890,10 +890,24 @@ func _combattest() -> void:
 		print("COMBATTEST no_bot")
 		get_tree().quit()
 		return
+	# 28-12 (main ٨:٣٥): البوت كان بيتحط في اتجاه نظرة اللاعب — وطلع فيه حيطة على ٢.٥ م
+	# فكل طلقة كانت بتضرب KitBody. بنختار أوسع اتجاه ب٨ رايكاست ونحط البوت فيه.
 	var _fw: Vector3 = -player.global_transform.basis.z
 	_fw.y = 0.0
 	_fw = _fw.normalized()
-	var _bp: Vector3 = player.global_position + _fw * 15.0
+	var _best_free := -1.0
+	for _k9 in 16:
+		var _a9: float = TAU * float(_k9) / 16.0
+		var _d9 := Vector3(cos(_a9), 0.0, sin(_a9))
+		var _q9 := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.2, 0), player.global_position + Vector3(0, 1.2, 0) + _d9 * 20.0, 3, [player.get_rid()])
+		var _h9: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q9)
+		var _free9: float = 20.0 if _h9.is_empty() else player.global_position.distance_to(_h9["position"])
+		if _free9 > _best_free:
+			_best_free = _free9
+			_fw = _d9
+	# لو أوسع اتجاه ٥ متر، نحط البوت على ٤ متر — مش ١٥ ورا حيطة.
+	var _range: float = minf(15.0, maxf(3.0, _best_free - 1.0))
+	var _bp: Vector3 = player.global_position + _fw * _range
 	_bp.y = height_at(_bp.x, _bp.z) + 0.1
 	# نجمّده الأول (process + physics) وبعدها نحط الموضع — كان بيرجع لمكانه.
 	_bt.set_process(false)
@@ -905,7 +919,8 @@ func _combattest() -> void:
 	_bt.global_transform.origin = _bp
 	for _i in 5:
 		await get_tree().process_frame
-	print("COMBAT_SETUP dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " bot_frozen=true bot_hp=", snappedf(_bt.hp, 0.1),
+	player.look_at(Vector3(_bp.x, player.global_position.y, _bp.z), Vector3.UP)
+	print("COMBAT_SETUP free_m=", snappedf(_best_free, 0.1), " dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " bot_frozen=true bot_hp=", snappedf(_bt.hp, 0.1),
 		" t=", snappedf(match_time, 0.1), " player=", player.global_position, " air=", String(player.get("air")),
 		" bot=", _bt.global_position, " want=", _bp, " auth=", Net.is_authority(), " layer=", _bt.collision_layer)
 	var _bhp0: float = _bt.hp
@@ -2734,7 +2749,37 @@ func snap_to_road(p: Vector3) -> Vector3:
 		if _dd2 < _bd2:
 			_bd2 = _dd2
 			_bs = _pp
+	# 28-12 (main ٨:٣٥): النقطة كانت بتلزق اللاعب في الحيطة (MOVETEST: ٣ اتجاهات مسدودة
+	# عند ٠.٠ م). بنبعد لغاية ٢.٥ م خلو من أقرب مبنى.
+	if _clearance(_bs) < 2.5:
+		var _fixed := false
+		for _kk in 24:
+			var _aa: float = TAU * float(_kk) / 24.0
+			for _rr2 in [1.0, 1.8, 2.6, 3.4]:
+				var _cand2 := Vector3(_bs.x + cos(_aa) * float(_rr2), 0.0, _bs.z + sin(_aa) * float(_rr2))
+				if _clearance(_cand2) >= 2.5:
+					_bs = _cand2
+					_fixed = true
+					break
+			if _fixed:
+				break
 	_bs.y = height_at(_bs.x, _bs.z) + 0.2
+	# 28-12: خلو النقطة مقاس بـ٨ رايكاست أفقي — الشرط min_m ≥ 1.5.
+	var _minm := 9999.0
+	var _blocked := 0
+	for _k8 in 8:
+		var _a8: float = TAU * float(_k8) / 8.0
+		var _d8 := Vector3(cos(_a8), 0.0, sin(_a8))
+		var _q8 := PhysicsRayQueryParameters3D.create(Vector3(_bs.x, _bs.y + 0.9, _bs.z), Vector3(_bs.x, _bs.y + 0.9, _bs.z) + _d8 * 2.0, 3, [player.get_rid()] if player != null else [])
+		var _h8: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q8)
+		if _h8.is_empty():
+			_minm = 2.0
+		else:
+			var _dd8: float = Vector3(_bs.x, _bs.y + 0.9, _bs.z).distance_to(_h8["position"])
+			_minm = minf(_minm, _dd8)
+			if _dd8 < 1.5:
+				_blocked += 1
+	print("SPAWN_CLEARANCE pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " min_m=", snappedf(_minm, 0.01), " blocked_count=", _blocked)
 	print("SPAWN_OK pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " sites=", _sites_n,
 		" town_ready=", _ready, " nearest_house_m=", snappedf(_clearance(_bs), 0.1))
 	return _bs

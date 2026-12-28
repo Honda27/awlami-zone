@@ -588,6 +588,11 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 	dir = (dir + side * randf_range(-r, r) + up * randf_range(-r, r)).normalized()
 	var query = PhysicsRayQueryParameters3D.create(from, from + dir * 500.0, 3, [get_rid()])
 	var hit = get_world_3d().direct_space_state.intersect_ray(query)
+	# 28-12 (main ٨:٣٥): تشخيص كل طلقة — أول نود بيلمسه الشعاع، ومن أي نقطة طلعت.
+	if self == game.player and OS.get_cmdline_user_args().has("--shotdiag"):
+		print("SHOT_DIAG from=", from, " dir=", dir, " first=", (str(hit["collider"].name) if hit else "none"),
+			" is_char=", (hit != null and hit["collider"].has_method("take_damage")),
+			" end=", (hit["position"] if hit else from + dir * 500.0))
 	var end = from + dir * 200.0
 	if hit:
 		end = hit["position"]
