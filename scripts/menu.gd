@@ -693,6 +693,11 @@ func _make_hero():
 		# 26-12: «أول كليب فيه idle» كان بيختار 2H_Melee_Idle (واقف بشوكة). الأولوية
 		# للكليب المسمى Idle بالحرف، وبعده Unarmed_Idle، وبعدها أي idle.
 		var _list: Array = (ap as AnimationPlayer).get_animation_list()
+		# 28-12: --clip= من سطر الأوامر بيشغّل كليب معيّن (للفحص البصري).
+		for _ca in OS.get_cmdline_user_args():
+			if _ca.begins_with("--clip=") and _list.has(_ca.substr(7)):
+				anim_name = _ca.substr(7)
+				break
 		for _want in ["Rifle_Idle", "Idle", "idle", "Idle_Loop", "Unarmed_Idle", "Standing_Idle", "2H_Melee_Idle"]:
 			if _list.has(_want):
 				anim_name = _want
@@ -1624,12 +1629,11 @@ var _hero_skel: Skeleton3D = null
 var _hero_hand := -1
 var _hero_gun: Node3D = null
 var _hero_gun_scale := 1.0
+var _gun_diag := 0
 
 func _process(delta):
 	# 28-12: السلاح على وضع عظمة الإيد اليمين كل فريم (نفس طريقة اللوبي).
 	if _hero_gun != null and _hero_skel != null and _hero_hand >= 0 and is_instance_valid(_hero_gun):
-		# 28-12: السلاح في كف الإيد اليمين، والماسورة على محور قدام الشخصية —
-		# مش على محاور العظمة (محاور العظمة بتلف مع الكليب فيطلع السلاح في الصدر).
 		var hp: Vector3 = (_hero_skel.global_transform * _hero_skel.get_bone_global_pose(_hero_hand)).origin
 		var fwd: Vector3 = -_hero_skel.global_transform.basis.z.normalized()
 		var up: Vector3 = _hero_skel.global_transform.basis.y.normalized()
@@ -1637,6 +1641,9 @@ func _process(delta):
 		up = right.cross(fwd).normalized()
 		var b3 := Basis(right, up, -fwd).scaled(Vector3(_hero_gun_scale, _hero_gun_scale, _hero_gun_scale))
 		_hero_gun.global_transform = Transform3D(b3, hp + up * 0.03 + fwd * 0.10)
+		_gun_diag += 1
+		if _gun_diag % 120 == 0:
+			print("HERO_GUN_LIVE hand=", hp.snapped(Vector3(0.01,0.01,0.01)), " gun=", _hero_gun.global_position.snapped(Vector3(0.01,0.01,0.01)), " hero=", hero.global_position.snapped(Vector3(0.01,0.01,0.01)) if hero != null else "noh")
 	t += delta
 	if cam_pivot:
 		cam_pivot.rotation.y = sin(t * 0.18) * 0.12 + 0.10
