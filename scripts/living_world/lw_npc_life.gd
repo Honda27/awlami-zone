@@ -39,6 +39,7 @@ const ANIMAL_TARGET_H := {
 	"res://models/living/animals/Husky.gltf": 0.6,
 	"res://models/living/animals/ShibaInu.gltf": 0.55,
 	"res://models/living/animals/camel_1024.gltf": 2.15,
+	"res://models/living/animals/camel_2048.gltf": 2.15,
 	"res://models/living/animals/cat_carve.glb": 0.69,
 }
 const ANIMAL_PATHS := [
@@ -49,6 +50,7 @@ const ANIMAL_PATHS := [
 	"res://models/living/animals/Donkey.gltf",
 	"res://models/living/animals/Cow.gltf",
 ]
+var _camel_path := "res://models/living/animals/camel_2048.gltf" if OS.get_cmdline_user_args().has("--lwcamel2048") else "res://models/living/animals/camel_1024.gltf"
 var hero_fail := 0
 var car_count := 0
 var bird_count := 0
@@ -149,6 +151,8 @@ func _fix_skin_paths(root_node: Node3D) -> void:
 func _spawn_animals(n: int) -> void:
 	for i in n:
 		var path: String = ANIMAL_PATHS[i % ANIMAL_PATHS.size()]
+		if i == 0:
+			path = _camel_path
 		var node: Node3D = _load_gltf_fixed(path)
 		if node == null:
 			continue

@@ -84,9 +84,16 @@ func _maybe_shot() -> void:
 			centre = H.game.player.global_position
 		elif life != null and life.center != Vector3.ZERO:
 			centre = life.center
+		var close_mode: bool = OS.get_cmdline_user_args().has("--lwclose")
 		var spot := street_origin + street_dir * 9.0
 		spot.y = _ground_y(spot.x, spot.z)
 		var best_dir := street_dir
+		if close_mode:
+			var rd := _road_anchor("شارع الشهداء")
+			if rd.size() >= 5:
+				spot = Vector3(rd[0], rd[1], rd[2])
+				best_dir = Vector3(rd[3], 0.0, rd[4]).normalized()
+				print("LW_ROAD_ANCHOR name=شارع الشهداء x=", spot.x, " z=", spot.z, " y=", spot.y, " dir=", best_dir)
 		var best_free := -1.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 777
@@ -127,29 +134,33 @@ func _maybe_shot() -> void:
 			return
 		# الكادر: الكاميرا بين المباني على ٨ م، والحيوانات والآدميين قدامها
 		var side := Vector3(-best_dir.z, 0.0, best_dir.x)
-		var cam_pos: Vector3 = spot - best_dir * 6.5
+		var cam_pos: Vector3 = spot if close_mode else spot - best_dir * 6.5
 		cam_pos.y = _ground_y_near(cam_pos.x, cam_pos.z, spot.y) + 1.75
-		var look_pos: Vector3 = spot
-		look_pos.y = _ground_y(spot.x, spot.z) + 0.95
+		var look_pos: Vector3 = spot + best_dir * 5.0 if close_mode else spot
+		look_pos.y = (spot.y + 0.95) if close_mode else _ground_y(look_pos.x, look_pos.z) + 0.95
 		if life != null:
 			var offs := [[0.0, 0.0], [1.9, 1.0], [-1.9, 0.4], [0.0, 2.4], [2.4, 2.2]]
+			if close_mode:
+				offs = [[0.0, 4.0], [0.9, 3.2], [-0.9, 3.4], [1.6, 5.0], [2.4, 5.6]]
 			for k in mini(offs.size(), life.animals.size()):
 				var an3: Node3D = life.animals[k]["node"]
 				if an3 == null or not is_instance_valid(an3):
 					continue
 				var p3: Vector3 = spot + side * float(offs[k][0]) + best_dir * float(offs[k][1])
-				p3.y = _ground_y(p3.x, p3.z)
+				p3.y = spot.y if close_mode else _ground_y(p3.x, p3.z)
 				an3.global_position = p3
 				an3.rotation.y = atan2(best_dir.x, best_dir.z)
 				life.animals[k]["target"] = p3
 				print("LW_SHOT_AN idx=", k, " name=", life.animals[k].get("name", "?"), " pos=", p3)
 			var hoffs := [[2.0, -1.6], [-2.2, 1.4], [1.5, 3.2]]
+			if close_mode:
+				hoffs = [[-1.4, 4.2], [1.5, 4.6], [2.2, 6.0]]
 			for k2 in mini(hoffs.size(), life.hero_nodes.size()):
 				var hn3: Node3D = life.hero_nodes[k2]["node"]
 				if hn3 == null or not is_instance_valid(hn3):
 					continue
 				var q3: Vector3 = spot + side * float(hoffs[k2][0]) + best_dir * float(hoffs[k2][1])
-				q3.y = _ground_y(q3.x, q3.z)
+				q3.y = spot.y if close_mode else _ground_y(q3.x, q3.z)
 				hn3.global_position = q3
 				hn3.rotation.y = atan2(-best_dir.x, -best_dir.z)
 				life.hero_nodes[k2]["target"] = q3
@@ -167,6 +178,34 @@ func _maybe_shot() -> void:
 		_shot_cam.fov = 55.0
 		_shot_cam.current = true
 		print("LW_SHOT_CAM cam=", cam_pos, " look=", look_pos, " spot=", spot, " dir=", best_dir)
+		var wnode := get_node_or_null("/root/Main/World")
+		if wnode != null:
+			for ch in wnode.get_children():
+				var line := "LW_TREE name=" + str(ch.name) + " cls=" + ch.get_class()
+				if ch is Node3D:
+					line += " pos=" + str((ch as Node3D).global_position.snapped(Vector3(0.1, 0.1, 0.1)))
+				if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+					var ab := (ch as MeshInstance3D).get_aabb()
+					line += " aabb=" + str(ab.size.snapped(Vector3(0.1, 0.1, 0.1)))
+				print(line)
+		var tb := get_node_or_null("/root/Main/World/TerrainBody")
+		if tb != null:
+			for mi2 in (tb as Node).find_children("*", "MeshInstance3D", true, false):
+				var m4 := mi2 as MeshInstance3D
+				if m4.mesh == null or m4.mesh.get_surface_count() == 0:
+					continue
+				var mat4 := m4.mesh.surface_get_material(0)
+				if mat4 is ShaderMaterial:
+					var sh := mat4 as ShaderMaterial
+					print("LW_TERRAIN_MAT mi=", m4.name, " shader=", (sh.shader.resource_path if sh.shader != null else "null"),
+						" tint_sand=", sh.get_shader_parameter("tint_sand"), " tint_dirt=", sh.get_shader_parameter("tint_dirt"),
+						" sand_tex=", sh.get_shader_parameter("sand_tex"))
+				elif mat4 is StandardMaterial3D:
+					print("LW_TERRAIN_MAT mi=", m4.name, " albedo=", (mat4 as StandardMaterial3D).albedo_color,
+						" tex=", ((mat4 as StandardMaterial3D).albedo_texture.resource_path if (mat4 as StandardMaterial3D).albedo_texture != null else "none"))
+				else:
+					print("LW_TERRAIN_MAT mi=", m4.name, " mat=", mat4)
+				break
 		var sp3 := get_viewport().world_3d.direct_space_state
 		var gh := sp3.intersect_ray(PhysicsRayQueryParameters3D.create(cam_pos + Vector3(0, -0.2, 0), cam_pos + Vector3(0, -5.0, 0)))
 		if gh.size() > 0:
@@ -203,7 +242,7 @@ func _maybe_shot() -> void:
 	else:
 		img = get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("/workspace/shots")
-	var path := "/workspace/shots/lw_heroes.png"
+	var path := "/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else "/workspace/shots/lw_heroes.png"
 	var err := img.save_png(path)
 	var hour := -1.0
 	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:
@@ -350,3 +389,39 @@ func status() -> Dictionary:
 		"build_ms": build_ms,
 		"hour": (dn.sky3d.tod.current_time if dn != null and dn.sky3d != null and dn.sky3d.tod != null else -1.0),
 	}
+
+
+# نقطة على طريق حقيقي من ملف الخريطة (data/map_masaken_el_salam.json) — مش تخمين.
+# بترجع [x, y, z, dx, dz] لنص الطريق، والارتفاع من height_at.
+func _road_anchor(road_name: String) -> Array:
+	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+	if f == null:
+		print("LW_ROAD_ANCHOR fail no_file")
+		return []
+	var txt := f.get_as_text()
+	f.close()
+	var data = JSON.parse_string(txt)
+	if data == null or not (data is Dictionary):
+		print("LW_ROAD_ANCHOR fail parse")
+		return []
+	var roads: Array = data.get("roads", [])
+	for r in roads:
+		if String(r.get("name", "")) != road_name:
+			continue
+		var pts: Array = r.get("pts", [])
+		if pts.size() < 3:
+			return []
+		var i := int(pts.size() / 2)
+		var a: Array = pts[i - 1]
+		var b: Array = pts[i + 1]
+		var px := float(pts[i][0])
+		var pz := float(pts[i][1])
+		var dx := float(b[0]) - float(a[0])
+		var dz := float(b[1]) - float(a[1])
+		var y := 0.0
+		if H != null and H.game != null and H.game.has_method("height_at"):
+			y = float(H.game.height_at(px, pz))
+		print("LW_ROAD_ANCHOR found pts=", pts.size(), " width_m=", r.get("width_m", 0), " len_m=", r.get("len_m", 0))
+		return [px, y, pz, dx, dz]
+	print("LW_ROAD_ANCHOR not_found ", road_name)
+	return []

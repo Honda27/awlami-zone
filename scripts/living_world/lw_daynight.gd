@@ -65,6 +65,11 @@ func build() -> void:
 		e.fog_aerial_perspective = 0.40
 		e.fog_sky_affect = 0.35
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		if OS.get_cmdline_user_args().has("--lwamb0"):
+			e.ambient_light_energy = 0.0
+			e.fog_enabled = false
+			e.fog_aerial_perspective = 0.0
+			print("LW_AB ambient_off=true")
 		we.environment = e
 		W.add_child(we)
 		env_created = true
