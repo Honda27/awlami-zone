@@ -654,9 +654,11 @@ func _make_hero():
 	if _portrait:
 		_fit_hero_to_screen(inst, 0.60, 0.90)
 	else:
-		inst.scale = Vector3(2.2, 2.2, 2.2)
+		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
+		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
+		inst.scale = Vector3(3.2, 3.2, 3.2)
 		inst.position = Vector3(-1.15, 1.60, -1.4)
-		print("HERO_LAND fixed scale=2.2 pos=", inst.position)
+		print("HERO_LAND fixed scale=3.2 pos=", inst.position)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
