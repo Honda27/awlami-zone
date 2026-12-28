@@ -80,20 +80,6 @@ func list_families() -> Array:
 	return out
 
 
-## عدد اللاعبين اللي بيتعرض ويُحسب في الماتش. مش سقف الشبكة.
-func players_to_show(mode: Dictionary) -> int:
-	var field := String(mode.get("players_field", ""))
-	if field == "fixed":
-		return int(mode.get("fixed_players", 0))
-	if field == "players_real":
-		return int(data.get("population", {}).get("players_real", 0))
-	return int(mode.get("max_players", 0))
-
-
-func population() -> Dictionary:
-	return data.get("population", {})
-
-
 func is_unlocked(mode_id: String, family: String, stats: Dictionary) -> bool:
 	var m := get_mode(mode_id, family)
 	if m.is_empty():

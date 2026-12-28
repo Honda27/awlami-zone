@@ -113,7 +113,8 @@ func _load_cards() -> void:
 	if typeof(md) != TYPE_DICTIONARY:
 		return
 	var pop: Dictionary = md.get("population", {})
-	var real_players := int(pop.get("players_real", 0))
+	# ٢٩-١٢: population اتشال من الملف — السقف من players_cap، والعدد الحقيقي من bot_count في main.
+	var real_players := int(pop.get("players_real", md.get("players_cap", 0)))
 	var fams: Array = md.get("families", [])
 	var allf: Array = md.get("formats", [])
 	var contract: Array = (md.get("lobby_cards", {}) as Dictionary).get("cards", [])

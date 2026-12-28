@@ -174,8 +174,7 @@
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق",
-   "max_players": 100,
-   "players_field": "humans"
+   "max_players": 100
   },
   {
    "id": "duo",
@@ -255,8 +254,7 @@
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب",
-   "max_players": 100,
-   "players_field": "humans"
+   "max_players": 100
   },
   {
    "id": "squad",
@@ -336,8 +334,7 @@
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "كشك: إرجاع واحد لكل فريق",
-   "max_players": 100,
-   "players_field": "humans"
+   "max_players": 100
   },
   {
    "id": "arena",
@@ -356,7 +353,6 @@
    "loadout": "fixed",
    "rule_six_words": "٤٠ قتلة أو ٨ دقايق",
    "max_players": 16,
-   "players_field": "fixed",
    "fixed_players": 16,
    "fixed_players_source": "٨ ضد ٨ — مقاس ببجي الرسمي في TDM (pubg.com/en/game-info/arcade/tdm)"
   },
@@ -446,8 +442,7 @@
     }
    },
    "rule_six_words": "لافا بتقفل الأرض كل دقيقة",
-   "max_players": 100,
-   "players_field": "humans"
+   "max_players": 100
   },
   {
    "id": "soiree",
@@ -534,8 +529,7 @@
     }
    },
    "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×",
-   "max_players": 100,
-   "players_field": "humans"
+   "max_players": 100
   },
   {
    "id": "dugri",
@@ -620,8 +614,7 @@
     "loot_bonus_pct": 50
    },
    "rule_six_words": "٩ دقايق ودوائر بضعف السرعة",
-   "max_players": 100,
-   "players_field": "humans"
+   "max_players": 100
   }
  ],
  "families": [
@@ -837,15 +830,19 @@
   ],
   "display": false
  },
- "population": {
-  "max_players": 100,
-  "bots": 12,
-  "humans": 1,
-  "players_real": 13,
-  "players_real_status": "مؤقت — ١ إنسان + ١٢ بوت (أمر البوتات ٢٨ ديسمبر). الرقم النهائي هو اللي الأداء يقيسه، مش رقم مكتوب هنا.",
-  "source": "user://match_config.json → {humans, bots}",
-  "rule": "الشاشة تعرض humans («١») أو بالنص الصريح «١ لاعب · ١٢ بوت». البوتات مش بتتحسب «متصل» أبدًا. players_real مرجع للأداء بس — مش للعرض.",
-  "display_field": "humans",
-  "display_template": "{humans} لاعب · {bots} بوت"
- }
+ "players_source": "main.gd:40 bot_count (runtime) — لا يوجد رقم لاعبين في هذا الملف",
+ "legacy": [
+  {
+   "key": "population",
+   "removed_at": "٢٩ ديسمبر ٢٠٢٦، ١:١٥ ص",
+   "was": {
+    "max_players": 100,
+    "bots": 12,
+    "humans": 1,
+    "players_real": 13
+   },
+   "why": "رقم البوتات (١٢) كان مخترع؛ الصح في الكود main.gd:40 bot_count = 29. والبلوك كان بيانات ميتة: lobby_flat.gd مش بيتحمّل، ودوال mode_rules اللي بتقراه صفر نداء.",
+   "instead": "players_source + max_players"
+  }
+ ]
 }

@@ -53,6 +53,15 @@ func _share_material(m: Material) -> Material:
 
 
 func _glb_mesh(path: String) -> Array:
+	# ٢٩-١٢: الحماية قبل `load` — الأصل الغايب بيسيب سطر لوج واحد بدل خطأ محرك.
+	# الاسم بيفضل في الجدول (مفيش حذف)، بس مش بيتحمّل.
+	if not FileAccess.file_exists(path):
+		var _lp: String = path.get_basename() + "_lod.glb"
+		if FileAccess.file_exists(_lp):
+			path = _lp
+		else:
+			print("PROP absent=", path.get_file().get_basename())
+			return []
 	# ٢٨-١٢ (main ٢٠:٤٩): لو فيه نسخة LOD جنب الأصل، نستخدمها — الأصول التقيلة
 	# (مظلة ٢٠ ألف مثلث) مش مكانها في الشارع.
 	var _lod_p: String = path.get_basename() + "_lod.glb"
