@@ -3058,6 +3058,49 @@ func _finish(victory: bool, rank: int):
 		add_points(pr, "place=" + str(rank))
 	won = victory
 	place = rank
+	# 28-12: كاتب match_summary.json + شاشة النتائج — الملف كان بيتقرا ومفيش حد بيكتبه.
+	_write_match_summary(victory, rank)
+	_show_results()
+
+
+func _write_match_summary(victory: bool, rank: int) -> void:
+	var k := int(player.kills) if player != null else 0
+	var al := alive_count()
+	var secs := int(match_time)
+	var rows := [
+		{"key": "place", "label": "الترتيب", "value": rank + 1, "of": 0},
+		{"key": "kills", "label": "قتلات", "value": k, "of": 0},
+		{"key": "alive", "label": "فضلوا", "value": al, "of": 0},
+		{"key": "seconds", "label": "المدة", "value": secs, "of": 0},
+		{"key": "points", "label": "النقاط", "value": points, "of": 0},
+		{"key": "level", "label": "المستوى", "value": level, "of": 0},
+		{"key": "matches", "label": "ماتشات", "value": matches, "of": 0},
+		{"key": "wins", "label": "انتصارات", "value": wins, "of": 0},
+	]
+	var d := {"victory": victory, "kills": k, "place": rank + 1, "alive": al, "seconds": secs,
+		"points": points, "level": level, "matches": matches, "wins": wins, "display": rows}
+	var f := FileAccess.open("user://match_summary.json", FileAccess.WRITE)
+	if f == null:
+		print("SUMMARY write_failed")
+		return
+	f.store_string(JSON.stringify(d))
+	f.close()
+	print("SUMMARY wrote rows=", rows.size(), " place=", rank + 1, " kills=", k, " alive=", al, " secs=", secs)
+
+
+func _show_results() -> void:
+	var layer: CanvasLayer = null
+	for c in get_children():
+		if c is CanvasLayer:
+			layer = c
+			break
+	if layer == null:
+		print("RESULTS no_layer")
+		return
+	var rs = load("res://scripts/results_screen.gd").new()
+	rs.name = "ResultsScreen"
+	layer.add_child(rs)
+	print("RESULTS shown rows=", rs.display.size(), " victory=", won)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if plane != null:
 		plane.visible = false

@@ -42,6 +42,15 @@ static var _combat_until := 0
 static var _next_hurt_ms := 0
 static var _next_dry_ms := 0
 static var _voice: AudioStreamPlayer
+# 28-12: الحجب والصدى موصولين هنا — المشغل الحقيقي في اللعبة هو ده.
+const OccScript = preload("res://scripts/audio_occlusion.gd")
+const EchScript = preload("res://scripts/audio_echo.gd")
+static var _occ = null
+static var _ech = null
+static var _occ_us := 0.0
+static var _occ_n := 0
+static var _occ_hits := 0
+static var _occ_frames := 0
 
 
 func _ready() -> void:
@@ -68,6 +77,7 @@ static func _setup_pool() -> void:
 		p.unit_size = 6.0
 		p.max_db = 0.0
 		host.add_child(p)
+		_make_source_bus(p, i)
 		_spatial.append(p)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
@@ -128,6 +138,93 @@ static func _log(id: String, at: Variant, p: Node, gain: float) -> void:
 	print("SFX kind=", id, " scene=", _audio_scene, " at=", at, " playing=", p.playing, " len=", snappedf(p.stream.get_length(), 0.001), " gain_db=", gain, " asset=", p.stream.resource_path if p.stream.resource_path != "" else BANK + id + ".ogg")
 
 
+# باص لكل مصدر فيه lowpass + باص Echo مشترك واحد.
+static func _make_source_bus(p: AudioStreamPlayer3D, i: int) -> void:
+	var bname := "S%d" % i
+	var idx := -1
+	for b in AudioServer.bus_count:
+		if AudioServer.get_bus_name(b) == bname:
+			idx = b
+			break
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, bname)
+		AudioServer.set_bus_send(idx, "Master")
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 20000.0
+		AudioServer.add_bus_effect(idx, lp)
+	p.bus = bname
+
+
+static func _make_echo_bus() -> void:
+	for b in AudioServer.bus_count:
+		if AudioServer.get_bus_name(b) == "Echo":
+			return
+	AudioServer.add_bus()
+	var idx := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(idx, "Echo")
+	AudioServer.set_bus_send(idx, "Master")
+	var d := AudioEffectDelay.new()
+	d.dry = 1.0
+	d.tap1_active = true
+	d.tap1_delay_ms = 0.0
+	d.tap1_level_db = -80.0
+	d.feedback_active = true
+	d.feedback_level_db = -20.0
+	AudioServer.add_bus_effect(idx, d)
+
+
+func _physics_process(_delta: float) -> void:
+	if _spatial.is_empty():
+		return
+	if _occ == null:
+		_occ = OccScript.new()
+		_occ.setup()
+		_ech = EchScript.new()
+		_ech.setup()
+		_make_echo_bus()
+	var cam := get_viewport().get_camera_3d()
+	var ear: Vector3 = cam.global_position if cam != null else Vector3.ZERO
+	var w3d := get_viewport().world_3d
+	if w3d == null:
+		return
+	var space := w3d.direct_space_state
+	var live := 0
+	for p in _spatial:
+		if not p.playing:
+			continue
+		live += 1
+		var t0 := Time.get_ticks_usec()
+		var prm: Dictionary = _occ.apply(p.global_position, ear, space)
+		_occ_us += float(Time.get_ticks_usec() - t0)
+		_occ_n += 1
+		var obst := int(prm.get("obstacles", 0))
+		var base := float(p.get_meta("base_db", 0.0))
+		p.volume_db = clampf(base + float(prm.get("volume_db", 0.0)), GAIN_MIN, GAIN_MAX)
+		var bi := AudioServer.get_bus_index(p.bus)
+		var dist := p.global_position.distance_to(ear)
+		var e: Dictionary = _ech.params_for(dist)
+		if bi >= 0:
+			var lp := AudioServer.get_bus_effect(bi, 0)
+			if lp is AudioEffectLowPassFilter:
+				(lp as AudioEffectLowPassFilter).cutoff_hz = float(prm.get("lowpass_hz", 20000.0))
+			AudioServer.set_bus_send(bi, "Echo" if bool(e.get("active", false)) else "Master")
+			var ex := AudioServer.get_bus_effect(AudioServer.get_bus_index("Echo"), 0)
+			if ex is AudioEffectDelay:
+				(ex as AudioEffectDelay).tap1_delay_ms = float(e.get("delay_ms", 0.0))
+				(ex as AudioEffectDelay).tap1_level_db = float(e.get("wet_db", -80.0))
+		if obst > 0:
+			_occ_hits += 1
+			if _occ_hits % 10 == 1:
+				print("AUDIO_OCC_APPLIED kind=%s obstacles=%d cutoff_hz=%.0f vol_db=%.1f dist_m=%.1f echo_ms=%.1f" % [str(p.get_meta("kind", "?")), obst, float(prm.get("lowpass_hz", 0.0)), float(prm.get("volume_db", 0.0)), dist, float(e.get("delay_ms", 0.0))])
+	_occ_frames += 1
+	if _occ_frames % 300 == 0 and _occ_n > 0:
+		print("AUDIO_OCC_RATE live=%d calls=%d avg_us=%.2f hits=%d buses=%d" % [live, _occ_n, _occ_us / float(_occ_n), _occ_hits, AudioServer.bus_count])
+		_occ_us = 0.0
+		_occ_n = 0
+
+
 static func play(kind: String, at: Vector3, db: float = 0.0) -> void:
 	if kind == "step":
 		play_surface("dirt", at, db)
@@ -154,6 +251,8 @@ static func _play_world(id: String, at: Vector3, db: float, legacy: String = "")
 	p.stream = clip
 	p.global_position = at
 	p.volume_db = clampf(db, GAIN_MIN, GAIN_MAX)
+	p.set_meta("base_db", p.volume_db)
+	p.set_meta("kind", id)
 	p.pitch_scale = randf_range(0.96, 1.04) if id.begins_with("footsteps/") or (id.begins_with("weapons/") and id.get_slice("/", 1) in WEAPONS) else 1.0
 	p.play()
 	_played += 1
