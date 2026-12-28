@@ -25,6 +25,8 @@ var _rain_done := false
 var _rain_shot := false
 var _life_shot := false
 var _hero_shot := false
+var _dust_shot := false
+var _dust_wait := -1
 var _hero_cam_set := false
 var _hero_wait := 0
 var _animal_shot := false
@@ -128,6 +130,17 @@ func _process(_delta: float) -> bool:
 	if not _rain_shot:
 		_rain_shot = true
 		_shot("rain", 14.0)
+		return false
+	if not _dust_shot:
+		_dust_shot = true
+		_dn.set_hour(12.0)
+		_wx.set_state("dust")
+		_dust_wait = 0
+		return false
+	if _dust_wait >= 0 and _dust_wait < 6:
+		_dust_wait += 1
+		if _dust_wait >= 6:
+			_shot("dust", 12.0)
 		return false
 	if not _hero_shot:
 		_hero_shot = true

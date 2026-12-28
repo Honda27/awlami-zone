@@ -48,6 +48,7 @@ func build(host) -> void:
 		_lcar = 4
 		_lb = 6
 	life.build(self, hf, rf, _lc, _lcar, _lb)
+	_place_street_life()
 	au = WorldAudio.new(self)
 	au.build(self)
 	built = true
@@ -78,17 +79,17 @@ func _maybe_shot() -> void:
 		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 		# ندوّر على ميدان/شارع واسع حوالين البلدة: نأخذ عينة نقاط ونقيس أقل مسافة حرة
 		# في ٨ اتجاهات — المكان اللي مساحته أكبر هو اللي نصوّر فيه.
-		var centre := Vector3.ZERO
+		var centre := Vector3(STREET_X, 0.0, -70.0)
 		if H != null and H.game != null and H.game.player != null:
 			centre = H.game.player.global_position
 		elif life != null and life.center != Vector3.ZERO:
 			centre = life.center
-		var spot := centre
-		var best_dir := Vector3(1, 0, 1).normalized()
+		var spot := Vector3(STREET_X, _street_y(STREET_X, 0.0), 0.0)
+		var best_dir := Vector3(0, 0, 1).normalized()
 		var best_free := -1.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 777
-		for k in 80:
+		for k in 0:
 			var a := rng.randf() * TAU
 			var r := rng.randf_range(6.0, 55.0)
 			var cand := centre + Vector3(cos(a) * r, 0.0, sin(a) * r)
@@ -123,20 +124,35 @@ func _maybe_shot() -> void:
 			print("LWSHOT FAIL no_target")
 			_shot_stage = 3
 			return
-		# الجمل + الآدمي + قطة في الميدان، والكاميرا على ٦ م
+		# الكادر: الكاميرا بين المباني على ٨ م، والحيوانات والآدميين قدامها
 		var side := Vector3(-best_dir.z, 0.0, best_dir.x)
-		target_node.global_position = spot
-		target_node.rotation.y = atan2(best_dir.x, best_dir.z)
-		if life != null and life.hero_nodes.size() > 0:
-			var hn2: Node3D = life.hero_nodes[0]["node"]
-			if is_instance_valid(hn2):
-				hn2.global_position = spot + side * 2.2
-				hn2.rotation.y = atan2(-best_dir.x, -best_dir.z)
-		if life != null and life.animals.size() > 1:
-			var cn: Node3D = life.animals[1]["node"]
-			if cn != null and is_instance_valid(cn):
-				cn.global_position = spot + side * -1.4
-		var tp: Vector3 = spot
+		var cam_pos: Vector3 = spot - best_dir * 6.2 + side * 0.7
+		cam_pos.y = _ground_y(cam_pos.x, cam_pos.z) + 1.75
+		var look_pos: Vector3 = spot
+		look_pos.y = _ground_y(spot.x, spot.z) + 0.95
+		if life != null:
+			var offs := [[0.0, 0.0], [1.9, 1.0], [-1.9, 0.4], [0.0, 2.4], [2.4, 2.2]]
+			for k in mini(offs.size(), life.animals.size()):
+				var an3: Node3D = life.animals[k]["node"]
+				if an3 == null or not is_instance_valid(an3):
+					continue
+				var p3: Vector3 = spot + side * float(offs[k][0]) + best_dir * float(offs[k][1])
+				p3.y = _ground_y(p3.x, p3.z)
+				an3.global_position = p3
+				an3.rotation.y = atan2(best_dir.x, best_dir.z)
+				life.animals[k]["target"] = p3
+				print("LW_SHOT_AN idx=", k, " name=", life.animals[k].get("name", "?"), " pos=", p3)
+			var hoffs := [[2.0, -1.6], [-2.2, 1.4], [1.5, 3.2]]
+			for k2 in mini(hoffs.size(), life.hero_nodes.size()):
+				var hn3: Node3D = life.hero_nodes[k2]["node"]
+				if hn3 == null or not is_instance_valid(hn3):
+					continue
+				var q3: Vector3 = spot + side * float(hoffs[k2][0]) + best_dir * float(hoffs[k2][1])
+				q3.y = _ground_y(q3.x, q3.z)
+				hn3.global_position = q3
+				hn3.rotation.y = atan2(-best_dir.x, -best_dir.z)
+				life.hero_nodes[k2]["target"] = q3
+				print("LW_SHOT_HERO idx=", k2, " pos=", q3)
 		_shot_vp = SubViewport.new()
 		_shot_vp.size = Vector2i(800, 450)
 		_shot_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -145,16 +161,11 @@ func _maybe_shot() -> void:
 		_shot_cam = Camera3D.new()
 		_shot_cam.name = "LW_ShotCam"
 		_shot_vp.add_child(_shot_cam)
-		_shot_cam.global_position = tp + best_dir * 6.0 + Vector3(0.0, 2.0, 0.0)
-		_shot_cam.look_at(tp + Vector3(0.0, 1.0, 0.0))
+		_shot_cam.global_position = cam_pos
+		_shot_cam.look_at(look_pos)
 		_shot_cam.fov = 55.0
 		_shot_cam.current = true
-		print("LWSHOT_INFO target=", target_node.name, " free_m=", snappedf(best_free, 0.1), " dir=", best_dir)
-		if life != null and life.hero_nodes.size() > 0:
-			var hn2: Node3D = life.hero_nodes[0]["node"]
-			if is_instance_valid(hn2):
-				hn2.global_position = tp + Vector3(-best_dir.z, 0.0, best_dir.x) * 1.6
-				hn2.rotation.y = atan2(-best_dir.x, -best_dir.z)
+		print("LW_SHOT_CAM cam=", cam_pos, " look=", look_pos, " spot=", spot, " dir=", best_dir)
 		_hud_hidden = []
 		for nd in get_tree().root.find_children("*", "CanvasLayer", true, false):
 			var cl := nd as CanvasLayer
@@ -193,6 +204,96 @@ func _maybe_shot() -> void:
 		_shot_vp = null
 	_shot_cam = null
 	_shot_stage = 3
+
+
+const STREET_X := 0.0
+const STREET_Z0 := -20.0
+const STREET_Z1 := 30.0
+
+
+func _street_y(x: float, z: float) -> float:
+	if H != null and H.game != null and H.game.has_method("height_at"):
+		return float(H.game.height_at(x, z))
+	return 0.0
+
+
+var street_origin := Vector3.ZERO
+var street_dir := Vector3(0, 0, -1)
+
+
+func _scan_street() -> void:
+	var space := get_viewport().world_3d.direct_space_state
+	var best_d := -1.0
+	var cands: Array = []
+	for z in [0.0, 26.5, 53.0, -26.5, -53.0, 79.5]:
+		cands.append([Vector3(0.0, 0.0, z), Vector3(0.0, 0.0, -1.0)])
+		cands.append([Vector3(0.0, 0.0, z), Vector3(0.0, 0.0, 1.0)])
+	for x in [0.0, 26.5, 53.0, -26.5]:
+		cands.append([Vector3(x, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0)])
+		cands.append([Vector3(x, 0.0, 0.0), Vector3(1.0, 0.0, 0.0)])
+	for c in cands:
+		var p: Vector3 = (c[0] as Vector3) + Vector3(0.0, 1.5, 0.0)
+		var dir: Vector3 = c[1]
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + dir * 70.0))
+		var d := 70.0
+		if hit.size() > 0:
+			d = p.distance_to(hit["position"])
+		if d > best_d:
+			best_d = d
+			street_origin = c[0]
+			street_dir = dir
+	print("LW_STREET_SCAN origin=", street_origin, " dir=", street_dir, " clear=", best_d)
+
+
+func _ground_y(x: float, z: float) -> float:
+	var space := get_viewport().world_3d.direct_space_state
+	var from := Vector3(x, 80.0, z)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, Vector3(x, -40.0, z)))
+	if hit.size() > 0:
+		return (hit["position"] as Vector3).y
+	return _street_y(x, z)
+
+
+func _street_at(d: float, side: float) -> Vector3:
+	var p: Vector3 = street_origin + street_dir * d
+	var right := Vector3(-street_dir.z, 0.0, street_dir.x)
+	p += right * side
+	p.y = _ground_y(p.x, p.z)
+	return p
+
+
+func _place_street_life() -> void:
+	if life == null:
+		return
+	_scan_street()
+	var plan := [
+		[0, 10.0, -1.4], [6, 13.0, 1.3], [4, 17.0, -1.5], [1, 21.0, 1.2], [2, 25.0, -1.2],
+	]
+	for pr in plan:
+		var idx: int = pr[0]
+		var d: float = pr[1]
+		var side: float = pr[2]
+		if idx >= life.animals.size():
+			continue
+		var node: Node3D = life.animals[idx]["node"]
+		if node == null or not is_instance_valid(node):
+			continue
+		var sp := _street_at(d, side)
+		node.global_position = sp
+		life.animals[idx]["target"] = _street_at(d + 3.0, side)
+	var spots := [[7.5, 1.7], [15.0, -1.8], [23.0, 1.9]]
+	for i in mini(spots.size(), life.hero_nodes.size()):
+		var hn: Node3D = life.hero_nodes[i]["node"]
+		if hn == null or not is_instance_valid(hn):
+			continue
+		var sp2 := _street_at(spots[i][0], spots[i][1])
+		hn.global_position = sp2
+		life.hero_nodes[i]["target"] = _street_at(float(spots[i][0]) + 3.0, float(spots[i][1]))
+	for ai in mini(plan.size(), life.animals.size()):
+		var an: Node3D = life.animals[ai]["node"]
+		if an != null and is_instance_valid(an):
+			print("LW_AN_POS idx=", ai, " pos=", an.global_position, " vis=", an.visible, " scale=", an.scale)
+	print("LW_STREET animals=", mini(plan.size(), life.animals.size()), " civilians=", mini(spots.size(), life.hero_nodes.size()), " origin=", street_origin)
 
 
 func tick(delta: float) -> void:

@@ -38,11 +38,11 @@ const ANIMAL_TARGET_H := {
 	"res://models/living/animals/Donkey.gltf": 1.2,
 	"res://models/living/animals/Husky.gltf": 0.6,
 	"res://models/living/animals/ShibaInu.gltf": 0.55,
-	"res://models/living/animals/camel_slim.glb": 2.15,
+	"res://models/living/animals/camel_1024.gltf": 2.15,
 	"res://models/living/animals/cat_carve.glb": 0.69,
 }
 const ANIMAL_PATHS := [
-	"res://models/living/animals/camel_slim.glb",
+	"res://models/living/animals/camel_1024.gltf",
 	"res://models/living/animals/cat_carve.glb",
 	"res://models/living/animals/Husky.gltf",
 	"res://models/living/animals/ShibaInu.gltf",
