@@ -65,11 +65,10 @@ func build(host_node: Node3D, height_callable: Callable, road_callable: Callable
 func _spawn_heroes(n: int) -> void:
 	for i in n:
 		var path: String = hero_paths[i % hero_paths.size()]
-		var ps: PackedScene = load(path)
-		if ps == null:
+		var node: Node3D = _load_gltf_fixed(path)
+		if node == null:
 			hero_fail += 1
 			continue
-		var node: Node3D = ps.instantiate()
 		root.add_child(node)
 		var p := _pick_point(10.0, 45.0, true)
 		node.global_position = p
@@ -84,6 +83,40 @@ func _spawn_heroes(n: int) -> void:
 		hero_nodes.append({"node": node, "target": _pick_point(10.0, 60.0, true),
 			"speed": _rng.randf_range(0.9, 1.5)})
 		hero_count += 1
+
+
+# نفس مسار القائمة: الموديل المستورد بيفقد مادته (HERO_TEXCHECK missing)، فبنعيد بناء
+# المشهد من الـGLB نفسه بـGLTFDocument — المادة بترجع كاملة. ده اللي بيخلي الميش يبان.
+func _load_gltf_fixed(path: String) -> Node3D:
+	var abs_path := ProjectSettings.globalize_path(path)
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(abs_path, st) == OK:
+		var n: Node3D = d.generate_scene(st)
+		if n != null:
+			_fix_skin_paths(n)
+			return n
+	var ps: PackedScene = load(path)
+	if ps != null:
+		return ps.instantiate()
+	return null
+
+
+# نفس إصلاح القائمة (HERO_MESH_FIX): ميشات بتيجي بـskin=false وskeleton_path فاضي فمش بتترسم.
+func _fix_skin_paths(root_node: Node3D) -> void:
+	var skels: Array = root_node.find_children("*", "Skeleton3D", true, false)
+	if skels.size() == 0:
+		return
+	var sk: Skeleton3D = skels[0]
+	var fixed := 0
+	for m in root_node.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if String(mi.skeleton) == "":
+			mi.skeleton = mi.get_path_to(sk)
+			fixed += 1
+	print("LW_SKINFIX meshes_fixed=", fixed, " bones=", sk.get_bone_count())
 
 
 func _find_anim(n: Node) -> AnimationPlayer:

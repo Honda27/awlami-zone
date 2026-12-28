@@ -24,6 +24,9 @@ var _wait := 0
 var _rain_done := false
 var _rain_shot := false
 var _life_shot := false
+var _hero_shot := false
+var _hero_cam_set := false
+var _hero_wait := 0
 
 
 func _initialize() -> void:
@@ -122,6 +125,47 @@ func _process(_delta: float) -> bool:
 	if not _rain_shot:
 		_rain_shot = true
 		_shot("rain", 14.0)
+		return false
+	if not _hero_shot:
+		_hero_shot = true
+		_hero_wait = 0
+		_wx.set_state("clear")
+		_dn.set_hour(10.0)
+		for _i in 30:
+			_life.tick(0.08, float(_i) * 0.08)
+		var h = _life.hero_nodes[0]["node"] if _life.hero_nodes.size() > 0 else null
+		if h != null:
+			var cfwd: Vector3 = -_cam.global_transform.basis.z
+			cfwd.y = 0.0
+			cfwd = cfwd.normalized()
+			var spot: Vector3 = _cam.global_position + cfwd * 5.0
+			spot.y = 0.0
+			h.global_position = spot
+			h.rotation.y = atan2(-cfwd.x, -cfwd.z)
+			h.scale = Vector3(1.0, 1.0, 1.0)
+			var apx: AnimationPlayer = _life._find_anim(h)
+			if apx != null:
+				apx.stop()
+				print("LWDBG anim_stopped clips=", apx.get_animation_list().size())
+			var sks: Array = h.find_children("*", "Skeleton3D", true, false)
+			if sks.size() > 0:
+				var sk0 := sks[0] as Skeleton3D
+				print("LWDBG skel bones=", sk0.get_bone_count(), " pose0=", sk0.get_bone_pose_position(0),
+					" global_pose0=", sk0.global_transform * sk0.get_bone_global_pose(0))
+			var root_scale: Vector3 = h.global_transform.basis.get_scale()
+			print("LWDBG hero_moved_to=", h.global_position, " world_scale=", root_scale, " cam=", _cam.global_position)
+		if h != null:
+			var meshes: Array = h.find_children("*", "MeshInstance3D", true, false)
+			var vis := 0
+			for m in meshes:
+				var mi := m as MeshInstance3D
+				if mi.is_visible_in_tree():
+					vis += 1
+			var mi0 := meshes[0] as MeshInstance3D
+			var ab: AABB = mi0.mesh.get_aabb() if mi0.mesh != null else AABB()
+			print("LWDBG hero pos=", h.global_position, " meshes=", meshes.size(), " visible=", vis,
+				" aabb_size=", ab.size, " skinned=", mi0.skin != null, " cam=", _cam.global_position)
+		_shot("heroes", 10.0)
 		return false
 	if not _life_shot:
 		_life_shot = true

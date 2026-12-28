@@ -46,33 +46,87 @@ func build(host) -> void:
 	print("LW_CORE built=", built, " build_ms=", build_ms, " systems=daynight,weather,life,audio")
 
 
-# كادر من داخل الماتش — تحت العلم --lwshot، بعد ٨ ثواني لعب (وقت كافي لبناء العالم).
-var _shot_at := 5.0
-var _shot_done := false
+# كادر من داخل الماتش — تحت العلم --lwshot. بيصوّر من كاميرا مؤقتة جنب أقرب شخصية
+# حقيقية، لأن كاميرا اللاعب ساعتها بتكون في السما (براشوت) ومش بتبان الناس.
+var _shot_at := 3.0
+var _shot_stage := 0
+var _shot_cam: Camera3D = null
+var _prev_cam: Camera3D = null
+var _hud_hidden: Array = []
 
 
 func _maybe_shot() -> void:
-	if _shot_done or not OS.get_cmdline_user_args().has("--lwshot"):
+	if _shot_stage >= 3 or not OS.get_cmdline_user_args().has("--lwshot"):
 		return
-	if t < _shot_at:
+	if _shot_stage == 0:
+		if t < _shot_at:
+			return
+		if life == null or life.hero_nodes.size() == 0:
+			print("LWSHOT FAIL no_heroes")
+			_shot_stage = 3
+			return
+		# بنحط الشخصية قدام كاميرا اللاعب نفسها (الكاميرا الوحيدة المضمونة في الماتش)
+		var hero: Node3D = null
+		for h in life.hero_nodes:
+			var n: Node3D = h["node"]
+			if n != null and is_instance_valid(n):
+				hero = n
+				break
+		if hero == null:
+			print("LWSHOT FAIL no_valid_hero")
+			_shot_stage = 3
+			return
+		var cam: Camera3D = null
+		var vp0 := get_viewport()
+		if vp0 != null:
+			cam = vp0.get_camera_3d()
+		if cam == null:
+			print("LWSHOT FAIL no_player_cam")
+			_shot_stage = 3
+			return
+		var fwd: Vector3 = -cam.global_transform.basis.z
+		fwd.y = 0.0
+		if fwd.length() < 0.01:
+			fwd = Vector3.FORWARD
+		fwd = fwd.normalized()
+		var spot: Vector3 = cam.global_position + fwd * 3.4
+		spot.y = float(H.game.height_at(spot.x, spot.z)) if H != null and H.game != null else spot.y
+		hero.global_position = spot
+		hero.rotation.y = atan2(-fwd.x, -fwd.z)
+		_hud_hidden = []
+		for nd in get_tree().root.find_children("*", "CanvasLayer", true, false):
+			var cl := nd as CanvasLayer
+			if cl != null and cl.visible:
+				cl.visible = false
+				_hud_hidden.append(cl)
+		_shot_stage = 1
 		return
-	_shot_done = true
+	if _shot_stage == 1:
+		_shot_stage = 2
+		return
+	# المرحلة ٢: الفريم اللي الكاميرا فيه اترسم — نلقط ونرجّع كاميرا اللاعب
 	var vp := get_viewport()
-	if vp == null:
-		print("LWSHOT FAIL no_viewport")
-		return
-	var img := vp.get_texture().get_image()
+	var img: Image = vp.get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("/workspace/shots")
-	var path := "/workspace/shots/lw_match.png"
+	var path := "/workspace/shots/lw_heroes.png"
 	var err := img.save_png(path)
 	var hour := -1.0
 	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:
 		hour = dn.sky3d.tod.current_time
-	var wstate: String = (wx.state if wx != null else "clear")
 	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
-		" hour=", snappedf(hour, 0.01), " weather=", wstate,
-		" civ=", (life.civ_count if life != null else 0), " cars=", (life.car_count if life != null else 0),
-		" birds=", (life.bird_count if life != null else 0))
+		" hour=", snappedf(hour, 0.01), " weather=", (wx.state if wx != null else "clear"),
+		" heroes=", (life.hero_count if life != null else 0),
+		" civ=", (life.civ_count if life != null else 0))
+	for cl2 in _hud_hidden:
+		if is_instance_valid(cl2):
+			(cl2 as CanvasLayer).visible = true
+	_hud_hidden.clear()
+	if _prev_cam != null and is_instance_valid(_prev_cam):
+		_prev_cam.current = true
+	if _shot_cam != null:
+		_shot_cam.queue_free()
+		_shot_cam = null
+	_shot_stage = 3
 
 
 func tick(delta: float) -> void:
