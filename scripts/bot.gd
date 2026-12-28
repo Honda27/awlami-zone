@@ -17,7 +17,9 @@ func setup_bot(owner_game, uniform: Color, blocky_idx: int = -1):
 	# عند t=60 (٢٩ حي بدل ٢٤–٢٧). الانسحاب لوحده كفاية.
 	hp = 100.0
 	max_hp = 100.0
-	_engage_at = 35.0 + randf_range(0.0, 12.0)
+	# 28-12 (main ٨:٢٦): كان ٣٥–٤٧ ثانية — يعني أول ٦٠ ثانية (اللي بنحكم بيها) مفيهاش
+	# ولا اشتباك. بقى ٢٠–٢٤.
+	_engage_at = 20.0 + randf_range(0.0, 4.0)
 	air = "chute"
 	# ٢٤-١٢: البوتات كانت بتتحط على ارتفاع الطيارة (١٦٥م) وتهبط ببراشوت ٩ م/ث = ~١٨ ثانية،
 	# فالماتش كان بيستنى دقيقة قبل ما حد يلعب. بقت على ٤٥م فوق الأرض = ~٥ ثواني.
@@ -175,7 +177,7 @@ func _think():
 		if _quiet():
 			continue
 		# 28-12 (main): اللاعب محمي ٤٥ ثانية بالظبط — حتى لو البوت بدأ يستكشف بدري.
-		if other == game.player and game != null and float(game.match_time) < 45.0:
+		if other == game.player and game != null and float(game.match_time) < 15.0:
 			continue
 		var d = global_position.distance_to(other.global_position)
 		if other.stance == 2:
