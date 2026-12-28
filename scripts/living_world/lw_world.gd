@@ -277,6 +277,13 @@ func _maybe_shot() -> void:
 	if dn != null and dn.env != null and dn.env.sky != null and dn.env.sky.sky_material is ShaderMaterial:
 		var am := dn.env.sky.sky_material as ShaderMaterial
 		print("LW_ACTIVE_SHADER env=", (am.shader.resource_path if am.shader != null else "null"))
+	if dn != null and dn.env != null and dn.env.sky != null and dn.env.sky.sky_material is ShaderMaterial:
+		var m9 := dn.env.sky.sky_material as ShaderMaterial
+		var t9 = m9.get_shader_parameter("star_field_texture")
+		print("LW_STAR_TEX set=", t9 != null, " path=", (t9.resource_path if t9 != null else "none"),
+			" starfield=", m9.get_shader_parameter("starfield_enabled"), " starmap=", m9.get_shader_parameter("starmap_enabled"))
+	if dn != null and dn.star_dome != null:
+		print("LW_STARDOME_STATE vis=", dn.star_dome.is_visible_in_tree(), " pos=", dn.star_dome.global_position, " alpha=", dn.star_mat.albedo_color.a if dn.star_mat != null else -1.0)
 	print("LWSHOT path=", path, " err=", err, " px=", img.get_width(), "x", img.get_height(),
 		" hour=", snappedf(hour, 0.01), " weather=", (wx.state if wx != null else "clear"),
 		" heroes=", (life.hero_count if life != null else 0),
