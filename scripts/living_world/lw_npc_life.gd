@@ -21,6 +21,15 @@ var civ := []      # {pos, dir, speed, target, phase}
 var cars := []     # {pos, dir, speed, target}
 var birds := []    # {ang, radius, alt, speed, phase}
 var civ_count := 0
+# طبقة الشخصيات الحقيقية: نماذج المشروع المرخّصة بأنيميشن مشي (أقرب للمراقب).
+var hero_nodes := []
+var hero_paths := [
+	"res://models/char/new/rb-arab-man-keffiyeh-rifle.glb",
+	"res://models/char/new/rb-arab-woman-abaya-rifle.glb",
+]
+var hero_walk_clips := ["Rifle_Walk", "Walk", "walk"]
+var hero_count := 0
+var hero_fail := 0
 var car_count := 0
 var bird_count := 0
 var _rng := RandomNumberGenerator.new()
@@ -46,8 +55,65 @@ func build(host_node: Node3D, height_callable: Callable, road_callable: Callable
 	_spawn_civilians(n_civ)
 	_spawn_cars(n_car)
 	_spawn_birds(n_bird)
+	_spawn_heroes(10)
 	print("LW_LIFE build civ=", civ_count, " cars=", car_count, " birds=", bird_count,
+		" heroes=", hero_count, " hero_fail=", hero_fail,
 		" height_fn=", height_fn.is_valid(), " road_fn=", road_fn.is_valid())
+
+
+# شخصيات حقيقية: نماذج المشروع نفسها (مسجّلة في ASSET-LICENSES) بأنيميشن المشي.
+func _spawn_heroes(n: int) -> void:
+	for i in n:
+		var path: String = hero_paths[i % hero_paths.size()]
+		var ps: PackedScene = load(path)
+		if ps == null:
+			hero_fail += 1
+			continue
+		var node: Node3D = ps.instantiate()
+		root.add_child(node)
+		var p := _pick_point(10.0, 45.0, true)
+		node.global_position = p
+		var ap := _find_anim(node)
+		if ap != null:
+			for clip in hero_walk_clips:
+				if ap.has_animation(clip):
+					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+					ap.play(clip)
+					ap.speed_scale = _rng.randf_range(0.9, 1.2)
+					break
+		hero_nodes.append({"node": node, "target": _pick_point(10.0, 60.0, true),
+			"speed": _rng.randf_range(0.9, 1.5)})
+		hero_count += 1
+
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	var stack: Array = [n]
+	while stack.size() > 0:
+		var c: Node = stack.pop_back()
+		if c is AnimationPlayer:
+			return c as AnimationPlayer
+		for ch in c.get_children():
+			stack.append(ch)
+	return null
+
+
+func _update_heroes(delta: float) -> void:
+	for h in hero_nodes:
+		var node: Node3D = h["node"]
+		if not is_instance_valid(node):
+			continue
+		var pos := node.global_position
+		var tgt: Vector3 = h["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 2.5:
+			h["target"] = _pick_point(10.0, 60.0, true)
+			continue
+		var dir := to.normalized()
+		pos += dir * float(h["speed"]) * delta
+		pos.y = _ground(pos.x, pos.z)
+		node.global_position = pos
+		node.rotation.y = atan2(dir.x, dir.z)
 
 
 func _make_multimesh(nm: String, mesh: Mesh, count: int, col: Color) -> MultiMeshInstance3D:
@@ -147,6 +213,7 @@ func tick(delta: float, t: float) -> void:
 	_update_civilians(delta, t)
 	_update_cars(delta)
 	_update_birds(delta, t)
+	_update_heroes(delta)
 	var now := Time.get_ticks_msec()
 	if now - _last_report_ms >= 5000:
 		_last_report_ms = now
@@ -221,7 +288,7 @@ func _report(tag: String) -> void:
 		avg_speed /= float(civ.size())
 	print("LW_LIFE tag=", tag, " civ=", civ_count, " cars=", car_count, " birds=", bird_count,
 		" avg_walk_mps=", snappedf(avg_speed, 0.01), " walked_m=", snappedf(_walked_m, 0.1),
-		" draw_sets=3")
+		" draw_sets=3 heroes=", hero_count)
 
 
 func status() -> Dictionary:

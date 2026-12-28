@@ -79,6 +79,27 @@
     "rain_mean_db": -23.0,
     "rain_max_db": -10.2
    }
+  },
+  {
+   "asset": "rb_arab_civilians",
+   "kind": "project_model",
+   "provides": "NPC_LIFE طبقة الشخصيات الحقيقية بأنيميشن مشي",
+   "source": "موجود في المشروع: models/char/new/rb-arab-man-keffiyeh-rifle.glb · rb-arab-woman-abaya-rifle.glb",
+   "license": "حسب ASSET-LICENSES.md (Rocketbox/Microsoft MIT + أصول المشروع)",
+   "installed_path": "models/char/new/",
+   "disk_bytes": 0,
+   "status": "مبني: ١٠ شخصيات بتتحرك بأنيميشن Rifle_Walk جوه الماتش — مفيش كادر لسه",
+   "measured": {
+    "heroes": 10,
+    "hero_fail": 0,
+    "clips": [
+     "Idle_Carry",
+     "Reloading",
+     "Rifle_Idle",
+     "Rifle_Run",
+     "Rifle_Walk"
+    ]
+   }
   }
  ]
 }
