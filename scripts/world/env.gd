@@ -34,9 +34,12 @@ func _make_sky():
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# 23-12: القيم دي هي اللي كانت شغّالة فعلاً (فرع النهار اللي فوق كان بيتلغى هنا).
 	# سايبينها زي ما هي — التغيير المعتمد من main هو fills off + sun 3.0 بس.
-	env.ambient_light_sky_contribution = 0.22
-	env.ambient_light_color = Color(0.58, 0.65, 0.52)
-	env.ambient_light_energy = 0.50
+	# 28-12 (main): الظل كان بيطلع أسود نقي — المصدر SKY بمساهمة ٠٫٢٢ فمكانش فيه ضوء
+	# محيط كافي. بقى مصدر لون صريح سماوي دافي مع طاقة ٠٫٥٥.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_sky_contribution = 0.35
+	env.ambient_light_color = Color(0.55, 0.65, 0.80)
+	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# 23-12: فرع النهار اللي كان ميت بقى اختياري — بيغيّر السما لبنفسجي، فمش الافتراضي
 	if OS.get_cmdline_user_args().has("--dayamb"):

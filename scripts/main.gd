@@ -793,6 +793,8 @@ func _shots3() -> void:
 		await get_tree().process_frame
 	print("SHOTS3 landed t=", snappedf(float(match_time), 0.1), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
 	await _shots3_grab("a")
+	if OS.get_cmdline_user_args().has("--nearmesh") and player != null:
+		_nearmesh_dump(player.global_position)
 	await _shots3_wait(8.0)
 	await _shots3_grab("b")
 	await _shots3_wait(12.0)
@@ -805,6 +807,38 @@ func _shots3_wait(sec: float) -> void:
 	var _w := Time.get_ticks_msec() + int(sec * 1000.0)
 	while Time.get_ticks_msec() < _w:
 		await get_tree().process_frame
+
+
+# 28-12 (main): ليستة الميشات حوالين اللاعب — بتتنادى من الهارنس بعد الهبوط (الموضع الحقيقي).
+func _nearmesh_dump(ref: Vector3, radius: float = 25.0) -> void:
+	var _list: Array = []
+	for _mi in get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
+		var _m := _mi as MeshInstance3D
+		if _m == null or _m.mesh == null:
+			continue
+		var _d: float = _m.global_position.distance_to(ref)
+		if _d > radius:
+			continue
+		var _ab: AABB = _m.mesh.get_aabb()
+		_list.append([_ab.size.x * _ab.size.y * _ab.size.z, _d, _m, _ab])
+	_list.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+	print("NEARMESH2 ref=", ref, " within=", _list.size())
+	for _e in _list.slice(0, 20):
+		var _m2: MeshInstance3D = _e[2]
+		var _ab2: AABB = _e[3]
+		var _info := ""
+		for _si in mini(_m2.mesh.get_surface_count(), 2):
+			var _mat = _m2.material_override
+			if _mat == null:
+				_mat = _m2.mesh.surface_get_material(_si)
+			if _mat is BaseMaterial3D:
+				var _b := _mat as BaseMaterial3D
+				_info += "[s%d alb=%s tex=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null]
+			elif _mat is ShaderMaterial:
+				_info += "[s%d shader=%s] " % [_si, ((_mat as ShaderMaterial).shader.resource_path if (_mat as ShaderMaterial).shader != null else "null")]
+			else:
+				_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
+		print("NEARMESH2 ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1), " shadow=", _m2.cast_shadow, " ", _info)
 
 
 func _shots3_grab(tag: String) -> void:
