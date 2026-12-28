@@ -133,6 +133,13 @@ func run(g):
 	await _step("chunk_nature", H._nature.chunk_multimeshes)
 	H._grass.make_grass_near()
 	H._loot.make_loot_renderers()
+	# ٢٨-١٢ (living world): طبقة الحياة — خطوة إضافية في آخر البناء، تحت العلم --lw بس.
+	# مش بتلمس أي خطوة قبله، ولو العلم مقفول مفيش أي فرق في البناء.
+	if OS.get_cmdline_user_args().has("--lw"):
+		var _lw = load("res://scripts/living_world/lw_world.gd").new()
+		H.add_child(_lw)
+		H.set_meta("lw", _lw)
+		await _step("living_world", _lw.build.bind(H))
 	print("WORLD_BUILD ms=", Time.get_ticks_msec() - _bt0, " density=", H.world_density, " trees=", H.tree_spots.size(), " houses_spots=", H.game.house_spots.size(), " grass_far=", H.grass_count, " grass_near=", H.near_grass_count)
 	H.map_report()
 	H.terrain_report()

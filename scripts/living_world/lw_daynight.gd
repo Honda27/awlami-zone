@@ -1,0 +1,225 @@
+extends RefCounted
+# AWLAMY LIVING WORLD — DAY_NIGHT_SYSTEM
+# وحدة الوقت والنهار/الليل. ملك طبقة الحياة؛ مش بتلمس تضاريس ولا مياه ولا مباني.
+#
+# المصدر: Sky3D (github.com/TokisanGames/Sky3D) — MIT — مثبّت في addons/sky_3d.
+# الطريقة: Sky3D بياخد Environment بتاع اللعبة وبيحط شمسه وقمره وسماسته.
+# شمس اللعبة القديمة (جروب "sun") بتتقفل بالطفي مش بالحذف (قاعدة ١: مفيش حذف).
+#
+# الوقت: دقيقة اللعبة = minutes_per_day دقيقة حقيقية (افتراضي ٢٠) — يعني يوم كامل في ٢٠ دقيقة.
+
+const SKY3D_PATH := "res://addons/sky_3d/src/Sky3D.gd"
+const SKY_SHADER := "res://addons/sky_3d/shaders/SkyMaterial.gdshader"
+const COMPAT_SHADER := "res://addons/sky_3d/shaders/SkyMaterial-Compat.gdshader"
+
+# القاهرة — إحداثيات المنطقة المصرية اللي اللعبة بتبني عليها.
+const LAT_DEG := 30.0444
+const LON_DEG := 31.2357
+const UTC_OFFSET := 2.0
+
+var W = null          # منسّق طبقة الحياة
+var sky3d = null      # عقدة Sky3D
+var env = null        # Environment بتاع اللعبة (نفس اللي main.gd عمله)
+var old_sun = null    # شمس اللعبة القديمة — بتتقفل مش بتتشال
+var old_sky_mat = null  # سما اللعبة القديمة — محفوظة كمرجع (قاعدة ١: مفيش حذف)
+var old_sky_path := ""
+var minutes_per_day := 20.0
+var start_hour := 17.25
+var _reported := false
+var _last_report_ms := 0
+
+
+func _init(host) -> void:
+	W = host
+
+
+func build() -> void:
+	var tree: SceneTree = W.get_tree()
+	if tree == null:
+		tree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		print("LW_DAYNIGHT FAIL no_tree")
+		return
+	var we: WorldEnvironment = _find_world_env(tree)
+	var env_created := false
+	if we == null or we.environment == null:
+		# الماتش مابيعملش WorldEnvironment خالص (main.gd._make_environment معرّفة ومش بتتنادى).
+		# فطبقة الحياة هي اللي بتنشئه — بنفس قيم اللعبة الموثقة (ضباب ٢٥٠–١٤٠٠٠، أمبيَنت ٠٫٥٥).
+		we = WorldEnvironment.new()
+		we.name = "LW_WorldEnvironment"
+		var e := Environment.new()
+		e.background_mode = Environment.BG_SKY
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(0.55, 0.65, 0.80)
+		e.ambient_light_energy = 0.55
+		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		e.tonemap_exposure = 1.0
+		e.tonemap_white = 4.0
+		e.fog_enabled = true
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_light_color = Color(0.86, 0.78, 0.62)
+		e.fog_light_energy = 1.0
+		e.fog_depth_begin = 250.0
+		e.fog_depth_end = 14000.0
+		e.fog_depth_curve = 1.6
+		e.fog_aerial_perspective = 0.40
+		e.fog_sky_affect = 0.35
+		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		we.environment = e
+		W.add_child(we)
+		env_created = true
+		print("LW_DAYNIGHT env_created=true (مفيش WorldEnvironment في المشهد)")
+	env = we.environment
+	# Sky3D مابيستبدلش سما موجودة (شرطه: sky == null). عشان كده بنشيل سما اللعبة من
+	# الـEnvironment ونسجّلها في أرشيف الوحدة (مفيش حذف — المرجع محفوظ ونرجعها لو العلم اتقفل).
+	if env.sky != null and env.sky.sky_material != null:
+		old_sky_mat = env.sky.sky_material
+		old_sky_path = (old_sky_mat.resource_path if old_sky_mat is Resource else "")
+	env.sky = null
+
+	# شمس اللعبة القديمة: تقفيل بالطفي، ومحفوظة في السجل عشان نرجعها لو اتقفل العلم.
+	var suns := tree.get_nodes_in_group("sun")
+	if suns.size() > 0:
+		old_sun = suns[0]
+		if old_sun is DirectionalLight3D:
+			(old_sun as DirectionalLight3D).light_energy = 0.0
+			(old_sun as DirectionalLight3D).visible = false
+	print("LW_DAYNIGHT old_sun_off n=", suns.size(), " old_sky_archived=", old_sky_mat != null, " old_sky_path=", old_sky_path)
+
+	var script: Script = load(SKY3D_PATH)
+	if script == null:
+		print("LW_DAYNIGHT FAIL sky3d_script_missing path=", SKY3D_PATH)
+		return
+	sky3d = script.new()
+	sky3d.name = "LW_Sky3D"
+	sky3d.environment = env
+	sky3d.game_time_enabled = true
+	sky3d.editor_time_enabled = false
+	sky3d.sky_enabled = true
+	sky3d.sun_enabled = true
+	sky3d.moon_enabled = true
+	sky3d.stars_enabled = true
+	sky3d.clouds_enabled = true
+	sky3d.fog_enabled = false
+	W.add_child(sky3d)
+
+	# SkyDome بيبني مشاهده في _ready، وSky3D بيحط environment عليه بعد add_child —
+	# فالمشهد ما بيتبنيش (نجوم/سحاب/غلاف جوي). بنظبط البيئة ونبني المشهد صراحةً.
+	if sky3d.sky != null and not sky3d.sky.is_scene_built:
+		sky3d.sky.environment = env
+		sky3d.sky._build_scene()
+	# نسيج النجوم والسحاب بيتظبط لما السيتتر يتنادى — والقيم الافتراضية مش بتستدعي نفسها،
+	# فبنمرّرها للشيدر صراحةً عشان الليل يبقى فيه نجوم مش تدرّج فاضي.
+	if sky3d.sky != null and sky3d.sky.sky_material != null:
+		var sm_star := sky3d.sky.sky_material as ShaderMaterial
+		var tex_star: Texture2D = load("res://addons/sky_3d/assets/thirdparty/textures/milkyway/StarField.jpg")
+		var tex_map: Texture2D = load("res://addons/sky_3d/assets/thirdparty/textures/milkyway/Milkyway.jpg")
+		var tex_noise: Texture2D = load("res://addons/sky_3d/assets/textures/noise.jpg")
+		sm_star.set_shader_parameter("starfield_enabled", true)
+		sm_star.set_shader_parameter("starmap_enabled", true)
+		if tex_star != null:
+			sm_star.set_shader_parameter("star_field_texture", tex_star)
+		if tex_map != null:
+			sm_star.set_shader_parameter("starmap_texture", tex_map)
+		if tex_noise != null:
+			sm_star.set_shader_parameter("noise_tex", tex_noise)
+		print("LW_DAYNIGHT stars tex_star=", tex_star != null, " tex_map=", tex_map != null, " tex_noise=", tex_noise != null)
+	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
+	_configure_shadows()
+
+	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
+	if sky3d.tod != null:
+		sky3d.tod.minutes_per_day = minutes_per_day
+		sky3d.tod.latitude = deg_to_rad(LAT_DEG)
+		sky3d.tod.longitude = deg_to_rad(LON_DEG)
+		sky3d.tod.utc = UTC_OFFSET
+		sky3d.tod.current_time = start_hour
+		sky3d.tod.resume()
+	# Godot بيرسم بـgl_compatibility هنا، وشيدر Sky3D الرئيسي بيطلب quarter_res subpass
+	# (Forward+/Mobile بس). SkyDome بيختار نسخة Compat لما مشهد السما يتبني؛ بنضمنها هنا
+	# لو لسه ما اتبنتش، عشان السما متطلعش فاضية.
+	if env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var sm0 := env.sky.sky_material as ShaderMaterial
+		var method := RenderingServer.get_current_rendering_method()
+		if method != "forward_plus":
+			var compat: Shader = load(COMPAT_SHADER)
+			print("LW_DAYNIGHT shader_before=", (sm0.shader.resource_path if sm0.shader != null else "null"))
+			if compat != null:
+				sm0.shader = compat
+				print("LW_DAYNIGHT shader=compat path=", compat.resource_path)
+	print("LW_DAYNIGHT method=", RenderingServer.get_current_rendering_method())
+	var mat_ok := false
+	if env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var sm := env.sky.sky_material as ShaderMaterial
+		mat_ok = sm.shader != null and (String(sm.shader.resource_path) == SKY_SHADER or String(sm.shader.resource_path) == COMPAT_SHADER)
+	print("LW_DAYNIGHT build sky3d=", sky3d != null, " tod=", sky3d.tod != null,
+		" sun=", sky3d.sun != null, " moon=", sky3d.moon != null, " dome=", sky3d.sky != null,
+		" sky_shader_ok=", mat_ok, " env_same=", we.environment == env,
+		" minutes_per_day=", minutes_per_day, " start_hour=", start_hour)
+
+
+func _find_world_env(tree: SceneTree) -> WorldEnvironment:
+	var root: Window = tree.root
+	for n in root.find_children("*", "WorldEnvironment", true, false):
+		var we := n as WorldEnvironment
+		if we != null and we.environment != null:
+			return we
+	return null
+
+
+func tick(_delta: float) -> void:
+	if sky3d == null:
+		return
+	if not _reported:
+		_reported = true
+		_report("first")
+	var now := Time.get_ticks_msec()
+	if now - _last_report_ms >= 5000:
+		_last_report_ms = now
+		_report("tick")
+
+
+func _report(tag: String) -> void:
+	var hour := -1.0
+	if sky3d != null and sky3d.tod != null:
+		hour = sky3d.tod.current_time
+	var sun_e := -1.0
+	var moon_e := -1.0
+	if sky3d != null and sky3d.sun != null:
+		sun_e = (sky3d.sun as DirectionalLight3D).light_energy
+	if sky3d != null and sky3d.moon != null:
+		moon_e = (sky3d.moon as DirectionalLight3D).light_energy
+	var amb := -1.0
+	if env != null:
+		amb = env.ambient_light_energy
+	print("LW_TIME tag=", tag, " hour=", snappedf(hour, 0.01), " sun_e=", snappedf(sun_e, 0.01),
+		" moon_e=", snappedf(moon_e, 0.01), " ambient=", snappedf(amb, 0.01),
+		" is_day=", (sky3d != null and sky3d.is_day()))
+
+
+# للسجلات والاختبار: تثبيت الوقت فورًا (الساعة بالكسور، 17.5 = 5:30 م).
+func set_hour(h: float) -> void:
+	if sky3d != null and sky3d.tod != null:
+		sky3d.tod.current_time = clampf(h, 0.0, 23.99)
+		_report("set_hour")
+
+
+# الشمس والقمر في Sky3D بيتولدوا في _ready بتاعه — يعني بعد add_child.
+# من غير ظل الشمس على الأرض الشارع بيبان مسطّح، فبنفعّل الظل صراحةً على الاتنين.
+func _configure_shadows() -> void:
+	for pair in [["sun", sky3d.sun], ["moon", sky3d.moon]]:
+		var nm: String = pair[0]
+		var l = pair[1]
+		if l == null or not (l is DirectionalLight3D):
+			continue
+		var dl := l as DirectionalLight3D
+		dl.shadow_enabled = true
+		dl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		dl.directional_shadow_max_distance = 180.0
+		dl.directional_shadow_split_1 = 0.10
+		dl.directional_shadow_split_2 = 0.25
+		dl.directional_shadow_split_3 = 0.55
+		dl.shadow_bias = 0.03
+		dl.shadow_normal_bias = 1.0
+		dl.shadow_blur = 1.0
+		print("LW_SHADOW light=", nm, " on=", dl.shadow_enabled, " max_dist=", dl.directional_shadow_max_distance)

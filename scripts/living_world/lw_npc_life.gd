@@ -1,0 +1,424 @@
+extends RefCounted
+# AWLAMY LIVING WORLD — NPC_LIFE_SYSTEM + ANIMAL_ECOSYSTEM (طيور) + VEHICLE_SYSTEM (مرور)
+# سكان بيمشوا على الطرق، عربيات بتتحرك، وطيور بتلف فوق.
+#
+# المبدأ: MultiMesh لكل فئة — عدد كبير بأقل عدد نداءات رسم (draw calls).
+# كل الكائنات ليها سلوك حقيقي في الكود: مسار، سرعة، هدف، والتفاف حول الأرض.
+# الأرض بتتاخد من دالة بيدّيها صاحب العالم (height_at في اللعبة، مسطّحة في الاختبار)
+# عشان الوحدة تشتغل جوه اللعبة وبرّاها بنفس الكود.
+
+var W = null
+var root: Node3D = null
+var height_fn: Callable = Callable()
+var road_fn: Callable = Callable()
+var center := Vector3.ZERO
+
+var civ_mm: MultiMeshInstance3D = null
+var car_mm: MultiMeshInstance3D = null
+var bird_mm: MultiMeshInstance3D = null
+
+var civ := []      # {pos, dir, speed, target, phase}
+var cars := []     # {pos, dir, speed, target}
+var birds := []    # {ang, radius, alt, speed, phase}
+var civ_count := 0
+# طبقة الشخصيات الحقيقية: نماذج المشروع المرخّصة بأنيميشن مشي (أقرب للمراقب).
+var hero_nodes := []
+var hero_paths := [
+	"res://models/char/new/rb-arab-man-keffiyeh-rifle.glb",
+	"res://models/char/new/rb-arab-woman-abaya-rifle.glb",
+]
+var hero_walk_clips := ["Rifle_Walk", "Walk", "walk"]
+var hero_count := 0
+var animals := []
+var animal_count := 0
+# Quaternius Ultimate Animated Animals (CC0) — ١٢–١٣ أنيميشن لكل حيوان
+# ارتفاع الكتف الحقيقي بالأمتار لكل حيوان (المصدر: قياسات الأنواع)
+const ANIMAL_TARGET_H := {
+	"res://models/living/animals/Cow.gltf": 1.4,
+	"res://models/living/animals/Donkey.gltf": 1.2,
+	"res://models/living/animals/Husky.gltf": 0.6,
+	"res://models/living/animals/ShibaInu.gltf": 0.55,
+	"res://models/living/animals/camel_1024.gltf": 2.15,
+	"res://models/living/animals/cat_carve.glb": 0.69,
+}
+const ANIMAL_PATHS := [
+	"res://models/living/animals/camel_1024.gltf",
+	"res://models/living/animals/cat_carve.glb",
+	"res://models/living/animals/Husky.gltf",
+	"res://models/living/animals/ShibaInu.gltf",
+	"res://models/living/animals/Donkey.gltf",
+	"res://models/living/animals/Cow.gltf",
+]
+var hero_fail := 0
+var car_count := 0
+var bird_count := 0
+var _rng := RandomNumberGenerator.new()
+var _last_report_ms := 0
+var _walked_m := 0.0
+
+
+func _init(host) -> void:
+	W = host
+
+
+func build(host_node: Node3D, height_callable: Callable, road_callable: Callable, n_civ: int, n_car: int, n_bird: int) -> void:
+	root = Node3D.new()
+	root.name = "LW_Life"
+	host_node.add_child(root)
+	height_fn = height_callable
+	road_fn = road_callable
+	_rng.seed = 424242
+	center = Vector3.ZERO
+	civ_mm = _make_multimesh("LW_Civilians", _human_mesh(), n_civ, Color(0.86, 0.78, 0.62))
+	car_mm = _make_multimesh("LW_Traffic", _car_mesh(), n_car, Color(0.75, 0.30, 0.22))
+	bird_mm = _make_multimesh("LW_Birds", _bird_mesh(), n_bird, Color(0.22, 0.22, 0.26))
+	_spawn_civilians(n_civ)
+	_spawn_cars(n_car)
+	_spawn_birds(n_bird)
+	var _nh := 10
+	if OS.get_cmdline_user_args().has("--lwlight"):
+		_nh = 2
+	_spawn_heroes(_nh)
+	var _na := 8
+	if OS.get_cmdline_user_args().has("--lwlight"):
+		_na = 3
+	_spawn_animals(_na)
+	print("LW_LIFE build civ=", civ_count, " cars=", car_count, " birds=", bird_count,
+		" heroes=", hero_count, " hero_fail=", hero_fail,
+		" height_fn=", height_fn.is_valid(), " road_fn=", road_fn.is_valid())
+
+
+# شخصيات حقيقية: نماذج المشروع نفسها (مسجّلة في ASSET-LICENSES) بأنيميشن المشي.
+func _spawn_heroes(n: int) -> void:
+	for i in n:
+		var path: String = hero_paths[i % hero_paths.size()]
+		var node: Node3D = _load_gltf_fixed(path)
+		if node == null:
+			hero_fail += 1
+			continue
+		root.add_child(node)
+		var p := _pick_point(10.0, 45.0, true)
+		node.global_position = p
+		var ap := _find_anim(node)
+		if ap != null:
+			for clip in hero_walk_clips:
+				if ap.has_animation(clip):
+					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+					ap.play(clip)
+					ap.speed_scale = _rng.randf_range(0.9, 1.2)
+					break
+		hero_nodes.append({"node": node, "target": _pick_point(10.0, 60.0, true),
+			"speed": _rng.randf_range(0.9, 1.5)})
+		hero_count += 1
+
+
+# نفس مسار القائمة: الموديل المستورد بيفقد مادته (HERO_TEXCHECK missing)، فبنعيد بناء
+# المشهد من الـGLB نفسه بـGLTFDocument — المادة بترجع كاملة. ده اللي بيخلي الميش يبان.
+func _load_gltf_fixed(path: String) -> Node3D:
+	var abs_path := ProjectSettings.globalize_path(path)
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(abs_path, st) == OK:
+		var n: Node3D = d.generate_scene(st)
+		if n != null:
+			_fix_skin_paths(n)
+			return n
+	var ps: PackedScene = load(path)
+	if ps != null:
+		return ps.instantiate()
+	return null
+
+
+# نفس إصلاح القائمة (HERO_MESH_FIX): ميشات بتيجي بـskin=false وskeleton_path فاضي فمش بتترسم.
+func _fix_skin_paths(root_node: Node3D) -> void:
+	var skels: Array = root_node.find_children("*", "Skeleton3D", true, false)
+	if skels.size() == 0:
+		return
+	var sk: Skeleton3D = skels[0]
+	var fixed := 0
+	for m in root_node.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if String(mi.skeleton) == "":
+			mi.skeleton = mi.get_path_to(sk)
+			fixed += 1
+	print("LW_SKINFIX meshes_fixed=", fixed, " bones=", sk.get_bone_count())
+
+
+func _spawn_animals(n: int) -> void:
+	for i in n:
+		var path: String = ANIMAL_PATHS[i % ANIMAL_PATHS.size()]
+		var node: Node3D = _load_gltf_fixed(path)
+		if node == null:
+			continue
+		root.add_child(node)
+		var p := _pick_point(6.0, 40.0, false)
+		node.global_position = p
+		# قياس الحجم الحقيقي أول رقم: ارتفاع الميش الأصلي ← معامل التحجيم لارتفاع الكتف
+		var native_h := _mesh_height(node)
+		var target_h: float = float(ANIMAL_TARGET_H.get(path, 1.0))
+		var sc := 1.0
+		if native_h > 0.01:
+			sc = target_h / native_h
+			node.scale = Vector3(sc, sc, sc)
+		print("LW_ANIMAL_SIZE path=", path.get_file(), " native_h=", snappedf(native_h, 0.001),
+			" target_h=", target_h, " scale=", snappedf(sc, 0.001))
+		var ap := _find_anim(node)
+		if ap != null:
+			for clip in ["Walk", "walk", "Gallop", "Trot"]:
+				if ap.has_animation(clip):
+					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+					ap.play(clip)
+					ap.speed_scale = _rng.randf_range(0.8, 1.3)
+					break
+		animals.append({"node": node, "target": _pick_point(6.0, 45.0, false),
+			"speed": _rng.randf_range(0.7, 1.8)})
+		animal_count += 1
+
+
+func _update_animals(delta: float) -> void:
+	for a in animals:
+		var node: Node3D = a["node"]
+		if not is_instance_valid(node):
+			continue
+		var pos := node.global_position
+		var tgt: Vector3 = a["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 1.5:
+			a["target"] = _pick_point(6.0, 45.0, false)
+			continue
+		var dir := to.normalized()
+		pos += dir * float(a["speed"]) * delta
+		pos.y = _ground(pos.x, pos.z)
+		node.global_position = pos
+		node.rotation.y = atan2(dir.x, dir.z)
+
+
+func _mesh_height(n: Node3D) -> float:
+	var total := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var ab: AABB = mi.mesh.get_aabb()
+		if first:
+			total = ab
+			first = false
+		else:
+			total = total.merge(ab)
+	if first:
+		return 0.0
+	return total.size.y
+
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	var stack: Array = [n]
+	while stack.size() > 0:
+		var c: Node = stack.pop_back()
+		if c is AnimationPlayer:
+			return c as AnimationPlayer
+		for ch in c.get_children():
+			stack.append(ch)
+	return null
+
+
+func _update_heroes(delta: float) -> void:
+	for h in hero_nodes:
+		var node: Node3D = h["node"]
+		if not is_instance_valid(node):
+			continue
+		var pos := node.global_position
+		var tgt: Vector3 = h["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 2.5:
+			h["target"] = _pick_point(10.0, 60.0, true)
+			continue
+		var dir := to.normalized()
+		pos += dir * float(h["speed"]) * delta
+		pos.y = _ground(pos.x, pos.z)
+		node.global_position = pos
+		node.rotation.y = atan2(dir.x, dir.z)
+
+
+func _make_multimesh(nm: String, mesh: Mesh, count: int, col: Color) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.instance_count = maxi(count, 1)
+	mm.mesh = mesh
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = nm
+	mmi.multimesh = mm
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = col
+	mat.roughness = 0.85
+	mmi.material_override = mat
+	root.add_child(mmi)
+	return mmi
+
+
+# ---- ميشات بسيطة نصنعها بنفسنا (مش أصول خارجية) ----
+func _human_mesh() -> Mesh:
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.28
+	cap.height = 1.7
+	cap.radial_segments = 8
+	cap.rings = 3
+	return cap
+
+
+func _car_mesh() -> Mesh:
+	var b := BoxMesh.new()
+	b.size = Vector3(1.9, 1.25, 4.3)
+	return b
+
+
+func _bird_mesh() -> Mesh:
+	var p := PrismMesh.new()
+	p.size = Vector3(1.1, 0.18, 0.4)
+	return p
+
+
+func _ground(x: float, z: float) -> float:
+	if height_fn.is_valid():
+		return float(height_fn.call(x, z))
+	return 0.0
+
+
+func _pick_point(rmin: float, rmax: float, want_road: bool) -> Vector3:
+	for _i in 24:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(rmin, rmax)
+		var p := center + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		p.y = _ground(p.x, p.z)
+		if not want_road or not road_fn.is_valid() or bool(road_fn.call(p)):
+			return p
+	return center
+
+
+func _spawn_civilians(n: int) -> void:
+	civ.clear()
+	for i in n:
+		var p := _pick_point(8.0, 120.0, true)
+		var t := _pick_point(8.0, 120.0, true)
+		civ.append({
+			"pos": p, "target": t, "speed": _rng.randf_range(0.9, 1.7),
+			"phase": _rng.randf() * TAU,
+		})
+		civ_count += 1
+
+
+func _spawn_cars(n: int) -> void:
+	cars.clear()
+	for i in n:
+		var p := _pick_point(20.0, 140.0, true)
+		var t := _pick_point(20.0, 140.0, true)
+		cars.append({"pos": p, "target": t, "speed": _rng.randf_range(6.0, 12.0)})
+		car_count += 1
+
+
+func _spawn_birds(n: int) -> void:
+	birds.clear()
+	for i in n:
+		birds.append({
+			"ang": _rng.randf() * TAU,
+			"radius": _rng.randf_range(35.0, 95.0),
+			"alt": _rng.randf_range(14.0, 34.0),
+			"speed": _rng.randf_range(0.12, 0.3),
+			"phase": _rng.randf() * TAU,
+		})
+		bird_count += 1
+
+
+func tick(delta: float, t: float) -> void:
+	if root == null:
+		return
+	_update_civilians(delta, t)
+	_update_cars(delta)
+	_update_birds(delta, t)
+	_update_heroes(delta)
+	_update_animals(delta)
+	var now := Time.get_ticks_msec()
+	if now - _last_report_ms >= 5000:
+		_last_report_ms = now
+		_report("tick")
+
+
+func _update_civilians(delta: float, t: float) -> void:
+	var mm := civ_mm.multimesh
+	for i in civ.size():
+		var c: Dictionary = civ[i]
+		var pos: Vector3 = c["pos"]
+		var tgt: Vector3 = c["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 2.0:
+			c["target"] = _pick_point(8.0, 120.0, true)
+			to = (c["target"] as Vector3) - pos
+			to.y = 0.0
+		if to.length() > 0.01:
+			var dir := to.normalized()
+			var step: float = float(c["speed"]) * delta
+			pos += dir * step
+			_walked_m += step
+			pos.y = _ground(pos.x, pos.z)
+			c["pos"] = pos
+			var bob: float = sin(t * 7.0 + float(c["phase"])) * 0.05
+			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+			mm.set_instance_transform(i, Transform3D(basis, pos + Vector3(0.0, 0.9 + bob, 0.0)))
+			mm.set_instance_color(i, Color(0.86, 0.78, 0.62).lerp(Color(0.55, 0.42, 0.30), float(i % 5) / 5.0))
+
+
+func _update_cars(delta: float) -> void:
+	var mm := car_mm.multimesh
+	for i in cars.size():
+		var c: Dictionary = cars[i]
+		var pos: Vector3 = c["pos"]
+		var tgt: Vector3 = c["target"]
+		var to := tgt - pos
+		to.y = 0.0
+		if to.length() < 4.0:
+			c["target"] = _pick_point(20.0, 140.0, true)
+			to = (c["target"] as Vector3) - pos
+			to.y = 0.0
+		if to.length() > 0.01:
+			var dir := to.normalized()
+			pos += dir * float(c["speed"]) * delta
+			pos.y = _ground(pos.x, pos.z)
+			c["pos"] = pos
+			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+			mm.set_instance_transform(i, Transform3D(basis, pos + Vector3(0.0, 0.7, 0.0)))
+			mm.set_instance_color(i, Color(0.75, 0.30, 0.22).lerp(Color(0.30, 0.42, 0.55), float(i % 4) / 4.0))
+
+
+func _update_birds(delta: float, t: float) -> void:
+	var mm := bird_mm.multimesh
+	for i in birds.size():
+		var b: Dictionary = birds[i]
+		b["ang"] = float(b["ang"]) + float(b["speed"]) * delta
+		var a: float = b["ang"]
+		var r: float = b["radius"]
+		var pos := center + Vector3(cos(a) * r, float(b["alt"]) + sin(t * 0.8 + float(b["phase"])) * 1.5, sin(a) * r)
+		var dir := Vector3(-sin(a), 0.0, cos(a))
+		var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+		mm.set_instance_transform(i, Transform3D(basis, pos))
+
+
+func _report(tag: String) -> void:
+	var avg_speed := 0.0
+	for c in civ:
+		avg_speed += float(c["speed"])
+	if civ.size() > 0:
+		avg_speed /= float(civ.size())
+	print("LW_LIFE tag=", tag, " civ=", civ_count, " cars=", car_count, " birds=", bird_count,
+		" avg_walk_mps=", snappedf(avg_speed, 0.01), " walked_m=", snappedf(_walked_m, 0.1),
+		" draw_sets=3 heroes=", hero_count, " animals=", animal_count)
+
+
+func status() -> Dictionary:
+	return {"civ": civ_count, "cars": car_count, "birds": bird_count, "walked_m": _walked_m}
