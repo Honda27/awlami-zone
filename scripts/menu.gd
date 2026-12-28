@@ -649,7 +649,7 @@ func _make_hero():
 		inst.rotation.y = 0.0
 	# 28-12 (main): القياس من الكادر نفسه — النسبة من ارتفاع الفيوبورت الفعلي مش من
 	# مقاس الشاشة. المتصفح بيبني كانفس بمقاس مختلف عن النافذة، فالتقدير اليدوي بيغلط.
-	_fit_hero_to_screen(inst, 0.60)
+	_fit_hero_to_screen(inst, 0.60 if _portrait else 0.50, 0.90 if _portrait else 0.72)
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
@@ -2864,7 +2864,7 @@ func _hero_bone_frac(inst: Node3D, cam: Camera3D) -> float:
 var _last_foot_frac := 0.0
 
 
-func _fit_hero_to_screen(inst: Node3D, target_frac: float) -> void:
+func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		print("HERO_FIT no_camera")
@@ -2884,7 +2884,7 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float) -> void:
 	# الوقفة: القدمان عند ٠٫٩٠ من ارتفاع الشاشة — بنحرك Y لحد ما توصل.
 	for step_i in range(1, 5):
 		_hero_bone_frac(inst, cam)
-		var d: float = 0.90 - _last_foot_frac
+		var d: float = foot_target - _last_foot_frac
 		print("HERO_FOOT step=", step_i, " foot_frac=", snappedf(_last_foot_frac, 0.001), " d=", snappedf(d, 0.001))
 		if absf(d) <= 0.02:
 			break
