@@ -111,6 +111,45 @@ func run(g):
 	H.map_report()
 	H.terrain_report()
 	H.loot_model_report()
+	# 28-12 (main): ليستة ميشات حول نقطة السبان — رن headless بدون رندر (مفيش ذاكرة كارت).
+	if OS.get_cmdline_user_args().has("--nearmesh"):
+		var _ref: Vector3 = H.game.player.global_position if H.game.player != null else Vector3.ZERO
+		var _list: Array = []
+		var _total := 0
+		var _tris := 0
+		for _mi in H.get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
+			var _m := _mi as MeshInstance3D
+			if _m == null or _m.mesh == null:
+				continue
+			_total += 1
+			if _m.mesh.get_surface_count() > 0:
+				var _a := _m.mesh.surface_get_arrays(0)
+				if _a.size() > 0 and _a[Mesh.ARRAY_VERTEX] != null:
+					_tris += int(_a[Mesh.ARRAY_VERTEX].size()) / 3
+			var _d: float = _m.global_position.distance_to(_ref)
+			if _d > 25.0:
+				continue
+			var _ab: AABB = _m.mesh.get_aabb()
+			_list.append([_ab.size.x * _ab.size.y * _ab.size.z, _d, _m, _ab])
+		_list.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+		print("NEARMESH ref=", _ref, " total_meshes=", _total, " total_tris=", _tris, " within25m=", _list.size())
+		for _e in _list.slice(0, 30):
+			var _m2: MeshInstance3D = _e[2]
+			var _ab2: AABB = _e[3]
+			var _info := ""
+			for _si in mini(_m2.mesh.get_surface_count(), 3):
+				var _mat = _m2.material_override
+				if _mat == null:
+					_mat = _m2.mesh.surface_get_material(_si)
+				if _mat is BaseMaterial3D:
+					var _b := _mat as BaseMaterial3D
+					_info += "[s%d alb=%s tex=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null]
+				else:
+					_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
+			print("NEARMESH ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1),
+				" surf=", _m2.mesh.get_surface_count(), " shadow=", _m2.cast_shadow, " ", _info)
+		print("NEARMESH done")
+		H.game.get_tree().quit()
 	H.name_unnamed_nodes()
 	H.merge_unnamed_statics()
 	H.hide_probe()

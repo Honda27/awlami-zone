@@ -109,7 +109,9 @@ func make_loot_renderers():
 			# 23-12: مادة الموديل metallic=1.0 وrough=1.0 → البندقية بتطلع سودا على الأرض
 			# مادة السلاح (الموديلات من غير تكستشر) — لون مختلف شوية لكل نوع
 			var gmat := StandardMaterial3D.new()
-			gmat.albedo_color = H.GUN_TINT.get(kind, Color(0.147, 0.150, 0.158))
+			# 28-12 (main): الافتراضي كان (0.147,0.150,0.158) — على الرمل بيبان مستطيل أسود.
+			# لون خشب/معدن دافي بدل الأسود.
+			gmat.albedo_color = H.GUN_TINT.get(kind, Color(0.36, 0.29, 0.20))
 			gmat.metallic = 0.05
 			gmat.roughness = 0.60
 			var use_emis: bool = OS.get_cmdline_user_args().has("--emis")
