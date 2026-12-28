@@ -2159,6 +2159,12 @@ func _ready():
 		_borderprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--texshot"):
 		_texshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--rostermeas"):
+		_rostermeas.call_deferred()
+	if OS.get_cmdline_user_args().has("--fightmeas"):
+		_fightmeas.call_deferred()
+	if OS.get_cmdline_user_args().has("--street4"):
+		_street4.call_deferred()
 	if OS.get_cmdline_user_args().has("--bench"):
 		# ٢٩-١٢: شاشة قياس سعة اللاعبين — مفيش شاشة «إعدادات مطوّر» في الريبو، فالفلاج بيفتحها.
 		var _bs = load("res://scripts/dev/bench_screen.gd").new()
@@ -2576,6 +2582,125 @@ func _adapt_physics(avg_frame_ms: float) -> void:
 
 var _face_cam: Camera3D = null
 var _face_dir := Vector3.ZERO
+
+
+func _aabb_h(n: Node3D) -> float:
+	# ٢٩-١٢: ارتفاع AABB بالمتر من العُقدة المحمّلة في المشهد (مش من الكود).
+	var mn := 1.0e9
+	var mx := -1.0e9
+	var any := false
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m == null or m.mesh == null:
+			continue
+		var ab: AABB = m.get_aabb()
+		for k in 8:
+			var c := ab.position + Vector3(ab.size.x * float(k & 1), ab.size.y * float((k >> 1) & 1), ab.size.z * float((k >> 2) & 1))
+			var wy: float = (m.global_transform * c).y
+			mn = minf(mn, wy)
+			mx = maxf(mx, wy)
+			any = true
+	if not any:
+		return 0.0
+	return mx - mn
+
+
+func _rostermeas() -> void:
+	# ٢٩-١٢: قياس كل موديل في models/char/roster/ من العُقدة بعد التحميل.
+	var d := DirAccess.open("res://models/char/roster")
+	if d == null:
+		print("ROSTERMEAS no_dir")
+		get_tree().quit()
+		return
+	var host := Node3D.new()
+	add_child(host)
+	host.global_position = Vector3(0, 400, 0)
+	for f in d.get_files():
+		if not f.ends_with(".glb"):
+			continue
+		var ps := "res://models/char/roster/" + f
+		var n: Node = null
+		if ResourceLoader.exists(ps):
+			var res = load(ps)
+			if res != null:
+				n = res.instantiate()
+		if n == null:
+			# ٢٩-١٢: مفيش .import للملفات دي ⇒ تحميل وقت التشغيل عن طريق GLTFDocument
+			var doc := GLTFDocument.new()
+			var st := GLTFState.new()
+			var err := doc.append_from_file(ProjectSettings.globalize_path(ps), st)
+			if err == OK:
+				n = doc.generate_scene(st)
+			if n == null:
+				print("ROSTERMEAS ", f, " LOAD_FAIL err=", err)
+				continue
+		host.add_child(n)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var h: float = _aabb_h(n)
+		print("ROSTERMEAS ", f, " aabb_h_m=", snappedf(h, 0.001), " node_scale=", n.scale,
+			" need_k_to_175=", snappedf(1.75 / h, 0.001) if h > 0.01 else "n/a")
+		n.queue_free()
+		await get_tree().process_frame
+	print("ROSTERMEAS done")
+	get_tree().quit()
+
+
+func _fightmeas() -> void:
+	# ٢٩-١٢: قياس ارتفاع كل مقاتل في المشهد الشغال بالمتر + بعده عن الكاميرا.
+	await get_tree().create_timer(6.0).timeout
+	var campos: Vector3 = player.cam.global_position if player != null and player.cam != null else Vector3.ZERO
+	print("FIGHTMEAS n=", fighters.size(), " cam=", campos.round())
+	for i in fighters.size():
+		var f = fighters[i]
+		var h: float = 0.0
+		if f.has_method("_measure_player_h"):
+			h = f._measure_player_h()
+		var scr: String = ""
+		var sc2 = f.get_script()
+		if sc2 != null:
+			scr = String(sc2.resource_path).get_file()
+		var hm: float = _aabb_h(f.rig) if f.rig != null else 0.0
+		var mo: String = ""
+		if f.rig != null:
+			mo = String(f.rig.get("model_path_override"))
+		print("FIGHTMEAS i=", i, " cls=", scr, " bone_h=", snappedf(h, 0.01), " aabb_h_m=", snappedf(hm, 0.01),
+			" model=", mo.get_file(), " pos=", f.global_position.round(),
+			" dist=", snappedf(f.global_position.distance_to(campos), 0.1), " air=", f.air)
+	get_tree().quit()
+
+
+func _street4() -> void:
+	# ٢٩-١٢: ٤ كوادر من مستوى نظر (١٫٧ م) بنفس النقطة — ٤ زوايا، نختار أنضفهم.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player == null:
+		print("STREET4 no_player")
+		get_tree().quit()
+		return
+	var tx := 298.0
+	var tz := -106.0
+	player.global_position = Vector3(tx, height_at(tx, tz) + 1.7, tz)
+	var _norig := OS.get_cmdline_user_args().has("--norig")
+	for k in (2 if _norig else 4):
+		if _norig and k == 1 and player.rig != null:
+			# ٢٩-١٢: A/B — نشيل جسم اللاعب من الكادر. لو الشكل اختفى يبقى هو اللاعب مش بوت.
+			player.rig.visible = false
+			print("STREET4 rig_hidden=true")
+		player.yaw = float(k) * PI * 0.5
+		player.pitch = -0.08
+		await get_tree().create_timer(0.9).timeout
+		var _mo := ""
+		var _sc3 := Vector3.ONE
+		if player.rig != null:
+			_mo = String(player.rig.get("model_path_override")).get_file()
+			_sc3 = player.rig.scale
+		print("STREET4 shot=%d yaw=%.2f pos=%s model=%s rig_scale=%s aabb_h_m=%.3f bone_h=%.3f cam_dist=%.2f" % [k, player.yaw,
+			str(player.global_position.round()), _mo, str(_sc3), _aabb_h(player.rig), player._measure_player_h(),
+			(player.cam.global_position.distance_to(player.rig.global_position) if player.cam != null and player.rig != null else -1.0)])
+		_shots3_grab("street%d" % k)
+	get_tree().quit()
 
 
 func _texshot() -> void:

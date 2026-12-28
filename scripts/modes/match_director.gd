@@ -2,11 +2,11 @@ extends Node
 class_name MatchDirector
 ## بيطبّق قواعد النمط على الماتش. مفيش رقم هنا — كله من ModeRules (data/zone_modes.json).
 
-var rules: ModeRules = null
+var rules = null  # ٢٩-١٢: بدون نوع عالمي — كلون جديد مفيهوش global_script_class_cache كان بيفشل في الـparse
 var mode: Dictionary = {}
 
 
-func setup(p_rules: ModeRules, mode_id: String, family: String = "") -> bool:
+func setup(p_rules, mode_id: String, family: String = "") -> bool:
 	rules = p_rules
 	mode = rules.get_mode(mode_id, family)
 	return not mode.is_empty()

@@ -413,6 +413,7 @@ func _process(delta):
 const PRIMARY_BTNS = ["fire", "aim", "jump", "more", "revive"]
 var more_open := false
 var _circle_rect := Rect2()
+var _hudmeas_done := false
 var _msg_rect := Rect2()  # 26-12: مستطيل بانر الرسالة — بيتقاس في بوابة التراكب
 
 
@@ -1524,6 +1525,14 @@ func _draw():
 	var zy: float = _y
 	var zr := Rect2(_mx, zy, minf(zw + 64.0, dsize.x - _mx * 2.0), zh + 12.0)
 	_circle_rect = zr
+	if OS.get_cmdline_user_args().has("--hudmeas") and not _hudmeas_done:
+		_hudmeas_done = true
+		var _jw := ""
+		for _zp3 in zparts:
+			_jw += String(_zp3[0]) + " "
+		var _tw: float = _text_size(_jw.strip_edges(), 34).x
+		print("HUDZONE zw=", snappedf(zw, 0.1), " text_w=", snappedf(_tw, 0.1), " rect=", zr,
+			" slack_right=", snappedf(zr.size.x - 14.0 - _tw, 0.1), " vw=", size.x, " vh=", size.y)
 	_panel(zr, 0.66, 10)
 	_row_right(zr.position.x + zr.size.x - 14.0, zr.position.y + zr.size.y * 0.5, zparts)
 	if (Vector2(p.position.x, p.position.z).distance_to(game.zone_center) > game.zone_radius and p.air == "ground") or OS.get_cmdline_user_args().has("--warnforce"):

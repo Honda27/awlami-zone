@@ -238,6 +238,24 @@ func make_street_props() -> void:
 			(buckets[_pick] as Array).append(_xf)
 			spots += 1
 
+	# ٢٩-١٢: قياس التقارب — أقرب مسافة بين مركزين، وكام زوج أقل من ٠٫٥ م، وأقل فراغ بين الحدود.
+	var _mind := 1.0e9
+	var _pairs05 := 0
+	var _mingap := 1.0e9
+	for _a in range(_plist.size()):
+		var _pa: Array = _plist[_a]
+		for _b in range(_a + 1, _plist.size()):
+			var _pb: Array = _plist[_b]
+			var _dd: float = Vector2((_pa[0] as Vector3).x - (_pb[0] as Vector3).x, (_pa[0] as Vector3).z - (_pb[0] as Vector3).z).length()
+			if _dd < _mind:
+				_mind = _dd
+			if _dd < 0.5:
+				_pairs05 += 1
+			var _gap: float = _dd - float(_pa[1]) - float(_pb[1])
+			if _gap < _mingap:
+				_mingap = _gap
+	print("PROP_SPACING n=", _plist.size(), " min_center_m=", snappedf(_mind, 0.01),
+		" pairs_lt_050=", _pairs05, " min_edge_gap_m=", snappedf(_mingap, 0.01))
 	print("MEM phase=street_props_after_meshes mb=", _rss_mb(), " drss=", _rss_mb() - _rss0,
 		" kinds=", kinds.size(), " spots=", spots)
 	var draws := 0
