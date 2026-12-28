@@ -804,6 +804,37 @@ func _match60() -> void:
 	get_tree().quit()
 
 
+func _nearmesh_dump(ref: Vector3, radius: float = 25.0) -> void:
+	var _list: Array = []
+	for _mi in get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
+		var _m := _mi as MeshInstance3D
+		if _m == null or _m.mesh == null:
+			continue
+		var _d: float = _m.global_position.distance_to(ref)
+		if _d > radius:
+			continue
+		var _ab: AABB = _m.mesh.get_aabb()
+		_list.append([_ab.size.x * _ab.size.y * _ab.size.z, _d, _m, _ab])
+	_list.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+	print("NEARMESH2 ref=", ref, " within=", _list.size())
+	for _e in _list.slice(0, 20):
+		var _m2: MeshInstance3D = _e[2]
+		var _ab2: AABB = _e[3]
+		var _info := ""
+		for _si in mini(_m2.mesh.get_surface_count(), 2):
+			var _mat = _m2.material_override
+			if _mat == null:
+				_mat = _m2.mesh.surface_get_material(_si)
+			if _mat is BaseMaterial3D:
+				var _b := _mat as BaseMaterial3D
+				_info += "[s%d alb=%s tex=%s unshaded=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null, _b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED]
+			elif _mat is ShaderMaterial:
+				_info += "[s%d shader=%s] " % [_si, ((_mat as ShaderMaterial).shader.resource_path if (_mat as ShaderMaterial).shader != null else "null")]
+			else:
+				_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
+		print("NEARMESH2 ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1), " shadow=", _m2.cast_shadow, " ", _info)
+
+
 func _shots3() -> void:
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 60000:
@@ -813,7 +844,13 @@ func _shots3() -> void:
 	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
 		await get_tree().process_frame
 	print("SHOTS3 landed t=", snappedf(float(match_time), 0.1), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
+	if OS.get_cmdline_user_args().has("--noshadow"):
+		for _dl in get_tree().get_root().find_children("*", "DirectionalLight3D", true, false):
+			(_dl as DirectionalLight3D).shadow_enabled = false
+		print("SHOTS3 shadows_off")
 	await _shots3_grab("a")
+	if OS.get_cmdline_user_args().has("--nearmesh") and player != null:
+		_nearmesh_dump(player.global_position)
 	await _shots3_wait(10.0)
 	await _shots3_grab("b")
 	await _shots3_wait(12.0)
@@ -3024,6 +3061,10 @@ func _spawn_fighters():
 	plane.position = Vector3(-HALF - 20.0, 165.0, randf_range(-60.0, 60.0))
 	_make_plane_body()
 	add_child(plane)
+	# 28-12 (main): ظل الطيارة كان بيقع على الأرض كمساحة سودا كبيرة تحت اللاعب
+	# (اتقاس: بيختفي تمامًا مع --noshadow). الطيارة في السما فظلها مش مطلوب.
+	for _pm in plane.find_children("*", "MeshInstance3D", true, false):
+		(_pm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 23-12: قياس طول الطيارة بالمتر مقابل اللاعب (١٫٨ م).
 	var psz2 := Vector3.ZERO
 	for mi2 in plane.find_children("*", "MeshInstance3D", true, false):

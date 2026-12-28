@@ -47,8 +47,7 @@ const COVER_SAL := ["k-survival-barrel", "k-survival-barrel-open", "k-survival-b
 	"k-survival-box", "k-furniture-cardboardboxclosed", "k-nature-rock-largea",
 	"k-nature-rock-smallc", "k-nature-stone-largeb", "k-nature-log-stack"]
 # شجر وصخور حوالين البلدة (CC0 من نفس المكتبة)
-# 28-12 (main): صنوبر وبيرش أوروبي في صحرا مصر = المشهد غلط. اتشالوا من القايمة
-# (الدالة زي ما هي) وبقى شجر ميت وشجيرات جافة وصخور.
+# 28-12 (main): صنوبر وبيرش أوروبي في صحرا مصر = المشهد غلط. شجر ميت وشجيرات جافة وصخور بس.
 const NATURE_SAL := ["q-trees-deadtree-2", "q-trees-tree-2", "q-trees-tree-6",
 	"k-nature-plant-bushlarge", "k-nature-plant-bush",
 	"q-nature150-rock-1", "q-nature150-rock-3"]
@@ -84,6 +83,8 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 	var by_mat := {}          # mat_name -> SurfaceTool
 	var solid_faces := PackedVector3Array()
 	var meshes_in := 0
+	var _top3: Array = []
+	var _carpet_flat := 0
 	var tris := 0
 	var skipped := 0
 	var mat_of := {}
@@ -103,6 +104,8 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 		if mesh == null:
 			continue
 		meshes_in += 1
+		var _ft := int(mesh.get_faces().size() / 3)
+		_top3.append([_ft, path])
 		var xf: Transform3D = mi.global_transform
 		# footprints للأبنية والممرات — المينيماب بيرسمها
 		var ab: AABB = xf * mi.get_aabb()
@@ -121,6 +124,24 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 					anchors[ri] = []
 				anchors[ri].append(xf.origin)
 				break
+		# ٢٨-١٢ (main ٦:٣٢): لفّة السجادة كانت ٣٠٬٠١٢ مثلث لكل واحدة (٦٠ ألف في اتنين =
+		# ١٠٪ من الخريطة). بتستبدل بمستوى مفلطح (٤ مثلثات) بنفس الخامة والمقاس.
+		if path.contains("carpet-roll"):
+			var flat := PlaneMesh.new()
+			flat.size = Vector2(maxf(ab.size.x, 0.4), maxf(ab.size.z, 0.4))
+			var fmat: Material = mesh.surface_get_material(0) if mesh.get_surface_count() > 0 else null
+			var fkey := "carpet_flat"
+			if not by_mat.has(fkey):
+				var fst := SurfaceTool.new()
+				fst.begin(Mesh.PRIMITIVE_TRIANGLES)
+				if fmat != null:
+					fst.set_material(fmat)
+				by_mat[fkey] = fst
+			(by_mat[fkey] as SurfaceTool).append_from(flat, 0, Transform3D(Basis.IDENTITY, Vector3(ab.get_center().x, ab.position.y + 0.02, ab.get_center().z)))
+			tris += 4
+			meshes_in += 1
+			_carpet_flat += 1
+			continue
 		for si in mesh.get_surface_count():
 			var mat := mesh.surface_get_material(si)
 			var mname := "default"
@@ -212,17 +233,7 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 			c7 = Color(0.46, 0.35, 0.23)
 		elif nm7.contains("steel") or nm7.contains("gunmetal") or nm7.contains("metal"):
 			c7 = Color(0.50, 0.52, 0.55)
-		# 28-12 (main): الأسود الخالص مش موجود في الطبيعة. ميش الشارع/الأسفلت بياخد
-		# تكستشر أسفلت دافي بـtriplanar (الـUV بتاع الموديل مش مناسب لتكستشر تاني).
-		var _is_road := nm7.contains("black") or nm7.contains("road") or nm7.contains("asphalt") or nm7.contains("street")
 		var mm7 := StandardMaterial3D.new()
-		if _is_road:
-			var _rtex: Texture2D = load("res://textures/terrain/Asphalt012_clean.jpg")
-			if _rtex != null:
-				mm7.albedo_texture = _rtex
-				mm7.uv1_triplanar = true
-				mm7.uv1_scale = Vector3(0.12, 0.12, 0.12)
-				c7 = Color(0.42, 0.38, 0.33)
 		mm7.albedo_color = c7
 		mm7.roughness = 0.95
 		mm7.emission_enabled = true
@@ -231,41 +242,6 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 		m7.material_override = mm7
 		fixed_dark += 1
 	print("MERGEDDARK fixed=", fixed_dark, " merged_nodes=", merged.get_child_count())
-	# 28-12 (main): ميش الشارع (m_black) لونه 0.24 رمادي غامق من غير تكستشر ⇒ بيبان أسود.
-	# بيدّي أسفلت دافي بـtriplanar. مش بنلمس باقي المجموعات.
-	var _road_fixed := 0
-	var _rtex2: Texture2D = load("res://textures/terrain/Asphalt012_clean.jpg")
-	for mi9 in merged.get_children():
-		var m9 := mi9 as MeshInstance3D
-		if m9 == null:
-			continue
-		var nm9 := String(m9.name).to_lower()
-		if not (nm9.contains("black") or nm9.contains("road") or nm9.contains("asphalt") or nm9.contains("street")):
-			continue
-		var rm := StandardMaterial3D.new()
-		rm.albedo_color = Color(0.52, 0.46, 0.38)
-		if _rtex2 != null:
-			rm.albedo_texture = _rtex2
-			rm.uv1_triplanar = true
-			rm.uv1_scale = Vector3(0.12, 0.12, 0.12)
-		rm.roughness = 0.95
-		m9.material_override = rm
-		_road_fixed += 1
-	print("MERGEDROAD fixed=", _road_fixed, " tex=", _rtex2 != null)
-	# 28-12 (main): تشخيص — خامة كل مجموعة بعد التعديل: مين لسه أسود ومن غير تكستشر.
-	for mi8 in merged.get_children():
-		var m8 := mi8 as MeshInstance3D
-		if m8 == null or m8.mesh == null:
-			continue
-		var mat8 = m8.material_override
-		if mat8 == null:
-			mat8 = m8.mesh.surface_get_material(0)
-		var col8 := Color(1, 1, 1)
-		var tex8 := false
-		if mat8 is BaseMaterial3D:
-			col8 = (mat8 as BaseMaterial3D).albedo_color
-			tex8 = (mat8 as BaseMaterial3D).albedo_texture != null
-		print("MERGEDMAT ", m8.name, " albedo=", col8, " tex=", tex8, " override=", m8.material_override != null)
 	# تصادم حقيقي
 	if solid_faces.size() > 0:
 		var shape := ConcavePolygonShape3D.new()
@@ -340,6 +316,22 @@ func build(parent: Node3D, center: Vector3, yaw_deg: float = 0.0) -> Dictionary:
 	position = center
 	rotation_degrees.y = yaw_deg
 	bounds = box
+	# ٢٨-١٢ (main ٦:٢٩): أكبر ٣ ميشات بعدد المثلثات — دليل لخطة الـLOD.
+	_top3.sort_custom(func(a, b2): return int(a[0]) > int(b2[0]))
+	for _ti in mini(3, _top3.size()):
+		print("ZONE_TOP3 #", _ti + 1, " tris=", _top3[_ti][0], " path=", _top3[_ti][1])
+	if _carpet_flat > 0:
+		print("ZONE_CARPET flat_planes=", _carpet_flat, " tris_saved=~", _carpet_flat * 30000 - _carpet_flat * 4)
+	# ٢٨-١٢ (main ٦:٣٢): أقرب مبنى من نقطة الإنزال — الرقم اللي طلبه.
+	var _dmin := 9999.0
+	for _ls in landing_sites:
+		var _lv: Vector3 = _ls["pos"]
+		for _fp in footprints:
+			var _r: Rect2 = _fp
+			var _c := Vector2(clampf(_lv.x, _r.position.x, _r.position.x + _r.size.x), clampf(_lv.z, _r.position.y, _r.position.y + _r.size.y))
+			_dmin = minf(_dmin, Vector2(_lv.x, _lv.z).distance_to(_c))
+	if _dmin < 9000.0:
+		print("ZONE_SPAWN nearest_building_m=", snappedf(_dmin, 0.1), " landing_sites=", landing_sites.size(), " footprints=", footprints.size())
 	stats = {
 		"source": "3dassets.dev/battle-royale-town-and-airfield (CC0 1.0)",
 		"meshes_in": meshes_in,

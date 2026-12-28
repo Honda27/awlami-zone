@@ -60,46 +60,60 @@ func run(g):
 	print("WORLD_DENSITY=", H.world_density, " miniworld=", OS.get_cmdline_user_args().has("--miniworld"))
 	await _step("make_materials", H._materials.make_materials)
 	H.game.mats = H.mats
+	await _step("tune_ground", H._scenery.tune_ground)
 	await _step("make_terrain", H._terrain.make_terrain)
 	await _step("make_streets", H._roads.make_streets)
 	await _step("build_road_grid", H._roads.build_road_grid)
-	await _step("make_city", H._city.make_city)
-	await _step("make_zone_map", H._zonemap.make_zone_map)
+	# ٢٨-١٢ (main ٦:٢٩): make_city كانت بتتبني **دائماً** (٦٥٨ مبنى Kenney) وبعدها
+	# make_zone_map بتحمّل خريطة الخان فوقها ⇒ حاجتين فوق بعض. الخريطة الأول، والمدينة
+	# الإجرائية بتبقى بديل لما الخريطة تفشل بس.
+	# ٢٨-١٢: مع --egypt منحمّلش خريطة الخان عشان البلدة تبان لوحدها في اللقطات.
+	if not OS.get_cmdline_user_args().has("--egypt"):
+		await _step("make_zone_map", H._zonemap.make_zone_map)
+	# ٢٨-١٢ (main ٦:٣٤): البلدة بالكيت المصري (١٣ موديل) بدل كيت Kenney الأمريكي.
+	# --egypt بيبنيها فوق/بدون خريطة الخان للّقطات.
+	if not H.zone_map_ok or OS.get_cmdline_user_args().has("--egypt"):
+		await _step("egypt_town", H._scenery.make_egypt_town)
 	await _step("make_horizon", H._scenery.make_horizon)
 	await _step("far_mountains", H._scenery.make_far_mountains)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).
-	if not H.zone_map_ok or OS.get_cmdline_user_args().has("--housemodels"):
+	# ٢٨-١٢ (main ٧:٠٤): مع --egypt مفيش مدينة إجرائية Kenney — كانت بتتبني فوق البلدة
+	# المصرية وده اللي كان بيطلّع بيوت في نص البلوكات.
+	if (not H.zone_map_ok and not OS.get_cmdline_user_args().has("--egypt")) or OS.get_cmdline_user_args().has("--housemodels"):
 		await _step("make_houses", H._city.make_houses)
 	if OS.get_cmdline_user_args().has("--housemodels"):
 		await _step("make_street_buildings", H._city.make_street_buildings)
 	await _step("city_facades", _city_facades)
 	await _step("make_water", H._water.make_water)
 	await _step("make_borders", H._scenery.make_borders)
-	# 28-12 (main): دوال الصحرا كانت مكتوبة في scenery.gd بس **محدش بينادي عليها**،
-	# فالأرض فضلت نجيل أخضر في اللايف. النداء هنا هو اللي بيخليها تشتغل.
-	await _step("desert_relief", H._scenery.make_desert_relief)
-	await _step("ground_tune", H._scenery.tune_ground)
+	await _step("make_outfits", H._scenery.make_outfits)
+	# ٢٨-١٢ (main ٣:٢٢): شجر مكعّب أخضر في صحراء مصرية — اتقفل.
+	pass
+	# ٢٧-١٢ (main ٨:٣٤): بروكسي ظل الشجر ميش زيادة — الشجر نفسه بيـcast shadow.
+	# القياس: ٥٥ نداء و٥٠٦٬٣٧٨ مثلث (DRAWS shadow_on مقابل no_proxy).
+	pass
+	pass
+	await _step("make_rocks", H._nature.make_rocks)
+	pass
+	await _step("outskirts", H._nature.make_outskirts)
 	await _step("palms", H._scenery.make_palms)
 	await _step("minarets", H._scenery.make_minarets)
 	await _step("balconies", H._scenery.make_balconies)
 	await _step("city_tint", H._scenery.make_city_tint)
 	await _step("facade_details", H._scenery.make_facade_details)
 	await _step("foreground_props", H._scenery.make_foreground_props)
-	await _step("make_outfits", H._scenery.make_outfits)
-	await _step("make_trees", H._nature.make_trees)
-	# ٢٧-١٢ (main ٨:٣٤): بروكسي ظل الشجر ميش زيادة — الشجر نفسه بيـcast shadow.
-	# القياس: ٥٥ نداء و٥٠٦٬٣٧٨ مثلث (DRAWS shadow_on مقابل no_proxy).
-	pass
-	await _step("make_near_trees", H._nature.make_near_trees)
-	await _step("make_rocks", H._nature.make_rocks)
-	await _step("block_green", H._nature.make_block_green)
-	await _step("outskirts", H._nature.make_outskirts)
+	await _step("desert_relief", H._scenery.make_desert_relief)
+	await _step("near_dressing", H._scenery.make_near_dressing)
 	# 27-12 (main ٣:٤٣): بقع الأرض اتجربت بشكلين — صغيرة بتبان كونفيتي من ٤٠٠ م،
 	# وكبيرة بتبان ألواح صفرا فوق المباني. شلتها من البناء لحد ما نلاقي حل صح.
 	# await _step("ground_patches", H._nature.make_ground_patches)
 	await _step("place_ph_models", H._scenery.place_ph_models)
 	await _step("demo_house", H._interior.make_demo_house)
-	await _step("sketchfab_buildings", H._interior.place_sketchfab_buildings)
+	# ٢٨-١٢ (main ٧:١٢): مبانٍ Sketchfab كانت بتتحط فوق البلدة المصرية (بيوت بيضا
+	# بشبابيك) — اتقفلت مع --egypt.
+	if not OS.get_cmdline_user_args().has("--egypt"):
+		await _step("sketchfab_buildings", H._interior.place_sketchfab_buildings)
+	await _step("world_loot", H._interior.make_world_loot)
 	if OS.get_cmdline_user_args().has("--tplhouses"):
 		await _step("template_houses", H._interior.make_template_houses)
 	await _step("make_grass", H._grass.make_grass)
@@ -111,56 +125,6 @@ func run(g):
 	H.map_report()
 	H.terrain_report()
 	H.loot_model_report()
-	# 28-12 (main): ليستة ميشات حول نقطة السبان — رن headless بدون رندر (مفيش ذاكرة كارت).
-	if OS.get_cmdline_user_args().has("--nearmesh"):
-		var _ref: Vector3 = H.game.player.global_position if H.game.player != null else Vector3.ZERO
-		if H.game.player == null and H.zone_landing_sites.size() > 0:
-			_ref = H.zone_landing_sites[0].get("world", Vector3.ZERO)
-		if H.game.player == null and H.zone_landing_sites.size() > 0:
-			_ref = H.zone_landing_sites[0].get("world", Vector3.ZERO)
-		var _list: Array = []
-		var _total := 0
-		var _tris := 0
-		for _mi in H.get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
-			var _m := _mi as MeshInstance3D
-			if _m == null or _m.mesh == null:
-				continue
-			_total += 1
-			if _m.mesh.get_surface_count() > 0:
-				var _a := _m.mesh.surface_get_arrays(0)
-				if _a.size() > 0 and _a[Mesh.ARRAY_VERTEX] != null:
-					_tris += int(_a[Mesh.ARRAY_VERTEX].size()) / 3
-			var _d: float = _m.global_position.distance_to(_ref)
-			if _d > 25.0:
-				continue
-			var _ab: AABB = _m.mesh.get_aabb()
-			_list.append([_ab.size.x * _ab.size.y * _ab.size.z, _d, _m, _ab])
-		_list.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-		print("NEARMESH ref=", _ref, " total_meshes=", _total, " total_tris=", _tris, " within25m=", _list.size())
-		for _e in _list.slice(0, 30):
-			var _m2: MeshInstance3D = _e[2]
-			var _ab2: AABB = _e[3]
-			var _info := ""
-			for _si in mini(_m2.mesh.get_surface_count(), 3):
-				var _mat = _m2.material_override
-				if _mat == null:
-					_mat = _m2.mesh.surface_get_material(_si)
-				if _mat is BaseMaterial3D:
-					var _b := _mat as BaseMaterial3D
-					_info += "[s%d alb=%s tex=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null]
-				elif _mat is ShaderMaterial:
-					var _sm := _mat as ShaderMaterial
-					var _pn: Array = []
-					for _p in _sm.shader.get_shader_uniform_list() if _sm.shader != null else []:
-						_pn.append(String(_p.get("name", "?")))
-					_info += "[s%d shader=%s params=%s] " % [_si, (_sm.shader.resource_path if _sm.shader != null else "null"), str(_pn.slice(0, 12))]
-				else:
-					_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
-			print("NEARMESH ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1),
-				" surf=", _m2.mesh.get_surface_count(), " shadow=", _m2.cast_shadow, " ", _info)
-		print("NEARMESH done")
-		if not OS.get_cmdline_user_args().has("--shots3"):
-			H.game.get_tree().quit()
 	H.name_unnamed_nodes()
 	H.merge_unnamed_statics()
 	H.hide_probe()
@@ -211,6 +175,9 @@ func _city_facades() -> void:
 	for mmi in H.find_children("*", "MultiMeshInstance3D", true, false):
 		var nm := String(mmi.name)
 		var low := nm.to_lower()
+		# ٢٨-١٢ (main ٧:٠٦): البلدة المصرية ليها تكستشرها المدمج — ممنوع واجهة Kenney فوقها.
+		if low.begins_with("egytown_"):
+			continue
 		var looks_building := low.contains("wall") or low.contains("bld") or low.contains("build") \
 			or low.contains("roof") or low.contains("house") or low.contains("block") or low.contains("city")
 		if not looks_building:

@@ -714,7 +714,7 @@ func make_palms() -> void:
 		# ٢٨-١٢ (main ٥:٣٠): نخل على مرتفعات بعيدة كان بيبان ككتل معلّقة في السما — أرض منخفضة بس.
 		if float(H.game.height_at(px, pz)) > 8.0:
 			continue
-		# 28-12 (main): نخلة واقفة على نقطة الهبوط بتملي الكادر. بنستثني دايرة ١٥ م حوالين اللاعب.
+		# 28-12 (main): مفيش نخل جوه ١٥ م من اللاعب — كان بيقف على نقطة الهبوط ويحجب الكاميرا.
 		if H.game.player != null and Vector2(px - H.game.player.global_position.x, pz - H.game.player.global_position.z).length() < 15.0:
 			continue
 		spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
@@ -1131,3 +1131,280 @@ func make_foreground_props() -> void:
 	print("HIGH_MESH above22m n=", high2.size(), " ", high2.slice(0, 12))
 	print("FG_PROPS wall_blocks=", wpos.size(), " car_parts=", cparts.size(), " stones=", spos.size(), " ring_z=258-344m")
 	print("FG_WALL prop=fg_broken_wall h_m=0.85 pos=", wlist)
+
+# ═══ ٢٨-١٢ (main ٦:٣٤): بلدة مصرية بالكيت الجديد (١٣ موديل + أطلس) ═══
+# مش توزيع عشوائي: محاور شوارع ثابتة، صفوف مبانٍ على المحاور، جامع ومأذنة في النص
+# كعلامة من بعيد، بازار على شارع السوق، قصبة على الحدود. الكثافة عالية في النص.
+const EGY_DIR := "res://models/buildings/egyptian/"
+const EGY_MODELS := ["egy-house-01", "egy-house-02", "egy-house-03", "arab-house-01",
+	"arab-house-02", "arab-villa", "windcatcher", "town-building"]
+
+
+var _egy_atlas_tex: Texture2D = null
+
+
+# ٢٨-١٢ (main ٦:٣٤): الـGLB بيشاور على _atlas.jpg بـuri نسبي، والمستورد مش بيشتغل
+# (headless --import بيتقتل). بنحمّل الأطلس بالـImage مباشرة ونركّبه على كل سطح.
+func _egy_atlas() -> Texture2D:
+	if _egy_atlas_tex != null:
+		return _egy_atlas_tex
+	var abs_p := ProjectSettings.globalize_path(EGY_DIR + "_atlas.jpg")
+	if not FileAccess.file_exists(abs_p):
+		print("EGY_ATLAS missing=", abs_p)
+		return null
+	var img := Image.load_from_file(abs_p)
+	if img == null:
+		print("EGY_ATLAS load_failed=", abs_p)
+		return null
+	_egy_atlas_tex = ImageTexture.create_from_image(img)
+	print("EGY_ATLAS ok px=", img.get_width(), "x", img.get_height(), " path=", abs_p)
+	return _egy_atlas_tex
+
+
+func _egy_mat() -> StandardMaterial3D:
+	var tex := _egy_atlas()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.roughness = 0.95
+	mat.metallic = 0.0
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return mat
+
+
+func _egy_paint_mesh(m: ArrayMesh) -> void:
+	if m == null:
+		return
+	var mat := _egy_mat()
+	for si in m.get_surface_count():
+		m.surface_set_material(si, mat)
+
+
+func _egy_paint_node(n: Node) -> int:
+	var mat := _egy_mat()
+	var hit := 0
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).material_override = mat
+		hit += 1
+	for c in n.get_children():
+		hit += _egy_paint_node(c)
+	return hit
+
+
+func _egy_aabb(n: Node) -> AABB:
+	var acc := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var bb: AABB = (mi as MeshInstance3D).transform * m.get_aabb()
+		if first:
+			acc = bb
+			first = false
+		else:
+			acc = acc.merge(bb)
+	return acc
+
+
+func _egy_scan(roots: Array) -> void:
+	for rt in roots:
+		var stack: Array = [rt]
+		while stack.size() > 0:
+			var nn = stack.pop_back()
+			if nn is MeshInstance3D and (nn as MeshInstance3D).mesh != null:
+				var m: Mesh = (nn as MeshInstance3D).mesh
+				var sz: Vector3 = m.get_aabb().size * (nn as MeshInstance3D).global_transform.basis.get_scale()
+				var mm: Material = (nn as MeshInstance3D).get_active_material(0)
+				var tr := "nodmat"
+				var big := maxf(sz.x, maxf(sz.y, sz.z)) > 12.0
+				if mm is BaseMaterial3D:
+					var bm := mm as BaseMaterial3D
+					tr = "transp=%d a=%.2f" % [int(bm.transparency), bm.albedo_color.a]
+					if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+						print("EGY_SCAN alpha node=", nn.name, " size=", sz, " mat=", mm.resource_name, " ", tr)
+				if big:
+					print("EGY_SCAN big node=", nn.name, " size=", sz, " ", tr)
+			for c in nn.get_children():
+				stack.append(c)
+
+
+func make_egypt_town() -> void:
+	var t0 := Time.get_ticks_msec()
+	# ---- تحميل الموديلات وقت التشغيل (تكستشر مدمج جوه كل GLB) ----
+	var protos := {}
+	for nm in EGY_MODELS:
+		var nd = _glb_scene(EGY_DIR + nm + ".glb")
+		if nd == null:
+			print("EGY missing=", nm)
+			continue
+		protos[nm] = nd
+	if protos.is_empty():
+		print("EGY no_models")
+		return
+	var specials := {}
+	for nm2 in ["mosque-domed", "mosque-small", "minaret", "bazaar", "kasbah", "nile-village", "tent-01", "wall-01"]:
+		var nd2 = _glb_scene(EGY_DIR + nm2 + ".glb")
+		if nd2 != null:
+			specials[nm2] = nd2
+	# ---- مقاسات البيوت من الـAABB الحقيقي (مش تخمين) ----
+	var dims := {}
+	for nm3 in protos.keys():
+		var bb3: AABB = _egy_aabb(protos[nm3])
+		dims[nm3] = Vector2(maxf(bb3.size.x, 1.0), maxf(bb3.size.z, 1.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261
+	# ---- شبكة بلوكات: بلوك ٢٠ م + شارع ٦٫٥ م (main ٦:٥٩: ٦–٧ م) ----
+	var block := 20.0
+	var street_w := 6.5
+	var pitch := block + street_w
+	var nblk := 4
+	var span := float(nblk) * block + float(nblk + 1) * street_w
+	var org := -span * 0.5
+	var buckets := {}
+	for nm4 in protos.keys():
+		buckets[nm4] = []
+	var placed := 0
+	var rows := 0
+	var keys: Array = protos.keys()
+	for bi in nblk:
+		for bj in nblk:
+			var bx: float = org + street_w + float(bi) * pitch
+			var bz: float = org + street_w + float(bj) * pitch
+			# كل بلوك: ٤ حواف، كل حافة صف بيوت ملزوقة وواجهتها على الشارع
+			for edge in 4:
+				var along_x := (edge == 0 or edge == 1)
+				var ln: float = block
+				var t := 0.0
+				while t < ln - 2.0:
+					var nm5: String = keys[rng.randi() % keys.size()]
+					var dd: Vector2 = dims[nm5]
+					var w: float = (dd.x if along_x else dd.y) * rng.randf_range(0.92, 1.12)
+					var dep: float = (dd.y if along_x else dd.x)
+					if t + w > ln:
+						break
+					var px: float
+					var pz: float
+					var yaw: float
+					if edge == 0:      # حافة جنوبية، الواجهة على −Z
+						px = bx + t + w * 0.5
+						pz = bz + dep * 0.5
+						yaw = 0.0
+					elif edge == 1:    # شمالية، على +Z
+						px = bx + t + w * 0.5
+						pz = bz + block - dep * 0.5
+						yaw = PI
+					elif edge == 2:    # غربية، على −X
+						px = bx + dep * 0.5
+						pz = bz + t + w * 0.5
+						yaw = -PI * 0.5
+					else:              # شرقية، على +X
+						px = bx + block - dep * 0.5
+						pz = bz + t + w * 0.5
+						yaw = PI * 0.5
+					yaw += rng.randf_range(-0.04, 0.04)
+					t += w + rng.randf_range(0.0, 0.35)
+					var hx: float = float(H.game.height_at(px, pz))
+					(buckets[nm5] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(px, hx, pz)))
+					placed += 1
+				rows += 1
+	# ---- العلامات في الصحرا حوالين القلب ----
+	var marks: Array = []
+	if specials.has("mosque-domed"):
+		marks.append([specials["mosque-domed"], Vector3(-46.0, 0.0, -46.0), 1.7])
+	if specials.has("minaret"):
+		marks.append([specials["minaret"], Vector3(-40.0, 0.0, -54.0), 1.0])
+	if specials.has("mosque-small"):
+		marks.append([specials["mosque-small"], Vector3(48.0, 0.0, 34.0), 1.3])
+	if specials.has("bazaar"):
+		for i in 3:
+			marks.append([specials["bazaar"], Vector3(-30.0 + float(i) * 26.0, 0.0, 62.0), 1.2])
+	if specials.has("kasbah"):
+		marks.append([specials["kasbah"], Vector3(72.0, 0.0, -70.0), 1.8])
+	if specials.has("nile-village"):
+		marks.append([specials["nile-village"], Vector3(-86.0, 0.0, 78.0), 1.4])
+	if specials.has("tent-01"):
+		var tents: Array = [Vector3(40.0, 0.0, -34.0), Vector3(58.0, 0.0, -22.0), Vector3(-62.0, 0.0, 18.0), Vector3(24.0, 0.0, 74.0), Vector3(-18.0, 0.0, -80.0)]
+		for tp in tents:
+			marks.append([specials["tent-01"], tp, 1.0])
+	if specials.has("wall-01"):
+		for wi in 4:
+			var wp: Vector3 = Vector3(-52.0 + float(wi) * 7.0, 0.0, -34.0)
+			marks.append([specials["wall-01"], wp, 1.0])
+	# ---- بناء MultiMesh لكل نوع (أسرع بكتير من ٢٠٠ نود) ----
+	var nodes := 0
+	var added: Array = []
+	for nm6 in buckets.keys():
+		var arr6: Array = buckets[nm6]
+		if arr6.is_empty():
+			continue
+		# ٢٨-١٢ (main ٧:٠٦): الدمج بـSurfaceTool كان بيكسر الـUV (بيوت بيضا بشبابيك
+		# متكررة). كل موديل من الـ١٧ ميش واحد أصلاً — بناخده زي ما هو.
+		var merged: ArrayMesh = null
+		var mis6: Array = protos[nm6].find_children("*", "MeshInstance3D", true, false)
+		if mis6.size() == 1 and (mis6[0] as MeshInstance3D).mesh is ArrayMesh:
+			merged = (mis6[0] as MeshInstance3D).mesh as ArrayMesh
+		else:
+			merged = _merge_node_mesh(protos[nm6])
+		if merged == null:
+			continue
+		var _mt := merged.surface_get_material(0)
+		var _tx := "none"
+		if _mt is BaseMaterial3D and (_mt as BaseMaterial3D).albedo_texture != null:
+			_tx = str((_mt as BaseMaterial3D).albedo_texture.resource_path)
+			if _tx == "":
+				_tx = "embedded %dx%d" % [(_mt as BaseMaterial3D).albedo_texture.get_width(), (_mt as BaseMaterial3D).albedo_texture.get_height()]
+		print("EGY_MAT ", nm6, " surf=", merged.get_surface_count(), " mat=", _mt, " tex=", _tx)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = merged
+		mm.instance_count = arr6.size()
+		for i in arr6.size():
+			mm.set_instance_transform(i, arr6[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "EgyTown_" + nm6
+		mmi.multimesh = mm
+		H.add_child(mmi)
+		added.append(mmi)
+		nodes += 1
+	for m in marks:
+		var src: Node3D = m[0]
+		var pos: Vector3 = m[1]
+		var sc: float = m[2]
+		var inst: Node3D = src.duplicate() as Node3D
+		inst.scale = Vector3.ONE * sc
+		inst.position = Vector3(pos.x, float(H.game.height_at(pos.x, pos.z)), pos.z)
+		H.add_child(inst)
+		added.append(inst)
+		nodes += 1
+	var dmin := 9999.0
+	for nm7 in buckets.keys():
+		for xf7 in buckets[nm7]:
+			var v7: Vector3 = (xf7 as Transform3D).origin
+			dmin = minf(dmin, Vector2(v7.x, v7.z).length())
+	print("EGY_SPAWN nearest_house_m=", snappedf(dmin, 0.1))
+	_egy_scan(added)
+	print("EGY_TOWN houses=", placed, " landmarks=", marks.size(), " multimesh=", nodes,
+		" ms=", Time.get_ticks_msec() - t0, " block=", block, " street=", street_w, " span=", span, " rows=", rows)
+
+
+func _merge_node_mesh(n: Node3D) -> ArrayMesh:
+	# دمج كل ميشات الموديل في ميش واحد (نفس المادة) — MultiMesh محتاج ميش واحد.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat: Material = null
+	var any := false
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var xf: Transform3D = (mi as MeshInstance3D).transform
+		for s in m.get_surface_count():
+			if mat == null:
+				mat = m.surface_get_material(s)
+			st.append_from(m, s, xf)
+			any = true
+	if not any:
+		return null
+	if mat != null:
+		st.set_material(mat)
+	return st.commit()

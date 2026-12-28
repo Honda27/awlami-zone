@@ -409,6 +409,9 @@ func make_streets() -> void:
 	# 24-12: علم للمقارنة قبل/بعد التنظيف بنفس الزاوية بالظبط
 	if OS.get_cmdline_user_args().has("--asphaltold"):
 		_asph_path = "res://textures/terrain/Asphalt012_color.jpg"
+	# ٢٨-١٢ (main ٧:١٦): الصحرا كمان تراب مدكوك مش أسفلت — نفس تكسترة التراب.
+	if int(H.map_variant) == 0:
+		_asph_path = "res://textures/desert/old_sandstone_02.jpg"
 	# 27-12 (main ٢:٤٢): v1 قرية — طرق ترابية مش أسفلت. نفس الميش، تكستشر تراب ولون بني.
 	if int(H.map_variant) == 1:
 		_asph_path = "res://textures/terrain/Ground037_color.jpg"
@@ -423,7 +426,11 @@ func make_streets() -> void:
 		# 25-12 (قرار main): ٠٫٣٠ = ٣٫٣٣ م — التكرار الأضيق أنعم شكلًا (sd ٢١٫١ مقابل ٢١٫٦).
 		# 27-12 (main): تكرار التكسترة كل ~٤٫٥ م بدل ٣٫٣ م — أنسب لشارع بعرض ٨ م.
 		m.uv1_scale = Vector3(0.22, 0.22, 0.22)
-		m.albedo_color = Color(0.80, 0.80, 0.82)
+		# ٢٨-١٢ (main ٦:٥٩): خريطة الصحرا كانت أسفلت أسود بيبلع نص الكادر.
+		# تنت رملي غامق على نفس التكسترة = تراب مدكوك، مش أسفلت.
+		m.albedo_color = Color(1.0, 0.86, 0.66)
+		if int(H.map_variant) == 0:
+			m.albedo_color = Color(0.95, 0.84, 0.66)
 		if int(H.map_variant) == 1:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
