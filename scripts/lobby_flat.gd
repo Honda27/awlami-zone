@@ -240,9 +240,16 @@ func _draw() -> void:
 	# الشخصية
 	if _vp != null and _vp.get_texture() != null:
 		# ٢٨-١٢: الكادر أعلى وأصغر — الرجلين كانت بتتقاطع مع خانات الفريق وزرار ابدأ.
-		var tw := 300.0
+		# ٢٩-١٢: الجسم كامل — الرجلين كانت بتتقص عند ٠٫٧٢ من الطول.
+		var tw := 259.0
 		var th := tw * 640.0 / 560.0
-		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, h * 0.10, tw, th * 0.72), false)
+		var top := 56.0
+		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, top, tw, th), false)
+		# أرضية بظل تحت الرجلين — الشخصية كانت بتبان طايرة.
+		draw_set_transform(Vector2(cx, top + th + 4.0), 0.0, Vector2(1.0, 0.20))
+		draw_circle(Vector2.ZERO, 96.0, Color(0.0, 0.0, 0.0, 0.42))
+		draw_circle(Vector2.ZERO, 70.0, Color(0.0, 0.0, 0.0, 0.30))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# الشريط العلوي
 	var tb := Rect2(0, 0, w, 54)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
@@ -252,7 +259,10 @@ func _draw() -> void:
 	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 	_txt(Vector2(w - 470, 34), "الرتبة: ذهبي II", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	_txt(Vector2(w * 0.5 - 150, 34), "الموسم 3 · 12 يوم", 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
-	_txt(Vector2(18, 34), "1,240 🪙", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 160)
+	_txt(Vector2(18, 34), "1,240", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 96)
+	# ٢٩-١٢: الأيقونة كانت جلايف ناقص في الخط (مربع فاضي) — بقت دايرة مرسومة.
+	draw_circle(Vector2(132, 26), 10.0, Color(0.85, 0.70, 0.32))
+	draw_circle(Vector2(132, 26), 7.0, Color(0.62, 0.48, 0.18))
 	# شريط الأحداث
 	var eb := Rect2(0, 58, w, 30)
 	_box(eb, Color(0.09, 0.07, 0.06, 0.95))
@@ -266,10 +276,10 @@ func _draw() -> void:
 		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
 		_box(r, Color(0.08, 0.08, 0.09, 0.88), 1)
 		var cc := Vector2(fx + 27, fy + 27 + float(i) * 62.0)
-		draw_circle(cc, 18, Color(0.22, 0.20, 0.17))
+		draw_circle(cc, 23, Color(0.34, 0.30, 0.23))
 		# ٢٩-١٢ (main ٠٠:٣٦): وشوش الأربع شخصيات في دواير الأصحاب
 		if i < _faces.size() and _faces[i] != null:
-			draw_texture_rect(_faces[i], Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
+			draw_texture_rect(_faces[i], Rect2(cc - Vector2(21, 21), Vector2(42, 42)), false)
 		_txt(Vector2(fx + 12, fy + 26 + float(i) * 62.0), ["سيف", "نور", "كريم", "مصطفى"][i], 17, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 200)
 		_txt(Vector2(fx + 12, fy + 45 + float(i) * 62.0), "أونلاين · جاهز", 13, Color(0.55, 0.75, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 200)
 	# مودات يمين
@@ -286,17 +296,18 @@ func _draw() -> void:
 	for i in 4:
 		var r3 := Rect2(sq.position.x + float(i) * 96.0, sq.position.y, 88, 56)
 		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
-		draw_circle(r3.position + Vector2(44, 22), 13, Color(0.20, 0.18, 0.15))
-		_txt(r3.position + Vector2(4, 50), "خانة %d" % (i + 1), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		draw_circle(r3.position + Vector2(44, 17), 12, Color(0.26, 0.23, 0.19))
+		_txt(r3.position + Vector2(4, 34), "فاضي", 12, Color(0.78, 0.73, 0.64), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		_txt(r3.position + Vector2(4, 50), "خانة %d" % (i + 1), 10, Color(0.55, 0.51, 0.46), HORIZONTAL_ALIGNMENT_CENTER, 80)
 	# كارت الموسم — بيملا الفراغ تحت يمين
-	var sr := Rect2(w - 258.0, h - 190.0, 236, 116)
+	var sr := Rect2(w - 258.0, h - 200.0, 236, 130)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
 	_txt(Vector2(sr.position.x + 10, sr.position.y + 26), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ م مشي · +٤٠"]
 	for i in 3:
-		_txt(Vector2(sr.position.x + 10, sr.position.y + 50 + float(i) * 20.0), ch[i], 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	_txt(Vector2(sr.position.x + 10, sr.position.y + 108), "RP ٤٥ / ١٨٠", 13, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(sr.position.x + 10, sr.position.y + 54 + float(i) * 20.0), ch[i], 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	_txt(Vector2(sr.position.x + 10, sr.position.y + 118), "٤٥ / ١٨٠ نقطة رتبة", 13, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 
 	# زرار ابدأ
 	var bw := 300.0
