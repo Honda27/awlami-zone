@@ -61,7 +61,7 @@ func _make_sky():
 	env.fog_depth_begin = 150.0  # ٢٨-١٢ (main ٤:٢٣): ٦٠ كانت بتغسل المقدمة
 	env.fog_depth_end = 900.0
 	env.fog_depth_curve = 1.0
-	env.fog_aerial_perspective = 0.60
+	env.fog_aerial_perspective = 0.0  # تجربة أداء
 	env.fog_sky_affect = 0.20
 	env.fog_height = 0.0
 	env.fog_height_density = 0.0

@@ -66,6 +66,19 @@ func grass_card() -> ArrayMesh:
 # عشان الفحص يبقى O(1) لكل حتة عشب بدل ٧٥ ألف × ٢٦١٤ مقطع.
 
 
+var _road_cells: Dictionary = {}
+
+
+func _near_road_cached(p: Vector3) -> bool:
+	# كاش ٨ م: ١٠ آلاف نقطة × مسح الطرق = بناء بطيء جدًا.
+	var cell := Vector2i(int(floor(p.x / 8.0)), int(floor(p.z / 8.0)))
+	if _road_cells.has(cell):
+		return _road_cells[cell]
+	var hit: bool = H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(p.x, p.z), 3.2)
+	_road_cells[cell] = hit
+	return hit
+
+
 func make_grass():
 	var card = grass_card()
 	var mat = ShaderMaterial.new()
@@ -92,7 +105,10 @@ func make_grass():
 		var b = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(gs, gs * rng.randf_range(0.95, 1.15), gs))
 		if H.game._near_house(p, 7.0):
 			b = b.scaled(Vector3.ZERO)
-		elif H._roads.on_road(p):
+		# ٢٨-١٢ (main ٣:٢٢): نجيل أخضر طالع على الكثبان. نطاق الكثبان من ٢٤٠ م — مفيش نجيل هناك.
+		if Vector2(p.x, p.z).length() > 235.0:
+			b = b.scaled(Vector3.ZERO)
+		elif H._roads.on_road(p) or _near_road_cached(p):  # ٢٨-١٢: هامش ٣٫٢ م حوالين الشارع الترابي
 			b = b.scaled(Vector3.ZERO)
 			H.grass_on_road += 1
 		mm.set_instance_transform(i, Transform3D(b, p + Vector3(0, 0.02, 0)))
@@ -100,7 +116,8 @@ func make_grass():
 			H.grass_spots.append(p)
 		var tint = rng.randf_range(0.76, 1.02)
 		var vi_f := float(rng.randi() % 4)
-		mm.set_instance_color(i, Color(tint * 0.95, tint * 0.98, tint * 0.85, (vi_f + 0.5) / 4.0))
+		# ٢٨-١٢: حشيش صحراوي — لون قش جاف بدل أخضر
+		mm.set_instance_color(i, Color(tint * 1.05, tint * 0.92, tint * 0.55, (vi_f + 0.5) / 4.0))
 	var node = MultiMeshInstance3D.new()
 	node.name = "grass_mm0"
 	node.multimesh = mm

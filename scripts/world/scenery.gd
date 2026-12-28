@@ -759,6 +759,67 @@ func make_palms() -> void:
 
 
 
+func make_balconies() -> void:
+	# ٢٨-١٢ (main ٣:٤٢ بند ٢): بلكونات بارزة + قبو على المداخل. مباني المدينة
+	# MultiMesh باسم CityChunk/CityFar — بناخد تحويلات الإنستانس نفسها.
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.90, 0.80, 0.62)
+	bmat.roughness = 0.9
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(0.30, 0.24, 0.18)
+	dmat.roughness = 1.0
+	var boxes: Array = []
+	var arches: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9182
+	var k := 0
+	for mmi in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var mname := String(mmi.name).to_lower()
+		if not (mname.contains("city") or mname.contains("chunk")):
+			continue
+		var mm0: MultiMesh = (mmi as MultiMeshInstance3D).multimesh
+		if mm0 == null:
+			continue
+		for ii in mini(mm0.instance_count, 60):
+			var pos: Vector3 = (mmi as MultiMeshInstance3D).global_transform * mm0.get_instance_transform(ii).origin
+			if Vector2(pos.x, pos.z).length() > 210.0:
+				continue
+			k += 1
+			if k % 3 != 0:
+				continue
+			var front: Vector3 = Basis(Vector3.UP, rng.randf() * TAU) * Vector3(1.0, 0.0, 0.0)
+			boxes.append(pos + front * 3.2 + Vector3(0.0, rng.randf_range(2.8, 3.6), 0.0))
+			if rng.randf() < 0.45:
+				arches.append(pos + front * 3.4 + Vector3(0.0, 1.5, 0.0))
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3(1.6, 0.35, 0.9)
+	var bmm := MultiMesh.new()
+	bmm.transform_format = MultiMesh.TRANSFORM_3D
+	bmm.mesh = bmesh
+	bmm.instance_count = boxes.size()
+	for i in boxes.size():
+		bmm.set_instance_transform(i, Transform3D(Basis.IDENTITY, boxes[i]))
+	var bn := MultiMeshInstance3D.new()
+	bn.name = "balconies"
+	bn.multimesh = bmm
+	bn.material_override = bmat
+	H.add_child(bn)
+	var amesh := BoxMesh.new()
+	amesh.size = Vector3(1.7, 2.6, 0.5)
+	var amm := MultiMesh.new()
+	amm.transform_format = MultiMesh.TRANSFORM_3D
+	amm.mesh = amesh
+	amm.instance_count = arches.size()
+	for i in arches.size():
+		amm.set_instance_transform(i, Transform3D(Basis.IDENTITY, arches[i]))
+	var an := MultiMeshInstance3D.new()
+	an.name = "door_vaults"
+	an.multimesh = amm
+	an.material_override = dmat
+	H.add_child(an)
+	print("BALCONIES n=", boxes.size(), " door_vaults=", arches.size(), " scanned=", k)
+
+
 func make_city_tint() -> void:
 	# ٢٨-١٢ (main ٤:٢٣): مباني المدينة نوعين:
 	#  • CityChunk_* = MeshInstance3D مدموجة بخامة StandardMaterial3D على `colormap.png`
@@ -830,28 +891,7 @@ func make_city_tint() -> void:
 			cache2[key2] = dup2
 		mnode.material_override = dup2
 		singles += 1
-	# CityFar = MultiMesh بخامة zone_facade (مش Standard) ⇒ تلوين عبر بارامترات الشيدر
 	var fixed := 0
-	var cache3 := {}
-	for nd in H.find_children("*", "MultiMeshInstance3D", true, false):
-		var mm5 := nd as MultiMeshInstance3D
-		var nm5 := String(mm5.name)
-		if not nm5.begins_with("CityFar"):
-			continue
-		var mt5: Material = mm5.material_override
-		if mt5 == null or not (mt5 is ShaderMaterial):
-			continue
-		var key5 := mt5.get_instance_id()
-		var dup5: ShaderMaterial = cache3.get(key5)
-		if dup5 == null:
-			dup5 = (mt5 as ShaderMaterial).duplicate() as ShaderMaterial
-			if wall_tex != null:
-				dup5.set_shader_parameter("alb", wall_tex)
-			dup5.set_shader_parameter("tile_scale", 0.4)
-			dup5.set_shader_parameter("tint_mul", Color(1.0, 0.86, 0.62))
-			cache3[key5] = dup5
-		mm5.material_override = dup5
-		fixed += 1
 	print("CITY_TINT sets=", sets, " instances=", insts, " colors_fixed=", colors_fixed,
 		" singles=", singles, " far_fixed=", fixed, " specular=0.04")
 
@@ -934,7 +974,7 @@ func make_foreground_props() -> void:
 	var wall := MultiMesh.new()
 	wall.transform_format = MultiMesh.TRANSFORM_3D
 	var wbox := BoxMesh.new()
-	wbox.size = Vector3(1.5, 1.45, 0.35)
+	wbox.size = Vector3(1.5, 0.85, 0.35)  # ٢٨-١٢ (main ٤:٥٥): ٨٥ سم مش ١٥٠
 	wall.mesh = wbox
 	var wpos: Array = []
 	# ٢٨-١٢: السور كان في نص خط النظر وبيسد المدينة — اتنقل على الشمال وعلى الأرض.
@@ -943,7 +983,11 @@ func make_foreground_props() -> void:
 	for i in wall_x.size():
 		var wx: float = float(wall_x[i]) + rng.randf_range(-0.9, 0.9)
 		var wz: float = 313.0 + rng.randf_range(-3.2, 3.2)
-		wpos.append(Vector3(wx, float(H.game.height_at(wx, wz)) + 0.42, wz))  # ٠٫٣ م مدفون
+		# ٢٨-١٢ (main ٤:٥٥): السور كان ممكن يقف على محور شارع — لازم بين المباني بس.
+		if H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(wx, wz), 3.5):
+			wx += 7.0
+			wz += 4.0
+		wpos.append(Vector3(wx, float(H.game.height_at(wx, wz)) + 0.25, wz))
 	wall.instance_count = wpos.size()
 	for i in wpos.size():
 		# زوايا وميل مختلف لكل بلوك — مش صف متساوي
@@ -1007,4 +1051,11 @@ func make_foreground_props() -> void:
 	sn.name = "fg_big_stones"
 	sn.multimesh = stones
 	H.add_child(sn)
+	# ٢٨-١٢ (main ٤:٥٥): دليل اسم البروب وإحداثياته + هل على طريق.
+	var wlist: Array = []
+	for wp in wpos:
+		var wv: Vector3 = wp
+		var on_rd2: bool = H._roads.has_method("footprint_hits_road") and H._roads.footprint_hits_road(Vector2(wv.x, wv.z), 1.0)
+		wlist.append("%.1f,%.1f%s" % [wv.x, wv.z, " ON_ROAD" if on_rd2 else ""])
 	print("FG_PROPS wall_blocks=", wpos.size(), " car_parts=", cparts.size(), " stones=", spos.size(), " ring_z=258-344m")
+	print("FG_WALL prop=fg_broken_wall h_m=0.85 pos=", wlist)
