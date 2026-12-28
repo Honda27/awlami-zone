@@ -116,6 +116,19 @@ func fetch_account() -> void:
 
 
 # ٤) الترتيب — إرسال نتيجة نهاية الماتش
+# 28-12: ليدربورد الموسم — اسم واحد واضح، والمفتاح بيفضل في SERVER_KEY.
+const LEADERBOARD := "zone_season_1"
+
+
+# أعلى ١٠ لاعبين من السيرفر (مش من العدّاد المحلي).
+func top10() -> void:
+	_request("GET", "/v2/leaderboard/%s?limit=10&owner_records=false" % LEADERBOARD, "", "top")
+
+
+func submit_season(score: int, sub: String = "") -> void:
+	submit_score(LEADERBOARD, score, sub)
+
+
 func submit_score(leaderboard: String, score: int, sub: String = "") -> void:
 	var body := JSON.stringify({"score": score, "subscore": 0, "metadata": sub})
 	# 23-12 (main ٦:٣٤، مقاس بالسيرفر): المسار الصح `/v2/leaderboard/{id}` بجسم {"score":N}.
@@ -172,7 +185,26 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 					username = str(u.get("username", username))
 					print("NAKAMA me user=", username, " id=", user_id)
 			elif tag == "score":
-				print("NAKAMA score ok code=", code)
+				# الرد فيه rank الحقيقي من السيرفر — الرقم في الشاشة لازم ييجي من هنا.
+				var rk := int(d.get("rank", 0))
+				var sc := int(d.get("score", 0))
+				var lb := str(d.get("leaderboard_id", ""))
+				if rk > 0:
+					print("NAKAMA score ok rank=", rk, " score=", sc, " board=", lb)
+				else:
+					print("NAKAMA score ok code=", code, " rank=0 board=", lb)
+				top10()
+			elif tag == "top":
+				var recs: Array = d.get("records", [])
+				print("NAKAMA top n=", recs.size(), " board=", LEADERBOARD)
+				for i in recs.size():
+					var r = recs[i]
+					var u := ""
+					if r.get("username") != null:
+						u = str(r.get("username"))
+					elif r.get("owner_id") != null:
+						u = str(r.get("owner_id")).substr(0, 8)
+					print("NAKAMA top row=", i + 1, " score=", int(r.get("score", 0)), " user=", u)
 		else:
 			print("NAKAMA ", tag, " ok code=", code)
 	elif code == 404 and tag == "score":
