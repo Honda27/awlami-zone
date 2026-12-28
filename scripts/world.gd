@@ -1,5 +1,4 @@
 extends Node3D
-const DiagLog = preload("res://scripts/diag_log.gd")
 
 const ZP = preload("res://scripts/zone_pick.gd")
 # بناء العالم بالكامل — كل حاجة متولدة من الكود، وكل حاجة ثابتة بتترسم بـMultiMesh أو شبكة مدموجة.
@@ -17,7 +16,6 @@ const GrassMod = preload("res://scripts/world/grass.gd")
 const MaterialsMod = preload("res://scripts/world/materials.gd")
 const SceneryMod = preload("res://scripts/world/scenery.gd")
 const ZonemapMod = preload("res://scripts/world/zonemap.gd")
-const InteriorMod = preload("res://scripts/world/interior.gd")
 const HALF = 1035.0
 
 func _init() -> void:
@@ -33,7 +31,6 @@ func _init() -> void:
 	_materials = MaterialsMod.new(self)
 	_scenery = SceneryMod.new(self)
 	_zonemap = ZonemapMod.new(self)
-	_interior = InteriorMod.new(self)
 const Field = preload("res://scripts/terrain_field.gd")
 const Kit = preload("res://scripts/kit.gd")
 const CHUNKS = 4
@@ -60,11 +57,7 @@ var _water = null  # وحدة water (scripts/world/water.gd)
 var _loot = null  # وحدة loot (scripts/world/loot.gd)
 var _roads = null  # وحدة roads (scripts/world/roads.gd)
 var _city = null  # وحدة city (scripts/world/city.gd)
-# 28-12 (خطأ vc291): build.gd بيسند H._interior لكن world.gd مكانش معرّفها خالص،
-# فجودوت بيرمي «Invalid assignment of property _interior on Node3D (world.gd)».
-# الحل الجذري: تعريف صريح غير مقيّد (Variant) زي باقي الوحدات (_city/_roads/_loot)
-# + إنشاؤها في نفس مكان إنشاء باقي الوحدات. مش تحايل ومش نوع مخصوص لوحدة واحدة.
-var _interior = null  # وحدة interior (scripts/world/interior.gd)
+var _interior = null  # وحدة interior (scripts/world/interior.gd) — بيت واحد يدخله اللاعب
 var tree_count = 0
 var rock_count = 0
 var grass_count = 0
@@ -156,12 +149,6 @@ func map_preset() -> Array:
 
 
 func pick_map_variant() -> void:
-	# 27-12 (main): تشخيص — ?map=N في رابط الويب يختار الـvariant. للتشخيص بس.
-	var _mv := DiagLog.query_param("map")
-	if _mv != "":
-		map_variant = int(_mv) % MAP_COUNT
-		TerrainField.set_variant(map_variant)
-		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--map="):
 			map_variant = int(a.substr(6)) % MAP_COUNT
@@ -226,7 +213,128 @@ var _player_mats_fixed := false
 # 24-12 (RPT77 + طلب main): اللاعب نفسه هو soldier.glb (vanguard_Mesh) وخامته جاية
 # من الـGLB بـemission أبيض (1,1,1) بقوة ٠٫٣ وalbedo ٠٫٩١ وroughness ١٫٠ ⇒ بيبان مغسول
 # وفلات. مش موديلات الـoutfit — دي حاجة تانية. بنصلّح خامات اللاعب مرة واحدة بعد ما يتولد.
+var _cull_last_cut := 0
+var _tick_c_phys := 0
+var _tick_c_proc := 0
+var _tick_t0 := 0
+
+
+func _tick_report() -> void:
+	if _tick_t0 == 0:
+		_tick_t0 = Time.get_ticks_msec()
+		return
+	var now := Time.get_ticks_msec()
+	if now - _tick_t0 < 5000:
+		return
+	var secs := float(now - _tick_t0) / 1000.0
+	print("TICKRATE phys_calls=", _tick_c_phys, " phys_per_sec=", snappedf(float(_tick_c_phys) / secs, 0.1),
+		" proc_calls=", _tick_c_proc, " proc_per_sec=", snappedf(float(_tick_c_proc) / secs, 0.1),
+		" ticks_per_sec=", Engine.physics_ticks_per_second,
+		" max_physics_steps=", Engine.max_physics_steps_per_frame,
+		" time_scale=", Engine.time_scale,
+		" fps=", Engine.get_frames_per_second())
+	_tick_c_phys = 0
+	_tick_c_proc = 0
+	_tick_t0 = now
+
+
+func _physics_process(_delta) -> void:
+	_tick_c_phys += 1
+	_tick_report()
+
+
+var _cull_nodes: Array = []
+var _cull_aabb: Dictionary = {}
+
+
+func _aabb_world(g: GeometryInstance3D, ab: AABB) -> AABB:
+	var xf: Transform3D = g.global_transform
+	var c: Vector3 = xf * ab.get_center()
+	var sc2: Vector3 = xf.basis.get_scale().abs()
+	return AABB(c - ab.size * sc2 * 0.5, ab.size * sc2)
+var _cull_ready := false
+var _cull_t := 0
+
+
+func _cull_setup() -> void:
+	var seen := {}
+	for it0 in _cull_nodes:
+		seen[it0[0]] = true
+	var st: Array = [self]
+	while st.size() > 0:
+		var nd = st.pop_back()
+		for ch in nd.get_children():
+			st.append(ch)
+		if nd is GeometryInstance3D:
+			var g := nd as GeometryInstance3D
+			var m: Mesh = null
+			if g is MultiMeshInstance3D:
+				var mm = (g as MultiMeshInstance3D).multimesh
+				if mm != null:
+					m = mm.mesh
+			elif g is MeshInstance3D:
+				m = (g as MeshInstance3D).mesh
+			if m == null:
+				continue
+			var ab: AABB = m.get_aabb()
+			var size: float = maxf(ab.size.x, maxf(ab.size.y, ab.size.z))
+			# ٢٧-١٢ (main ١١:٣٦): مدى الرؤية على حسب الحجم — البروب الصغير
+			# بيختفي أسرع من المبنى. القيمة الحالية لو موجودة بنسيبها.
+			if g.visibility_range_end <= 0.0:
+				g.visibility_range_end = clampf(size * 90.0, 90.0, 900.0)
+				g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if not seen.has(g):
+				_cull_nodes.append([g, size, g.cast_shadow])
+				_cull_aabb[g] = _aabb_world(g, ab)
+	_cull_ready = _cull_nodes.size() > 0
+	if _cull_ready:
+		print("CULL nodes=", _cull_nodes.size())
+
+
+func _cull_tick() -> void:
+	if not _cull_ready:
+		_cull_setup()
+		return
+	_cull_t += 1
+	# إعادة مسح كل ١٠ فريمات لحد ما العالم يخلص بناء (العالم بيتبني على مراحل)
+	if _cull_t % 10 == 0 and _cull_nodes.size() < 250:
+		var before := _cull_nodes.size()
+		_cull_ready = false
+		var keep: Array = _cull_nodes
+		_cull_nodes = keep
+		_cull_setup()
+		if _cull_nodes.size() != before:
+			print("CULL rescan nodes=", _cull_nodes.size())
+	if _cull_t % 30 != 0:
+		return
+	var cam3 := get_viewport().get_camera_3d()
+	if cam3 == null:
+		return
+	var cp: Vector3 = cam3.global_position
+	var cut := 0
+	for it in _cull_nodes:
+		var g: GeometryInstance3D = it[0]
+		var size: float = it[1]
+		var base_shadow: int = it[2]
+		# ٢٨-١٢: المسافة من مركز AABB الميش في العالم، مش من جذر النود — جذر مشاهد
+		# الـglb واقع عند الأصل فكان بيقصّ ظل مباني قريبة.
+		var ab2: AABB = _cull_aabb.get(g, AABB())
+		var d: float = (ab2.position + ab2.size * 0.5).distance_to(cp) if ab2.size != Vector3.ZERO else g.global_position.distance_to(cp)
+		# ٢٧-١٢: الظل للأجسام القريبة بس — الجسم البعيد مش بيبان في ماب الظل أصلًا.
+		var want_shadow: int = base_shadow
+		if base_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and d > 140.0 and size < 8.0:
+			want_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cut += 1
+		if g.cast_shadow != want_shadow:
+			g.cast_shadow = want_shadow
+	_cull_last_cut = cut
+
+
 func _process(delta) -> void:
+	_tick_c_proc += 1
+	_tick_report()
+	if OS.get_cmdline_user_args().has("--cull"):
+		_cull_tick()
 	_survive_tick()
 	_tick.tick(delta)
 
@@ -237,7 +345,7 @@ func _process(delta) -> void:
 # أوزان خلط الأرض لكل رأس — الشيدر بيستخدمها مباشرة (مفيش حساب لكل بكسل)
 # ===== البحيرة المصمّمة (بند ١٤٣) — حوض واحد محفور في التضاريس =====
 # الموقع اتقاس: أدنى بقعة أرض مسطّحة ≥٨٠ م من نقطة الهبوط (مسح ٤٠×٤٠ نقطة).
-const LAKE_CENTER := Vector3(-104.6, 0.0, 18.5)
+const LAKE_CENTER := Vector3(-232.0, 0.0, 60.0)
 const LAKE_R := 30.0
 const LAKE_DEPTH := 6.5  # 25-12: كان ٣٫٠ ومركز الحوض طلع فوق الماء (−0.24)
 const LAKE_WATER_Y := -1.2
@@ -299,8 +407,7 @@ var grass_on_road := 0
 # 24-12 (قرار main): الخريطة فيها الشارع الواحد مقسوم لمسارات متوازية على ٠٫٣٨ م.
 # بندمج المسارات المتوازية (أقل من ٢ م وزاوية ±١٥°) في طريق واحد.
 # عشب قريب كثيف: حلقة متحركة حوالين اللاعب — كثافة عالية في 35 م، وتتحدّث لما اللاعب يتحرك
-# 28-12 (main): صحرا — النجيل المخفّض (كان ١٠٠٠٠ وبيغطي الكادر أخضر)
-const NEAR_GRASS_COUNT := 0
+const NEAR_GRASS_COUNT := 10000
 var near_grass_count := NEAR_GRASS_COUNT
 const NEAR_GRASS_RADIUS := 84.0
 var near_grass_mm: MultiMesh
@@ -805,12 +912,154 @@ func mem_report() -> void:
 	print("MEM_TEX_COUNT n=", tex_rows.size())
 
 
+func _face_count(m: Mesh) -> int:
+	if m == null:
+		return 0
+	return int(m.get_faces().size() / 3)
+
+
+func _cat_of(nd: Node, pth: String) -> String:
+	var n := String(nd.name).to_lower()
+	var p := pth.to_lower()
+	if n.begins_with("grass"):
+		return "grass"
+	if nd is GeometryInstance3D and (nd as GeometryInstance3D).material_override != null and (nd as GeometryInstance3D).material_override == mats.get("ground"):
+		return "terrain"
+	for k in ["city", "bld", "build", "house", "shop", "tower", "block", "street", "road"]:
+		if n.contains(k) or p.contains(k):
+			return "city"
+	for k in ["tree", "rock", "bush", "nature", "plant", "prop"]:
+		if n.contains(k) or p.contains(k):
+			return "nature"
+	for k in ["bot", "char", "player", "body", "head", "arm", "gun", "weapon", "enemy", "zombie"]:
+		if n.contains(k) or p.contains(k):
+			return "characters"
+	for k in ["sky", "cloud", "sun", "star", "plane", "fog"]:
+		if n.contains(k) or p.contains(k):
+			return "sky"
+	return "other"
+
+
+func tris_probe() -> void:
+	var cats := {}
+	var cat_objs := {}
+	var cat_shadow := {}
+	var big: Array = []
+	var parent_faces := {}
+	var total_faces := 0
+	var total_objs := 0
+	var shadow_total := 0
+	var shadow_near := 0
+	var terrain_detail: Array = []
+	var nature_detail: Array = []
+	var multi_surf: Array = []
+	var city_lod_yes := 0
+	var city_lod_total := 0
+	var city_lod_max := 0
+	var t_near := 0
+	var t_far := 0
+	var city_mi := 0
+	var city_mm := 0
+	var city_inst := 0
+	var ppos: Vector3 = game.player_pos if game != null and "player_pos" in game else Vector3.ZERO
+	var stack3: Array = [[self, "World"]]
+	while stack3.size() > 0:
+		var item: Array = stack3.pop_back()
+		var nd: Node = item[0]
+		var pth: String = item[1]
+		for ch in nd.get_children():
+			stack3.append([ch, pth + "/" + String(ch.name)])
+		if nd is GeometryInstance3D:
+			var g3 := nd as GeometryInstance3D
+			var faces := 0
+			var inst := 1
+			if g3 is MultiMeshInstance3D:
+				var mmm: MultiMesh = (g3 as MultiMeshInstance3D).multimesh
+				if mmm != null:
+					faces = _face_count(mmm.mesh)
+					inst = mmm.instance_count
+					if mmm.visible_instance_count >= 0:
+						inst = mmm.visible_instance_count
+			elif g3 is MeshInstance3D:
+				faces = _face_count((g3 as MeshInstance3D).mesh)
+			if faces <= 0:
+				continue
+			var f := faces * inst
+			total_faces += f
+			total_objs += 1
+			var cat := _cat_of(nd, pth)
+			cats[cat] = int(cats.get(cat, 0)) + f
+			cat_objs[cat] = int(cat_objs.get(cat, 0)) + 1
+			var casts: bool = g3.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if casts:
+				shadow_total += 1
+				cat_shadow[cat] = int(cat_shadow.get(cat, 0)) + 1
+				if g3.global_position.distance_to(ppos) < 60.0:
+					shadow_near += 1
+			if cat == "terrain":
+				terrain_detail.append([String(nd.name), f, g3.visible, snappedf(g3.visibility_range_begin, 0.1), snappedf(g3.visibility_range_end, 0.1), g3 is MultiMeshInstance3D])
+				if is_equal_approx(g3.visibility_range_end, 130.0):
+					t_near += f
+				elif is_equal_approx(g3.visibility_range_begin, 130.0):
+					t_far += f
+			if cat == "nature":
+				nature_detail.append([String(nd.name), f, inst])
+			var _surf := 0
+			if g3 is MultiMeshInstance3D:
+				var _mm4 = (g3 as MultiMeshInstance3D).multimesh
+				if _mm4 != null and _mm4.mesh != null:
+					_surf = _mm4.mesh.get_surface_count()
+			elif g3 is MeshInstance3D:
+				var _m4 = (g3 as MeshInstance3D).mesh
+				if _m4 != null:
+					_surf = _m4.get_surface_count()
+			if _surf >= 2:
+				multi_surf.append([String(nd.name), _surf, f, inst, pth])
+			if cat == "city":
+				if g3 is MultiMeshInstance3D:
+					city_mm += 1
+					city_inst += inst
+				else:
+					city_mi += 1
+					city_inst += 1
+			big.append([f, cat, pth])
+			var pn := pth.split("/")
+			var pkey := ("/" + pn[1]) if pn.size() > 2 else pth
+			parent_faces[pkey] = int(parent_faces.get(pkey, 0)) + f
+	print("TRIS total=", total_faces, " objects=", total_objs, " shadow_casters=", shadow_total, " shadow_near60=", shadow_near)
+	var ks: Array = cats.keys()
+	ks.sort()
+	for k in ks:
+		print("TRIS cat=", k, " faces=", cats[k], " objects=", cat_objs[k], " shadow=", int(cat_shadow.get(k, 0)))
+	print("TRIS nature_list:")
+	var nl: Array = nature_detail
+	nl.sort_custom(func(a, b): return a[1] > b[1])
+	for it in nl:
+		print("TRIS nat name=", it[0], " faces=", it[1], " inst=", it[2])
+	print("TRIS surfaces>=2 count=", multi_surf.size())
+	var ms2: Array = multi_surf
+	ms2.sort_custom(func(a, b): return a[1] > b[1])
+	for it in ms2:
+		print("TRIS surf name=", it[0], " surfaces=", it[1], " faces=", it[2], " instances=", it[3], " path=", it[4])
+	print("TRIS terrain_near=", t_near, " terrain_far=", t_far)
+	for gd in terrain_detail:
+		print("TRIS tmesh name=", gd[0], " faces=", gd[1], " visible=", gd[2], " vr=", gd[3], "..", gd[4], " multimesh=", gd[5])
+	print("TRIS city meshinst=", city_mi, " multimesh=", city_mm, " instances=", city_inst, " avg_faces_per_instance=", snappedf(float(cats.get("city", 0)) / maxf(float(city_inst), 1.0), 1))
+	big.sort_custom(func(a, b): return a[0] > b[0])
+	for i in mini(15, big.size()):
+		print("TRIS top", i + 1, " faces=", big[i][0], " cat=", big[i][1], " path=", big[i][2])
+	var pk: Array = parent_faces.keys()
+	pk.sort_custom(func(a, b): return parent_faces[a] > parent_faces[b])
+	for i in mini(12, pk.size()):
+		print("TRIS parent ", pk[i], " faces=", parent_faces[pk[i]])
+
+
 func map_shot() -> void:
 	# 26-12 (main ١٠:٢٤): التصوير من SubViewport مستقل بعالم مشترك — كاميرا اللاعب
 	# بترجع current كل فريم فيزياء فبتغلب أي كاميرا في نفس الـviewport.
 	if not OS.get_cmdline_user_args().has("--mapshot"):
 		return
-	for i in 20:
+	for i in (6 if OS.get_cmdline_user_args().has("--fastshot") else 20):
 		await get_tree().process_frame
 	# الضباب بيغطي الخريطة من ٩٠٠ م — بنقفله وقت التصوير ونرجّعه بعده
 	var we: WorldEnvironment = null
@@ -821,6 +1070,103 @@ func map_shot() -> void:
 	if we != null and we.environment != null:
 		fog_was = we.environment.fog_enabled
 		we.environment.fog_enabled = false
+	if we != null and we.environment != null:
+		var ev2: Environment = we.environment
+		print("ENVDIAG tonemap=", ev2.tonemap_mode, " exp=", ev2.tonemap_exposure, " white=", ev2.tonemap_white,
+			" amb_energy=", ev2.ambient_light_energy, " amb_sky=", ev2.ambient_light_sky_contribution)
+	# ٢٨-١٢: لقطات البلدة المصرية (مركزها z=300 مع --egypt) — من فوق ومن الأرض.
+	if OS.get_cmdline_user_args().has("--egypt"):
+		var tsv := SubViewport.new()
+		tsv.size = Vector2i(640, 640)
+		tsv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		tsv.world_3d = get_world_3d()
+		var tcam := Camera3D.new()
+		tcam.far = 4000.0
+		tsv.add_child(tcam)
+		add_child(tsv)
+		# ٢٨-١٢ (main ٧:١٢): عرض الـ١٧ أصل في صفين — كل واحد بلونه، إثبات بصري لكل ملف.
+		if OS.get_cmdline_user_args().has("--egygrid"):
+			var gnames: Array = ["egy-house-01", "egy-house-02", "egy-house-03", "arab-house-01",
+				"arab-house-02", "arab-villa", "windcatcher", "town-building", "mosque-small",
+				"mosque-domed", "minaret", "bazaar", "kasbah", "nile-village", "tent-01", "wall-01", "door-01"]
+			var gi2 := 0
+			var base_y: float = float(game.height_at(0.0, 0.0))
+			for gn in gnames:
+				var d2 := GLTFDocument.new()
+				var s2 := GLTFState.new()
+				if d2.append_from_file("res://models/buildings/egyptian/" + String(gn) + ".glb", s2) == OK:
+					var n2 := d2.generate_scene(s2) as Node3D
+					if n2 != null:
+						var col: int = gi2 % 9
+						var row: int = gi2 / 9
+						n2.position = Vector3(-24.0 + float(col) * 6.0, base_y, -200.0 - float(row) * 9.0)
+						add_child(n2)
+						print("EGYGRID ", gi2, " ", gn, " at ", n2.position)
+				gi2 += 1
+			# ٢٨-١٢ (main ٧:٢١): شعار Kenney الأخضر العائم — بنطبع أي نود حوالين منطقة العرض.
+			for gi4 in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var g4 := gi4 as GeometryInstance3D
+				if g4 == null:
+					continue
+				var gp: Vector3 = g4.global_position
+				if absf(gp.z + 210.0) < 70.0 and absf(gp.x) < 90.0:
+					var mpath := "null"
+					if g4 is MeshInstance3D and (g4 as MeshInstance3D).mesh != null:
+						mpath = str((g4 as MeshInstance3D).mesh.resource_path)
+					print("NEARGRID name=", g4.name, " pos=", gp, " mesh=", mpath)
+			tcam.projection = Camera3D.PROJECTION_PERSPECTIVE
+			tcam.fov = 62.0
+			tcam.position = Vector3(0.0, base_y + 7.0, -174.0)
+			tcam.look_at(Vector3(0.0, base_y + 2.0, -206.0), Vector3.UP)
+			for i in 10:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var gi3 := tsv.get_texture().get_image()
+			if gi3 != null:
+				gi3.save_png("/workspace/shots/egy_grid.png")
+				print("EGYSHOT grid=/workspace/shots/egy_grid.png size=", gi3.get_size())
+			# ٢٨-١٢ (main ٧:٣٢): لقطة قريبة على مكان الشعار الأخضر (x≈5, z≈-210).
+			tcam.fov = 45.0
+			tcam.position = Vector3(5.0, base_y + 9.0, -190.0)
+			tcam.look_at(Vector3(5.0, base_y + 9.0, -215.0), Vector3.UP)
+			for i in 6:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var kk = tsv.get_texture().get_image()
+			if kk != null:
+				kk.save_png("/workspace/shots/egy_kclose.png")
+				print("EGYSHOT kclose size=", kk.get_size())
+		tcam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		tcam.fov = 70.0
+		# ٢٨-١٢ (main ٧:٠٢): الكاميرا كانت تحت سطح الشارع (شفت وش الميش من تحت).
+		# بناخد أعلى ارتفاع على خط النظر + ٤ م، وبنقف في نص شارع بين بلوكين.
+		var cx: float = -26.5
+		var cz: float = -52.0
+		var gy: float = float(game.height_at(cx, cz))
+		for k in 6:
+			gy = maxf(gy, float(game.height_at(cx, cz + float(k) * 12.0)))
+		gy += 1.8
+		tcam.position = Vector3(cx, gy, cz)
+		tcam.look_at(Vector3(cx, gy - 2.5, cz + 70.0), Vector3.UP)
+		print("EGYSHOT cam pos=", tcam.position, " ground=", float(game.height_at(cx, cz)))
+		for i in 10:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var gi := tsv.get_texture().get_image()
+		if gi != null:
+			gi.save_png("/workspace/shots/egy_street.png")
+			print("EGYSHOT street=/workspace/shots/egy_street.png size=", gi.get_size())
+		tcam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		tcam.size = 190.0
+		tcam.position = Vector3(0.0, 420.0, 0.0)
+		tcam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		for i in 10:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ti := tsv.get_texture().get_image()
+		if ti != null:
+			ti.save_png("/workspace/shots/egy_top.png")
+			print("EGYSHOT top=/workspace/shots/egy_top.png size=", ti.get_size())
 	# 27-12 (main ٦:١٢): قيم أوزان الأرض على ١١ نقطة، ٢ م بين كل نقطة، على خط عمودي
 	# على الحد اللي في كادر الأرض (z=−520) — عشان نعرف الحد ده أوزان ولا ميش.
 	if OS.get_cmdline_user_args().has("--probe3"):
@@ -843,7 +1189,10 @@ func map_shot() -> void:
 			print("WEIGHTS x=", snappedf(_x3, 0.1), " z=", snappedf(_z3, 0.1), " h=", snappedf(_h3, 0.01),
 				" sand=", snappedf(_ws, 0.001), " grass=", snappedf(_wg, 0.001), " dirt=", snappedf(_wd, 0.001), " rock=", snappedf(_wr, 0.001))
 	var sv := SubViewport.new()
-	sv.size = Vector2i(640, 640)
+	# ٢٨-١٢ (main ٥:١٠): الرن السوفتوير بقى ١–٢ فريم/ث واللقطة مش بتخلص في ١١٥ ثانية.
+	# --fastshot: فيوبورت ٣٢٠ وانتظار أقصر (نفس الكاميرا والزاوية).
+	var _fast: bool = OS.get_cmdline_user_args().has("--fastshot")
+	sv.size = Vector2i(640, 640)  # ٢٨-١٢: الحكم البصري محتاج ٦٤٠
 	sv.world_3d = get_world_3d()
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
@@ -855,9 +1204,9 @@ func map_shot() -> void:
 	cam.far = 4000.0
 	cam.current = true
 	sv.add_child(cam)
-	for i in 15:
+	for i in (5 if OS.get_cmdline_user_args().has("--fastshot") else 15):
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	# 27-12 (main ٥:٣٦): كادر من جوّه المدينة على ارتفاع عين اللاعب — شارع ومباني قريب.
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 72.0
@@ -867,9 +1216,9 @@ func map_shot() -> void:
 	var ey: float = float(game.height_at(-4.0, 24.0)) + 1.70
 	cam.position = Vector3(-4.0, ey, 24.0)
 	cam.look_at(Vector3(-4.0, ey - 0.7, -80.0), Vector3.UP)
-	for i in 12:
+	for i in (5 if OS.get_cmdline_user_args().has("--fastshot") else 12):
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var imgs := sv.get_texture().get_image()
 	if imgs != null:
 		var ps := "/workspace/shots/map_%d_street.png" % map_variant
@@ -920,17 +1269,403 @@ func map_shot() -> void:
 			print("PROBE2 group=", k, " count=", groups[k])
 	# 27-12 (main ٥:٤٢): كادر منخفض على حد العشب/الرمل ناحية الساحل (بند ٣).
 	# 27-12 (main ٦:٠٩): الحد الفعلي على z≈−520 — الكادر القديم على −٣٠٠ كان كله عشب.
+	if OS.get_cmdline_user_args().has("--tris"):
+		tris_probe()
+	if OS.get_cmdline_user_args().has("--draws"):
+		var hcd: float = float(game.height_at(0.0, 0.0))
+		cam.position = Vector3(0.0, hcd + 2.0, 40.0)
+		cam.look_at(Vector3(0.0, hcd + 2.0, 0.0), Vector3.UP)
+		for i in 10:
+			await get_tree().process_frame
+		var d_on: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		var p_on: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		print("DRAWS shadow_on draws=", d_on, " prims=", p_on)
+		var px2: Array = []
+		var stX: Array = [self]
+		while stX.size() > 0:
+			var nnX = stX.pop_back()
+			for chX in nnX.get_children():
+				if String(chX.name).begins_with("TreeShadowCasters"):
+					px2.append(chX)
+				stX.append(chX)
+		for pX in px2:
+			pX.visible = false
+		for i in 10:
+			await get_tree().process_frame
+		print("DRAWS no_proxy draws=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)), " prims=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)), " hidden=", px2.size())
+		for pX in px2:
+			pX.visible = true
+		for i in 4:
+			await get_tree().process_frame
+		var dl2: Node = null
+		var lts := get_tree().current_scene.find_children("*", "DirectionalLight3D", true, false)
+		if lts.size() > 0:
+			dl2 = lts[0]
+		if dl2 != null:
+			(dl2 as DirectionalLight3D).shadow_enabled = false
+			for i in 10:
+				await get_tree().process_frame
+			var d_off: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			var p_off: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			print("DRAWS shadow_off draws=", d_off, " prims=", p_off)
+			(dl2 as DirectionalLight3D).shadow_enabled = true
+		else:
+			print("DRAWS no_dirlight")
+	if OS.get_cmdline_user_args().has("--brickonly"):
+		var bc0 := Vector3(163.0, float(game.height_at(163.0, 152.0)), 152.0)
+		cam.position = Vector3(bc0.x - 13.0, bc0.y + 6.0, bc0.z + 15.0)
+		cam.look_at(Vector3(bc0.x, bc0.y + 4.0, bc0.z), Vector3.UP)
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ibr := sv.get_texture().get_image()
+		if ibr != null:
+			ibr.save_png("/workspace/shots/comm_brick_close.png")
+			print("BRICKSHOT saved")
+	if OS.get_cmdline_user_args().has("--eyelevel"):
+		var eye_h: float = float(game.height_at(0.0, 330.0))
+		cam.position = Vector3(0.0, eye_h + 1.7, 330.0)
+		cam.look_at(Vector3(6.0, eye_h + 8.0, 120.0), Vector3.UP)
+		for i in (5 if OS.get_cmdline_user_args().has("--fastshot") else 14):
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ie := sv.get_texture().get_image()
+		if ie != null:
+			ie.save_png("/workspace/shots/eye_level.png")
+			print("EYESHOT saved")
+	if OS.get_cmdline_user_args().has("--aerial"):
+		cam.position = Vector3(60.0, 46.0, 190.0)
+		cam.look_at(Vector3(40.0, 4.0, 60.0), Vector3.UP)
+		for i in 14:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ia1 := sv.get_texture().get_image()
+		if ia1 != null:
+			ia1.save_png("/workspace/shots/aerial_map.png")
+			print("AERIALSHOT saved")
+	if OS.get_cmdline_user_args().has("--topshot"):
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = 620.0
+		cam.position = Vector3(0.0, 700.0, 0.0)
+		cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		cam.far = 4000.0
+		for i in 14:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var it0 := sv.get_texture().get_image()
+		if it0 != null:
+			it0.save_png("/workspace/shots/top_map.png")
+			print("TOPSHOT saved")
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.position = Vector3(60.0, 46.0, 190.0)
+		cam.look_at(Vector3(40.0, 4.0, 60.0), Vector3.UP)
+		for i in 14:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var it1 := sv.get_texture().get_image()
+		if it1 != null:
+			it1.save_png("/workspace/shots/aerial_map.png")
+			print("AERIALSHOT saved")
+	if OS.get_cmdline_user_args().has("--lootshot"):
+		var lc0 := Vector3(150.0, float(game.height_at(150.0, 152.0)), 152.0)
+		cam.position = Vector3(lc0.x + 1.0, lc0.y + 1.75, lc0.z + 4.0)
+		cam.look_at(Vector3(150.0, lc0.y + 1.2, 140.0), Vector3.UP)
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var il0 := sv.get_texture().get_image()
+		if il0 != null:
+			il0.save_png("/workspace/shots/loot_ground.png")
+			print("LOOTSHOT saved")
+	if OS.get_cmdline_user_args().has("--commshot"):
+		var cc := Vector3(150.0, float(game.height_at(150.0, 140.0)), 140.0)
+		cam.position = Vector3(cc.x - 52.0, cc.y + 30.0, cc.z + 52.0)
+		cam.look_at(Vector3(cc.x, cc.y + 6.0, cc.z), Vector3.UP)
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ic := sv.get_texture().get_image()
+		if ic != null:
+			ic.save_png("/workspace/shots/comm_wide.png")
+			print("COMMSHOT wide saved")
+		cam.position = Vector3(cc.x + 2.0, cc.y + 7.0, cc.z + 22.0)
+		cam.look_at(Vector3(cc.x, cc.y + 7.0, cc.z), Vector3.UP)
+		for i in 10:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ic2 := sv.get_texture().get_image()
+		if ic2 != null:
+			ic2.save_png("/workspace/shots/comm_office_close.png")
+			print("COMMSHOT office_close saved")
+		var bc := Vector3(163.0, float(game.height_at(163.0, 152.0)), 152.0)
+		cam.position = Vector3(bc.x - 9.0, bc.y + 4.0, bc.z + 11.0)
+		cam.look_at(Vector3(bc.x, bc.y + 3.0, bc.z), Vector3.UP)
+		for i in 10:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ic3 := sv.get_texture().get_image()
+		if ic3 != null:
+			ic3.save_png("/workspace/shots/comm_brick_close.png")
+			print("COMMSHOT brick_close saved")
+	if OS.get_cmdline_user_args().has("--house"):
+		var hc2 := Vector3(-240.0, float(game.height_at(-240.0, 27.0)), 27.0)
+		if _interior != null:
+			hc2 = _interior.house_center
+		cam.position = hc2 + Vector3(11.0, 5.0, 11.0)
+		cam.look_at(hc2 + Vector3(0.0, 1.5, 0.0), Vector3.UP)
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var io := sv.get_texture().get_image()
+		if io != null:
+			io.save_png("/workspace/shots/house_out.png")
+			print("HOUSESHOT out saved")
+		cam.position = hc2 + Vector3(-2.9, 1.7, 2.5)
+		cam.look_at(hc2 + Vector3(1.2, 1.2, -2.4), Vector3.UP)
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ii := sv.get_texture().get_image()
+		if ii != null:
+			ii.save_png("/workspace/shots/house_in.png")
+			print("HOUSESHOT in saved")
+	if OS.get_cmdline_user_args().has("--roof2"):
+		var cp2 := Vector3(-29.6, 0.0, 29.5)
+		cp2.y = float(game.height_at(cp2.x, cp2.z))
+		cam.position = Vector3(cp2.x + 34.0, cp2.y + 54.0, cp2.z + 34.0)
+		cam.look_at(Vector3(cp2.x, cp2.y + 16.0, cp2.z), Vector3.UP)
+		for i in 14:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ir2 := sv.get_texture().get_image()
+		if ir2 != null:
+			ir2.save_png("/workspace/shots/roof_fixed.png")
+			print("ROOF2 saved cam=", snappedf(cam.position.x, 0.1), ",", snappedf(cam.position.y, 0.1), ",", snappedf(cam.position.z, 0.1))
+	if OS.get_cmdline_user_args().has("--roofshot"):
+		var best_y := -1e9
+		var best_c := Vector3.ZERO
+		var st8: Array = [self]
+		while st8.size() > 0:
+			var nn8 = st8.pop_back()
+			for ch8 in nn8.get_children():
+				if ch8 is MeshInstance3D and String(ch8.name).begins_with("CityChunk"):
+					var m8 := (ch8 as MeshInstance3D).mesh
+					if m8 != null:
+						var ab: AABB = m8.get_aabb()
+						if ab.position.y + ab.size.y > best_y:
+							best_y = ab.position.y + ab.size.y
+							best_c = ab.get_center()
+				st8.append(ch8)
+		print("ROOFSHOT top_y=", snappedf(best_y, 0.1), " center=", snappedf(best_c.x, 0.1), ",", snappedf(best_c.z, 0.1))
+		cam.position = Vector3(best_c.x + 34.0, best_y + 30.0, best_c.z + 34.0)
+		cam.look_at(Vector3(best_c.x, best_y - 4.0, best_c.z), Vector3.UP)
+		for i in 14:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ir := sv.get_texture().get_image()
+		if ir != null:
+			ir.save_png("/workspace/shots/roof_45.png")
+			print("ROOFSHOT saved")
+		var dl: Node = null
+		var st9: Array = [self]
+		while st9.size() > 0 and dl == null:
+			var nn9 = st9.pop_back()
+			for ch9 in nn9.get_children():
+				if ch9 is DirectionalLight3D:
+					dl = ch9
+					break
+				st9.append(ch9)
+		if dl != null:
+			for i in 10:
+				await get_tree().process_frame
+			var d_on: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			var p_on: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			(dl as DirectionalLight3D).shadow_enabled = false
+			for i in 10:
+				await get_tree().process_frame
+			var d_off: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			var p_off: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			print("ROOFSHOT shadow_on draws=", d_on, " prims=", p_on, " shadow_off draws=", d_off, " prims=", p_off)
+			(dl as DirectionalLight3D).shadow_enabled = true
+	if OS.get_cmdline_user_args().has("--treeshadow"):
+		var tgt2: Node3D = null
+		var st6: Array = [self]
+		while st6.size() > 0 and tgt2 == null:
+			var nn6 = st6.pop_back()
+			for ch6 in nn6.get_children():
+				if ch6 is GeometryInstance3D and String(ch6.name).contains("quiver_tree"):
+					tgt2 = ch6 as Node3D
+					break
+				st6.append(ch6)
+		if tgt2 != null:
+			var tp2: Vector3 = tgt2.global_position
+			cam.position = tp2 + Vector3(16.0, 2.0, 16.0)
+			cam.look_at(tp2 + Vector3(0.0, 3.0, 0.0), Vector3.UP)
+			for i in 12:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var ia := sv.get_texture().get_image()
+			if ia != null:
+				ia.save_png("/workspace/shots/tshadow_on.png")
+				print("TREESHOT on saved pos=", snappedf(tp2.x, 0.1), ",", snappedf(tp2.z, 0.1))
+			var pxs: Array = []
+			var st7: Array = [self]
+			while st7.size() > 0:
+				var nn7 = st7.pop_back()
+				for ch7 in nn7.get_children():
+					if String(ch7.name).begins_with("TreeShadowCasters"):
+						pxs.append(ch7)
+					st7.append(ch7)
+			for p7 in pxs:
+				p7.visible = false
+			print("TREESHOT hidden=", pxs.size())
+			for i in 10:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var ib := sv.get_texture().get_image()
+			if ib != null:
+				ib.save_png("/workspace/shots/tshadow_off.png")
+				print("TREESHOT off saved")
+			for p7 in pxs:
+				p7.visible = true
+	if OS.get_cmdline_user_args().has("--perf"):
+		var hc: float = float(game.height_at(0.0, 0.0))
+		var spots := [["near", Vector3(0.0, hc + 2.0, 40.0), Vector3(0.0, hc + 2.0, 0.0)],
+			["far", Vector3(0.0, hc + 2.0, 400.0), Vector3(0.0, hc + 2.0, 0.0)]]
+		for sp in spots:
+			cam.position = sp[1]
+			cam.look_at(sp[2], Vector3.UP)
+			for i in 14:
+				await get_tree().process_frame
+			var pr: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			var dc: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			print("PERF spot=", sp[0], " prims=", pr, " draws=", dc)
+		cam.position = spots[0][1]
+		cam.look_at(spots[0][2], Vector3.UP)
+		for i in 10:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var imgw := sv.get_texture().get_image()
+		if imgw != null:
+			imgw.save_png("/workspace/shots/perf_proxy.png")
+			print("PERFSHOT saved=/workspace/shots/perf_proxy.png")
+		var prox: Array = []
+		var st5: Array = [self]
+		while st5.size() > 0:
+			var nn5 = st5.pop_back()
+			for ch5 in nn5.get_children():
+				if String(ch5.name).begins_with("TreeShadowCasters"):
+					prox.append(ch5)
+				st5.append(ch5)
+		for p5 in prox:
+			p5.visible = false
+		print("PERF hidden_proxies=", prox.size())
+		cam.position = spots[0][1]
+		cam.look_at(spots[0][2], Vector3.UP)
+		for i in 14:
+			await get_tree().process_frame
+		var pr2: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		var dc2: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		print("PERF spot=near_noproxy prims=", pr2, " draws=", dc2)
+		await RenderingServer.frame_post_draw
+		var imgp := sv.get_texture().get_image()
+		if imgp != null:
+			imgp.save_png("/workspace/shots/perf_noproxy.png")
+			print("PERFSHOT saved=/workspace/shots/perf_noproxy.png")
+		for p5 in prox:
+			p5.visible = true
+	if OS.get_cmdline_user_args().has("--lodshot"):
+		var tgt: Node3D = null
+		var stack4: Array = [self]
+		while stack4.size() > 0 and tgt == null:
+			var nn2 = stack4.pop_back()
+			for ch in nn2.get_children():
+				if ch is GeometryInstance3D and String(ch.name).contains("quiver_tree"):
+					tgt = ch as Node3D
+					break
+				stack4.append(ch)
+		if tgt != null:
+			var tp: Vector3 = tgt.global_position
+			cam.position = tp + Vector3(9.0, 2.5, 9.0)
+			cam.look_at(tp + Vector3(0.0, 4.0, 0.0), Vector3.UP)
+			for i in 12:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var imgt := sv.get_texture().get_image()
+			if imgt != null:
+				imgt.save_png("/workspace/shots/lod_tree.png")
+				print("LODSHOT tree=", tgt.name, " pos=", snappedf(tp.x, 0.1), ",", snappedf(tp.y, 0.1), ",", snappedf(tp.z, 0.1))
+		else:
+			print("LODSHOT tree=NONE")
 	var gy: float = float(game.height_at(0.0, -520.0)) + 1.70
 	cam.position = Vector3(0.0, gy, -520.0)
 	cam.look_at(Vector3(-40.0, gy - 0.4, -760.0), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var imgg := sv.get_texture().get_image()
 	if imgg != null:
 		var pg := "/workspace/shots/map_%d_ground.png" % map_variant
 		imgg.save_png(pg)
 		print("GROUNDSHOT saved=", pg, " eye_y=", snappedf(gy, 0.01))
+	if OS.get_cmdline_user_args().has("--lodprobe"):
+		var gm: Array = []
+		for nd in get_children():
+			if nd is MeshInstance3D and nd.material_override != null and nd.material_override == mats.get("ground"):
+				gm.append(nd)
+		var near_list: Array = []
+		var far_list: Array = []
+		for nd in gm:
+			if is_equal_approx(nd.visibility_range_end, 130.0):
+				near_list.append(nd)
+			elif is_equal_approx(nd.visibility_range_begin, 130.0):
+				far_list.append(nd)
+		print("LODPROBE ground_meshes=", gm.size(), " near=", near_list.size(), " far=", far_list.size())
+		for nd in near_list:
+			nd.visible = false
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img_n := sv.get_texture().get_image()
+		if img_n != null:
+			img_n.save_png("/workspace/shots/map_%d_ground_nearoff.png" % map_variant)
+			print("LODSHOT near_off path=/workspace/shots/map_%d_ground_nearoff.png" % map_variant)
+		for nd in near_list:
+			nd.visible = true
+		for nd in far_list:
+			nd.visible = false
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img_f := sv.get_texture().get_image()
+		if img_f != null:
+			img_f.save_png("/workspace/shots/map_%d_ground_faroff.png" % map_variant)
+			print("LODSHOT far_off path=/workspace/shots/map_%d_ground_faroff.png" % map_variant)
+		for nd in far_list:
+			nd.visible = true
+	if OS.get_cmdline_user_args().has("--fpsprobe"):
+		var grass: Array = []
+		var stack2: Array = [self]
+		while stack2.size() > 0:
+			var nn = stack2.pop_back()
+			for ch in nn.get_children():
+				if ch is GeometryInstance3D and String(ch.name).begins_with("grass_mm0"):
+					grass.append(ch)
+				stack2.append(ch)
+		print("FPSPROBE grass_nodes=", grass.size())
+		for rng in [80, 150, 250, 400, -1]:
+			for gnd in grass:
+				gnd.visibility_range_end = (0.0 if rng < 0 else float(rng))
+				gnd.visible = (rng >= 0)
+			for i in 30:
+				await get_tree().process_frame
+			var t0 := Time.get_ticks_msec()
+			var frames := 0
+			while Time.get_ticks_msec() - t0 < 2500:
+				await get_tree().process_frame
+				frames += 1
+			var el := float(Time.get_ticks_msec() - t0) / 1000.0
+			print("FPSRANGE end=", rng, " fps=", snappedf(float(frames) / el, 0.1), " frames=", frames, " secs=", snappedf(el, 0.01))
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 560.0
 	cam.position = Vector3(0.0, 400.0, 0.0)
@@ -938,7 +1673,7 @@ func map_shot() -> void:
 	cam.far = 4000.0
 	for i in 8:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var img := sv.get_texture().get_image()
 	if img != null:
 		var path := "/workspace/shots/map_%d.png" % map_variant
@@ -950,7 +1685,7 @@ func map_shot() -> void:
 	cam.position = Vector3(0.0, 150.0, 0.0)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var img2 := sv.get_texture().get_image()
 	if img2 != null:
 		var path2 := "/workspace/shots/map_%d_150.png" % map_variant
@@ -962,7 +1697,7 @@ func map_shot() -> void:
 	cam.position = Vector3(0.0, 60.0, 0.0)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var img3 := sv.get_texture().get_image()
 	if img3 != null:
 		var path3 := "/workspace/shots/map_%d_60.png" % map_variant
@@ -974,7 +1709,7 @@ func map_shot() -> void:
 	cam.position = Vector3(0.0, 900.0, 0.0)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var imgw := sv.get_texture().get_image()
 	if imgw != null:
 		var pw := "/workspace/shots/map_%d_wide.png" % map_variant
@@ -990,7 +1725,7 @@ func map_shot() -> void:
 	cam.look_at(Vector3(-757.0, 1100.0, 8740.0), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var imgh := sv.get_texture().get_image()
 	if imgh != null:
 		var ph := "/workspace/shots/map_%d_horizon.png" % map_variant
@@ -1037,7 +1772,7 @@ func map_shot() -> void:
 	cam.position = Vector3(LAKE_CENTER.x, 90.0, LAKE_CENTER.z)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var img4 := sv.get_texture().get_image()
 	if img4 != null:
 		var path4 := "/workspace/shots/map_%d_lake.png" % map_variant
@@ -1052,7 +1787,7 @@ func map_shot() -> void:
 	cam.look_at(Vector3(LAKE_CENTER.x - 3.0, 0.2, LAKE_CENTER.z + LAKE_R * 0.55), Vector3.UP)
 	for i in 12:
 		await get_tree().process_frame
-	await _drawn_frame()
+	await RenderingServer.frame_post_draw
 	var img5 := sv.get_texture().get_image()
 	if img5 != null:
 		var path5 := "/workspace/shots/map_%d_lake_low.png" % map_variant
@@ -1061,13 +1796,3 @@ func map_shot() -> void:
 	sv.queue_free()
 	if we != null and we.environment != null:
 		we.environment.fog_enabled = fog_was
-
-
-# 28-12: فريم مرسوم فعليًا لو فيه شاشة، وفريم عادي في الـheadless.
-# من غيرها أي await على frame_post_draw بيقف للأبد في الـheadless (مفيش رسم = مفيش إشارة)
-# والتحميل كله بيتجمّد عند ٣-٤٪ معالج — السبلاش ما بيتشالش واللعبة ما بتوصلش للمباراة.
-func _drawn_frame() -> void:
-	if DisplayServer.get_name() == "headless":
-		await get_tree().process_frame
-	else:
-		await RenderingServer.frame_post_draw

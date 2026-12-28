@@ -411,10 +411,14 @@ func make_streets() -> void:
 		_asph_path = "res://textures/terrain/Asphalt012_color.jpg"
 	# ٢٨-١٢ (main ٧:١٦): الصحرا كمان تراب مدكوك مش أسفلت — نفس تكسترة التراب.
 	if int(H.map_variant) == 0:
-		_asph_path = "res://textures/desert/old_sandstone_02.jpg"
+		_asph_path = "res://textures/desert/large_sandstone_blocks_01.jpg"
 	# 27-12 (main ٢:٤٢): v1 قرية — طرق ترابية مش أسفلت. نفس الميش، تكستشر تراب ولون بني.
 	if int(H.map_variant) == 1:
 		_asph_path = "res://textures/terrain/Ground037_color.jpg"
+	# 28-12 (main ٧:٤٦): variant=2 (البلدة المصرية) مكانش في أي فرع → كان بياخد أسفلت
+	# 0.235 = بقعة سودا بحدود حادة في نص الصحرا. تراب مدكوك بدلها.
+	if not OS.get_cmdline_user_args().has("--caravanserai"):
+		_asph_path = "res://textures/desert/large_sandstone_blocks_01.jpg"
 	var asph_tex: Texture2D = load(_asph_path)
 	if asph_tex == null:
 		var ai := Image.load_from_file(ProjectSettings.globalize_path(_asph_path))
@@ -430,7 +434,10 @@ func make_streets() -> void:
 		# تنت رملي غامق على نفس التكسترة = تراب مدكوك، مش أسفلت.
 		m.albedo_color = Color(1.0, 0.86, 0.66)
 		if int(H.map_variant) == 0:
-			m.albedo_color = Color(0.95, 0.84, 0.66)
+			m.albedo_color = Color(1.18, 1.21, 1.14)
+		if not OS.get_cmdline_user_args().has("--caravanserai"):
+			# أغمق وأدفأ من الرمل عشان الشارع يبان شارع (مش نفس خامة الصحرا).
+			m.albedo_color = Color(0.86, 0.70, 0.55)
 		if int(H.map_variant) == 1:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).

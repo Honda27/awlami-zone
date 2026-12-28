@@ -2423,6 +2423,21 @@ func height_at(x: float, z: float) -> float:
 func snap_to_road(p: Vector3) -> Vector3:
 	if world == null or not ("street_roads" in world):
 		return p
+	# 28-12 (main ٧:٤٢): نقط الإنزال بقت جوه البلدة (H.zone_landing_sites). لو موجودة
+	# بننزل على أقربها للاعب، ومش بنروح ندور على «أفصل مكان» تاني.
+	if "zone_landing_sites" in world and (world.zone_landing_sites as Array).size() > 0:
+		var _bs: Vector3 = Vector3.INF
+		var _bd2: float = 1e9
+		for _e3 in (world.zone_landing_sites as Array):
+			var _pp: Vector3 = _e3["pos"] if _e3 is Dictionary else (_e3 as Vector3)
+			var _dd2: float = Vector2(_pp.x - p.x, _pp.z - p.z).length()
+			if _dd2 < _bd2:
+				_bd2 = _dd2
+				_bs = _pp
+		_bs.y = height_at(_bs.x, _bs.z) + 0.2
+		var _nm2: float = _clearance(_bs)
+		print("SPAWN_LANDING pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " nearest_house_m=", snappedf(_nm2, 0.1), " sites=", (world.zone_landing_sites as Array).size())
+		return _bs
 	var best := Vector3.INF
 	var bd := 1e9
 	for e in (world.street_roads as Array):

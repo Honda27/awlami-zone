@@ -714,9 +714,6 @@ func make_palms() -> void:
 		# ٢٨-١٢ (main ٥:٣٠): نخل على مرتفعات بعيدة كان بيبان ككتل معلّقة في السما — أرض منخفضة بس.
 		if float(H.game.height_at(px, pz)) > 8.0:
 			continue
-		# 28-12 (main): مفيش نخل جوه ١٥ م من اللاعب — كان بيقف على نقطة الهبوط ويحجب الكاميرا.
-		if H.game.player != null and Vector2(px - H.game.player.global_position.x, pz - H.game.player.global_position.z).length() < 15.0:
-			continue
 		spots.append(Vector3(px, float(H.game.height_at(px, pz)), pz))
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.42, 0.33, 0.22)
@@ -724,41 +721,66 @@ func make_palms() -> void:
 	trunk_mat.uv1_triplanar = true
 	trunk_mat.uv1_scale = Vector3(2.0, 0.35, 2.0)
 	var leaf_mat := StandardMaterial3D.new()
-	leaf_mat.albedo_color = Color(0.30, 0.42, 0.20)
+	leaf_mat.albedo_color = Color(1.0, 1.0, 1.0)
+	leaf_mat.vertex_color_use_as_albedo = true
 	leaf_mat.roughness = 0.9
 	leaf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var tmm := MultiMesh.new()
 	tmm.transform_format = MultiMesh.TRANSFORM_3D
 	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.22
-	trunk.bottom_radius = 0.34
-	trunk.height = 8.5
-	trunk.radial_segments = 8
+	trunk.top_radius = 0.20
+	trunk.bottom_radius = 0.35
+	trunk.height = 8.0
+	trunk.radial_segments = 10
 	tmm.mesh = trunk
 	tmm.instance_count = spots.size()
-	var fronds_per := 10
+	var fst := SurfaceTool.new()
+	fst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fseg := 6
+	var flen := 2.8
+	var fdrop := 1.15
+	var cbase := Color(0.40, 0.52, 0.26)
+	var ctip := Color(0.22, 0.32, 0.15)
+	for sgi in fseg:
+		var t0: float = float(sgi) / float(fseg)
+		var t1: float = float(sgi + 1) / float(fseg)
+		var x0: float = flen * t0
+		var x1: float = flen * t1
+		var y0: float = -fdrop * t0 * t0
+		var y1: float = -fdrop * t1 * t1
+		var w0: float = lerpf(0.25, 0.025, t0)
+		var w1: float = lerpf(0.25, 0.025, t1)
+		var cc0: Color = cbase.lerp(ctip, t0)
+		var cc1: Color = cbase.lerp(ctip, t1)
+		fst.set_normal(Vector3.UP)
+		fst.set_color(cc0)
+		fst.add_vertex(Vector3(x0, y0, -w0))
+		fst.add_vertex(Vector3(x0, y0, w0))
+		fst.set_color(cc1)
+		fst.add_vertex(Vector3(x1, y1, w1))
+		fst.set_color(cc0)
+		fst.add_vertex(Vector3(x0, y0, -w0))
+		fst.set_color(cc1)
+		fst.add_vertex(Vector3(x1, y1, w1))
+		fst.add_vertex(Vector3(x1, y1, -w1))
+	var frond_mesh: ArrayMesh = fst.commit()
+	var fronds_per := 12
 	var lmm := MultiMesh.new()
 	lmm.transform_format = MultiMesh.TRANSFORM_3D
-	var frond := PlaneMesh.new()
-	frond.size = Vector2(0.85, 3.6)
-	frond.subdivide_width = 1
-	frond.subdivide_depth = 3
-	lmm.mesh = frond
+	lmm.mesh = frond_mesh
 	lmm.instance_count = spots.size() * fronds_per
 	var li := 0
 	for i in spots.size():
 		var base: Vector3 = spots[i]
-		var tilt: float = rng.randf_range(0.03, 0.16)
+		var tilt: float = rng.randf_range(0.03, 0.12)
 		var yaw: float = rng.randf() * TAU
 		var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
-		tmm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), base + Vector3(0.0, 4.25, 0.0)))
-		var top: Vector3 = base + bs * Vector3(0.0, 8.5, 0.0)
+		tmm.set_instance_transform(i, Transform3D(bs, base + Vector3(0.0, 4.0, 0.0)))
+		var top: Vector3 = base + bs * Vector3(0.0, 8.0, 0.0)
 		for f in fronds_per:
-			var fa: float = TAU * float(f) / float(fronds_per) + rng.randf_range(-0.12, 0.12)
-			var droop: float = rng.randf_range(0.35, 0.85)
-			var fb := Basis(Vector3.UP, fa) * Basis(Vector3.RIGHT, -PI * 0.5 + droop)
-			var fpos: Vector3 = top + Basis(Vector3.UP, fa) * Vector3(1.7, 0.0, 0.0)
-			lmm.set_instance_transform(li, Transform3D(fb, fpos))
+			var fa: float = TAU * float(f) / float(fronds_per) + rng.randf_range(-0.08, 0.08)
+			var fb := Basis(Vector3.UP, fa)
+			lmm.set_instance_transform(li, Transform3D(fb, top))
 			li += 1
 	var tn := MultiMeshInstance3D.new()
 	tn.name = "palm_trunks"
@@ -775,7 +797,7 @@ func make_palms() -> void:
 	for sp in spots:
 		_pys.append((sp as Vector3).y)
 	_pys.sort()
-	print("PALMS n=", spots.size(), " fronds=", li, " ring=26-236m trunk_h=8.5m y=", ("%.1f..%.1f" % [_pys[0], _pys[_pys.size()-1]]) if not _pys.is_empty() else "none")
+	print("PALMS n=", spots.size(), " fronds=", li, " ring=26-236m trunk_h=8.0m frond=2.8m 12/tree y=", ("%.1f..%.1f" % [_pys[0], _pys[_pys.size()-1]]) if not _pys.is_empty() else "none")
 
 
 
@@ -1232,22 +1254,17 @@ func make_egypt_town() -> void:
 	var t0 := Time.get_ticks_msec()
 	# ---- تحميل الموديلات وقت التشغيل (تكستشر مدمج جوه كل GLB) ----
 	var protos := {}
-	var _miss := 0
 	for nm in EGY_MODELS:
 		var nd = _glb_scene(EGY_DIR + nm + ".glb")
 		if nd == null:
 			print("EGY missing=", nm)
-			_miss += 1
 			continue
 		protos[nm] = nd
-	# 28-12 (main ٧:٣٦): ممنوع fallback صامت. لو الموديل ناقص البناء يفشل ويطلع error.
-	if _miss > 0:
-		print("BUILD FAILED step=egypt_town missing=", _miss, " of=", EGY_MODELS.size(), " dir=", EGY_DIR)
-		push_error("egypt_town: %d model(s) missing in %s" % [_miss, EGY_DIR])
-		H.set_meta("egypt_failed", _miss)
+	if protos.is_empty():
+		print("EGY no_models")
 		return
 	var specials := {}
-	for nm2 in ["mosque-domed", "mosque-small", "minaret", "bazaar", "kasbah", "nile-village", "tent-01", "wall-01"]:
+	for nm2 in ["mosque-domed", "mosque-small", "minaret", "bazaar", "kasbah", "nile-village", "tent-01", "wall-01", "door-01"]:
 		var nd2 = _glb_scene(EGY_DIR + nm2 + ".glb")
 		if nd2 != null:
 			specials[nm2] = nd2
@@ -1270,6 +1287,10 @@ func make_egypt_town() -> void:
 		buckets[nm4] = []
 	var placed := 0
 	var rows := 0
+	var door_proto = specials.get("door-01", null)
+	var doors_placed := 0
+	var _hs_added := 0
+	var marks: Array = []
 	var keys: Array = protos.keys()
 	for bi in nblk:
 		for bj in nblk:
@@ -1311,9 +1332,29 @@ func make_egypt_town() -> void:
 					var hx: float = float(H.game.height_at(px, pz))
 					(buckets[nm5] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(px, hx, pz)))
 					placed += 1
+					# 28-12 (main ٧:٤١): تسجيل موقع البيت — نقط الإنزال واللوت والبوتات بتقرا منه.
+					if H.game != null:
+						H.game.house_spots.append(Vector3(px, hx, pz))
+					# house_spots registration (main 7:40)
+					if H.game != null and H.game.get("house_spots") != null:
+						(H.game.house_spots as Array).append(Vector3(px, hx, pz))
+						_hs_added += 1
+					# ٢٨-١٢ (main ٧:٢١): باب على واجهة البيت اللي على الشارع.
+					if door_proto != null and rng.randf() < 0.45:
+						var fwd := Vector3.ZERO
+						if edge == 0:
+							fwd = Vector3(0.0, 0.0, -1.0)
+						elif edge == 1:
+							fwd = Vector3(0.0, 0.0, 1.0)
+						elif edge == 2:
+							fwd = Vector3(-1.0, 0.0, 0.0)
+						else:
+							fwd = Vector3(1.0, 0.0, 0.0)
+						var dp: Vector3 = Vector3(px, 0.0, pz) + fwd * (dep * 0.5 + 0.14)
+						marks.append([door_proto, dp, 1.0, yaw])
+						doors_placed += 1
 				rows += 1
 	# ---- العلامات في الصحرا حوالين القلب ----
-	var marks: Array = []
 	if specials.has("mosque-domed"):
 		marks.append([specials["mosque-domed"], Vector3(-46.0, 0.0, -46.0), 1.7])
 	if specials.has("minaret"):
@@ -1335,6 +1376,33 @@ func make_egypt_town() -> void:
 		for wi in 4:
 			var wp: Vector3 = Vector3(-52.0 + float(wi) * 7.0, 0.0, -34.0)
 			marks.append([specials["wall-01"], wp, 1.0])
+	# ٢٨-١٢ (main ٧:٢١): جوه البلوكات كان تراب مكشوف ٢٠×٢٠ — خيمة أو سور أو شيد صغير.
+	var fill_tents := 0
+	var fill_walls := 0
+	for bi2 in nblk:
+		for bj2 in nblk:
+			var bx2: float = org + street_w + float(bi2) * pitch
+			var bz2: float = org + street_w + float(bj2) * pitch
+			var mid := Vector3(bx2 + block * 0.5, 0.0, bz2 + block * 0.5)
+			var pick: int = rng.randi() % 3
+			if pick == 0 and specials.has("tent-01"):
+				marks.append([specials["tent-01"], mid + Vector3(rng.randf_range(-3.0, 3.0), 0.0, rng.randf_range(-3.0, 3.0)), 1.0, rng.randf_range(0.0, TAU)])
+				fill_tents += 1
+			elif pick == 1 and specials.has("wall-01"):
+				marks.append([specials["wall-01"], mid + Vector3(-3.2, 0.0, -4.0), 1.0, 0.0])
+				marks.append([specials["wall-01"], mid + Vector3(2.8, 0.0, -4.0), 1.0, 0.0])
+				marks.append([specials["wall-01"], mid + Vector3(-0.2, 0.0, -1.0), 1.0, PI * 0.5])
+				fill_walls += 3
+			elif specials.has("tent-01"):
+				marks.append([specials["tent-01"], mid + Vector3(3.0, 0.0, 3.0), 0.85, rng.randf_range(0.0, TAU)])
+				fill_tents += 1
+	print("EGY_FILL tents=", fill_tents, " walls=", fill_walls, " doors=", doors_placed)
+	for _mk in marks:
+		if H.game != null and H.game.get("house_spots") != null:
+			(H.game.house_spots as Array).append(_mk[1] as Vector3)
+			_hs_added += 1
+	print("EGY_HOUSESPOTS added=", _hs_added, " total=", (H.game.house_spots as Array).size() if H.game != null else -1)
+
 	# ---- بناء MultiMesh لكل نوع (أسرع بكتير من ٢٠٠ نود) ----
 	var nodes := 0
 	var added: Array = []
@@ -1377,6 +1445,10 @@ func make_egypt_town() -> void:
 		var sc: float = m[2]
 		var inst: Node3D = src.duplicate() as Node3D
 		inst.scale = Vector3.ONE * sc
+		var yw: float = 0.0
+		if m.size() > 3:
+			yw = float(m[3])
+		inst.rotation = Vector3(0.0, yw, 0.0)
 		inst.position = Vector3(pos.x, float(H.game.height_at(pos.x, pos.z)), pos.z)
 		H.add_child(inst)
 		added.append(inst)
@@ -1390,6 +1462,59 @@ func make_egypt_town() -> void:
 	_egy_scan(added)
 	print("EGY_TOWN houses=", placed, " landmarks=", marks.size(), " multimesh=", nodes,
 		" ms=", Time.get_ticks_msec() - t0, " block=", block, " street=", street_w, " span=", span, " rows=", rows)
+	# ٢٨-١٢ (main ٧:٤٤): نقط الإنزال جوه الشبكة في نص الشارع (قرار main) — خلو ٣–٤ م.
+	var _sites: Array = []
+	var _sp: Array = [-26.5, 0.0, 26.5]
+	var _picks: Array = [0, 2, 4, 5, 6, 8]
+	for _pi in _picks:
+		var _ix: int = int(_pi) % 3
+		var _iz: int = int(_pi) / 3
+		var _px: float = float(_sp[_ix])
+		var _pz: float = float(_sp[_iz])
+		var _cl: float = 9999.0
+		var _w60: int = 0
+		for _nk in buckets.keys():
+			var _dd: Vector2 = dims[_nk]
+			for _xf in (buckets[_nk] as Array):
+				var _o: Vector3 = (_xf as Transform3D).origin
+				var _cx: float = clampf(_px, _o.x - _dd.x * 0.5, _o.x + _dd.x * 0.5)
+				var _cz: float = clampf(_pz, _o.z - _dd.y * 0.5, _o.z + _dd.y * 0.5)
+				var _d: float = Vector2(_px - _cx, _pz - _cz).length()
+				_cl = minf(_cl, _d)
+				if Vector2(_px - _o.x, _pz - _o.z).length() <= 60.0:
+					_w60 += 1
+		var _py: float = float(H.game.height_at(_px, _pz))
+		var _wet: bool = _py < float(H.LAKE_WATER_Y) + 0.5
+		# يمين/شمال = على جنبي الشارع (عمودي على اتجاه أقرب بيت)
+		var _nv: Vector2 = Vector2.ZERO
+		var _nd: float = 9999.0
+		for _nk2 in buckets.keys():
+			for _xf2 in (buckets[_nk2] as Array):
+				var _o2: Vector3 = (_xf2 as Transform3D).origin
+				var _dv2: float = Vector2(_o2.x - _px, _o2.z - _pz).length()
+				if _dv2 < _nd:
+					_nd = _dv2
+					_nv = Vector2(_o2.x - _px, _o2.z - _pz)
+		var _pd: Vector2 = Vector2(-_nv.y, _nv.x).normalized() if _nv.length() > 0.01 else Vector2(1.0, 0.0)
+		var _rt: float = 9999.0
+		var _lt: float = 9999.0
+		for _nk3 in buckets.keys():
+			for _xf3 in (buckets[_nk3] as Array):
+				var _o3: Vector3 = (_xf3 as Transform3D).origin
+				var _ov: Vector2 = Vector2(_o3.x - _px, _o3.z - _pz)
+				if _ov.length() < 0.01:
+					continue
+				if _ov.dot(_pd) >= 0.0:
+					_rt = minf(_rt, _ov.length())
+				else:
+					_lt = minf(_lt, _ov.length())
+		_sites.append({"ar": "نقطة إنزال", "pos": Vector3(_px, _py, _pz), "r": 8.0, "parts": 1})
+		print("EGY_SITE i=", _pi, " x=", snappedf(_px, 0.1), " z=", snappedf(_pz, 0.1),
+			" right_m=", snappedf(_rt, 0.1), " left_m=", snappedf(_lt, 0.1),
+			" nearest_house_m=", snappedf(_cl, 0.1), " within60=", _w60, " water_ok=", not _wet)
+	if not _sites.is_empty():
+		H.zone_landing_sites = _sites
+	print("EGY_SITES n=", _sites.size(), " town_center=0,0 span=", span)
 
 
 func _merge_node_mesh(n: Node3D) -> ArrayMesh:

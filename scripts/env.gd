@@ -43,24 +43,26 @@ func _make_sky():
 		env.ambient_light_sky_contribution = 0.95
 		env.ambient_light_energy = 1.85
 		env.tonemap_exposure = 1.45
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
-	env.tonemap_white = 4.0
+	# ٢٨-١٢ (main ٤:١٥): بقعة بيضا فوق في الكادر — فيلمِك بدل ACES + exposure ١٫٠
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.1
+	env.tonemap_white = 2.5
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.44, 0.48, 0.36)
+	# ٢٨-١٢ (main ٤:٢٠): ضباب رمل فاتح — المدينة تبقى جوّه المشهد مش ملزوقة على السما.
+	env.fog_light_color = Color(0.86, 0.78, 0.62)
 	env.fog_light_energy = 1.0
 	# 27-12 (main، طلب وكيل الخريطة): الضباب كان كثافة ثابتة 0.0042 ⇒ نفاذية e^(-0.0042·d):
 	# ٥٠٠ م = 12.2% بس (الأرض نفسها كانت مغطّاة)، و٨٧٢٦ م = 1.1e-16 (الجبل مستحيل يبان).
 	# بقى Fog DEPTH: بيبدأ من ٢٥٠ م ويخلص ١٤٠٠٠ م بمنحنى 1.6.
 	#   ٥٠٠ م:   t=(500-250)/13750=0.0182 ⇒ t^1.6=0.0016 ⇒ ضباب 0.16% (نفاذية 99.8%)
 	#   ٨٧٠٠ م: t=(8700-250)/13750=0.6145 ⇒ t^1.6=0.4586 ⇒ ضباب 45.9% (نفاذية 54.1%) = هالة مش حجب.
-	env.fog_density = 1.0
-	env.fog_depth_begin = 250.0
-	env.fog_depth_end = 14000.0
-	env.fog_depth_curve = 1.6
-	env.fog_aerial_perspective = 0.40
-	env.fog_sky_affect = 0.35
+	env.fog_density = 0.0012
+	env.fog_depth_begin = 150.0  # ٢٨-١٢ (main ٤:٢٣): ٦٠ كانت بتغسل المقدمة
+	env.fog_depth_end = 900.0
+	env.fog_depth_curve = 1.0
+	env.fog_aerial_perspective = 0.0  # تجربة أداء
+	env.fog_sky_affect = 0.20
 	env.fog_height = 0.0
 	env.fog_height_density = 0.0
 	# على الموبايل: مفيش SSAO/SSIL/Glow — كلها بتكسر الـ٦٠ فريم على جهاز ٢ جيجا
@@ -93,7 +95,7 @@ func _make_sun():
 	sun.light_color = Color(1.0, 0.94, 0.86)
 	# 23-12 (قرار main 5:01): قوة الظل كانت 5.5 درجة سطوع. fills off + sun 3.0 بتخلي فجوة الظل 14.4 وسط و11.1 كادر (x2.59 / x3.51).
 	# 24-12: 3.0 كانت بتحرق السما (صبغة وردية من الـglow) — 2.2 أقرب لمعايير الموبايل.
-	sun.light_energy = 2.10 if OS.get_cmdline_user_args().has("--oldlight") else 2.2
+	sun.light_energy = 2.10 if OS.get_cmdline_user_args().has("--oldlight") else 1.54  # ٢٨-١٢ (main ٤:١٥): السما كانت محروقة — الشمس ٢٫٢ ⇒ ١٫٥٤ (−٣٠٪)
 	sun.light_angular_distance = 1.2
 	# 23-12 (main ٥:١١): وضع لقطة سريع — الظلال بتقفل عشان التصيير على السوفتوير
 	# يوصل لحفظ الصورة قبل سقف الـ١٢٠ ثانية. الصورة للدليل، مش للعرض.

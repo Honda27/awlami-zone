@@ -68,10 +68,10 @@ func run(g):
 	# make_zone_map بتحمّل خريطة الخان فوقها ⇒ حاجتين فوق بعض. الخريطة الأول، والمدينة
 	# الإجرائية بتبقى بديل لما الخريطة تفشل بس.
 	# ٢٨-١٢: مع --egypt منحمّلش خريطة الخان عشان البلدة تبان لوحدها في اللقطات.
-	# 28-12 (main): البلدة المصرية هي الافتراضية. خريطة الخان بقت اختيارية بـ--caravanserai.
+	# 28-12 (main ٧:٣٢): البلدة المصرية هي الافتراضية. خريطة الخان بـ--caravanserai بس.
+	var _egy_fail := 0
 	if OS.get_cmdline_user_args().has("--caravanserai"):
 		await _step("make_zone_map", H._zonemap.make_zone_map)
-	var _egy_fail := 0
 	if OS.get_cmdline_user_args().has("--caravanserai") and H.zone_map_ok:
 		pass
 	else:
@@ -120,8 +120,7 @@ func run(g):
 	# بشبابيك) — اتقفلت مع --egypt.
 	if not OS.get_cmdline_user_args().has("--egypt"):
 		await _step("sketchfab_buildings", H._interior.place_sketchfab_buildings)
-	if H._interior.has_method("make_world_loot"):
-		await _step("world_loot", H._interior.make_world_loot)
+	await _step("world_loot", H._interior.make_world_loot)
 	if OS.get_cmdline_user_args().has("--tplhouses"):
 		await _step("template_houses", H._interior.make_template_houses)
 	await _step("make_grass", H._grass.make_grass)
