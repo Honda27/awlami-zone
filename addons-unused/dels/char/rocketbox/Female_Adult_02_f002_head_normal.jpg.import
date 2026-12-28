@@ -18,7 +18,6 @@ dest_files=["res://.godot/imported/Female_Adult_02_f002_head_normal.jpg-9157787b
 [params]
 
 compress/mode=2
-max_size=1024
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

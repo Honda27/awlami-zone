@@ -15,8 +15,7 @@ dest_files=["res://.godot/imported/pinebark_rough_1k.jpg-d4f8fe809b6fa728faa0299
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

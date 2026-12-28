@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/mosque-small_0.jpg-94ffd19f4f8d0dd9f6fc3624da
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

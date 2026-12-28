@@ -970,6 +970,28 @@ func _glb_node(path: String) -> Node3D:
 	return doc.generate_scene(st) as Node3D
 
 
+func _shots10() -> void:
+	# ٢٨-١٢ (main ١٠:٢٨): ١٠ لقطات في ١٠ ثواني — بدل فيديو مستحيل على رندر ١ إطار/ث.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player.has_method("jump_from_plane"):
+		player.jump_from_plane()
+	var _t1 := Time.get_ticks_msec()
+	var _n := 0
+	while _n < 10 and Time.get_ticks_msec() - _t1 < 45000:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - _t1 >= _n * 1000:
+			await RenderingServer.frame_post_draw
+			var _img := get_viewport().get_texture().get_image()
+			if _img != null:
+				_img.save_png("/workspace/shots/s_%02d.png" % _n)
+				print("SHOTS10 i=", _n, " t=", snappedf(match_time, 0.1))
+			_n += 1
+	print("SHOTS10 done=", _n)
+	get_tree().quit()
+
+
 func _botmove() -> void:
 	# ٢٨-١٢ (main ١٠:١٥): البوتات بتتحرك فعلًا ولا واقفة؟
 	var _t0 := Time.get_ticks_msec()
@@ -1896,7 +1918,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -1934,6 +1956,8 @@ func _ready():
 		_recvid.call_deferred()
 	if OS.get_cmdline_user_args().has("--botmove"):
 		_botmove.call_deferred()
+	if OS.get_cmdline_user_args().has("--shots10"):
+		_shots10.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):

@@ -15,8 +15,7 @@ dest_files=["res://.godot/imported/icon_grid_constraint.svg-31bb15f33a36c5e8b232
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

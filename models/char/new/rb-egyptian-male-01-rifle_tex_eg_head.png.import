@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/rb-egyptian-male-01-rifle_tex_eg_head.png-d47
 
 [params]
 
-compress/mode=2
-max_size=2048
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/bazaar_0.jpg-29214eb8402413d142fcc7664ff63acf
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -18,8 +18,7 @@ dest_files=["res://.godot/imported/arab-house-02_0.jpg-a3aab1bd7dd660214ebcd297f
 
 [params]
 
-compress/mode=2
-max_size=1024
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
