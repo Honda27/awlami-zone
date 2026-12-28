@@ -321,50 +321,76 @@ func _make_star_texture(w: int, h: int) -> ImageTexture:
 
 
 # قبة نجوم خاصة بينا — Sky3D بيضيف النجوم قبل معامل نفاذية الجو فبتختفي.
-var star_dome: MeshInstance3D = null
+var star_dome: MultiMeshInstance3D = null
 var star_mat: StandardMaterial3D = null
 
 
 func _make_star_dome() -> void:
 	if star_dome != null:
 		return
-	var tex := _make_star_texture(2048, 1024)
-	star_mat = StandardMaterial3D.new()
-	star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star_mat.albedo_texture = tex
-	star_mat.albedo_color = Color(1, 1, 1, 0.0)
-	star_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	star_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	star_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	star_mat.disable_receive_shadows = true
-	star_mat.no_depth_test = true
-	star_mat.disable_fog = true
-	var sph := SphereMesh.new()
-	sph.radius = 6000.0
-	sph.height = 12000.0
-	sph.radial_segments = 64
-	sph.rings = 32
-	sph.material = star_mat
-	star_dome = MeshInstance3D.new()
-	star_dome.name = "LW_StarDome"
-	star_dome.mesh = sph
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777001
+	var quad := QuadMesh.new()
+	quad.size = Vector2(9.0, 9.0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1, 1, 1, 1)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.no_depth_test = true
+	mat.disable_receive_shadows = true
+	mat.disable_fog = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _make_star_sprite(32)
+	mat.vertex_color_use_as_albedo = true
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = quad
+	var count := 900
+	mm.instance_count = count
+	var r := 1500.0
+	for i in count:
+		var y := rng.randf_range(0.03, 1.0)
+		var ang := rng.randf() * TAU
+		var rad := sqrt(maxf(0.0, 1.0 - y * y))
+		var dir := Vector3(cos(ang) * rad, y, sin(ang) * rad).normalized()
+		var b := rng.randf_range(0.45, 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis(), dir * r))
+		mm.set_instance_color(i, Color(b, b, minf(1.0, b * 1.08)))
+	star_dome = MultiMeshInstance3D.new()
+	star_dome.name = "LW_StarField"
+	(star_dome as MultiMeshInstance3D).multimesh = mm
 	star_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	star_dome.extra_cull_margin = 16384.0
+	star_dome.visible = false
 	if W != null:
 		W.add_child(star_dome)
-	print("LW_STAR_DOME built tex=2048x1024")
+	print("LW_STAR_FIELD built count=", count, " radius=", r)
 
 
 func _update_star_dome() -> void:
-	if star_dome == null or star_mat == null:
+	if star_dome == null:
 		return
 	var is_day_now: bool = sky3d.is_day() if sky3d != null else true
-	var want_a := 0.0 if is_day_now else 1.0
-	if absf(star_mat.albedo_color.a - want_a) > 0.01:
-		star_mat.albedo_color = Color(1, 1, 1, want_a)
-		print("LW_STAR_DOME alpha=", want_a)
+	var want_vis := not is_day_now
+	if star_dome.visible != want_vis:
+		star_dome.visible = want_vis
+		print("LW_STAR_FIELD visible=", want_vis)
 	var cam: Camera3D = null
 	if W != null and W.is_inside_tree():
 		cam = W.get_viewport().get_camera_3d()
 	if cam != null:
 		star_dome.global_position = cam.global_position
+
+
+func _make_star_sprite(size: int) -> ImageTexture:
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := float(size - 1) * 0.5
+	for y in size:
+		for x in size:
+			var d := Vector2(float(x) - c, float(y) - c).length() / c
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			a = a * a
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	return ImageTexture.create_from_image(img)
