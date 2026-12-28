@@ -60,7 +60,6 @@ func run(g):
 	print("WORLD_DENSITY=", H.world_density, " miniworld=", OS.get_cmdline_user_args().has("--miniworld"))
 	await _step("make_materials", H._materials.make_materials)
 	H.game.mats = H.mats
-	await _step("tune_ground", H._scenery.tune_ground)
 	await _step("make_terrain", H._terrain.make_terrain)
 	await _step("make_streets", H._roads.make_streets)
 	await _step("build_road_grid", H._roads.build_road_grid)
@@ -77,24 +76,20 @@ func run(g):
 	await _step("make_water", H._water.make_water)
 	await _step("make_borders", H._scenery.make_borders)
 	await _step("make_outfits", H._scenery.make_outfits)
-	# ٢٨-١٢ (main ٣:٢٢): شجر مكعّب أخضر في صحراء مصرية — اتقفل.
-	pass
+	await _step("make_trees", H._nature.make_trees)
 	# ٢٧-١٢ (main ٨:٣٤): بروكسي ظل الشجر ميش زيادة — الشجر نفسه بيـcast shadow.
 	# القياس: ٥٥ نداء و٥٠٦٬٣٧٨ مثلث (DRAWS shadow_on مقابل no_proxy).
 	pass
-	pass
+	await _step("make_near_trees", H._nature.make_near_trees)
 	await _step("make_rocks", H._nature.make_rocks)
-	pass
+	await _step("block_green", H._nature.make_block_green)
 	await _step("outskirts", H._nature.make_outskirts)
-	await _step("desert_relief", H._scenery.make_desert_relief)
-	await _step("near_dressing", H._scenery.make_near_dressing)
 	# 27-12 (main ٣:٤٣): بقع الأرض اتجربت بشكلين — صغيرة بتبان كونفيتي من ٤٠٠ م،
 	# وكبيرة بتبان ألواح صفرا فوق المباني. شلتها من البناء لحد ما نلاقي حل صح.
 	# await _step("ground_patches", H._nature.make_ground_patches)
 	await _step("place_ph_models", H._scenery.place_ph_models)
 	await _step("demo_house", H._interior.make_demo_house)
 	await _step("sketchfab_buildings", H._interior.place_sketchfab_buildings)
-	await _step("world_loot", H._interior.make_world_loot)
 	if OS.get_cmdline_user_args().has("--tplhouses"):
 		await _step("template_houses", H._interior.make_template_houses)
 	await _step("make_grass", H._grass.make_grass)
