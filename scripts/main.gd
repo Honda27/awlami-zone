@@ -928,6 +928,8 @@ func _combattest() -> void:
 	var _t_end := Time.get_ticks_msec() + 3000
 	var _shot := 0
 	while Time.get_ticks_msec() < _t_end:
+		# 28-12: إعادة تصويب قبل كل طلقة — زي لاعب بيتابع الهدف، مش زناد ماسك.
+		player.look_at(Vector3(_bt.global_position.x, player.global_position.y, _bt.global_position.z), Vector3.UP)
 		var _fired: bool = player.try_fire(_bt.global_position + Vector3(0, 1.0, 0))
 		if _fired:
 			_hits += 1

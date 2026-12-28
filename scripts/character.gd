@@ -592,7 +592,9 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 	if self == game.player and OS.get_cmdline_user_args().has("--shotdiag"):
 		print("SHOT_DIAG from=", from, " dir=", dir, " first=", (str(hit["collider"].name) if hit else "none"),
 			" is_char=", (hit != null and hit["collider"].has_method("take_damage")),
-			" end=", (hit["position"] if hit else from + dir * 500.0))
+			" end=", (hit["position"] if hit else from + dir * 500.0),
+			" recoil_deg=", snappedf(recoil_deg, 0.01), " spread_deg=", snappedf(rad_to_deg(spread), 0.01),
+			" aim_err_deg=", snappedf(rad_to_deg((target_point - from).angle_to(dir)), 0.01))
 	var end = from + dir * 200.0
 	if hit:
 		end = hit["position"]
