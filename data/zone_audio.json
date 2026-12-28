@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "note": "حجب الصوت والصدى. الأرقام هنا، والكود بيقرا منها. سرعة الصوت ٣٤٣ م/ث عند ٢٠ درجة — دي حقيقة فيزيائية مش رقم مخترع.",
+ "occlusion": {
+  "open_lowpass_hz": 20000,
+  "wall_lowpass_hz": 1200,
+  "wall_volume_db": -12.0,
+  "per_extra_wall_volume_db": -4.0,
+  "per_extra_wall_lowpass_divisor": 2.0,
+  "max_obstacles": 3,
+  "ray_mask": 1,
+  "min_gap_m": 0.05
+ },
+ "distance": {"min_distance_m": 2.0, "max_distance_m": 120.0, "unit_size": 8.0, "rolloff": 1.0},
+ "echo": {
+  "speed_of_sound_mps": 343.0,
+  "max_delay_ms": 250.0,
+  "feedback": 0.35,
+  "wet_db": -18.0,
+  "dry_db": 0.0,
+  "min_distance_m": 8.0
+ },
+ "added_numbers": "wall_lowpass_hz · wall_volume_db · per_extra_wall_* · max_obstacles · feedback · wet_db · min_distance_m — قرار هندسي قابل للتغيير من الملف؛ سرعة الصوت مقاسة فيزيائيًا"
+}
