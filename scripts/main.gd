@@ -61,6 +61,7 @@ var rp_delta := 0
 var _dist_acc := 0.0
 var _last_pos := Vector3.ZERO
 var _dist_started := false
+var _land_clamped := false
 var _chal_done: Array = []
 var hud
 
@@ -2684,6 +2685,16 @@ func _check_mode_fields() -> void:
 
 
 func _process(delta):
+	# ٢٩-١٢: أول ما اللاعب يلمس الأرض — يتأكد إنه جوه مربع ٥٠٠ م من المركز.
+	if not _land_clamped and player != null and not player.dead and String(player.get("air")) == "ground":
+		_land_clamped = true
+		var _lim0: float = HALF - 520.0
+		var _p0: Vector3 = player.global_position
+		if absf(_p0.x) > _lim0 or absf(_p0.z) > _lim0:
+			var _n0 := Vector3(clampf(_p0.x, -_lim0, _lim0), _p0.y, clampf(_p0.z, -_lim0, _lim0))
+			_n0.y = height_at(_n0.x, _n0.z) + 0.5
+			player.global_position = _n0
+			print("SPAWN_CLAMP2 from=%.0f,%.0f to=%.0f,%.0f" % [_p0.x, _p0.z, _n0.x, _n0.z])
 	# 29-12: أي لاعب بره الحاجز بيترجع جوه — الحافة ±(HALF-45).
 	if player != null and not player.dead:
 		var _lim: float = HALF - 47.0

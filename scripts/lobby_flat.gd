@@ -105,7 +105,7 @@ func _ar(x: String) -> String:
 func _season_line() -> String:
 	# ٢٩-١٢: أرقام الموسم من الملف — لو null مفيش رقم في الشاشة.
 	if _season_week <= 0:
-		return "الموسم · لسه ما بدأش"
+		return "الموسم لسه ما بدأش"
 	return "الموسم %s · %s يوم" % [_ar(str(_season_week)), _ar(str(_season_days))]
 
 
@@ -121,7 +121,6 @@ func _load_progress() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
 		if typeof(d) == TYPE_DICTIONARY:
 			_rp = int(d.get("points", 0))
-			_coins = int(d.get("points", 0))
 	var md = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
 	if typeof(md) == TYPE_DICTIONARY and md.has("ladder"):
 		_ladder = md["ladder"]
@@ -133,7 +132,13 @@ func _load_progress() -> void:
 			break
 	if _rp_next == 0 and not _ladder.is_empty():
 		_rp_next = int((_ladder[_ladder.size() - 1] as Dictionary).get("rp", 0))
-	print("LOBBY_RP rp=", _rp, " next=", _rp_next, " ladder_rows=", _ladder.size())
+	# ٢٩-١٢: العملات من رصيد الاقتصاد (user://economy.json) — مش من نقاط الرتبة.
+	_coins = 0
+	if FileAccess.file_exists("user://economy.json"):
+		var ed = JSON.parse_string(FileAccess.get_file_as_string("user://economy.json"))
+		if typeof(ed) == TYPE_DICTIONARY:
+			_coins = int(ed.get("balance", ed.get("coins", 0)))
+	print("LOBBY_RP rp=", _rp, " next=", _rp_next, " ladder_rows=", _ladder.size(), " coins=", _coins, " coins_src=user://economy.json")
 
 
 func _tier_name() -> String:
@@ -295,9 +300,11 @@ func _draw() -> void:
 	# هالة ذهبية خلف الشخصية
 	var cx := w * 0.5
 	var cy := h * 0.52
-	for i in 10:
-		var rr := 120.0 + float(i) * 26.0
-		var a := 0.05 * (1.0 - float(i) / 10.0)
+	# ٢٩-١٢: ٤٠ حلقة بألفا منخفضة — الهالة كانت بتتقري كـ١٠ دوائر متحدة المركز.
+	for i in 40:
+		var f2 := float(i) / 40.0
+		var rr := 110.0 + f2 * 260.0
+		var a := 0.0025 * (1.0 - f2)
 		draw_circle(Vector2(cx, cy), rr, Color(GOLD.r, GOLD.g, GOLD.b, a))
 	# الشخصية
 	if _vp != null and _vp.get_texture() != null:
@@ -310,11 +317,12 @@ func _draw() -> void:
 		# أرضية بظل تحت الرجلين — الشخصية كانت بتبان طايرة.
 		# ٢٩-١٢: ظل متدرّج (٧ حلقات بتذوب) بدل بيضاوي حاد الحواف.
 		draw_set_transform(Vector2(cx, top + th + 4.0), 0.0, Vector2(1.0, 0.20))
-		var rings := 18
+		var rings := 40
 		for k in rings:
 			var f := float(k) / float(rings)
-			var rr2 := 96.0 * (1.0 - f * 0.88)
-			draw_circle(Vector2.ZERO, rr2, Color(0.0, 0.0, 0.0, 0.018 + f * 0.006))
+			var rr2 := 96.0 * (1.0 - f * 0.94)
+			# ألفا بتزيد لجوه بشكل تربيعي — هالة واحدة بتذوب، مش حلقات.
+			draw_circle(Vector2.ZERO, rr2, Color(0.0, 0.0, 0.0, 0.0035 + f * f * 0.010))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# الشريط العلوي
 	var tb := Rect2(0, 0, w, 54)
@@ -357,7 +365,7 @@ func _draw() -> void:
 		_box(r2, Color(0.09, 0.08, 0.09, 0.9), 1)
 		draw_rect(Rect2(mx, 108.0 + float(i) * 74.0, 4, 66), GOLD if i == 0 else BORDER, true)
 		_txt(Vector2(mx + 10, 132.0 + float(i) * 74.0), ["حرب الشوارع", "صندوق الليل", "سباق الرمل"][i], 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-		_txt(Vector2(mx + 10, 152.0 + float(i) * 74.0), ["٦٤ لاعب · جولة", "٣ جولات · جوائز", "تحمّل · سرعة"][i], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(mx + 10, 152.0 + float(i) * 74.0), ["٦٤ لاعب · جولة", "٣ جولات · جوائز", "تحكم · سرعة"][i], 14, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	# أربع خانات فريق
 	var sq := Rect2(w * 0.5 - 190, h - 156, 380, 56)
 	for i in 4:

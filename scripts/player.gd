@@ -646,6 +646,13 @@ func _update_arc():
 
 func jump_from_plane():
 	if air == "plane":
+		# ٢٩-١٢: نقطة النزول بتتحصر جوه مربع مركزي — ٥٠٠ م مشي في أي اتجاه تفضل جوه الخريطة.
+		var _lim: float = 535.0
+		var _gp: Vector3 = global_position
+		if absf(_gp.x) > _lim or absf(_gp.z) > _lim:
+			var _np := Vector3(clampf(_gp.x, -_lim, _lim), _gp.y, clampf(_gp.z, -_lim, _lim))
+			print("SPAWN_CLAMP3 from=%.0f,%.0f to=%.0f,%.0f" % [_gp.x, _gp.z, _np.x, _np.z])
+			global_position = _np
 		air = "fall"
 		Sfx.enter_scene("free_fall")
 		Sfx.chute_air(true)
