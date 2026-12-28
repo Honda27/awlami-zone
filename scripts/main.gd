@@ -1863,7 +1863,25 @@ func _make_menu():
 	menu = Menu.new()
 	menu.name = "Menu"
 	add_child(menu)
+	# ٢٨-١٢ (main ٩:١٥): لقطة اللوبي — بعد ما المشهد يرندر، بنحفظ ونقفل.
+	if OS.get_cmdline_user_args().has("--lobbyshot"):
+		_lobbyshot()
 	return
+
+
+func _lobbyshot() -> void:
+	for _f in 40:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var _img := get_viewport().get_texture().get_image()
+	if _img != null:
+		_img.save_png("/workspace/shots/lobby.png")
+		print("LOBBYSHOT saved w=", _img.get_width(), " h=", _img.get_height())
+	else:
+		print("LOBBYSHOT null")
+	await get_tree().process_frame
+	get_tree().quit()
 
 
 func _make_menu_old():
