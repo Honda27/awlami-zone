@@ -13,6 +13,7 @@ var skill = 1.0
 func setup_bot(owner_game, uniform: Color, blocky_idx: int = -1):
 	setup(owner_game, uniform, blocky_idx)
 	skill = randf_range(0.7, 1.4)
+	_engage_at = 35.0 + randf_range(0.0, 12.0)
 	air = "chute"
 	# ٢٤-١٢: البوتات كانت بتتحط على ارتفاع الطيارة (١٦٥م) وتهبط ببراشوت ٩ م/ث = ~١٨ ثانية،
 	# فالماتش كان بيستنى دقيقة قبل ما حد يلعب. بقت على ٤٥م فوق الأرض = ~٥ ثواني.
@@ -44,6 +45,7 @@ var ai_slot := 0
 var _ai_last_ms := 0
 var _think_until_ms := 0
 var _reaction_until_ms := 0
+var _engage_at := 45.0
 var _stuck_mark_ms := 0
 
 func _physics_process(delta):
@@ -102,6 +104,8 @@ func _body(delta):
 			# 28-12 (main): أول ٤٥ ثانية دقة البوت أوطى بكتير — اللاعب لازم يعيش.
 			if _grace():
 				miss *= 3.0
+			# 28-12 (main): بعد ١٥ متر الانتشار بيكبر — البوت خطر تحت ١٠ متر بس.
+			miss += minf(maxf(to.length() - 15.0, 0.0) * 1.5, 12.0)
 			try_fire(target.eye_position() - Vector3(0, 0.45, 0), miss)
 		var side = Basis(Vector3.UP, yaw) * Vector3(strafe, 0, 0)
 		move = side * 0.6
@@ -146,10 +150,24 @@ func _think():
 		heal()
 	if reserve[weapon] < 10:
 		reserve[weapon] += 30
+	# 28-12 (main): بره ٧٥٪ من الدايرة البوت بيجري ناحية النص — مش بيقاتل.
+	# قبله كان بيفضل بره لحد ما الدايرة تقتله (١٠ من ٢٤ موتة كانت بالزون).
+	var _flat := Vector2(global_position.x, global_position.z)
+	if _flat.distance_to(game.zone_center) > game.zone_radius * 0.92:
+		target = null
+		goal = game.random_ground_point(game.zone_center, maxf(6.0, game.zone_radius * 0.35))
+		game.pickup_near(self)
+		return
 	var best = null
-	var best_d = 110.0 if weapon == "sniper" else 70.0
+	var best_d = 130.0 if weapon == "sniper" else 95.0
 	for other in game.fighters:
 		if other == self or other.dead or other.air != "ground":
+			continue
+		# 28-12 (main): أول ٤٥–٦٥ ثانية البوت بيلعب ويستكشف — مش بيدخل اشتباك خالص.
+		if _quiet():
+			continue
+		# 28-12 (main): اللاعب محمي ٤٥ ثانية بالظبط — حتى لو البوت بدأ يستكشف بدري.
+		if other == game.player and game != null and float(game.match_time) < 45.0:
 			continue
 		var d = global_position.distance_to(other.global_position)
 		if other.stance == 2:
@@ -159,6 +177,11 @@ func _think():
 		if d < best_d and _can_see(other):
 			best = other
 			best_d = d
+	# لو كان في اشتباك ولسه في فترة الاستكشاف، بيسيبه ويمشي في اتجاه تاني.
+	if target != null and _quiet():
+		target = null
+		goal = game.random_ground_point(Vector2(global_position.x, global_position.z), 45.0)
+		strafe = -strafe
 	if best != target:
 		target = best
 		reaction = (randf_range(0.8, 1.2) if _grace() else randf_range(0.5, 1.1) / skill)
@@ -194,6 +217,12 @@ func _next_goal() -> Vector3:
 # 28-12 (main): أول ٦٠ ثانية من الماتش — البوتات أضعف (دقة + رد فعل + ضرر في character.gd).
 func _grace() -> bool:
 	return game != null and float(game.match_time) < 60.0
+
+
+# 28-12 (main): فترة الاستكشاف — مفيش اشتباك قبل ٤٥ ثانية، وكل بوت بيدخل
+# في وقت مختلف (٤٥–٦٥) عشان الموت ما يبقاش دفعة واحدة.
+func _quiet() -> bool:
+	return game != null and float(game.match_time) < _engage_at
 
 
 func _can_see(other) -> bool:

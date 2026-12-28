@@ -34,10 +34,15 @@ const HALF = 250.0
 const Field = preload("res://scripts/terrain_field.gd")
 var bot_count := 29
 const RADII = [240.0, 150.0, 85.0, 45.0, 18.0, 3.0]
-const WAIT_TIME = 50.0
-const SHRINK_TIME = 40.0
+# 28-12 (main): كان ٥٠+٤٠ — الماتش بيفضل ساكت لحد t=١٢٠ والموت كله في الآخر.
+const WAIT_TIME = 30.0
+# 28-12 (main): الانتظار بعد كل تقليص — بيكبر مع المراحل عشان النهاية ما تبقاش مذبحة.
+const WAIT_BY_STAGE = [30.0, 35.0, 45.0, 60.0, 60.0]
+const SHRINK_TIME = 35.0
 # 27-12 (main): ضرر الزون — نسبة من الصحة القصوى (١٠٠) كل ثانية، لكل مرحلة.
-const ZONE_DPS = [0.5, 1.0, 2.0, 4.0, 7.0, 12.0]
+# 28-12 (main): كانت [0.5, 1, 2, 4, 7, 12] = ٥٠ صحة/ث في أول مرحلة — اللي بره الدايرة
+# بيموت في ثانيتين. بقت منحنى باتل رويال: ١ · ٢ · ٥ · ١٠ · ٢٠ · ٤٠ صحة/ث.
+const ZONE_DPS = [0.01, 0.02, 0.05, 0.10, 0.20, 0.40]
 
 var noise = FastNoiseLite.new()
 var house_spots = []
@@ -788,51 +793,17 @@ func _match60() -> void:
 		await get_tree().process_frame
 	if player != null and player.has_method("jump_from_plane"):
 		player.jump_from_plane()
-	# 28-12 (main): طباعة الأحياء كل ٣٠ ثانية لحد ١٨٠ — جدول التوازن اللي main طلبه.
-	var _next_mark := 30.0
+	var _next := 30.0
 	while match_time < 180.0 and Time.get_ticks_msec() - _t0 < 400000:
-		if match_time >= _next_mark:
+		if match_time >= _next:
 			print("MATCH60 t=", snappedf(float(match_time), 0.1), " alive=", alive_count(), " fighters=", fighters.size(),
-				" player_dead=", (player.dead if player != null else true), " hp=", snappedf(player.hp, 0.1) if player != null else -1.0,
-				" over=", over)
-			_next_mark += 30.0
+				" player_dead=", (player.dead if player != null else true), " hp=", snappedf(player.hp, 0.1) if player != null else -1.0, " over=", over)
+			_next += 30.0
 		if over:
-			print("MATCH60 over t=", snappedf(float(match_time), 0.1), " alive=", alive_count(),
-				" player_dead=", (player.dead if player != null else true))
+			print("MATCH60 over t=", snappedf(float(match_time), 0.1), " alive=", alive_count(), " player_dead=", (player.dead if player != null else true))
 			break
 		await get_tree().process_frame
 	get_tree().quit()
-
-
-func _nearmesh_dump(ref: Vector3, radius: float = 25.0) -> void:
-	var _list: Array = []
-	for _mi in get_tree().get_root().find_children("*", "MeshInstance3D", true, false):
-		var _m := _mi as MeshInstance3D
-		if _m == null or _m.mesh == null:
-			continue
-		var _d: float = _m.global_position.distance_to(ref)
-		if _d > radius:
-			continue
-		var _ab: AABB = _m.mesh.get_aabb()
-		_list.append([_ab.size.x * _ab.size.y * _ab.size.z, _d, _m, _ab])
-	_list.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-	print("NEARMESH2 ref=", ref, " within=", _list.size())
-	for _e in _list.slice(0, 20):
-		var _m2: MeshInstance3D = _e[2]
-		var _ab2: AABB = _e[3]
-		var _info := ""
-		for _si in mini(_m2.mesh.get_surface_count(), 2):
-			var _mat = _m2.material_override
-			if _mat == null:
-				_mat = _m2.mesh.surface_get_material(_si)
-			if _mat is BaseMaterial3D:
-				var _b := _mat as BaseMaterial3D
-				_info += "[s%d alb=%s tex=%s unshaded=%s] " % [_si, str(_b.albedo_color), _b.albedo_texture != null, _b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED]
-			elif _mat is ShaderMaterial:
-				_info += "[s%d shader=%s] " % [_si, ((_mat as ShaderMaterial).shader.resource_path if (_mat as ShaderMaterial).shader != null else "null")]
-			else:
-				_info += "[s%d mat=%s] " % [_si, ("null" if _mat == null else _mat.get_class())]
-		print("NEARMESH2 ", _m2.get_path(), " aabb=", _ab2.size, " area=", snappedf(_e[0], 1.0), " d=", snappedf(_e[1], 0.1), " shadow=", _m2.cast_shadow, " ", _info)
 
 
 func _shots3() -> void:
@@ -843,14 +814,8 @@ func _shots3() -> void:
 		player.jump_from_plane()
 	while player != null and not player.is_on_floor() and Time.get_ticks_msec() - _t0 < 90000:
 		await get_tree().process_frame
-	print("SHOTS3 landed t=", snappedf(float(match_time), 0.1), " y=", snappedf(player.global_position.y, 0.1) if player != null else -1.0)
-	if OS.get_cmdline_user_args().has("--noshadow"):
-		for _dl in get_tree().get_root().find_children("*", "DirectionalLight3D", true, false):
-			(_dl as DirectionalLight3D).shadow_enabled = false
-		print("SHOTS3 shadows_off")
+	print("SHOTS3 landed t=", snappedf(float(match_time), 0.1))
 	await _shots3_grab("a")
-	if OS.get_cmdline_user_args().has("--nearmesh") and player != null:
-		_nearmesh_dump(player.global_position)
 	await _shots3_wait(10.0)
 	await _shots3_grab("b")
 	await _shots3_wait(12.0)
@@ -870,7 +835,7 @@ func _shots3_grab(tag: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	if img != null:
 		img.save_png("/workspace/shots/shot_" + tag + ".png")
-		print("SHOTS3 saved ", tag, " t=", snappedf(float(match_time), 0.1), " size=", img.get_size())
+		print("SHOTS3 saved ", tag, " t=", snappedf(float(match_time), 0.1))
 
 
 func _hudshot() -> void:
@@ -1043,7 +1008,6 @@ func _audit() -> void:
 
 # 27-12 (main): باراميترات التشغيل مش بتوصل في الويب — OS.get_cmdline_user_args() بتقرا
 # سطر الأوامر بس، وبناء الويب بيتشغّل من URL. بنقرا ?name=1 كمان.
-# 28-12 (main): بوّابة أعلام التشخيص — نسخة تطوير بس (قرار main: مقفولة في release).
 func _debug_allowed() -> bool:
 	if OS.is_debug_build() or OS.has_feature("editor"):
 		return true
@@ -1900,6 +1864,8 @@ var _face_dir := Vector3.ZERO
 
 func _process(delta):
 	if Net.started and not over:
+		if OS.get_cmdline_user_args().has("--match60"):
+			_match60_tick()
 		if not _f60_started and fighters.size() > 1:
 			_f60_started = true
 			print("FIRST60_START fighters=", fighters.size(), " alive=", alive_count(), " t=", snappedf(float(match_time), 0.1))
@@ -1986,6 +1952,19 @@ var _f60_t0 := 0.0
 var _f60_crate := Vector3.ZERO
 var _f60_snap := -1
 var _f60_started := false
+var _m60_next := 0.0
+
+
+# 28-12: قياس منحنى الأحياء — كل ٣٠ ثانية من زمن الماتش.
+func _match60_tick() -> void:
+	if player == null:
+		return
+	var _t := float(match_time)
+	if _t < _m60_next:
+		return
+	_m60_next += 30.0
+	print("MATCH60 t=", snappedf(_t, 0.1), " alive=", alive_count(), " fighters=", fighters.size(),
+		" player_dead=", player.dead, " player_hp=", snappedf(player.hp, 0.1))
 var _f60_place_n := 0
 var _f60_aimdbg := false
 
@@ -2170,6 +2149,8 @@ func alive_count() -> int:
 
 
 func on_death(victim, attacker):
+	print("DEATH who=", victim.name, " by=", (attacker.name if attacker != null else "ZONE"),
+		" t=", snappedf(float(match_time), 0.1), " alive_after=", alive_count() - 1)
 	if Net.is_authority():
 		if attacker and attacker != victim:
 			attacker.kills += 1
@@ -2644,7 +2625,6 @@ func _make_environment():
 	var env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	# 28-12 (main): كان AMBIENT_SOURCE_SKY بدون طاقة ⇒ الظل أسود نقي. نفس إعداد env.gd.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.65, 0.80)
 	env.ambient_light_energy = 0.55
@@ -3061,8 +3041,6 @@ func _spawn_fighters():
 	plane.position = Vector3(-HALF - 20.0, 165.0, randf_range(-60.0, 60.0))
 	_make_plane_body()
 	add_child(plane)
-	# 28-12 (main): ظل الطيارة كان بيقع على الأرض كمساحة سودا كبيرة تحت اللاعب
-	# (اتقاس: بيختفي تمامًا مع --noshadow). الطيارة في السما فظلها مش مطلوب.
 	for _pm in plane.find_children("*", "MeshInstance3D", true, false):
 		(_pm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 23-12: قياس طول الطيارة بالمتر مقابل اللاعب (١٫٨ م).
@@ -3092,8 +3070,7 @@ func _spawn_fighters():
 			f.yaw = -PI / 2.0
 			f.pitch = -0.12
 		else:
-			# 28-12 (main): ٣٠٠ م بره زون ٢٤٠ م ⇒ البوت بيتولد بره الدائرة ويموت بالحرق.
-			f.position = random_ground_point(Vector2.ZERO, HALF * 0.78) + Vector3(0, randf_range(60.0, 170.0), 0)
+			f.position = random_ground_point(zone_center, zone_radius * 0.62) + Vector3(0, randf_range(60.0, 170.0), 0)
 			# 24-12 (main ١:٥٦): البوتات على الموديل البشري المرجّح (عليه UAL) — blocky بقى خيار بـ--blockybots
 			var _bidx: int = -1
 			if OS.get_cmdline_user_args().has("--blockybots"):
@@ -3644,7 +3621,6 @@ func loot_title(kind: String) -> String:
 	return Player.WEAPONS[kind]["title"]
 
 
-# 28-12 (main): العقدة تحت أب مش في الأصل ⇒ .position محلي والمقارنة عالمية.
 func _loot_pos(n: Node3D) -> Vector3:
 	return n.global_position if n.is_inside_tree() else n.position
 
@@ -3687,8 +3663,7 @@ func pickup_near(who):
 			if _d < _bd:
 				_bd = _d
 				_best = _it
-		print("PICKUP_CANDIDATES n=", loot.size(), " nearest=", (String(_best.get("kind", "?")) if _best != null else "none"),
-			" dist=", snappedf(_bd, 0.1), " in_reach=", (item != null))
+		print("PICKUP_CANDIDATES n=", loot.size(), " nearest=", (String(_best.get("kind", "?")) if _best != null else "none"), " dist=", snappedf(_bd, 0.1), " in_reach=", (item != null))
 	if item == null:
 		return
 	if Net.is_authority():
@@ -3861,7 +3836,6 @@ func _plan_next_circle():
 
 
 var _zone_centered_on_land := false
-var _no_weapon_ms := 0
 
 
 func _first60_weapon(delta: float) -> void:
@@ -3874,19 +3848,6 @@ func _first60_weapon(delta: float) -> void:
 			zone_center = Vector2(player.position.x, player.position.z)
 			next_center = zone_center
 			print("ZONE_RECENTER on_land dist_was=", snappedf(_zd, 0.1), " r=", snappedf(zone_radius, 0.1))
-	if String(player.get("air")) != "ground":
-		_no_weapon_ms = 0
-		return
-	if player.clips.size() > 0:
-		return
-	_no_weapon_ms += int(delta * 1000.0)
-	if _no_weapon_ms >= 8000:
-		_no_weapon_ms = -999999
-		var _w := "m416"
-		player.give_weapon(_w)
-		player.equip(_w)
-		_say("خدت " + loot_title(_w))
-		print("FIRST60_WEAPON given=", _w, " t=", snappedf(float(match_time), 0.1), " reason=no_primary_8s")
 
 
 func _update_zone(delta):
@@ -3899,7 +3860,7 @@ func _update_zone(delta):
 			if zone_timer <= 0.0:
 				shrinking = false
 				zone_stage += 1
-				zone_timer = WAIT_TIME
+				zone_timer = float(WAIT_BY_STAGE[clampi(zone_stage, 0, WAIT_BY_STAGE.size() - 1)])
 				_plan_next_circle()
 		elif zone_timer <= 0.0:
 			shrinking = true

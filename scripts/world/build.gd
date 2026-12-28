@@ -113,7 +113,8 @@ func run(g):
 	# بشبابيك) — اتقفلت مع --egypt.
 	if not OS.get_cmdline_user_args().has("--egypt"):
 		await _step("sketchfab_buildings", H._interior.place_sketchfab_buildings)
-	await _step("world_loot", H._interior.make_world_loot)
+	if H._interior.has_method("make_world_loot"):
+		await _step("world_loot", H._interior.make_world_loot)
 	if OS.get_cmdline_user_args().has("--tplhouses"):
 		await _step("template_houses", H._interior.make_template_houses)
 	await _step("make_grass", H._grass.make_grass)
