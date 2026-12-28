@@ -2760,6 +2760,27 @@ func snap_to_road(p: Vector3) -> Vector3:
 		push_error("SPAWN_BEFORE_TOWN sites=%d town_ready=%s" % [_sites_n, str(_ready)])
 		print("SPAWN_OK pos=0.0,0.0 sites=", _sites_n, " town_ready=", _ready, " fallback=center")
 		return Vector3(0.0, height_at(0.0, 0.0) + 0.2, 0.0)
+	# ٢٨-١٢ (main ٩:٠٧): مفيش ميش أرضي من كيت المدينة القديمة مع --egypt. الأرض = الترين = رمل.
+	if not OS.get_cmdline_user_args().has("--caravanserai") and not has_meta("egy_ground_skipped"):
+		set_meta("egy_ground_skipped", true)
+		var _skip_names := ["streets", "streetbase", "sidewalks", "curbs", "ground", "road", "roads",
+			"street", "curb", "sidewalk", "asphalt", "pavement", "plaza", "tiles"]
+		var _killed: Array = []
+		var _nkill := 0
+		for _mi2 in world.find_children("*", "MeshInstance3D", true, false):
+			var _nm: String = String((_mi2 as Node).name).to_lower()
+			var _hit2 := false
+			for _sn in _skip_names:
+				if _nm == String(_sn) or _nm.begins_with(String(_sn) + "_") or _nm.begins_with("kit" + String(_sn)):
+					_hit2 = true
+					break
+			if not _hit2:
+				continue
+			_killed.append(String((_mi2 as Node).name))
+			_nkill += 1
+			(_mi2 as Node).get_parent().remove_child(_mi2)
+			_mi2.queue_free()
+		print("EGY_SKIPGROUND list=", ",".join(_killed), " n=", _nkill)
 	var _bs: Vector3 = Vector3.INF
 	var _bd2: float = 1e9
 	for _e3 in (world.zone_landing_sites as Array):
@@ -2798,6 +2819,70 @@ func snap_to_road(p: Vector3) -> Vector3:
 			_minm = minf(_minm, _dd8)
 			if _dd8 < 1.5:
 				_blocked += 1
+	# ٢٨-١٢ (main ٩:٠٧): النقطة لازم تبقى في نص الشارع، مش على حافة. بنقيس الحيطة
+	# يمين وشمال على المحورين، وبناخد أضيق ممر، وبننقل النقطة لنصه.
+	for _it2 in 3:
+		var _best_ax := ""
+		var _best_sum := 1e9
+		var _bl := 0.0
+		var _br := 0.0
+		var _bp := Vector3.ZERO
+		for _ax in ["x", "z"]:
+			var _dirv := Vector3(1.0, 0.0, 0.0) if _ax == "x" else Vector3(0.0, 0.0, 1.0)
+			var _o := Vector3(_bs.x, _bs.y + 0.9, _bs.z)
+			var _qR := PhysicsRayQueryParameters3D.create(_o, _o + _dirv * 12.0, 3, [])
+			var _qL := PhysicsRayQueryParameters3D.create(_o, _o - _dirv * 12.0, 3, [])
+			var _hR: Dictionary = get_world_3d().direct_space_state.intersect_ray(_qR)
+			var _hL: Dictionary = get_world_3d().direct_space_state.intersect_ray(_qL)
+			if _hR.is_empty() or _hL.is_empty():
+				continue
+			var _dr: float = _o.distance_to(_hR["position"])
+			var _dl: float = _o.distance_to(_hL["position"])
+			if _dr + _dl < _best_sum:
+				_best_sum = _dr + _dl
+				_best_ax = _ax
+				_bl = _dl
+				_br = _dr
+				_bp = (_hL["position"] + _hR["position"]) * 0.5
+		if _best_ax == "":
+			print("SPAWN_MID axis=none (مفيش حيطة على المحورين)")
+			break
+		if _best_ax == "x":
+			_bs.x = _bp.x
+		else:
+			_bs.z = _bp.z
+		_bs.y = height_at(_bs.x, _bs.z) + 0.2
+		print("SPAWN_MID axis=", _best_ax, " left_wall=", snappedf(_bl, 0.01), " right_wall=", snappedf(_br, 0.01),
+			" diff=", snappedf(absf(_bl - _br), 0.01), " pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1))
+		if absf(_bl - _br) <= 0.5:
+			break
+	# 28-12 (main ٩:٠٧): إيه المادة اللي تحت رجل اللاعب بالظبط؟ (الأرض بتطلع غامقة في أماكن)
+	var _qg := PhysicsRayQueryParameters3D.create(Vector3(_bs.x, _bs.y + 3.0, _bs.z), Vector3(_bs.x, _bs.y - 5.0, _bs.z), 3, [])
+	var _hg: Dictionary = get_world_3d().direct_space_state.intersect_ray(_qg)
+	if not _hg.is_empty():
+		var _gc: Object = _hg["collider"]
+		var _mi = _gc.get("mesh_instance") if _gc != null else null
+		var _mt: Material = null
+		if _gc is MeshInstance3D:
+			_mt = (_gc as MeshInstance3D).material_override
+		print("GROUND_HIT name=", str(_gc.name), " type=", _gc.get_class())
+		# ٢٨-١٢ (main ٩:٠٨): اسم المادة اللي تحت اللاعب — من الميش الشقيق للكوليدر
+		var _par: Node = _gc.get_parent() if _gc != null else null
+		var _printed := false
+		if _par != null:
+			for _sib in _par.get_children():
+				if _sib is MeshInstance3D and not _printed:
+					var _mm2: Material = (_sib as MeshInstance3D).material_override
+					var _alb2 := Color(0, 0, 0)
+					var _tx2 := "none"
+					if _mm2 is StandardMaterial3D:
+						_alb2 = (_mm2 as StandardMaterial3D).albedo_color
+						if (_mm2 as StandardMaterial3D).albedo_texture != null:
+							_tx2 = (_mm2 as StandardMaterial3D).albedo_texture.resource_path
+					print("GROUND_MAT scene=game name=", str((_sib as Node).name), " albedo=", _alb2, " tex=", _tx2)
+					_printed = true
+		if not _printed:
+			print("GROUND_MAT scene=game name=", str(_gc.name), " albedo=(0,0,0) tex=none")
 	print("SPAWN_CLEARANCE pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " min_m=", snappedf(_minm, 0.01), " blocked_count=", _blocked)
 	print("SPAWN_OK pos=", snappedf(_bs.x, 0.1), ",", snappedf(_bs.z, 0.1), " sites=", _sites_n,
 		" town_ready=", _ready, " nearest_house_m=", snappedf(_clearance(_bs), 0.1))

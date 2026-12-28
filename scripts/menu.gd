@@ -148,6 +148,66 @@ func _make_font():
 		font = load(FONT_PATH)
 
 
+# 28-12 (main): شاشة البداية — مش شاشة تحميل. عنوان + كاميرا بتقرب، ٢٫٥ ثانية وتختفي.
+func _make_intro() -> void:
+	if OS.get_cmdline_user_args().has("--nointro"):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "Intro"
+	layer.layer = 200
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.04, 0.05, 0.06, 1.0)
+	bg.anchor_right = 1.0
+	bg.anchor_bottom = 1.0
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(bg)
+	var box := VBoxContainer.new()
+	box.anchor_right = 1.0
+	box.anchor_bottom = 1.0
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 16)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(box)
+	var title := Label.new()
+	title.text = "أولامي زون"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font != null:
+		title.add_theme_font_override("font", font)
+	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.38))
+	box.add_child(title)
+	var sub := Label.new()
+	sub.text = "باتل رويال · الصحراء المصرية"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font != null:
+		sub.add_theme_font_override("font", font)
+	sub.add_theme_font_size_override("font_size", 26)
+	sub.add_theme_color_override("font_color", Color(0.80, 0.84, 0.90))
+	box.add_child(sub)
+	var cred := Label.new()
+	cred.text = "صناعة HONDA"
+	cred.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if font != null:
+		cred.add_theme_font_override("font", font)
+	cred.add_theme_font_size_override("font_size", 22)
+	cred.add_theme_color_override("font_color", Color(0.62, 0.66, 0.72))
+	box.add_child(cred)
+	var c3: Camera3D = get_viewport().get_camera_3d()
+	if c3 != null:
+		var p0: Vector3 = c3.global_position
+		var tw2 := create_tween()
+		tw2.tween_property(c3, "global_position", p0 * 0.86, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# 28-12: البانل الأسود بيفتح في النص التاني — البلدة تبان تحت العنوان (مش سواد سادة).
+	var tw := create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_property(bg, "color:a", 0.0, 1.0)
+	tw.tween_interval(0.1)
+	tw.tween_property(box, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(layer.queue_free)
+	print("INTRO shown ms=2500 hold_ms=1900 fade_ms=600 title=اولامي زون")
+
+
 func _make_environment():
 	var env = Environment.new()
 	# 22-12: فلاج تشخيصي — شيدر السما الإجرائي (fbm 5 أوكتاف/بكسل) بيمنع تصوير القائمة على الرندر السوفتوير.
@@ -528,7 +588,9 @@ func _make_trees():
 		var dist = rng.randf_range(19.0, 44.0)
 		var base = Vector3(-1.15 + sin(ang) * dist, 0, 9.6 - cos(ang) * dist)
 		var s = rng.randf_range(0.75, 1.30)
-		var is_palm: bool = i < 6
+		# 28-12 (مهند): الكراون الأخضر العريض ورا الفرعون كان بيتقري شجرة أوروبية.
+		# الصحرا المصرية = نخل بس. كل الـ٩ نخلة، ومفيش تاج أخضر عريض.
+		var is_palm: bool = true
 		var tw = rng.randf_range(0.07, 0.09) if is_palm else rng.randf_range(0.10, 0.16)
 		var bw = rng.randf_range(0.13, 0.18) if is_palm else rng.randf_range(0.22, 0.32)
 		var th = rng.randf_range(6.4, 7.6) if is_palm else rng.randf_range(2.2, 3.0)
@@ -1833,6 +1895,8 @@ func _splash_finish() -> void:
 		_splash_layer.queue_free()
 	_splash_layer = null
 	print("SPLASH hidden at ", Time.get_ticks_msec() - _splash_t0, "ms")
+	# 28-12 (main): شاشة البداية بعد ما شريط التحميل يختفي — مش فوقه.
+	_make_intro.call_deferred()
 	# 24-12 (دمج دفعة ١): بدء تلقائي مقفول على --asm بس — المسار العادي بيفضل يستنى «ابدأ المباراة»
 	var _auto := OS.get_cmdline_user_args().has("--asm")
 	# 27-12 (main): تشخيص — ?autostart=1 في رابط الويب يعدّي المنيو. للتشخيص بس.
