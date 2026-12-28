@@ -2159,6 +2159,8 @@ func _ready():
 		_borderprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--texshot"):
 		_texshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--screensize"):
+		_screensize.call_deferred()
 	if OS.get_cmdline_user_args().has("--rostermeas"):
 		_rostermeas.call_deferred()
 	if OS.get_cmdline_user_args().has("--fightmeas"):
@@ -2582,6 +2584,47 @@ func _adapt_physics(avg_frame_ms: float) -> void:
 
 var _face_cam: Camera3D = null
 var _face_dir := Vector3.ZERO
+
+
+func _screensize() -> void:
+	# ٢٩-١٢: مين اللي واقف كبير في الكادر؟ ارتفاعه على الشاشة بالبكسل لكل أكتر.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player == null:
+		print("SCREEN no_player")
+		get_tree().quit()
+		return
+	player.global_position = Vector3(298.0, height_at(298.0, -106.0) + 1.7, -106.0)
+	player.yaw = 1.57
+	player.pitch = -0.08
+	await get_tree().create_timer(1.5).timeout
+	var cam: Camera3D = player.cam
+	var vp := get_viewport().get_visible_rect().size
+	print("SCREEN vp=", vp, " cam=", cam.global_position.round(), " fov=", cam.fov)
+	for i in fighters.size():
+		var f = fighters[i]
+		if f.rig == null:
+			continue
+		var mn := 1.0e9
+		var mx := -1e9
+		for mi in f.rig.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m == null or m.mesh == null or not m.is_visible_in_tree():
+				continue
+			var ab: AABB = m.get_aabb()
+			for k in 8:
+				var c := ab.position + Vector3(ab.size.x * float(k & 1), ab.size.y * float((k >> 1) & 1), ab.size.z * float((k >> 2) & 1))
+				var sp: Vector2 = cam.unproject_position(m.global_transform * c)
+				mn = minf(mn, sp.y)
+				mx = maxf(mx, sp.y)
+		var px: float = mx - mn
+		if px > 100.0:
+			print("SCREEN i=", i, " px_h=", snappedf(px, 1), " dist=", snappedf(cam.global_position.distance_to(f.global_position), 1),
+				" aabb=", snappedf(_aabb_h(f.rig), 0.01), " model=", String(f.rig.get("model_path_override")).get_file(),
+				" air=", f.air, " is_player=", (f == player))
+	_shots3_grab("screen")
+	get_tree().quit()
 
 
 func _aabb_h(n: Node3D) -> float:
