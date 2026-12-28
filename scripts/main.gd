@@ -3388,6 +3388,21 @@ func nearest_loot(at: Vector3, reach: float):
 
 func pickup_near(who):
 	var item: Variant = loot_in_reach(who.global_position)
+	# 28-12 (main): قياس — إيه أقرب مرشح فعلاً وبأي مسافة، عشان «الزرار بينوّر على حاجة تانية» تبقى رقم.
+	if who == player:
+		var _best = null
+		var _bd := 1e9
+		for _it in loot:
+			var _n = _it.get("node", null)
+			if _n == null or not is_instance_valid(_n):
+				continue
+			var _d: float = _loot_pos(_n).distance_to(who.global_position)
+			if _d < _bd:
+				_bd = _d
+				_best = _it
+		print("PICKUP_CANDIDATES n=", loot.size(), " nearest=", (String(_best.get("kind", "?")) if _best != null else "none"),
+			" id=", (_best.get("id", -1) if _best != null else -1), " dist=", snappedf(_bd, 0.1),
+			" in_reach=", (item != null), " reach_kind=", (String(item.get("kind", "?")) if item != null else "none"))
 	if item == null:
 		return
 	if Net.is_authority():
@@ -3558,6 +3573,29 @@ func _plan_next_circle():
 	next_center = next_center.clamp(Vector2(-HALF, -HALF) * 0.7, Vector2(HALF, HALF) * 0.7)
 
 
+# 28-12 (main): شبكة أمان — لو اللاعب نزل ومعدّاش عليه ٨ ثواني ولسه معندوش سلاح أساسي،
+# السلاح بيتدّى له مباشرة. مش بديل عن صندوق أول ٦٠ ثانية، ده ضمان إن أول ٦٠ ثانية تتلعب.
+var _no_weapon_ms := 0
+
+
+func _first60_weapon(delta: float) -> void:
+	if player == null or player.dead:
+		return
+	if String(player.get("air")) != "ground":
+		_no_weapon_ms = 0
+		return
+	if player.clips.size() > 0:
+		return
+	_no_weapon_ms += int(delta * 1000.0)
+	if _no_weapon_ms >= 8000:
+		_no_weapon_ms = -999999
+		var _w := "m416"
+		player.give_weapon(_w)
+		player.equip(_w)
+		_say("خدت " + loot_title(_w))
+		print("FIRST60_WEAPON given=", _w, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.1), " reason=no_primary_8s")
+
+
 func _update_zone(delta):
 	if zone_stage + 1 < RADII.size():
 		zone_timer -= delta
@@ -3590,6 +3628,7 @@ func _update_zone(delta):
 		if not f.dead and f.air == "ground" and not over:
 			if Vector2(f.position.x, f.position.z).distance_to(zone_center) > zone_radius:
 				f.take_damage(burn, null, true)
+	_first60_weapon(delta)
 
 
 # ---------- المؤثرات والصوت ----------
