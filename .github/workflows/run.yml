@@ -24,7 +24,7 @@ on:
         description: "run a headless Godot import before the script"
         type: boolean
         required: false
-        default: false
+        default: true
       timeout:
         description: "job timeout in minutes"
         required: false
