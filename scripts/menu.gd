@@ -2289,15 +2289,29 @@ func _missions_state_for(key: String, stamp: String) -> Dictionary:
 
 
 func _claim_mission(mid: String, rew: int) -> void:
-	var st := _missions_state()
+	# ٢٩-١٢: كان بينده _missions_state() اليومية للكل ⇒ الأسبوعي والموسمي بيتقفلوا كل يوم.
+	# النوع من بادئة المعرّف، والمفتاح من نفس دالة الفترات.
+	var kind := "day"
+	if mid.begins_with("wk_") or mid.begins_with("weekly"):
+		kind = "week"
+	elif mid.begins_with("season"):
+		kind = "season"
+	var stamp := _today_str()
+	if kind == "week":
+		stamp = _week_str()
+	elif kind == "season":
+		stamp = _season_str()
+	var st := _missions_state_for(kind, stamp)
 	var cl: Array = st["claimed"]
 	if mid in cl:
-		print("MISSION already claimed=", mid)
+		print("MISSION already claimed=", mid, " key=", kind)
 		return
 	cl.append(mid)
-	var f := FileAccess.open(MISSIONS_PATH, FileAccess.WRITE)
+	st["claimed"] = cl
+	var path := "user://awlami_missions_" + kind + ".json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"day": _today_str(), "claimed": cl}))
+		f.store_string(JSON.stringify(st))
 		f.close()
 	# ٢٩-١٢: المكافأة في المحفظة (coins) — نقاط الرتبة ما بتزيدش من المهام.
 	var _after := SaveSystem.add_coins(rew, "mission")

@@ -234,17 +234,25 @@ func migrate_from_legacy() -> bool:
 	var w := _wallet()
 	if bool(w.get("legacy_migrated", false)):
 		return false
-	var sum := 0
-	for pth in ["user://awlami_points.json", "user://economy.json"]:
-		var f := FileAccess.open(pth, FileAccess.READ)
-		if f == null:
-			continue
-		var d = JSON.parse_string(f.get_as_text())
-		f.close()
-		if d is Dictionary:
-			sum += int((d as Dictionary).get("points", (d as Dictionary).get("coins", 0)))
-	w["coins"] = int(w.get("coins", 0)) + sum
-	w["rank_points"] = int(w.get("rank_points", 0)) + sum
+	# ٢٩-١٢: مصدرين مختلفين — نقاط الرتبة من awlami_points، والرصيد من economy.
+	# (قبل كده كان نفس الرقم في الاتنين، وده بيلغي فصل «الرتبة درجة مش عملة».)
+	var rp_add := 0
+	var coins_add := 0
+	var f1 := FileAccess.open("user://awlami_points.json", FileAccess.READ)
+	if f1 != null:
+		var d1 = JSON.parse_string(f1.get_as_text())
+		f1.close()
+		if d1 is Dictionary:
+			rp_add = int((d1 as Dictionary).get("points", 0))
+	var f2 := FileAccess.open("user://economy.json", FileAccess.READ)
+	if f2 != null:
+		var d2 = JSON.parse_string(f2.get_as_text())
+		f2.close()
+		if d2 is Dictionary:
+			coins_add = int((d2 as Dictionary).get("coins", (d2 as Dictionary).get("balance", 0)))
+	var sum := rp_add + coins_add
+	w["coins"] = int(w.get("coins", 0)) + coins_add
+	w["rank_points"] = int(w.get("rank_points", 0)) + rp_add
 	w["legacy_migrated"] = true
 	w["legacy_migrated_at"] = Time.get_datetime_string_from_system()
 	w["legacy_source_sum"] = sum
