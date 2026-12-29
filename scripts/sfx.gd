@@ -14,6 +14,7 @@ const LEGACY := {
 	"land": ["res://sfx/land.ogg"], "explosion": ["res://sfx/explosion.ogg"], "hit": ["res://sfx/hit1.ogg"],
 }
 const ALIASES := {
+	"crate_open": "ui/open",
 	"shot": "weapons/ar", "reload": "weapons/mag_out", "land": "gameplay/land",
 	"explosion": "gameplay/explosion", "hit": "gameplay/impact",
 }
@@ -262,6 +263,8 @@ static func _play_world(id: String, at: Vector3, db: float, legacy: String = "")
 static func flat(id: String, db: float = 0.0, pitch: float = 1.0) -> void:
 	if _flat.is_empty():
 		return
+	# ٢٩-١٢: play() بيحل ALIASES وflat() ماكانش بيحلها — كل alias من المسار ده كان SFX_MISSING.
+	id = str(ALIASES.get(id, id))
 	var clip := _asset(id)
 	if clip == null:
 		return

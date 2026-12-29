@@ -2280,6 +2280,8 @@ func _chest_label() -> String:
 
 
 func _open_chest() -> void:
+	# ٢٩-١٢: صوت فتح الصندوق — كان صامت (السكربت مابيندهش أي صوت خالص).
+	Sfx.play("crate_open", global_position if is_inside_tree() else Vector3.ZERO)
 	var st := _chest_state()
 	var now := int(Time.get_unix_time_from_system())
 	var pr0 := _read_progress()

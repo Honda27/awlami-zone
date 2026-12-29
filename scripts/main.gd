@@ -3012,7 +3012,30 @@ func _check_mode_fields() -> void:
 	print("MISSING_FIELD n=", miss.size(), " list=", miss)
 
 
+var _ft_ms := 0
+var _ft_n := 0
+var _ft_sum := 0.0
+var _ft_p95: Array = []
+
+
+func _frame_time_tick(delta: float) -> void:
+	_ft_n += 1
+	_ft_sum += delta * 1000.0
+	_ft_ms += int(delta * 1000.0)
+	if _ft_ms >= 3000:
+		var avg := _ft_sum / maxf(1.0, float(_ft_n))
+		_ft_p95.append(avg)
+		_ft_p95.sort()
+		print("FRAME_TIME avg_ms=", snappedf(avg, 0.1), " frames=", _ft_n,
+			" elapsed_s=", snappedf(float(Time.get_ticks_msec()) / 1000.0, 0.1),
+			" fps=", snappedf(1000.0 / maxf(avg, 0.001), 0.1))
+		_ft_ms = 0
+		_ft_n = 0
+		_ft_sum = 0.0
+
+
 func _process(delta):
+	_frame_time_tick(delta)
 	# ٢٩-١٢: أول ما اللاعب يلمس الأرض — يتأكد إنه جوه مربع ٥٠٠ م من المركز.
 	if not _land_clamped and player != null and not player.dead and String(player.get("air")) == "ground":
 		_land_clamped = true

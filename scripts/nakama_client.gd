@@ -5,7 +5,7 @@ extends Node
 #  • معرّف الجهاز يتولّد مرة ويتحفظ في user://nakama.json (مع التوكن وrefresh_token).
 #  • التوكن المنتهي بيتجدد من /v2/account/session/refresh.
 
-const BASE := "http://nl-ams04.altare.global:30957/nakama"
+const BASE := "https://nl-ams04.altare.global:30957/nakama"  # ٢٩-١٢: كان http — التوكن كان بيمشي مكشوف
 const SAVE := "user://nakama.json"
 const TIMEOUT_S := 6.0
 # 23-12 (مقاس): السيرفر بيرفض أي نداء من غير مفتاح الخادم — `401 Server key required`.
