@@ -2377,7 +2377,7 @@ func _ready():
 			print("AUTO_START mode=", _automode, " frames4=", OS.get_cmdline_user_args().has("--frames4"))
 			Net.start_match()
 			if OS.get_cmdline_user_args().has("--frames4"):
-				_frames4.call_deferred()
+				_frames4()
 			return
 		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate"):
 			Net.start_match()
@@ -4082,15 +4082,18 @@ func _finish(victory: bool, rank: int):
 
 
 func _frames4() -> void:
-	# ٢٩-١٢: أربع كوادر من رندر حقيقي عبر get_viewport، بحجم كدليل.
-	await get_tree().create_timer(2.0).timeout
-	_save_frame("lobby")
-	await get_tree().create_timer(4.0).timeout
-	_save_frame("plane")
-	await get_tree().create_timer(8.0).timeout
-	_save_frame("chute")
-	await get_tree().create_timer(16.0).timeout
-	_save_frame("ground")
+	# ٢٩-١٢: أربع كوادر من رندر حقيقي عبر get_viewport.
+	# النسخة الأولى كانت coroutine بتتنادى بـcall_deferred — الكوروتين ما اشتغلش
+	# (AUTO_START طبع frames4=true ومفيش FRAME_SAVED). المؤقتات المربوطة مباشرة أضمن.
+	var tr := get_tree()
+	if tr == null:
+		print("FRAME_PLAN armed=0 why=no_tree")
+		return
+	tr.create_timer(2.0).timeout.connect(_save_frame.bind("lobby"))
+	tr.create_timer(6.0).timeout.connect(_save_frame.bind("plane"))
+	tr.create_timer(14.0).timeout.connect(_save_frame.bind("chute"))
+	tr.create_timer(30.0).timeout.connect(_save_frame.bind("ground"))
+	print("FRAME_PLAN armed=4 at_ms=", Time.get_ticks_msec())
 
 
 func _save_frame(nm: String) -> void:

@@ -35,7 +35,8 @@ def referenced(root):
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
-    refs = {p for p in referenced(root) if p.startswith('models/')}
+    refs_all = referenced(root)
+    refs = {p for p in refs_all if p.startswith('models/')}
     mdir = os.path.join(root, 'models')
     all_files = []
     if os.path.isdir(mdir):
@@ -50,6 +51,19 @@ def main():
 
     p = os.path.join(root, 'export_presets.cfg')
     s = open(p, encoding='utf-8').read()
+    # ٢٩-١٢: assets/library/* برضه مستبعدة كـwildcard — والكود بيشاور على بنادق منها.
+    # نفس المنطق: اللي مش مستخدم بالاسم في الفلتر، واللي مستخدم يدخل الـAPK.
+    lib_wild = 'assets/library/*,assets/library/*/*,assets/library/*/*/*'
+    if lib_wild in s:
+        lib_dir = os.path.join(root, 'assets/library')
+        lib_all = []
+        if os.path.isdir(lib_dir):
+            for dp, dn, fs in os.walk(lib_dir):
+                for f in fs:
+                    lib_all.append(os.path.relpath(os.path.join(dp, f), root))
+        lib_unused = sorted(set(lib_all) - refs_all)
+        s = s.replace(lib_wild, ','.join(lib_unused) if lib_unused else 'assets/library/.keep')
+        print(f"MODEL_FILTER library_rewritten=1 unused={len(lib_unused)} kept={len(set(lib_all) & refs_all)}")
     if 'models/*' in s:
         # شيل `models/*` من كل فلتر واستبدلها بقايمة اللي مش مستخدم
         s = s.replace('models/*,', '')
