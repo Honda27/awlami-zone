@@ -2215,15 +2215,23 @@ func _season_str() -> String:
 	return "S1"
 
 
+func _missions_base() -> Dictionary:
+	# ٢٩-١٢: خط أساس للعدّادات — التقدّم من أول الفترة مش مدى الحياة.
+	var pr := _read_progress()
+	return {"kills": int(pr["total_kills"]), "matches": int(pr["matches"]), "wins": int(pr["wins"])}
+
+
 func _missions_state_for(key: String, stamp: String) -> Dictionary:
 	var path := "user://awlami_missions_" + key + ".json"
-	var d := {"key": key, "stamp": stamp, "claimed": []}
+	var d := {"key": key, "stamp": stamp, "claimed": [], "base": _missions_base()}
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f != null:
 		var raw = JSON.parse_string(f.get_as_text())
 		f.close()
 		if raw is Dictionary and str(raw.get("stamp", "")) == stamp:
 			d["claimed"] = (raw as Dictionary).get("claimed", [])
+			if (raw as Dictionary).has("base"):
+				d["base"] = (raw as Dictionary)["base"]
 		else:
 			var fw := FileAccess.open(path, FileAccess.WRITE)
 			if fw != null:
@@ -2501,10 +2509,13 @@ func _panel_rows(kind: String) -> Array:
 				var got: bool = price == 0 or (c in own)
 				rows.append([_char_display(c), "مملوك" if got else str(price) + " نقطة", "" if got else "char:" + c])
 		"missions":
-			var kills := int(pr["total_kills"])
-			var m := int(pr["matches"])
-			var w := int(pr["wins"])
-			var cl: Array = _missions_state()["claimed"]
+			# ٢٩-١٢: التقدّم من أول الفترة (الحالي − خط الأساس)، مش عدّاد مدى الحياة.
+			var _st_d := _missions_state_key("day")
+			var _b := (_st_d.get("base", {}) as Dictionary)
+			var kills: int = maxi(0, int(pr["total_kills"]) - int(_b.get("kills", 0)))
+			var m: int = maxi(0, int(pr["matches"]) - int(_b.get("matches", 0)))
+			var w: int = maxi(0, int(pr["wins"]) - int(_b.get("wins", 0)))
+			var cl: Array = _st_d["claimed"]
 			var defs := [["kills25", "اقتل ٢٥", mini(kills, 25), 25, 150],
 				["matches5", "العب ٥ ماتشات", mini(m, 5), 5, 100],
 				["win1", "اكسب ماتش", mini(w, 1), 1, 200]]

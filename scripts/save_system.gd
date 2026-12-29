@@ -223,6 +223,8 @@ func add_rank_points(n: int, why: String = "") -> int:
 	w["rank_points"] = int(w.get("rank_points", 0)) + n
 	_wallet_cache = w
 	_wallet_flush()
+	# ٢٩-١٢: نقاط الرتبة منفصلة تمامًا عن المحفظة — الطبع بيثبت إنها مابتتلمسش من الشراء.
+	print("WALLET_RP src=", why, " rank_points_after=", int(w["rank_points"]), " delta=", n)
 	return int(w["rank_points"])
 
 
