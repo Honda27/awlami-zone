@@ -3252,6 +3252,22 @@ var _rss_tick_n := 0
 func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
 	# شرط التشغيل: --lwshotnow بس. نداءين: الأول warming والتاني بيكتب الملف.
+	# شرط التشغيل: --shot-ground=x,z بس. كاميرا أرضية ثابتة في النقطة دي — مش محتاجة اللاعب ينزل.
+	if not _shotnow_done and _shotnow_try < 8 and Time.get_ticks_msec() > 40000:
+		for _a in OS.get_cmdline_user_args():
+			if _a.begins_with("--shot-ground="):
+				var _pp: PackedStringArray = _a.split("=")[1].split(",")
+				if _pp.size() >= 2:
+					var _lwg = world.get_meta("lw") if world != null else null
+					if _lwg != null and _lwg.has_method("shot_ground"):
+						_shotnow_try += 1
+						var _gy: float = float(_pp[2]) if _pp.size() >= 3 else 2.7
+						var _lk2: Vector3 = Vector3(float(_pp[3]), float(_pp[4]), float(_pp[5])) if _pp.size() >= 6 else Vector3.INF
+						var _okg: bool = _lwg.shot_ground(float(_pp[0]), float(_pp[1]), "/workspace/shots/ground_%d.png" % Time.get_ticks_msec(), _gy, _lk2)
+						if _okg:
+							_shotnow_done = true
+							print("LW_SHOT_GROUND_FINAL x=", _pp[0], " z=", _pp[1],
+								" rss_mb=", _proc_kb("VmRSS"), " tex_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0))
 	if OS.get_cmdline_user_args().has("--lwshotnow") and not _shotnow_done and Time.get_ticks_msec() > 80000 and _shotnow_try < 6 and player != null and player.global_position.y < 18.0:
 		var _lw = world.get_meta("lw") if world != null else null
 		if _lw == null:

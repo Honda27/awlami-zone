@@ -50,8 +50,17 @@ func build(host) -> void:
 		_lcar = 4
 		_lb = 6
 	life.build(self, hf, rf, _lc, _lcar, _lb)
-	life._spawn_civilians(_lc, Vector3(0.0, 0.0, 110.0))
-	life._spawn_cars(_lcar, Vector3(0.0, 0.0, 110.0))
+	# ٢٩-١٢ (main): نقطة التركيز كانت ثابتة على (0,0,110) واللاعب بينزل عند (-522,-30)
+	# ⇒ الكادر الأرضي فاضي. بقيت نقطة التركيز = مكان اللاعب (x,z بس، هو في الهوا وقت البناء).
+	var _focal := Vector3(0.0, 0.0, 110.0)
+	var _fsrc := "street_focal"
+	if H != null and H.game != null and H.game.player != null:
+		var _pp: Vector3 = (H.game.player as Node3D).global_position
+		_focal = Vector3(_pp.x, 0.0, _pp.z)
+		_fsrc = "player_spawn"
+	print("LW_LIFE_FOCAL ref=", _focal.snapped(Vector3(0.1, 0.1, 0.1)), " source=", _fsrc)
+	life._spawn_civilians(_lc, _focal)
+	life._spawn_cars(_lcar, _focal)
 	# ٢٩-١٢ (main): ٩ سكان حقيقيين على ٩ شوارع مقاسة — التفاصيل في lw_npc_life.gd
 	life.place_residents()
 	# ٢٩-١٢ (main): اتجاه كل شارع من الخريطة — مسار الساكن على الشارع نفسه.
@@ -1913,6 +1922,22 @@ func _road_dir(street: String, at: Vector3) -> Vector3:
 # مفيش await جوه الدالة: الكاميرا تتحط، الفريم يتقرا، الملف يتكتب، ترجع bool.
 # أول نداء = warming (false) · النداء اللي بعده = بيكتب الملف (true).
 # ═══════════════════════════════════════════════════════════════════════════
+func shot_ground(x: float, z: float, path: String, y: float = 2.7, look: Vector3 = Vector3.INF) -> bool:
+	# شرط التشغيل: --shot-ground=x,z من main.gd بس. كاميرا أرضية ثابتة، مش محتاجة اللاعب.
+	if _shot_cam == null or not is_instance_valid(_shot_cam):
+		_shot_cam = Camera3D.new()
+		_shot_cam.name = "LW_ShotCam"
+		add_child(_shot_cam)
+		_shot_cam.global_position = Vector3(x, y, z)
+		var _lk: Vector3 = look if look != Vector3.INF else Vector3(x, y - 0.5, z + 30.0)
+		_shot_cam.look_at(_lk, Vector3.UP)
+		_shot_cam.fov = 70.0
+		_shot_cam.current = true
+		print("LW_SHOT_GROUND_SETUP x=", x, " y=", y, " z=", z, " pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)))
+		return false
+	return shot_now(path)
+
+
 func shot_now(path: String) -> bool:
 	var vp := get_viewport()
 	if vp == null:

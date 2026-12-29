@@ -455,16 +455,29 @@ func _apply_hdri(hour: float) -> void:
 	else:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.62, 0.68, 0.78)
-		env.ambient_light_sky_contribution = 0.0
-		env.ambient_light_energy = _arg_num("--lwamb", 0.26)
+		env.ambient_light_sky_contribution = 0.5
+		env.ambient_light_energy = _arg_num("--lwamb", 0.70)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = _arg_num("--lwexp", 0.76)
+	env.tonemap_white = 2.5
+	env.tonemap_exposure = _arg_num("--lwexp", 1.25)
+	# ٢٩-١٢ (main): --lum=<white>,<exposure>,<ambient> — تجربة ٣ قيم في رنّة واحدة.
+	# ملاحظة: الافتراضي بيتحط قبل البلوك ده، وإلا كان بيكتب فوق القيمة المطلوبة فورًا.
+	for la in OS.get_cmdline_user_args():
+		if la.begins_with("--lum="):
+			var parts := la.substr(6).split(",")
+			if parts.size() >= 1 and parts[0].strip_edges() != "":
+				env.tonemap_white = float(parts[0])
+			if parts.size() >= 2 and parts[1].strip_edges() != "":
+				env.tonemap_exposure = float(parts[1])
+			if parts.size() >= 3 and parts[2].strip_edges() != "":
+				env.ambient_light_energy = float(parts[2])
+			print("LW_LUM_OVERRIDE white=", env.tonemap_white, " exposure=", env.tonemap_exposure,
+				" ambient=", env.ambient_light_energy, " raw=", la.substr(6))
 	env.ssao_enabled = false
 	print("LW_AMBCFG src=", env.ambient_light_source, " sky_contrib=", env.ambient_light_sky_contribution,
 		" energy=", env.ambient_light_energy, " refl=", env.reflected_light_source,
 		" tonemap=", env.tonemap_mode, " exp=", env.tonemap_exposure, " ssao=", env.ssao_enabled)
-	env.tonemap_white = 6.0
 	if OS.get_cmdline_user_args().has("--lwambcolor"):
 		# في gl_compatibility الأمبيَنت من السما مش بيشتغل، فأي سطح في ظل بيطلع أسود.
 		# بنجرّب أمبيَنت لون ثابت بلون سما.
@@ -473,6 +486,9 @@ func _apply_hdri(hour: float) -> void:
 		env.ambient_light_energy = _arg_num("--lwamb", 0.55)
 		env.ambient_light_sky_contribution = 0.0
 		print("LW_AMBTEST source=COLOR color=", env.ambient_light_color, " energy=", env.ambient_light_energy)
+	print("LW_LUM_FINAL white=", env.tonemap_white, " exposure=", env.tonemap_exposure,
+		" ambient=", env.ambient_light_energy, " src=", env.ambient_light_source,
+		" sky_contrib=", env.ambient_light_sky_contribution)
 	hdri_active = true
 	hdri_file = path.get_file()
 	# السما بقت HDRI — لازم نشيل سحاب/قبة Sky3D الهندسية وإلا بتترسم كشرايح جوّه الكادر.
@@ -778,13 +794,28 @@ func _pan_apply_env() -> void:
 	# gl_compatibility مابيقراش الأمبيَنت من السما (بيرجع صفر) — أمبيَنت لون ثابت مقفول من main.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.68, 0.78)
-	env.ambient_light_sky_contribution = 0.0
-	env.ambient_light_energy = _arg_num("--lwamb", 0.26)
+	env.ambient_light_sky_contribution = 0.5
+	env.ambient_light_energy = _arg_num("--lwamb", 0.70)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 6.0
-	env.tonemap_exposure = _arg_num("--lwexp", 0.76)
+	env.tonemap_white = 2.5
+	env.tonemap_exposure = _arg_num("--lwexp", 1.25)
+	# ٢٩-١٢ (main): --lum=<white>,<exposure>,<ambient> — ٣ قيم في رنّة واحدة للمعايرة.
+	for la in OS.get_cmdline_user_args():
+		if la.begins_with("--lum="):
+			var parts := la.substr(6).split(",")
+			if parts.size() >= 1 and parts[0].strip_edges() != "":
+				env.tonemap_white = float(parts[0])
+			if parts.size() >= 2 and parts[1].strip_edges() != "":
+				env.tonemap_exposure = float(parts[1])
+			if parts.size() >= 3 and parts[2].strip_edges() != "":
+				env.ambient_light_energy = float(parts[2])
+			print("LW_LUM_OVERRIDE white=", env.tonemap_white, " exposure=", env.tonemap_exposure,
+				" ambient=", env.ambient_light_energy, " raw=", la.substr(6))
 	env.ssao_enabled = false
+	print("LW_LUM_FINAL white=", env.tonemap_white, " exposure=", env.tonemap_exposure,
+		" ambient=", env.ambient_light_energy, " src=", env.ambient_light_source,
+		" sky_contrib=", env.ambient_light_sky_contribution)
 
 
 func _build_panorama() -> void:
@@ -868,7 +899,7 @@ func _tick_panorama(delta: float) -> void:
 			e = want * (1.0 - smoothstep(18.5, 19.5, _hour))
 		if absf(_sun_keep.light_energy - e) > 0.01:
 			_sun_keep.light_energy = e
-	var amb_day := _arg_num("--lwamb", 0.26)
+	var amb_day := _arg_num("--lwamb", 0.70)
 	var amb := amb_day
 	if _hour < 5.5 or _hour > 19.5:
 		amb = amb_day * 0.38

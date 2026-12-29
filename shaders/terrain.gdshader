@@ -25,7 +25,7 @@ uniform vec3 tint_dirt : source_color = vec3(0.76, 0.72, 0.60);
 uniform vec3 tint_rock : source_color = vec3(0.78, 0.78, 0.74);
 uniform vec3 tint_sand : source_color = vec3(0.72, 0.70, 0.56);
 // ٢٨-١٢ (main ٣:٢٢): تكستشر الرمل متوسطه (146,133,104) — غامق؛ محتاج مكسب.
-uniform float sand_gain = 1.0;
+uniform float sand_gain = 0.82;
 uniform float force_sand = 0.0;
 // ٢٩-١٢ (main ١:٠٥): قناع الشوارع — splat على التضاريس، صفر هندسة زيادة.
 uniform sampler2D road_mask : filter_linear_mipmap, repeat_disable;

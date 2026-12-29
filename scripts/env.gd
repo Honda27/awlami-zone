@@ -42,9 +42,9 @@ func _make_sky():
 	# سايبينها زي ما هي — التغيير المعتمد من main هو fills off + sun 3.0 بس.
 	# ٢٨-١٢ (مهند): كل حاجة كانت بيضا مغسولة — الإضاءة المحيطة بقت من السما بمساهمة ٠٫٨٥
 	# وطاقة ٠٫٣٨، مش لون أخضر ثابت بطاقة ٠٫٥٠.
-	env.ambient_light_sky_contribution = 0.85
+	env.ambient_light_sky_contribution = 0.5
 	env.ambient_light_color = Color(0.58, 0.65, 0.52)
-	env.ambient_light_energy = 0.38
+	env.ambient_light_energy = 0.70
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# 23-12: فرع النهار اللي كان ميت بقى اختياري — بيغيّر السما لبنفسجي، فمش الافتراضي
 	if OS.get_cmdline_user_args().has("--dayamb"):
@@ -54,8 +54,8 @@ func _make_sky():
 	# ٢٨-١٢ (main ٤:١٥): بقعة بيضا فوق في الكادر — فيلمِك بدل ACES + exposure ١٫٠
 	# ٢٨-١٢ (مهند): ACES بدل فيلمِك — ده اللي بيقتل الغسيل ويرجّع التباين.
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
-	env.tonemap_white = 6.0
+	env.tonemap_exposure = 1.25
+	env.tonemap_white = 2.5
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	# ٢٨-١٢ (main ٤:٢٠): ضباب رمل فاتح — المدينة تبقى جوّه المشهد مش ملزوقة على السما.
@@ -72,7 +72,7 @@ func _make_sky():
 	env.fog_depth_end = FOG_END
 	env.fog_depth_curve = FOG_CURVE
 	env.fog_aerial_perspective = 0.0  # تجربة أداء
-	env.fog_sky_affect = 0.20
+	env.fog_sky_affect = 0.02
 	env.fog_height = 0.0
 	env.fog_height_density = 0.0
 	# على الموبايل: مفيش SSAO/SSIL/Glow — كلها بتكسر الـ٦٠ فريم على جهاز ٢ جيجا
@@ -103,7 +103,7 @@ func _make_sun():
 	# شمس الـHDRI متقاسة من الصورة نفسها: ارتفاع ٣٥° وعند منتصف البانوراما (u=0.495, v=0.306)
 	# فالشمس بتيجي من نفس الناحية اللي في السما، والظل بيطابقها
 	# ٢٨-١٢ (مهند): عصر — شمس واطية ٣٨° وظل مايل وطويل، مش شمس فوق الراس.
-	sun.rotation_degrees = Vector3(-38.0, 42.0, 0)
+	sun.rotation_degrees = Vector3(-30.0, 42.0, 0)
 	sun.light_color = Color(1.0, 0.94, 0.84)
 	# 23-12 (قرار main 5:01): قوة الظل كانت 5.5 درجة سطوع. fills off + sun 3.0 بتخلي فجوة الظل 14.4 وسط و11.1 كادر (x2.59 / x3.51).
 	# 24-12: 3.0 كانت بتحرق السما (صبغة وردية من الـglow) — 2.2 أقرب لمعايير الموبايل.
