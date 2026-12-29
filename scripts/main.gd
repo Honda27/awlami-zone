@@ -2264,6 +2264,7 @@ func _ready():
 	if player:
 		layer.add_child(hud)
 	Net.game = self
+	print("READY_END t_ms=", Time.get_ticks_msec())
 
 
 func _make_menu():
@@ -3035,6 +3036,8 @@ func _frame_time_tick(delta: float) -> void:
 
 
 func _process(delta):
+	if _ft_n == 0 and _ft_sum == 0.0:
+		print("FRAME_FIRST t_ms=", Time.get_ticks_msec())
 	_frame_time_tick(delta)
 	# ٢٩-١٢: أول ما اللاعب يلمس الأرض — يتأكد إنه جوه مربع ٥٠٠ م من المركز.
 	if not _land_clamped and player != null and not player.dead and String(player.get("air")) == "ground":
