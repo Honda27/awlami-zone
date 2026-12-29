@@ -22,6 +22,7 @@ config/icon="res://icon.png"
 [autoload]
 
 Settings="*res://scripts/settings.gd"
+SaveSystem="*res://scripts/save_system.gd"
 NetConfig="*res://scripts/net_config.gd"
 Perf="*res://scripts/perf_probe.gd"
 DemoShadow="*res://scripts/dev/demo_shadow.gd"

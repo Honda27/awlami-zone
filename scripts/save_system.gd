@@ -1,12 +1,16 @@
 extends Node
 ## حفظ التقدم. المخطط والحقول والترحيل في data/save_schema.json.
-## الكتابة ذرّية (tmp ثم rename) وفيه مجموع تحقق (sha256) — ملف متلاعب فيه بيترفض.
+## الكتابة ذرّية (tmp ثم rename) والمجموع على صيغة قانونية مستقلة عن الترتيب ونوع الرقم.
 
 const DATA_PATH := "res://data/save_schema.json"
 
 var data: Dictionary = {}
 var base_dir := "user://saves"
 var last_save_ms := -1
+var last_hash_write := ""
+var last_hash_read := ""
+var last_bytes_write := 0
+var last_bytes_read := 0
 
 func load_schema(path: String = DATA_PATH) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -35,8 +39,43 @@ func default_state() -> Dictionary:
 		out[k] = fields[k]["default"]
 	return out
 
+## صيغة قانونية: مفاتيح مرتّبة · أرقام صحيحة تتكتب من غير كسر · نصوص بتهريب JSON.
+## المجموع على الصيغة دي — مش على JSON.stringify — عشان مايفرقش بين الكتابة والقراءة.
+func canonical(v) -> String:
+	var t := typeof(v)
+	if v == null:
+		return "null"
+	if t == TYPE_BOOL:
+		return "true" if bool(v) else "false"
+	if t == TYPE_INT:
+		return str(int(v))
+	if t == TYPE_FLOAT:
+		var f := float(v)
+		if is_equal_approx(f, roundf(f)):
+			return str(int(roundf(f)))
+		return String.num(f, 6)
+	if t == TYPE_STRING or t == TYPE_STRING_NAME:
+		return JSON.stringify(String(v))
+	if t == TYPE_ARRAY:
+		var s := ""
+		for i in (v as Array).size():
+			if i > 0:
+				s += ","
+			s += canonical(v[i])
+		return "[" + s + "]"
+	if t == TYPE_DICTIONARY:
+		var keys: Array = (v as Dictionary).keys()
+		keys.sort()
+		var s2 := ""
+		for i in keys.size():
+			if i > 0:
+				s2 += ","
+			s2 += JSON.stringify(String(keys[i])) + ":" + canonical((v as Dictionary)[keys[i]])
+		return "{" + s2 + "}"
+	return JSON.stringify(v)
+
 func _sum(payload: Dictionary) -> String:
-	return JSON.stringify(payload).sha256_text()
+	return canonical(payload).sha256_text()
 
 func save(slot: int, state: Dictionary, now_ms: int = 0) -> bool:
 	if slot < 0 or slot >= int(data["slot_count"]):
@@ -46,7 +85,8 @@ func save(slot: int, state: Dictionary, now_ms: int = 0) -> bool:
 	var payload: Dictionary = {}
 	for k in data["fields"].keys():
 		payload[k] = state.get(k, data["fields"][k]["default"])
-	var rec := {"ver": version(), "ts": now_ms, "data": payload, "sum": _sum(payload)}
+	var sum := _sum(payload)
+	var rec := {"ver": version(), "ts": now_ms, "data": payload, "sum": sum}
 	var body := JSON.stringify(rec)
 	var path := slot_path(slot)
 	var tmp := path + ".tmp"
@@ -61,6 +101,8 @@ func save(slot: int, state: Dictionary, now_ms: int = 0) -> bool:
 		print("SAVE reject reason=rename_failed slot=%d" % slot)
 		return false
 	last_save_ms = now_ms
+	last_hash_write = sum
+	last_bytes_write = body.length()
 	print("SAVE write slot=%d bytes=%d ver=%d" % [slot, body.length(), version()])
 	return true
 
@@ -80,14 +122,18 @@ func load_slot(slot: int) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		print("SAVE reject reason=no_file slot=%d" % slot)
 		return {}
-	var f := FileAccess.open(path, FileAccess.READ)
-	var rec = JSON.parse_string(f.get_as_text())
-	f.close()
+	var raw := FileAccess.get_file_as_string(path)
+	last_bytes_read = raw.length()
+	var rec = JSON.parse_string(raw)
 	if rec == null or not rec.has("data") or not rec.has("sum"):
 		_backup(slot)
 		print("SAVE reject reason=corrupt slot=%d" % slot)
 		return {}
-	if String(rec["sum"]) != _sum(rec["data"]):
+	var read_sum := _sum(rec["data"])
+	last_hash_read = read_sum
+	print("SAVE_HASH write=%s read=%s match=%s bytes_written=%d bytes_read=%d algo=sha256 over=canonical-json order=sorted" % [
+		rec["sum"], read_sum, "yes" if String(rec["sum"]) == read_sum else "no", last_bytes_write, last_bytes_read])
+	if String(rec["sum"]) != read_sum:
 		_backup(slot)
 		print("SAVE reject reason=checksum slot=%d" % slot)
 		return {}
@@ -116,3 +162,65 @@ func should_autosave(now_ms: int) -> bool:
 	if last_save_ms < 0:
 		return true
 	return (now_ms - last_save_ms) >= autosave_interval_ms()
+
+
+# ===== ٢٩-١٢: المحفظة الواحدة — العملة الداخلية في slot 0 =====
+# coins = العملة الداخلية (تُصرف في المتجر) · rank_points = نقاط الرتبة (تتحدد بيها الرتبة).
+# القاعدة: الشراء بيخصم من coins بس، ومابيلمسش rank_points أبدًا.
+
+const WALLET_SLOT := 0
+var _wallet_cache: Dictionary = {}
+var _wallet_loaded := false
+
+
+func _wallet() -> Dictionary:
+	if not _wallet_loaded:
+		_wallet_cache = load_slot(WALLET_SLOT)
+		if _wallet_cache.is_empty():
+			_wallet_cache = default_state()
+		_wallet_loaded = true
+	return _wallet_cache
+
+
+func _wallet_flush() -> void:
+	save(WALLET_SLOT, _wallet_cache, Time.get_ticks_msec())
+
+
+func coins() -> int:
+	return int((_wallet() as Dictionary).get("coins", 0))
+
+
+func rank_points() -> int:
+	return int((_wallet() as Dictionary).get("rank_points", 0))
+
+
+func add_coins(n: int, why: String = "") -> int:
+	if n == 0:
+		return coins()
+	var w := _wallet()
+	w["coins"] = int(w.get("coins", 0)) + n
+	_wallet_cache = w
+	_wallet_flush()
+	print("WALLET_ADD src=", why, " coins_after=", coins(), " delta=", n)
+	return coins()
+
+
+func spend_coins(n: int, why: String = "") -> bool:
+	var w := _wallet()
+	var have := int(w.get("coins", 0))
+	if n < 0 or have < n:
+		print("WALLET_SPEND src=", why, " price=", n, " coins_after=", have, " ok=false")
+		return false
+	w["coins"] = have - n
+	_wallet_cache = w
+	_wallet_flush()
+	print("WALLET_SPEND src=", why, " price=", n, " coins_after=", coins(), " ok=true")
+	return true
+
+
+func add_rank_points(n: int, why: String = "") -> int:
+	var w := _wallet()
+	w["rank_points"] = int(w.get("rank_points", 0)) + n
+	_wallet_cache = w
+	_wallet_flush()
+	return int(w["rank_points"])
