@@ -1,6 +1,8 @@
 name: build
 
 # APK build path for awlami-zone: Godot 4.4 + JDK 17 + Android SDK, then tools/zone-build.sh apk.
+# Also builds the asset packs (pack-* presets) and measures the APK with and without models,
+# because the Android preset currently exports with export_filter="all_resources".
 # Manual only, so nothing runs on its own.
 
 on:
@@ -85,16 +87,73 @@ jobs:
           printf '%s\n' "$KEYSTORE_PASS" | sudo tee /home/sandbox/.vault/awlami-keystore-b6ae-new-store-password-2026-12-05-7e3983/password >/dev/null
           echo "keystore staged"
 
+      - name: Import project (headless)
+        run: |
+          set -euo pipefail
+          /workspace/godot44/Godot_v4.4-stable_linux.x86_64 --headless --path "$GITHUB_WORKSPACE" --import 2>&1 | tail -20 || true
+          echo "import done"
+
+      - name: Build asset packs (pack-* presets)
+        run: |
+          set -euo pipefail
+          G=/workspace/godot44/Godot_v4.4-stable_linux.x86_64
+          mkdir -p /tmp/packs
+          for p in pack-characters pack-weapons pack-vehicles pack-buildings pack-city; do
+            out="/tmp/packs/${p#pack-}.pck"
+            echo "== export-pack $p -> $out"
+            "$G" --headless --path "$GITHUB_WORKSPACE" --export-pack "$p" "$out" 2>&1 | grep -aiE '^ERROR|failed' | grep -viE 'fusion|DPITexture' | head -3 || true
+          done
+          ls -l /tmp/packs || true
+          echo "PACKS TOTAL: $(du -cb /tmp/packs/*.pck 2>/dev/null | tail -1)"
+          python3 gate/make_packs.py /tmp/packs "https://example.invalid/packs" || true
+
+      - name: Measure APK with and without models
+        run: |
+          set -euo pipefail
+          G=/workspace/godot44/Godot_v4.4-stable_linux.x86_64
+          echo "== before: Android preset as committed"
+          "$G" --headless --path "$GITHUB_WORKSPACE" --export-release Android /tmp/before.apk 2>&1 | grep -aiE '^ERROR' | grep -viE 'fusion|DPITexture' | head -3 || true
+          cp export_presets.cfg /tmp/presets.bak
+          python3 - <<'PY'
+          p = 'export_presets.cfg'
+          s = open(p).read()
+          old = 'exclude_filter="*.uid,build/*'
+          if old not in s:
+              raise SystemExit('android exclude_filter not found')
+          s = s.replace(old, 'exclude_filter="models/*,*.uid,build/*', 1)
+          open(p, 'w').write(s)
+          print('patched: models/* added to the Android preset exclude_filter')
+          PY
+          echo "== after: models/* excluded"
+          "$G" --headless --path "$GITHUB_WORKSPACE" --export-release Android /tmp/after.apk 2>&1 | grep -aiE '^ERROR' | grep -viE 'fusion|DPITexture' | head -3 || true
+          cp /tmp/presets.bak export_presets.cfg
+          B=$(stat -c%s /tmp/before.apk 2>/dev/null || echo missing)
+          A=$(stat -c%s /tmp/after.apk 2>/dev/null || echo missing)
+          echo "SIZE BEFORE: $B"
+          echo "SIZE AFTER : $A"
+          if [ "$B" != "missing" ] && [ "$A" != "missing" ]; then
+            echo "SAVED: $(( (B - A) / 1048576 )) MiB"
+          fi
+
       - name: Build APK
         env:
           ZONE_PROJ: ${{ github.workspace }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tools/zone-build.sh apk 303 out.apk
 
-      - name: Upload APK
+      - name: Stage packs for upload
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/packs-out"
+          cp /tmp/packs/*.pck "$GITHUB_WORKSPACE/packs-out/" 2>/dev/null || true
+          ls -l "$GITHUB_WORKSPACE/packs-out" || true
+
+      - name: Upload APK and packs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: awlami-zone-apk
-          path: out*.apk
+          path: |
+            out*.apk
+            packs-out/*.pck
           if-no-files-found: warn
