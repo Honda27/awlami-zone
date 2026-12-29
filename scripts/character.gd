@@ -470,6 +470,7 @@ func start_reload():
 		reload_left = spec["reload"]
 		_reload_until_ms = GameClock.until(spec["reload"])
 		Sfx.play("weapons/mag_out", global_position, -2.0)
+		print("HUD reload=ok key=R mag=", spec["mag"], " have=", clips[weapon], " secs=", spec["reload"])
 
 
 func heal_count() -> int:

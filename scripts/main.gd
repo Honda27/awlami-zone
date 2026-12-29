@@ -3253,7 +3253,7 @@ func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
 	# شرط التشغيل: --lwshotnow بس. نداءين: الأول warming والتاني بيكتب الملف.
 	# شرط التشغيل: --shot-ground=x,z بس. كاميرا أرضية ثابتة في النقطة دي — مش محتاجة اللاعب ينزل.
-	if not _shotnow_done and _shotnow_try < 8 and Time.get_ticks_msec() > 62000:
+	if not _shotnow_done and _shotnow_try < 8 and Time.get_ticks_msec() > 38000:
 		for _a in OS.get_cmdline_user_args():
 			if _a.begins_with("--shot-ground="):
 				var _pp: PackedStringArray = _a.split("=")[1].split(",")
@@ -6564,6 +6564,8 @@ var _boom_t := 0.0
 func throw_grenade(who) -> void:
 	if over or who == null or who.dead:
 		return
+	# ٢٩-١٢ (main ٣:١٧): الرمي بقى له سطر قياس
+	print("GRENADE throw=ok who=", ("player" if who == player else "bot"), " pos=", who.global_position.snapped(Vector3.ONE * 0.1))
 	var n := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.11

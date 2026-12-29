@@ -39,6 +39,12 @@ func _ready() -> void:
 
 
 var _btn_start: Button = null
+# ٢٩-١٢: الدعوات — Invites autoload (project.godot:38) و٨ دوال وصفر نداء. الواجهة كانت ناقصة.
+var _btn_invite: Button = null
+var _party_id := ""
+var _me_id := "local"
+var _pend_last := -1
+var _invite_btns: Array = []
 var _slot_btns: Array = []
 var _card_btns: Array = []
 var _sel_slot := 0
@@ -58,6 +64,44 @@ func _roster_names() -> Array:
 		if seen.has(k):
 			out.append(ar[k])
 	return out if out.size() > 0 else ["نور", "حسن", "عقاب", "درية"]
+
+# ---------- ٢٩-١٢: الدعوات والسكواد ----------
+func _invite_target() -> String:
+	# مفيش قايمة أصدقاء على الشبكة لسه — الهدف أول اسم في الروستر المعروض.
+	var names := _roster_names()
+	if names.size() == 0:
+		return ""
+	return "roster:" + str(names[0])
+
+
+func _on_invite() -> void:
+	if _party_id == "":
+		_party_id = Invites.create_party(_me_id)
+		print("INVITE party=created code=", _party_id, " members=", Invites.party_members(_party_id).size())
+		return
+	var to := _invite_target()
+	if to == "":
+		print("INVITE sent=0 reason=no_target")
+		return
+	var id := Invites.send_invite(_me_id, to, _party_id, Time.get_ticks_msec())
+	# ٢٩-١٢: الهدف معرّف روستر مؤقت مش هوية لاعب — بنسميه peer=local عشان محدش يقراه كلاعب حقيقي.
+	print("INVITE sent=", 1 if id != "" else 0, " peer=local target=", to, " ttl=", int(Invites.ttl_ms() / 1000))
+
+
+func _on_accept(inv_id: String, from_id: String) -> void:
+	var ok: bool = Invites.accept(inv_id, Time.get_ticks_msec())
+	var mem := 0
+	if ok:
+		mem = Invites.party_members(_party_id).size()
+	print("INVITE accepted=", 1 if ok else 0, " from=", from_id, " members=", mem)
+	_layout_buttons()
+
+
+func _on_decline(inv_id: String) -> void:
+	var ok: bool = Invites.decline(inv_id, Time.get_ticks_msec())
+	print("INVITE declined=", 1 if ok else 0, " id=", inv_id)
+	_layout_buttons()
+
 
 func _mk_btn(r: Rect2, label: String) -> Button:
 	var b := Button.new()
@@ -90,6 +134,13 @@ func _layout_buttons() -> void:
 		_btn_start.pressed.connect(_on_start)
 	_btn_start.position = Vector2(w * 0.5 - bw * 0.5, h - 84)
 	_btn_start.size = Vector2(bw, 62)
+	# ٢٩-١٢: زرار الدعوة — تحت شمال، بره زرار «ابدأ اللعب» (المتمركز ٣٠٠ وسط الشاشة).
+	if _btn_invite == null:
+		_btn_invite = _mk_btn(Rect2(0, 0, 1, 1), "دعوة")
+		_btn_invite.name = "invite_btn"
+		_btn_invite.pressed.connect(_on_invite)
+	_btn_invite.position = Vector2(18.0, h - 84.0)
+	_btn_invite.size = Vector2(96, 62)
 	# كروت المودات
 	var mx := w - 258.0
 	var _top := 100.0
@@ -131,6 +182,28 @@ func _layout_buttons() -> void:
 			bar2.size = Vector2(24, 4)
 	print("MENU_BUTTONS n=", 1 + _cards.size() + n)
 	print("MAPS n=", _maps_count())
+	# ٢٩-١٢: صفوف الدعوات أزرار حقيقية — القبول والرفض بلمسة.
+	for b4 in _invite_btns:
+		if is_instance_valid(b4):
+			b4.queue_free()
+	_invite_btns.clear()
+	var _pend2: Array = Invites.pending_for(_me_id, Time.get_ticks_msec())
+	var _ry := 104.0
+	for _inv2 in _pend2:
+		var _iid := str(_inv2.get("id", ""))
+		var _from := str(_inv2.get("from", ""))
+		var ab := _mk_btn(Rect2(18, _ry, 210, 44), "اقبل · " + _from)
+		ab.name = "accept_" + _iid
+		ab.pressed.connect(func() -> void: _on_accept(_iid, _from))
+		_invite_btns.append(ab)
+		var db := _mk_btn(Rect2(234, _ry, 84, 44), "ارفض")
+		db.name = "decline_" + _iid
+		db.pressed.connect(func() -> void: _on_decline(_iid))
+		_invite_btns.append(db)
+		_ry += 50.0
+	if _pend2.size() != _pend_last:
+		_pend_last = _pend2.size()
+		print("INVITE pending=", _pend2.size())
 	# شرط تشغيل: --menutest بس. من غيره مفيش أي تنفيذ.
 	if OS.get_cmdline_user_args().has("--menutest"):
 		_menutest()
@@ -527,6 +600,10 @@ var _last_w := -1.0
 var _last_h := -1.0
 
 func _process(delta: float) -> void:
+	# ٢٩-١٢: تنظيف الدعوات المنتهية — القاموس بلا سقف = تراكم بلا حد.
+	var _pn: int = Invites.prune(Time.get_ticks_msec())
+	if _pn > 0:
+		print("INVITE pruned=", _pn)
 	t += delta
 	# ٢٩-١٢: المقاس بيوصل بعد أول فريم — الأزرار بتتخطّط لما يثبت.
 	if absf(size.x - _last_w) > 1.0 or absf(size.y - _last_h) > 1.0:
@@ -616,6 +693,7 @@ func _draw() -> void:
 	var tb := Rect2(0, 0, w, 96)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
 	draw_line(Vector2(0, 96), Vector2(w, 96), BORDER, 2.0)
+	# ٢٩-١٢: صفوف الدعوات بقت أزرار (اقبل/ارفض) في _layout_buttons — مش رسم على الكانفس.
 	# ٢٨-١٢: النص العربي بيتسحب لليسار من نقطة الرسم ⇒ كل ليبل بنقطة = حده اليمين.
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
 	_txt(Vector2(w - 286, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)  # ٢٩-١٢: كان تحت ☰

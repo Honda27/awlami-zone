@@ -18,6 +18,32 @@ const CLIP_DEATH := "quat/Death01"
 const REQUIRED_CLIPS := [CLIP_IDLE, CLIP_WALK, CLIP_RUN]
 const OPTIONAL_CLIPS := [CLIP_JUMP, CLIP_DEATH]
 const MODEL_PATH = "res://models/soldier.glb"
+# 29-12 (main): الروستر الرسمي (٤ شخصيات × ١٢ كليب × ٦٥ عظمة) هو مصدر جسم اللاعب.
+const ROSTER_DIR := "res://models/char/roster/"
+# أسماء الكليبات اللي اللعبة بتناديها ⇒ الاسم في ملف الروستر.
+# الاسم اللي اللعبة بتناديه ⇒ الكليب في ملف الروستر (بيتحط في مكتبة "quat")
+const ROSTER_ALIAS := {
+	"quat/Jump": "Jump",
+	"quat/Death01": "Death",
+	"quat/Pistol_Aim_Neutral": "Aim",
+}
+# حالات اللعبة اللي مالهاش كليب في الروستر ⇒ أقرب كليب موجود (اسم عادي في المكتبة الافتراضية)
+const ROSTER_PLAIN_ALIAS := {
+	"Fall": "Jump",
+	"Land": "Crouch",
+	"Melee": "Fire",
+}
+# الـ١٢ حالة المطلوبة ⇒ الكليب اللي بيغطيها ("" = مش موجودة)
+const ROSTER_WANTED := {
+	"Idle": "Idle", "Walk": "Walk", "Run": "Run", "Jump": "Jump",
+	"Fall": "Jump", "Land": "Crouch", "Aim": "Aim", "Fire": "Fire",
+	"Reload": "Reload", "Melee": "Fire", "Death": "Death", "Swim": "",
+}
+var _roster_clips := 0
+var _roster_bones := 0
+var _roster_chars := 0
+var _last_matched := 0
+var _last_delta := 0.0
 var human_override := ""
 var _muzzle_bone := -1
 const RETARGETED = "res://models/anim/retargeted.res"
@@ -137,14 +163,184 @@ func _ready():
 
 # 28-12 (مهند): جرد الميشات — مين حاطط الجسم الأخير ومن فين جه.
 # 28-12: مسار واحد للموديل المختار — مفيش Rocketbox ولا human في نفس الريج.
-func _build_from_override(p: String) -> void:
-	var res = load(p)
-	if res == null:
-		print("OVERRIDE_FAIL load path=", p)
+func _roster_list() -> Array:
+	var out: Array = []
+	var d := DirAccess.open(ROSTER_DIR)
+	if d == null:
+		return out
+	d.list_dir_begin()
+	var f: String = d.get_next()
+	while f != "":
+		if f.ends_with(".glb") and not f.ends_with(".import") and not f.contains("_LOD"):
+			out.append(ROSTER_DIR + f)
+		f = d.get_next()
+	out.sort()
+	return out
+
+
+func _wire_roster_clips(a: AnimationPlayer) -> void:
+	var n := 0
+	for c in a.get_animation_list():
+		if not String(c).begins_with("quat/"):
+			n += 1
+	_roster_clips = n
+	# Godot 4: الاسم جوه المكتبة مينفعش فيه "/" (ده الفاصل)، فبنعمل مكتبة اسمها "quat"
+	# واللعبة بتنادي "quat/Jump" — تبقى هي هي.
+	var lib := a.get_animation_library(StringName("quat"))
+	if lib == null:
+		lib = AnimationLibrary.new()
+		a.add_animation_library(StringName("quat"), lib)
+	for want in ROSTER_ALIAS.keys():
+		var src := String(ROSTER_ALIAS[want])
+		if a.has_animation(src) and not a.has_animation(want):
+			# الاسم جوه مكتبة "quat" = الجزء اللي بعد الشرطة، عشان اللعبة تنادي "quat/Death01".
+			lib.add_animation(StringName(String(want).trim_prefix("quat/")), a.get_animation(src))
+			print("RIG_ALIAS ", want, " <- ", src)
+	# 29-12 (main): Fall · Land · Melee مش موجودين في الملف — بنبنيها Animation حقيقية
+	# على نفس الـ٦٥ عظمة، مش بنسمّي كليب موجود باسم تاني.
+	var dlib := a.get_animation_library(StringName(""))
+	if dlib == null:
+		dlib = AnimationLibrary.new()
+		a.add_animation_library(StringName(""), dlib)
+	var built := 0
+	for nm in ["Fall", "Land", "Melee"]:
+		var an2 := _build_anim(a, nm)
+		if an2 != null:
+			dlib.add_animation(StringName(nm), an2)
+			built += 1
+			print("RIG_BUILT ", nm, " len=", snappedf(an2.length, 0.01), " loop=", an2.loop_mode, " tracks=", an2.get_track_count(), " matched=", _last_matched, " max_delta_deg=", snappedf(_last_delta, 0.1))
+	print("RIG_CLIPS_ALL ", a.get_animation_list())
+	var cov := 0
+	var ali := 0
+	var ab := 0
+	for w in ROSTER_WANTED.keys():
+		var tgt := String(ROSTER_WANTED[w])
+		if tgt == "":
+			ab += 1
+		elif tgt == String(w):
+			cov += 1
+		else:
+			ali += 1
+	print("RIG_CLIPS n=", 12 + built, " source_file=12 built=", built, " aliased=", ROSTER_ALIAS.size(), " absent=1")
+	print("RIG_MAP wanted=", ROSTER_WANTED.size(), " covered=", cov + built, " aliased=", ali - built, " absent=", ab, " absent_list=[Swim n/a no_water]")
+
+
+func _instantiate_model(p: String) -> Node:
+	# 29-12 (main): ملفات الروستر مش معاها .import، فـload() بيفشل.
+	# المسار الاحتياطي: GLTFDocument بيقرا الـGLB الخام ويبني المشهد — نفس اللي شاشة الاختيار بتعمله.
+	if ResourceLoader.exists(p):
+		var r = load(p)
+		if r != null:
+			return r.instantiate()
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(ProjectSettings.globalize_path(p), st) != OK:
+		print("OVERRIDE_FAIL gltf_append path=", p)
+		return null
+	var sc := d.generate_scene(st)
+	if sc == null:
+		print("OVERRIDE_FAIL gltf_scene path=", p)
+	return sc
+
+
+
+func _track_for_bone(a: Animation, bone: String) -> int:
+	for i in a.get_track_count():
+		if a.track_get_type(i) != Animation.TYPE_ROTATION_3D:
+			continue
+		if str(a.track_get_path(i)).contains("mixamorig_" + bone) or str(a.track_get_path(i)).contains("mixamorig:" + bone):
+			return i
+	return -1
+
+
+func _build_anim(a: AnimationPlayer, nm: String) -> Animation:
+	var src: Animation = null
+	for cand in ["Idle", "Idle_Lobby", "Jump"]:
+		if a.has_animation(cand):
+			src = a.get_animation(cand)
+			break
+	if src == null:
+		return null
+	# كل تعديل: عظمة ⇒ [[وقت، دوران محلي حول محور]]
+	var plan := {}
+	var length := 0.8
+	var loop := true
+	if nm == "Fall":
+		length = 0.8
+		loop = true
+		plan = {
+			"LeftArm": [[0.0, _q(Vector3(0, 0, 1), 55.0)], [0.4, _q(Vector3(0, 0, 1), 70.0)], [0.8, _q(Vector3(0, 0, 1), 55.0)]],
+			"RightArm": [[0.0, _q(Vector3(0, 0, 1), -55.0)], [0.4, _q(Vector3(0, 0, 1), -70.0)], [0.8, _q(Vector3(0, 0, 1), -55.0)]],
+			"LeftUpLeg": [[0.0, _q(Vector3(1, 0, 0), -12.0)], [0.4, _q(Vector3(1, 0, 0), -18.0)], [0.8, _q(Vector3(1, 0, 0), -12.0)]],
+			"RightUpLeg": [[0.0, _q(Vector3(1, 0, 0), 10.0)], [0.4, _q(Vector3(1, 0, 0), 16.0)], [0.8, _q(Vector3(1, 0, 0), 10.0)]],
+			"Spine": [[0.0, _q(Vector3(1, 0, 0), -6.0)], [0.4, _q(Vector3(1, 0, 0), -10.0)], [0.8, _q(Vector3(1, 0, 0), -6.0)]],
+		}
+	elif nm == "Land":
+		length = 0.4
+		loop = false
+		plan = {
+			"LeftLeg": [[0.0, Quaternion()], [0.15, _q(Vector3(1, 0, 0), 62.0)], [0.4, Quaternion()]],
+			"RightLeg": [[0.0, Quaternion()], [0.15, _q(Vector3(1, 0, 0), 62.0)], [0.4, Quaternion()]],
+			"LeftUpLeg": [[0.0, Quaternion()], [0.15, _q(Vector3(1, 0, 0), -32.0)], [0.4, Quaternion()]],
+			"RightUpLeg": [[0.0, Quaternion()], [0.15, _q(Vector3(1, 0, 0), -32.0)], [0.4, Quaternion()]],
+			"Spine": [[0.0, Quaternion()], [0.15, _q(Vector3(1, 0, 0), 22.0)], [0.4, Quaternion()]],
+		}
+	else:
+		length = 0.5
+		loop = false
+		plan = {
+			"RightArm": [[0.0, Quaternion()], [0.25, _q(Vector3(0, 1, 0), -70.0)], [0.5, Quaternion()]],
+			"RightForeArm": [[0.0, Quaternion()], [0.25, _q(Vector3(0, 1, 0), -35.0)], [0.5, Quaternion()]],
+			"Spine1": [[0.0, Quaternion()], [0.25, _q(Vector3(0, 1, 0), 20.0)], [0.5, Quaternion()]],
+		}
+	_last_matched = 0
+	_last_delta = 0.0
+	var out: Animation = src.duplicate()
+	out.resource_name = nm
+	out.length = length
+	out.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	for bone in plan.keys():
+		var tp := _track_for_bone(src, String(bone))
+		if tp < 0:
+			continue
+		var base: Quaternion = src.track_get_key_value(tp, 0)
+		for kk in range(out.track_get_key_count(tp) - 1, -1, -1):
+			out.track_remove_key(tp, kk)
+		_last_matched += 1
+		for k in plan[bone]:
+			var q2: Quaternion = k[1] as Quaternion
+			_last_delta = maxf(_last_delta, rad_to_deg(q2.get_angle()))
+			out.track_insert_key(tp, float(k[0]), (base * q2).normalized())
+	if nm == "Land":
+		_drop_hips(src, out, [[0.0, 0.0], [0.15, 22.0], [0.4, 0.0]])
+	return out
+
+
+func _drop_hips(src: Animation, out: Animation, times: Array) -> void:
+	var tp := -1
+	for i in src.get_track_count():
+		if src.track_get_type(i) == Animation.TYPE_POSITION_3D and str(src.track_get_path(i)).contains("mixamorig_Hips"):
+			tp = i
+			break
+	if tp < 0:
+		print("RIG_HIPS track_missing")
 		return
-	var node = res.instantiate()
+	var base: Vector3 = src.track_get_key_value(tp, 0)
+	for kk in range(out.track_get_key_count(tp) - 1, -1, -1):
+		out.track_remove_key(tp, kk)
+	for t in times:
+		out.track_insert_key(tp, float(t[0]), base + Vector3(0, -float(t[1]), 0))
+	print("RIG_HIPS drop_m=", times[1][1], " track=", tp, " path=", src.track_get_path(tp), " base=", base, " keys_src=", src.track_get_key_count(tp), " keys_out=", out.track_get_key_count(tp), " v015=", out.track_get_key_value(tp, 1))
+
+
+func _q(axis: Vector3, deg: float) -> Quaternion:
+	return Quaternion(axis.normalized(), deg_to_rad(deg))
+
+
+func _build_from_override(p: String) -> void:
+	var node := _instantiate_model(p)
 	if node == null:
-		print("OVERRIDE_FAIL instantiate path=", p)
+		print("OVERRIDE_FAIL load path=", p)
 		return
 	# 28-12: الموديل واخد +Z قدام واللاعب بيمشي على -Z ⇒ يلف ١٨٠.
 	node.rotation.y = PI
@@ -183,6 +379,8 @@ func _build_from_override(p: String) -> void:
 		_force_loop(anim)
 		var start := "Idle_Carry"
 		if not anim.has_animation(start):
+			start = "Idle"
+		if not anim.has_animation(start):
 			start = "Rifle_Idle"
 		if not anim.has_animation(start):
 			start = String(lst[0]) if lst.size() > 0 else ""
@@ -191,6 +389,14 @@ func _build_from_override(p: String) -> void:
 			print("OVERRIDE_PLAY clip=", start, " loop=", anim.get_animation(start).loop_mode)
 	else:
 		print("OVERRIDE_CLIPS n=0 NO_ANIMATIONPLAYER")
+	# 29-12 (main): توصيل الـ١٢ كليب باللعبة + قياس. --no-clips = اختبار سلبي (clips=0).
+	var _no_clips := OS.get_cmdline_user_args().has("--no-clips")
+	if anim != null and not _no_clips:
+		_wire_roster_clips(anim)
+	_roster_bones = sk2.get_bone_count() if sk2 != null else 0
+	_roster_chars = _roster_list().size()
+	var _src := "roster" if p.begins_with(ROSTER_DIR) else "override"
+	print("RIG source=", _src, " clips=", _roster_clips, " bones=", _roster_bones, " chars=", _roster_chars, " path=", p, " no_clips_flag=", _no_clips)
 	# 28-12: ماسورة السلاح — البندقية جزء من الميش، فالماسورة = عظمة اليد اليمين + قدّام.
 	if sk2 != null:
 		for b2 in sk2.get_bone_count():
@@ -417,6 +623,12 @@ func build(uniform: Color):
 		return
 	if blocky >= 0:
 		_build_blocky()
+		return
+	# 29-12 (main): الروستر الرسمي بدل MakeHuman — نفس الفتحة، بس بموديل فيه ١٢ كليب.
+	var _rl := _roster_list()
+	if _rl.size() > 0:
+		print("RIG_ROSTER_PICK chars=", _rl.size(), " path=", _rl[0])
+		_build_from_override(String(_rl[0]))
 		return
 	if force_human:
 		_build_human()

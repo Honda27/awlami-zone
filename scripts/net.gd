@@ -12,6 +12,13 @@ const WEAPON_IDS = ["pistol", "ar", "smg", "sniper", "shotgun", "lmg"]
 const AIRS = ["ground", "plane", "fall", "chute"]
 
 signal changed
+# ٢٩-١٢: الانقطاع والرجوع — النظام كان موجود (reconnect_manager.gd) وصفر نداء.
+# ٢٩-١٢: Reconnect مسجّل autoload في project.godot — بنستخدمه هو، مش نسخة تانية.
+# ٢٩-١٢: مكافحة الغش — anticheat.gd + data/anticheat_rules.json كانوا صفر مرجع.
+const AntiCheat = preload("res://scripts/anticheat.gd")
+var _ac = null
+var _rm_ip := ""
+var _rm_restored := false
 var mode = "offline" # offline / host / client / server
 var started = false
 var game
@@ -48,6 +55,8 @@ func _load_rules() -> void:
 
 
 func _ready():
+	if OS.get_cmdline_user_args().has("--acselftest"):
+		_acselftest.call_deferred()
 	_load_rules()
 	multiplayer.peer_connected.connect(_joined)
 	multiplayer.peer_disconnected.connect(_left)
@@ -126,6 +135,10 @@ func open(as_mode: String, ip: String = "", role: String = ""):
 		return
 	multiplayer.multiplayer_peer = peer
 	mode = as_mode
+	if mode == "client":
+		_arm_reconnect(ip.strip_edges())
+	if mode == "server" or mode == "host":
+		_arm_anticheat()
 	roster = [1] if mode == "host" else []
 	countdown = 30.0
 	_countdown_until_ms = GameClock.until(30.0)
@@ -173,6 +186,87 @@ func leave():
 	countdown = 30.0
 	_countdown_until_ms = 0
 	_last_send_ms = 0
+
+
+# ---------- ٢٩-١٢: وصلة الانقطاع والرجوع ----------
+func _now_ms() -> int:
+	return Time.get_ticks_msec()
+
+
+func _arm_reconnect(ip: String) -> void:
+	Reconnect.load_data()
+	_rm_ip = ip
+	_rm_restored = false
+	Reconnect.begin_connect(_now_ms())
+	if not multiplayer.connected_to_server.is_connected(_on_net_connected):
+		multiplayer.connected_to_server.connect(_on_net_connected)
+		multiplayer.connection_failed.connect(_on_net_failed)
+		multiplayer.server_disconnected.connect(_on_net_dropped)
+	print("RECONNECT wired=1 attempts=", Reconnect.attempts, " restored=", _rm_restored)
+
+
+func _on_net_connected() -> void:
+	var was: int = Reconnect.attempts
+	Reconnect.on_connected(_now_ms())
+	if was > 0:
+		_rm_restored = true
+	print("RECONNECT wired=1 attempts=", was, " restored=", _rm_restored)
+
+
+func _on_net_failed() -> void:
+	Reconnect.on_disconnect(_now_ms(), "failed")
+	print("RECONNECT lost reason=failed attempts=", Reconnect.attempts)
+
+
+func _on_net_dropped() -> void:
+	Reconnect.on_disconnect(_now_ms(), "server_disconnected")
+	print("RECONNECT lost reason=server_disconnected attempts=", Reconnect.attempts)
+
+
+func _reconnect_tick() -> void:
+	if _rm_ip == "":
+		return
+	var now := _now_ms()
+	Reconnect.tick(now)
+	if Reconnect.due_retry(now):
+		var peer := ENetMultiplayerPeer.new()
+		var err: int = peer.create_client(_rm_ip, PORT)
+		if err == OK:
+			multiplayer.multiplayer_peer = peer
+		print("RECONNECT retry attempt=", Reconnect.attempts, " err=", err)
+
+
+# ---------- ٢٩-١٢: مكافحة الغش على السيرفر ----------
+func _arm_anticheat() -> void:
+	if _ac == null:
+		_ac = AntiCheat.new()
+		_ac.name = "AntiCheat"
+		add_child(_ac)
+		_ac.load_data()
+	var n: int = 0
+	if _ac.data.get("weapons") is Dictionary:
+		n = (_ac.data["weapons"] as Dictionary).size()
+	print("ANTICHEAT rules=", n, " active=1 rejects=", _ac.rejects)
+
+
+# ---------- ٢٩-١٢: اختبار سلبي حقيقي لمكافحة الغش ----------
+# الفحص اللي مابيفشلش في اختبار سلبي هو فحص مش موجود.
+func _acselftest() -> void:
+	await get_tree().process_frame
+	if _ac == null:
+		print("ACSELFTEST FAIL reason=not_armed — الفحص مش موصول، فمفيش حكم يتقاس")
+		return
+	# ١) ٤٠ متر في تيك واحد — لازم يترفض.
+	var dt: float = 1.0 / maxf(1.0, float(_ac.data.get("server_tick_hz", 30)))
+	var move_ok: bool = not _ac.check_move("selftest", Vector3.ZERO, Vector3(40.0, 0.0, 0.0), dt)
+	print("ANTICHEAT reject=move id=selftest" if move_ok else "ACSELFTEST move=accepted — الفحص مرّق حركة ٤٠ متر")
+	# ٢) طلقتين في نفس الميلي — التانية لازم تترفض.
+	var now := Time.get_ticks_msec()
+	_ac.check_fire("selftest", "rifle", now)
+	var fire_ok: bool = not _ac.check_fire("selftest", "rifle", now)
+	print("ANTICHEAT reject=fire id=selftest weapon=rifle" if fire_ok else "ACSELFTEST fire=accepted — الفحص مرّق طلقتين في نفس الميلي")
+	var verdict := "PASS" if (move_ok and fire_ok) else "FAIL"
+	print("ACSELFTEST move=", ("rejected" if move_ok else "accepted"), " fire=", ("rejected" if fire_ok else "accepted"), " verdict=", verdict)
 
 
 func _drop(why: String):
@@ -245,6 +339,7 @@ func begin(new_seed: int, ids: Array):
 
 
 func _physics_process(delta):
+	_reconnect_tick()
 	_sync_bodies()
 	if mode == "server" and not started and roster.size() >= 2:
 		countdown = GameClock.remaining_s(_countdown_until_ms)
@@ -311,6 +406,13 @@ func state(d: PackedFloat32Array):
 		queues[sid].append([tick, Vector2(d[6], d[7])])
 		if queues[sid].size() > 32:
 			queues[sid].pop_front()
+	# ٢٩-١٢: فحص السرعة على مسار الحركة قبل تطبيق الموضع (السيرفر هو الحكم).
+	if _ac != null:
+		var _to := Vector3(d[0], d[1], d[2])
+		var _dt: float = 1.0 / maxf(1.0, float(_ac.data.get("server_tick_hz", 30)))
+		if not _ac.check_move(str(multiplayer.get_remote_sender_id()), f.net_pos, _to, _dt):
+			print("ANTICHEAT reject=move id=", multiplayer.get_remote_sender_id(), " rejects=", _ac.rejects)
+			return
 	f.net_pos = Vector3(d[0], d[1], d[2])
 	f.yaw = d[3]
 	f.pitch = d[4]

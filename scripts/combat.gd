@@ -150,6 +150,10 @@ func _server_fire(id: int, from: Vector3, dir: Vector3, view_tick: float) -> voi
 	var s := _stats(id)
 	var w: Dictionary = WEAPONS[s.weapon]
 	var now := _now()
+	# ٢٩-١٢: معدل النيران على مسار الضرب — من data/anticheat_rules.json.
+	if Net._ac != null and not Net._ac.check_fire(str(id), str(s.weapon), int(now * 1000.0)):
+		print("ANTICHEAT reject=fire id=", id, " weapon=", s.weapon, " rejects=", Net._ac.rejects)
+		return
 	if s.reload_end > 0.0 or s.ammo <= 0 or s.next > now + 0.05:
 		return
 	var shooter: Node3D = all[id]
