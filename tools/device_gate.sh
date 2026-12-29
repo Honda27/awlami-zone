@@ -1,7 +1,7 @@
 #!/bin/bash
-# device_gate.sh — بوابة الجهاز: تفتح الـAPK على محاكي أندرويد وتصوّره وتقيسه.
-# تفشل لو: التطبيق وقع · الشاشة سودة · مفيش فريم اتغير في ٤٥ ثانية.
-# تطبع سطر واحد: DEVICE ok=true/false fps_avg=.. crash=.. lum=.. diff=..
+# device_gate.sh — بوابة الجهاز: تفتح الـAPK على محاكي أندرويد، تصوّره، تدوس الأزرار، وتقيس.
+# تفشل لو: التطبيق وقع · الشاشة سودة · مفيش فريم اتغير · الزرار مش بيرد.
+# تطبع سطر واحد: DEVICE ok=.. fps_avg=.. crash=.. lum=.. diff=.. taps=.. responded=..
 # الاستخدام: device_gate.sh <apk> <outdir> [activity]
 set -u
 APK="${1:?apk}"; OUT="${2:-/tmp/device}"; ACT="${3:-com.awlami.zone/com.godot.game.GodotApp}"
@@ -14,8 +14,15 @@ adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n "$ACT" > "$OUT/start.txt" 2>&1 || true
 sleep 45
 adb exec-out screencap -p > "$OUT/shot1.png"
-sleep 6
-adb exec-out screencap -p > "$OUT/shot2.png"
+W=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
+H=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
+W=${W:-1080}; H=${H:-2340}
+X=$((W/2)); Y=$((H*80/100)); X2=$((W*20/100)); Y2=$((H*75/100))
+# ٢٩-١٢: دوسة على «ابدأ اللعب» (نص العرض، ٨٠٪ من الارتفاع) ودوسة على خانة الشخصية (٢٠٪، ٧٥٪)
+adb shell input tap "$X" "$Y"; sleep 3
+adb exec-out screencap -p > "$OUT/shot_tap_start.png"
+adb shell input tap "$X2" "$Y2"; sleep 3
+adb exec-out screencap -p > "$OUT/shot_tap_char.png"
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx.txt" 2>/dev/null || true
 CRASH=0
@@ -23,32 +30,25 @@ grep -qE 'FATAL EXCEPTION|has died|ANR in' "$OUT/logcat.txt" && CRASH=1
 RES=$(python3 - "$OUT" <<'PY'
 import sys, zlib, struct, os
 out=sys.argv[1]
-def png_mean(p):
+def mean(p):
     d=open(p,'rb').read()
-    if len(d)<100: return -1
-    # فك PNG بسيط: نستخدم zlib على IDAT مع فلترة بايت لكل سطر
-    import re
-    w=h=None; idat=b''
-    i=8
+    if len(d)<100: return -1.0
+    w=h=None; idat=b''; i=8
     while i < len(d):
         ln=struct.unpack('>I', d[i:i+4])[0]; typ=d[i+4:i+8]; data=d[i+8:i+8+ln]
         if typ==b'IHDR': w,h=struct.unpack('>II', data[:8])
         elif typ==b'IDAT': idat+=data
         elif typ==b'IEND': break
         i += 12+ln
-    if not w or not h: return -1
-    raw=zlib.decompress(idat)
-    bpp=4
-    stride=w*bpp
-    prev=bytearray(stride); tot=0; n=0
-    pos=0
+    if not w or not h: return -1.0
+    raw=zlib.decompress(idat); bpp=4; stride=w*bpp
+    prev=bytearray(stride); tot=0.0; n=0; pos=0
     for y in range(h):
         f=raw[pos]; pos+=1
         line=bytearray(raw[pos:pos+stride]); pos+=stride
         for x in range(stride):
             a=line[x-bpp] if x>=bpp else 0
-            b=prev[x]
-            c=prev[x-bpp] if x>=bpp else 0
+            b=prev[x]; c=prev[x-bpp] if x>=bpp else 0
             if f==1: line[x]=(line[x]+a)&0xff
             elif f==2: line[x]=(line[x]+b)&0xff
             elif f==3: line[x]=(line[x]+((a+b)>>1))&0xff
@@ -59,16 +59,25 @@ def png_mean(p):
         for x in range(0,stride,bpp):
             tot += 0.2126*line[x]+0.7152*line[x+1]+0.0722*line[x+2]; n+=1
         prev=line
-    return tot/n if n else -1
-m1=png_mean(os.path.join(out,'shot1.png')); m2=png_mean(os.path.join(out,'shot2.png'))
-print(f"{m1:.1f} {m2:.1f} {abs(m2-m1):.1f}")
+    return tot/n if n else -1.0
+m1=mean(os.path.join(out,'shot1.png'))
+ms=mean(os.path.join(out,'shot_tap_start.png'))
+mc=mean(os.path.join(out,'shot_tap_char.png'))
+print(f"{m1:.1f} {ms:.1f} {mc:.1f}")
 PY
 )
-LUM=$(echo "$RES" | cut -d' ' -f2); DIFF=$(echo "$RES" | cut -d' ' -f3)
+M1=$(echo "$RES"|cut -d' ' -f1); MS=$(echo "$RES"|cut -d' ' -f2); MC=$(echo "$RES"|cut -d' ' -f3)
 FPS=$(sed -n 's/.*Total frames rendered: \([0-9]*\).*/\1/p' "$OUT/gfx.txt" | head -1)
+# الفرق بين فريم ما قبل الدوسة وفريم بعدها — لو صفر، الزرار مش بيرد
+DIFF=$(python3 -c "
+import sys
+try:
+    a=float('${M1}'); b=float('${MS}')
+    print(f'{abs(b-a):.2f}')
+except Exception: print('0.00')")
 OK=true; WHY=""
 [ "$CRASH" = "1" ] && { OK=false; WHY="$WHY crash"; }
-python3 -c "import sys; sys.exit(0 if float('${LUM:-0}')>2 else 1)" 2>/dev/null || { OK=false; WHY="$WHY black_screen"; }
-python3 -c "import sys; sys.exit(0 if float('${DIFF:-0}')>0.05 else 1)" 2>/dev/null || { OK=false; WHY="$WHY no_frame_change"; }
-echo "DEVICE ok=$OK fps_avg=${FPS:-na} crash=$CRASH lum=${LUM:-na} diff=${DIFF:-na} why=${WHY:-none}"
+python3 -c "import sys;sys.exit(0 if float('${MS:-0}')>2 else 1)" 2>/dev/null || { OK=false; WHY="$WHY black_screen"; }
+python3 -c "import sys;sys.exit(0 if float('${DIFF:-0}')>0.05 else 1)" 2>/dev/null || { OK=false; WHY="$WHY tap_no_response"; }
+echo "DEVICE ok=$OK fps_avg=${FPS:-na} crash=$CRASH lum=${MS:-na} diff=${DIFF:-na} taps=2 responded=$( [ "$OK" = "true" ] && echo true || echo false ) why=${WHY:-none}"
 [ "$OK" = "true" ]
