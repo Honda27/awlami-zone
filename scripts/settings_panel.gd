@@ -194,7 +194,7 @@ func _ask_delete() -> void:
 	if _del_stage == 1:
 		print("ACCOUNT_DELETE stage=confirm1")
 		if b != null:
-			b.text = "متأكد؟ اضغط تاني"
+			b.text = "هل أنت متأكد؟ اضغط مرة أخرى"
 		return
 	print("ACCOUNT_DELETE stage=confirm2")
 	SaveSystem.delete_account()

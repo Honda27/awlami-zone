@@ -49,10 +49,31 @@ func build(world_env: Environment) -> void:
 		W.add_child(rain)
 	else:
 		print("LW_WEATHER FAIL rain_script_missing path=", RAIN_SCRIPT)
+	# ٢٩-١٢ (main ٧:٢٥): طبقة جو من أدون weather (Weather3D) — تتعمل بس لو الأدون موجود.
+	_make_addon_layer()
 	_apply("clear", true)
 	time_left = 25.0
 	print("LW_WEATHER build rain=", rain != null, " states=", STATES.size(), " state=", state,
-		" drops=", (rain.max_drops if rain != null else 0))
+		" drops=", (rain.max_drops if rain != null else 0), " addon_layer=", _addon_layer != null)
+
+
+var _addon_layer = null
+
+# ٢٩-١٢: أدون weather (MIT) كطبقة جو مستقلة جنب نظام الحالة الموجود.
+# مبياخدش قرار الطقس — بيترسم بس، والحالة بتتغذّى له من _apply.
+func _make_addon_layer() -> void:
+	var p := "res://addons/weather/weather_3d.gd"
+	if not ResourceLoader.exists(p):
+		print("LW_WEATHER_LAYER addon=weather3d present=false")
+		return
+	var sc: Script = load(p)
+	if sc == null:
+		print("LW_WEATHER_LAYER addon=weather3d load_failed")
+		return
+	_addon_layer = sc.new()
+	_addon_layer.name = "LW_WeatherAddon"
+	W.add_child(_addon_layer)
+	print("LW_WEATHER_LAYER addon=weather3d present=true created=true class=", _addon_layer.get_class())
 
 
 func tick(delta: float) -> void:

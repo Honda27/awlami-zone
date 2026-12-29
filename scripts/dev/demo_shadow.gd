@@ -1094,16 +1094,16 @@ func _qguns_shot(g):
 	var models := {
 		"assaultrifle-1": "res://models/guns/Rifle.glb",
 		"assaultrifle-2": "res://models/guns/AR_m4.glb",
-		"assaultrifle-3": "res://guns_polyy/full/modern_tactical_carbine.glb",
-		"assaultrifle-4": "res://guns_polyy/full/compact_submachine_gun.glb",
-		"assaultrifle-5": "res://guns_polyy/full/belt_fed_light_machine_gun.glb",
+		"assaultrifle-3": "res://models/guns_polyy/full/modern_tactical_carbine.glb",
+		"assaultrifle-4": "res://models/full/compact_submachine_gun.glb",
+		"assaultrifle-5": "res://models/full/belt_fed_light_machine_gun.glb",
 		"assaultrifle2-1": "res://models/guns/AR_m4.glb",
-		"assaultrifle2-2": "res://guns_polyy/full/compact_submachine_gun.glb",
+		"assaultrifle2-2": "res://models/full/compact_submachine_gun.glb",
 		"assaultrifle2-3": "res://models/guns/Rifle.glb",
-		"assaultrifle2-4": "res://guns_polyy/full/modern_tactical_carbine.glb",
+		"assaultrifle2-4": "res://models/guns_polyy/full/modern_tactical_carbine.glb",
 		"bullpup-1": "res://models/guns/Rifle.glb",
 		"bullpup-2": "res://models/guns/AR_m4.glb",
-		"bullpup-3": "res://guns_polyy/full/modern_tactical_carbine.glb",
+		"bullpup-3": "res://models/guns_polyy/full/modern_tactical_carbine.glb",
 	}
 	var hh = g.get("hud")
 	if hh != null and is_instance_valid(hh):

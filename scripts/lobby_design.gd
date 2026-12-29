@@ -1520,9 +1520,9 @@ func _open_friends() -> void:
 	if Engine.has_singleton("Nakama"):
 		rows.append("متصل بالسيرفر.")
 	else:
-		rows.append("السيرفر مش موصول في الجلسة دي — القائمة هتفضل فاضية لحد ما Nakama يشتغل.")
+		rows.append("الخادم غير متصل في هذه الجلسة — ستبقى القائمة فارغة حتى يعمل Nakama.")
 	rows.append("")
-	rows.append("مفيش أصدقاء مضافين لحد الآن.")
+	rows.append("لا يوجد أصدقاء مضافون حتى الآن.")
 	_open("الأصدقاء", rows)
 
 func _open_mail() -> void:
@@ -1531,7 +1531,7 @@ func _open_mail() -> void:
 	rows.append(_ar("هدية الدخول اليومية: %d عملة" % (int(_dl["coins_per_day"]) * mini(int(load_profile().get_value("me", "streak", 1)), int(_dl["max_streak_days"])))))
 	rows.append(_ar("أيام متتالية: %d" % int(load_profile().get_value("me", "streak", 0))))
 	rows.append("")
-	rows.append("مفيش رسائل تانية.")
+	rows.append("لا توجد رسائل أخرى.")
 	_open("البريد", rows)
 
 func _open_season() -> void:

@@ -1339,7 +1339,7 @@ func _make_ui():
 	# حقل إدخال واضح: عنوان صغير جوّاه فوق، سطح غاطس أغمق من الأزرار،
 	# حد رفيع فاتح، وخط ذهبي تحته. مستحيل يتلخبط مع زرار.
 	var ip = LineEdit.new()
-	ip.placeholder_text = "عنوان الأوضة"
+	ip.placeholder_text = "عنوان الغرفة"
 	ip.custom_minimum_size = Vector2(0, 52)
 	ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ip.add_theme_font_size_override("font_size", 18)
@@ -1530,7 +1530,7 @@ func _make_ui():
 
 	var soon := Label.new()
 	# ٢٤-١٢ (قرار مهند): على armv7 بنسيب اللعبة شغالة بالبوتات، وبنقول للمستخدم إن الجماعي محتاج جهاز أحدث.
-	soon.text = "أوضة الأصحاب — قريب" if FusionCfg.supported() else FusionCfg.unsupported_notice()
+	soon.text = "غرفة الأصدقاء — قريباً" if FusionCfg.supported() else FusionCfg.unsupported_notice()
 	soon.custom_minimum_size = Vector2(0, 34)
 	soon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	soon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1560,7 +1560,7 @@ func _make_ui():
 	box.add_child(gap_b)
 
 	var joinb = Button.new()
-	joinb.text = "انضم لعنوان أوضة"
+	joinb.text = "انضم إلى غرفة بعنوان"
 	joinb.custom_minimum_size = Vector2(0, 44)
 	joinb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	joinb.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1614,7 +1614,7 @@ func _make_ui():
 	fpsb.custom_minimum_size = Vector2(240, 40)
 	# 24-12: عدّاد الإطارات تشخيصي — مخفي من القائمة (يتفتح من الإعدادات المتقدمة)
 	fpsb.visible = false
-	fpsb.text = "عرض الإطارات: " + ("مفتوح" if (Engine.has_meta("show_fps") and bool(Engine.get_meta("show_fps"))) else "مقفول")
+	fpsb.text = "عرض الإطارات: " + ("مفعّل" if (Engine.has_meta("show_fps") and bool(Engine.get_meta("show_fps"))) else "مقفول")
 	fpsb.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fpsb.add_theme_font_size_override("font_size", 18)
 	if font:
@@ -1638,7 +1638,7 @@ func _make_ui():
 		["الخريطة", "map_id", Settings.MAPS],
 		["السلاح", "weapon_id", Settings.WEAPONS],
 		["سكن السلاح", "weapon_skin", Settings.WEAPON_SKINS],
-		["شكل الطيارة", "plane_skin", Settings.PLANE_SKINS],
+		["شكل الطائرة", "plane_skin", Settings.PLANE_SKINS],
 		["شكل الباراشوت", "chute_skin", Settings.CHUTE_SKINS],
 		["الشخصية", "character_id", Settings.CHARACTERS],
 	]
@@ -1821,7 +1821,7 @@ func _on_press(action: Callable):
 	tw.tween_property(fade, "color:a", 1.0, 0.15)
 	tw.tween_callback(func():
 		var lbl := Label.new()
-		lbl.text = "بنحمّل الماتش…"
+		lbl.text = "جارٍ تحميل المباراة…"
 		lbl.add_theme_font_size_override("font_size", 26)
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.75))
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2483,7 +2483,7 @@ func _chest_state() -> Dictionary:
 func _chest_label() -> String:
 	var left := CHEST_COOLDOWN - (int(Time.get_unix_time_from_system()) - int(_chest_state()["last_open"]))
 	if left <= 0:
-		return "جاهز — دوس عشان تفتح"
+		return "جاهز — اضغط للفتح"
 	var h := left / 3600
 	var m := (left % 3600) / 60
 	return "بعد " + str(h) + " س " + str(m) + " د"
@@ -2693,7 +2693,7 @@ func _panel_rows(kind: String) -> Array:
 			rows.append(["الرتبة", _rank_name(int(pr["level"]))])
 			rows.append(["المستوى", str(pr["level"])])
 			rows.append(["نقاط الخبرة", str(pr["xp"])])
-			rows.append(["ماتشات", str(pr["matches"])])
+			rows.append(["المباريات", str(pr["matches"])])
 			rows.append(["انتصارات", str(pr["wins"])])
 			rows.append(["إجمالي القتلات", str(pr["total_kills"])])
 			# 24-12 (D-04): سلم الرتب كامل — الحالية مضوّية والباقي رمادي، بدل ٦٠٪ فراغ.
@@ -2705,14 +2705,14 @@ func _panel_rows(kind: String) -> Array:
 				if _i > 0 and _i % 3 == 0:
 					rows.append([" ", " "])
 				rows.append([_rn[_i] + " \u2066" + str(_i * 3 + 1) + "–" + str(_i * 3 + 3) + "\u2069",
-					"← إنت هنا" if _i == _cur else "مقفول"])
+					"← إنت هنا" if _i == _cur else "مغلقة"])
 		"mail":
-			rows.append(["صندوق البريد", "فاضي — مفيش رسائل"])
+			rows.append(["صندوق البريد", "فارغ — لا توجد رسائل"])
 		"store":
 			rows.append(["رصيدك", str(pr["points"]) + " نقطة"])
 			rows.append(["الصندوق المجاني", _chest_label(), "chest"])
 			rows.append(["محتوى الصندوق", "شخصية (٤٠٪) أو ١٠٠‑٤٠٠ نقطة | المكرر يتحوّل لنقاط"])
-			rows.append(["صناديق الماتشات", str(pr.get("chests", 0)) + " صندوق"])
+			rows.append(["سجلات المباريات", str(pr.get("chests", 0)) + " صندوق"])
 			for l in _chest_state().get("log", []).slice(0, 2):
 				rows.append(["آخر فتح", str(l)])
 			var own := _owned_chars()
@@ -2760,9 +2760,9 @@ func _panel_rows(kind: String) -> Array:
 			rows.append(["إجمالي المكافآت", str(_rew_sum) + " نقطة"])
 			rows.append(["المكافأة الكاملة", "جاهزة للاستلام" if _done_n >= defs.size() else "تستلمها لما تخلص " + str(defs.size())])
 		"friends":
-			rows.append(["قائمة الأصدقاء", "فاضية — ابعت كود الأوضة لصاحبك"])
+			rows.append(["قائمة الأصدقاء", "فارغة — أرسل رمز الغرفة إلى زميلك"])
 			var addr := NetConfig.server_url()
-			rows.append(["كود الأوضة", addr if addr != "" else "لسه بيجهّز…"])
+			rows.append(["رمز الغرفة", addr if addr != "" else "لسه بيجهّز…"])
 		"lic":
 			# 24-12 (D-03، أمر main 8:15): كل الأصول المسجّلة في ASSETS-LICENSES.md بالحرف
 			# (١٥ أصل) + المكتبات اللي كانت ظاهرة قبل كده. الاسم = owner/repo زي الملف،
@@ -2792,9 +2792,9 @@ func _panel_rows(kind: String) -> Array:
 		"priv":
 			rows.append(["بنحفظ إيه", "إعداداتك وتقدّمك على جهازك بس"])
 			rows.append(["السيرفر", "معرّف جهاز عشوائي للدخول — من غير اسمك ولا إيميلك"])
-			rows.append(["إعلانات", "مفيش"])
+			rows.append(["إعلانات", "لا يوجد"])
 			rows.append(["تتبّع", "مفيش"])
-			rows.append(["مسح البيانات", "حذف اللعبة بيمسح كل حاجة"])
+			rows.append(["مسح البيانات", "حذف اللعبة يمسح كل شيء"])
 		_:
 			rows.append(["—", "—"])
 	return rows
@@ -2953,7 +2953,7 @@ func _open_panel(kind: String, silent: bool = false) -> void:
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b2.size_flags_stretch_ratio = 1.3
 		# 24-12 (D-04): الرتب المقفولة رمادي مش دهبي — الحالية بس هي المضوّية.
-		b2.add_theme_color_override("font_color", Color(0.58, 0.61, 0.66) if str(r[1]) == "مقفول" else Color(1.0, 0.86, 0.5))
+		b2.add_theme_color_override("font_color", Color(0.58, 0.61, 0.66) if str(r[1]) == "مغلق" else Color(1.0, 0.86, 0.5))
 		if font:
 			b2.add_theme_font_override("font", font)
 		row.add_child(a)
@@ -2989,7 +2989,7 @@ func _open_panel(kind: String, silent: bool = false) -> void:
 		var rowc := HBoxContainer.new()
 		rowc.add_theme_constant_override("separation", 8)
 		var copyb := Button.new()
-		copyb.text = "انسخ كود الأوضة"
+		copyb.text = "انسخ رمز الغرفة"
 		copyb.custom_minimum_size = Vector2(0, 40)
 		copyb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		copyb.add_theme_font_size_override("font_size", 18)

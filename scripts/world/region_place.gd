@@ -10,30 +10,31 @@ var placed: Array = []
 var by_region: Dictionary = {}
 
 const PATHS := {
-	"sketch/mosque": "res://models/sketch/sk_mosque.glb",
-	"sketch/bazaar": "res://models/sketch/sk_bazaar.glb",
-	"eg/pigment": "res://models/eg/pigment.glb",
-	"eg/market": "res://models/eg/market.glb",
+	"sketch/mosque": "res://models/buildings/egyptian/mosque-domed.glb",
+	"sketch/bazaar": "res://models/buildings/egyptian/bazaar.glb",
+	"eg/pigment": "res://models/buildings/egyptian/egy-bazaar-01.glb",
+	"eg/market": "res://models/buildings/egyptian/egy-bazaar-01.glb",
 	"eg/pottery": "res://models/eg/pottery.glb",
 	"eg/scroll": "res://models/eg/scroll.glb",
 	"eg/mill": "res://models/eg/mill.glb",
 	"eg/boat": "res://models/eg/boat.glb",
-	"eg/eghouse": "res://models/eg/eghouse.glb",
-	"eg/village": "res://models/eg/village.glb",
+	"eg/eghouse": "res://models/buildings/egyptian/egy-house-01.glb",
+	"eg/village": "res://models/buildings/egyptian/nile-village.glb",
 	"desert/caravanserai": "res://models/desert/desert-caravanserai-and-bazaar-ochre-car-e45a309c-starter-scene.glb",
 	"desert/alpine": "res://models/desert/alpine-snow-village-alpine-village-squar-027f04a9-starter-scene.glb",
-	"egy_mosque": "res://models/egy_mosque.glb",
-	"egy_souq": "res://models/egy_souq.glb",
-	"egy_tower": "res://models/egy_tower.glb",
-	"egy_warehouse": "res://models/egy_warehouse.glb",
-	"egy_clinic": "res://models/egy_clinic.glb",
-	"egy_station": "res://models/egy_station.glb",
-	"egy_large": "res://models/egy_large.glb",
-	"egy_residential": "res://models/egy_residential.glb",
-	"egy_small": "res://models/egy_small.glb",
+	"egy_mosque": "res://models/buildings/awlamy/egy_mosque.glb",
+	"egy_souq": "res://models/buildings/awlamy/egy_souq.glb",
+	"egy_tower": "res://models/buildings/awlamy/egy_tower.glb",
+	"egy_warehouse": "res://models/buildings/awlamy/egy_warehouse.glb",
+	"egy_clinic": "res://models/buildings/awlamy/egy_clinic.glb",
+	"egy_station": "res://models/buildings/awlamy/egy_station.glb",
+	"egy_large": "res://models/buildings/awlamy/egy_large.glb",
+	"egy_residential": "res://models/buildings/awlamy/egy_residential.glb",
+	"egy_small": "res://models/buildings/awlamy/egy_small.glb",
 }
-const ARCH := ["res://models/arch/mq-arcade-b.glb", "res://models/arch/mq-dome-glazed.glb",
-	"res://models/arch/mq-fountain.glb", "res://models/arch/mq-portal-entrance.glb"]
+# ٢٩-١٢ (main ٧:٢١): حزمة arch/mq-* مش في الشجرة — بدائل موجودة من طقم البناء المصري.
+const ARCH := ["res://models/buildings/egyptian/egy-wall-01.glb", "res://models/buildings/egyptian/egy-dome-02.glb",
+	"res://models/buildings/egyptian/windcatcher.glb", "res://models/buildings/egyptian/door-01.glb"]
 const WIDTH := {
 	"sketch/mosque": 34.0, "sketch/bazaar": 40.0, "eg/pigment": 16.6, "eg/market": 22.0,
 	"eg/pottery": 8.0, "eg/scroll": 6.0, "eg/mill": 7.3, "eg/boat": 6.8, "eg/eghouse": 8.0,

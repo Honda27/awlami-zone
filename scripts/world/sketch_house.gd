@@ -85,19 +85,19 @@ func make_sketch_houses() -> void:
 	# الجامع في آخر الشارع شرق، والبازار خلف المخزن شمال، وبيت التاجر والمكتبة
 	# على صف الشارع الجنوبي.
 	var plan := [
-		["res://models/sketch/sk_mosque.glb", Vector3(430, 0, -74), -PI * 0.5, true],
-		["res://models/sketch/sk_bazaar.glb", Vector3(378, 0, -122), 0.0, true],
-		["res://models/sketch/Mudbrick_Merchant_House.glb", Vector3(336, 0, -62), 0.0, true],
-		["res://models/sketch/Mudbrick_Library.glb", Vector3(336, 0, -86), 0.0, true],
+		["res://models/buildings/egyptian/mosque-domed.glb", Vector3(430, 0, -74), -PI * 0.5, true],
+		["res://models/buildings/egyptian/bazaar.glb", Vector3(378, 0, -122), 0.0, true],
+		["res://models/buildings/egyptian/arab-house-01.glb", Vector3(336, 0, -62), 0.0, true],
+		["res://models/buildings/egyptian/arab-villa.glb", Vector3(336, 0, -86), 0.0, true],
 		# ٢٨-١٢ (main ٢٢:٤٦): قطع حقيقية — قرية مودولار + سوق فاكهة + فخار + ورق بردي.
-		["res://models/eg/village.glb", Vector3(300, 0, -74), 0.0, true, 60.0],
+		["res://models/buildings/egyptian/nile-village.glb", Vector3(300, 0, -74), 0.0, true, 60.0],
 		# ٢٨-١٢ (main ٢٢:٤٨): الشارع الرئيسي — مخزن الأصباغ وسوق الفاكهة في النص،
 		# الفخار والبردي والبيت والطاحونة على الجنب، الورشة عند المية.
-		["res://models/eg/pigment.glb", Vector3(378, 0, -40), PI, true, 16.6],
-		["res://models/eg/market.glb", Vector3(378, 0, -112), 0.0, true, 22.0],
+		["res://models/buildings/egyptian/egy-bazaar-01.glb", Vector3(378, 0, -40), PI, true, 16.6],
+		["res://models/buildings/egyptian/bazaar.glb", Vector3(378, 0, -112), 0.0, true, 22.0],
 		["res://models/eg/pottery.glb", Vector3(348, 0, -40), PI, true, 8.0],
 		["res://models/eg/scroll.glb", Vector3(360, 0, -40), PI, true, 6.0],
-		["res://models/eg/eghouse.glb", Vector3(392, 0, -40), PI, true, 8.0],
+		["res://models/buildings/egyptian/egy-house-02.glb", Vector3(392, 0, -40), PI, true, 8.0],
 		["res://models/eg/mill.glb", Vector3(404, 0, -40), PI, true, 7.3],
 		["res://models/eg/boat.glb", Vector3(420, 0, -112), 0.0, true, 6.8],
 	]

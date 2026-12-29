@@ -963,6 +963,8 @@ func make_houses():
 				_ov6 += 1
 	print("HOUSE_OVERLAP lt0.5=", _ov05, " lt1=", _ov1, " lt3=", _ov3, " lt6=", _ov6,
 		" min_dist_m=", snappedf(_ovmin, 0.01), " spots=", _spots.size())
+	# ٢٩-١٢ (main ٧:٣٧): سطر واحد قانوني لبوابة الأرقام — عدد البيوت المبنية.
+	print("HOUSES built=", placed)
 	print("HOUSES houses=", placed, " doors=", H.house_stats.get("doors", 0), " windows=", H.house_stats.get("windows", 0), " wall_boxes=", H.house_stats.get("walls", 0), " roofs=", roof_mix, " build_ms=", H.house_stats["build_ms"])
 
 

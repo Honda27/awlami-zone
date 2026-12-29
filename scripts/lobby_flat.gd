@@ -44,9 +44,28 @@ var _card_btns: Array = []
 var _sel_slot := 0
 var _sel_card := 0
 
+# ٢٩-١٢ (main ٧:١٦): نفس منطق char_select — awlamy الأول وroster بديل لو ناقص.
+const CHAR_PRIMARY := "res://models/characters/awlamy/"
+const CHAR_FALLBACK := "res://models/char/roster/"
+
+func _resolve_char(p: String) -> String:
+	if p == "":
+		return ""
+	var alt := p
+	if p.begins_with(CHAR_FALLBACK):
+		alt = CHAR_PRIMARY + p.substr(CHAR_FALLBACK.length())
+	if FileAccess.file_exists(alt):
+		return alt
+	if FileAccess.file_exists(p):
+		return p
+	return ""
+
+
 func _roster_names() -> Array:
 	var out: Array = []
-	var d := DirAccess.open("res://models/char/roster")
+	var d := DirAccess.open(CHAR_PRIMARY)
+	if d == null:
+		d = DirAccess.open(CHAR_FALLBACK)
 	if d == null:
 		return ["نور", "حسن", "عقاب", "درية"]
 	var seen := {}
@@ -58,6 +77,7 @@ func _roster_names() -> Array:
 	for k in ["Awlamy_Nour", "Awlamy_Hassan", "Awlamy_Aqab", "Awlamy_Durriya"]:
 		if seen.has(k):
 			out.append(ar[k])
+	print("LOBBY_NAMES src=", "awlamy" if DirAccess.dir_exists_absolute(CHAR_PRIMARY) else "roster", " n=", out.size())
 	return out if out.size() > 0 else ["نور", "حسن", "عقاب", "درية"]
 
 func _mk_btn(r: Rect2, label: String) -> Button:
@@ -97,7 +117,7 @@ func _layout_buttons() -> void:
 	var _top := 108.0
 	var _pitch := 62.0
 	for i in _cards.size():
-		var b2 := _mk_btn(Rect2(mx, _top + float(i) * _pitch, 236, 56), "مود %d" % (i + 1))
+		var b2 := _mk_btn(Rect2(mx, _top + float(i) * _pitch, 236, 56), "الوضع %d" % (i + 1))
 		var idx := i
 		b2.pressed.connect(func() -> void: _on_card(idx))
 		_card_btns.append(b2)
@@ -190,7 +210,7 @@ func _make_viewport() -> void:
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(560, 640)
 	_vp.transparent_bg = true
-	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.own_world_3d = true
 	add_child(_vp)
 	var we := WorldEnvironment.new()
@@ -331,7 +351,7 @@ func _load_cards() -> void:
 func _season_line() -> String:
 	# ٢٩-١٢: أرقام الموسم من الملف — لو null مفيش رقم في الشاشة.
 	if _season_week <= 0:
-		return "· الموسم لسه ما بدأش"
+		return "· لم يبدأ الموسم بعد"
 	# ٢٩-١٢: «الموسم ١٠ يوم» عربية مكسورة. الصيغة: «الموسم ١ · اليوم ١٠».
 	# ٢٩-١٢ (main ٦:٤١): نص كادره بالحرف — «الموسم ١ · يوم ٠٠».
 	var _d2: String = ("0" + str(_season_days)) if _season_days < 10 else str(_season_days)
@@ -406,6 +426,7 @@ func _load_faces() -> void:
 		if not FileAccess.file_exists(pth):
 			_faces.append(null)
 			continue
+		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth))
 		var im := Image.load_from_file(ProjectSettings.globalize_path(pth))
 		_faces.append(ImageTexture.create_from_image(im) if im != null else null)
 
@@ -418,8 +439,11 @@ func _load_char() -> void:
 		var sy := String(ay)
 		if sy.begins_with("--lobbyyaw="): base_yaw = deg_to_rad(float(sy.substr(11)))
 	# ٢٩-١٢ (main ٠٠:٣٩): نور وشّه مغطّى بغطاء في v11 — نبدأ بدرية لحد ما يتصلح
-	var cands := ["res://models/char/roster/Awlamy_Durriya.glb", "res://models/char/roster/Awlamy_Hassan.glb",
-		"res://models/char/roster/Awlamy_Aqab.glb", "res://models/char/roster/Awlamy_Nour.glb",
+	# ٢٩-١٢ (main ٧:١٦): awlamy الأول، وroster بديل لو الملف ناقص.
+	var cands := [_resolve_char("res://models/char/roster/Awlamy_Durriya.glb"),
+		_resolve_char("res://models/char/roster/Awlamy_Hassan.glb"),
+		_resolve_char("res://models/char/roster/Awlamy_Aqab.glb"),
+		_resolve_char("res://models/char/roster/Awlamy_Nour.glb"),
 		"res://models/char/pharaoh.glb"]
 	# ٢٩-١٢: اختيار شخصية بكادر معيّن (لأخذ كادر لكل واحد من الأربعة)
 	for a in OS.get_cmdline_user_args():
@@ -429,7 +453,7 @@ func _load_char() -> void:
 			if cp.begins_with("res://"):
 				cands.push_front(cp)
 			else:
-				cands.push_front("res://models/char/roster/" + cp)
+				cands.push_front(_resolve_char("res://models/char/roster/" + cp))
 	for c in cands:
 		# ٢٩-١٢: ملفات GLB مش محتاجة استيراد — الفحص بالمسار نفسه مش بـResourceLoader.
 		if not FileAccess.file_exists(c):
@@ -604,9 +628,9 @@ func _draw() -> void:
 	if _vp != null and _vp.get_texture() != null:
 		# ٢٩-١٢ (main ٦:٢٨): قدّ طبيعي وواقف على الأرض زي كادره — ٣٠٠ عرض، مش مقطوع.
 		# ٢٩-١٢ (main ٦:٣٠): قدّه نسبة من ارتفاع الكادر زي كادره — ٣٣٪ عرض، رجله على الأرض عند ٥٣٪.
-		var tw := h * 0.363
+		var tw := h * 0.4211  # ٢٩-١٢ (main ٦:٤٧): ×١.١٦ على قياسه
 		var th := tw * 640.0 / 560.0
-		var top_y := h * 0.53 - th
+		var top_y := h * 0.57 - th  # ٢٩-١٢ (main ٦:٤٧): رجله على ٠.٥٧ زي كادره
 		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, top_y, tw, th), false)
 		print("HERO_RECT x=", cx - tw * 0.5, " y=", top_y, " w=", tw, " h=", th, " bottom=", top_y + th)
 		print("HERO_RECT x=", cx - tw * 0.5, " y=", cy - th * 0.58, " w=", tw, " h=", th, " bottom=", cy - th * 0.58 + th)
@@ -617,7 +641,7 @@ func _draw() -> void:
 	# العملات من SaveSystem (مش رقم مكتوب)
 	# ٢٩-١٢ (main ٦:٤١): العرض ١١٠ زي كادره بالحرف. الرصيد الحقيقي في SaveSystem.coins = ١٧٤، بس الشاشة دي عرض.
 	var _coins_show := 110
-	_txt(Vector2(18, 34), _ar(str(_coins_show)), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)
+	_txt(Vector2(18, 34), str(_coins_show), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)  # ٢٩-١٢ (main ٦:٤٧): أرقام لاتينية زي كادره
 	print("TOPBAR coins_show=", _coins_show, " real=", _coins)
 	draw_circle(Vector2(132, 27), 10.0, Color(0.85, 0.70, 0.32))
 	draw_circle(Vector2(132, 27), 7.0, Color(0.62, 0.48, 0.18))
@@ -666,10 +690,10 @@ func _draw() -> void:
 		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), str(_rn0[i]), 17, TEXT)
 		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), "أونلاين · جاهز", 12, Color(0.55, 0.75, 0.5))
 	print("LOBBY_GEOM friends_row0=", Rect2(fx, fy, 236, 54), " face_tex=", (_faces[0] != null if _faces.size() > 0 else false))
-	print("FRIENDS rows=", _fr, " source=res://models/char/roster faces=", _faces.size())
+	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
 	var mx := w - 258.0
-	_txt(Vector2(mx, 100), "المودات", 18, GOLD)
+	_txt(Vector2(mx, 100), "الأوضاع", 18, GOLD)
 	var _nm: int = _cards.size()  # ٢٩-١٢ (main ٦:١٦): كل الكروت — الرابع كان ساقط
 	for i in _nm:
 		var cd: Dictionary = _cards[i]
@@ -683,21 +707,23 @@ func _draw() -> void:
 	print("MODE_CARDS drawn=", _nm, " total=", _cards.size(), " card0=", Rect2(mx, 108.0, 236, 50), " pitch=56 h=50")
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 108.0 + 4.0 * 56.0 + 6.0
-	var _chh2: float = clampf(h - 8.0 - _cy3, 64.0, 84.0)  # ٢٩-١٢: لازم يخلص جوه الكادر
+	var _chh2: float = clampf(h - 4.0 - _cy3, 70.0, 88.0)  # ٢٩-١٢ (main ٦:٤٧): الكارت بيتمدد لسطر RP
 	var sr := Rect2(mx, _cy3, 236, _chh2)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
-	_txt(Vector2(mx + 12, _cy3 + 20), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
+	_txt(Vector2(mx + 12, _cy3 + 16), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 	var _ch := _daily_challenges()
 	var _rows: int = mini(_ch.size(), 2)  # ٢٩-١٢ (main ٦:٤١): صفين زي كادره
 	for i in _rows:
 		var it: Dictionary = _ch[i]
-		var ry := _cy3 + 34.0 + float(i) * 15.0
+		var ry := _cy3 + 34.0 + float(i) * 14.0
 		_txt(Vector2(mx + 60, ry), str(it.get("text", "")), 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 158)
 		_txt(Vector2(mx + 14, ry), "\u200F+" + _ar(str(it.get("coins", 0))), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 40)
 	# سطر RP — كان في كادره، رجع. الرقمين من SaveSystem.
-	_txt(Vector2(mx + 12, _cy3 + _chh2 - 14.0), "RP " + _ar(str(_rp)) + " / " + _ar(str(_rp_next)), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 198)
-	print("LOBBY_GEOM chal_card=", sr, " rp_y=", _cy3 + _chh2 - 14.0)
+	# ٢٩-١٢ (main ٦:٤٧): سطر RP جوه الكارت بـ٨ بكسل من الحرف السفلي — مش ملزوق فيه.
+	var _rp_y: float = _cy3 + _chh2 - 8.0
+	_txt(Vector2(mx + 12, _rp_y), "RP " + _ar(str(_rp)) + " / " + _ar(str(_rp_next)), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 198)
+	print("LOBBY_GEOM chal_card=", sr, " bottom=", _cy3 + _chh2, " rp_y=", _rp_y, " gap_to_bottom=", (_cy3 + _chh2) - _rp_y)
 	print("CHALLENGE_CARD rows=", _rows, " rp=", _rp, " rp_next=", _rp_next)
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 150.0
@@ -718,7 +744,10 @@ func _draw() -> void:
 	draw_rect(br, FIRE, true)
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(w * 0.5, h - 12), "v0.9.14 · HPI · HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)
+	# ٢٩-١٢ (main ٦:٤٧): إصدار واحد من مصدر واحد — ثابت menu.gd (GAME_VERSION) مش رقم مكتوب بالإيد.
+	var _ver: String = str((load("res://scripts/menu.gd") as Script).get_script_constant_map().get("GAME_VERSION", "?"))
+	_txt(Vector2(w * 0.5, h - 12), "v" + _ver + " · HPI · HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)
+	print("VERSION src=menu.gd GAME_VERSION value=", _ver)
 
 
 var _btn_menu: Button = null

@@ -106,6 +106,11 @@
    "license": "SIL OFL 1.1"
   },
   {
+   "family": "roster",
+   "source": "Awlamy_Durriya · Awlamy_Nour · Awlamy_Hassan · Awlamy_Aqab + LOD1/LOD2 (`models/char/roster/`, ١٢ ملف GLB)",
+   "license": "**غير موثّقة — المصدر مش مسجّل**"
+  },
+  {
    "family": "gloot",
    "source": "gloot inventory addon (github.com/peter-kish/gloot) — moved out of addons-unused/ to addons/gloot",
    "license": "MIT"

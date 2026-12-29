@@ -1684,7 +1684,7 @@ func _hudshot() -> void:
 	# 23-12 (طلب main): كادر يوري بانر الرسائل تحت الـHUD مش فوقه
 	if hud != null and OS.get_cmdline_user_args().has("--keepmsg"):
 		# 24-12: كادر لنص الهبوط زي ما بيظهر في اللعب — نفس التعبير اللي في hud._ready
-		_say("دوس مسافة عشان تنزل من الطيارة" if (hud != null and not hud.touch) else "دوس زر قفز للهبوط")
+		_say("اضغط مسافة للهبوط من الطائرة" if (hud != null and not hud.touch) else "دوس زر قفز للهبوط")
 		if hud != null:
 			hud.message_left = 999.0
 	elif hud != null:
@@ -2477,8 +2477,8 @@ func _make_menu_old():
 	ip.placeholder_text = "عنوان السيرفر"
 	var actions = [
 		["لعب لوحدك", func(): Net.start_match()],
-		["اعمل أوضة", func(): Net.open("host")],
-		["ابدأ الماتش (صاحب الأوضة)", _host_start],
+		["أنشئ غرفة", func(): Net.open("host")],
+		["ابدأ المباراة (مالك الغرفة)", _host_start],
 		["ادخل على العنوان", func(): Net.open("client", ip.text)],
 	]
 	box.add_child(ip)
@@ -3652,7 +3652,7 @@ func on_death(victim, attacker):
 		Sfx.flat("gameplay/eliminated")
 		place = alive + 1
 		if Net.mode == "host" and alive > 1:
-			_say("إنت مت، سيب اللعبة مفتوحة للباقين")
+			_say("لقد سقطت — اترك اللعبة مفتوحة للبقية")
 		elif not over:
 			_start_spectate()
 	if alive <= 1 and not over:
@@ -3886,7 +3886,7 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 		{"key": "damage", "label": "ضرر", "value": int(dmg_dealt), "of": 0},
 		{"key": "distance", "label": "مسافة", "value": int(dist_m), "of": 0},
 		{"key": "loot", "label": "غنيمة", "value": loot_n, "of": 0},
-		{"key": "rp", "label": "نقاط الرتبة في الماتش", "value": rp_delta, "of": 0},
+		{"key": "rp", "label": "نقاط الرتبة في المباراة", "value": rp_delta, "of": 0},
 		{"key": "rp_total", "label": "إجمالي نقاط الرتبة", "value": points, "of": 0},
 		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": 0},
 		{"key": "level", "label": "المستوى", "value": level, "of": 0},

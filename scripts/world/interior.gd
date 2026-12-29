@@ -487,8 +487,9 @@ func place_sketchfab_buildings() -> void:
 		return
 	# ٢٧-١٢ (main ٩:٣٣): بلوك تجاري منفصل على طرف المدينة — مبنى زجاجي طبيعي الحجم
 	# وسط بيوت ٨×٦×٣ بيبان غلط. البيوت السكنية في النص، ده على الحرف.
-	var defs := [["res://models/city/sketchfab/office/scene.gltf", Vector3(150.0, 0.0, 140.0)],
-		["res://models/city/sketchfab/abandoned-brick/scene.gltf", Vector3(163.0, 0.0, 152.0)]]
+	# ٢٩-١٢ (main ٧:٢٧): مشاهد Sketchfab مش في الشجرة — بدائل موجودة من طقم مدينة Kenney (CC0).
+	var defs := [["res://models/city/kenney-city-commercial/building-a.glb", Vector3(150.0, 0.0, 140.0)],
+		["res://models/city/kenney-city-commercial/building-b.glb", Vector3(163.0, 0.0, 152.0)]]
 	for d in defs:
 		# ٢٩-١٢ (main ١:٠٤): الملفين مش موجودين في الريبو — بنتخطاهم بهدوء بدل خطأ محرك.
 		if not FileAccess.file_exists(str(d[0])):

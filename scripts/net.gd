@@ -111,7 +111,7 @@ func open(as_mode: String, ip: String = "", role: String = ""):
 	if as_mode == "client" and ip.strip_edges() == "":
 		ip = NetConfig.server_url()
 		if ip.strip_edges() == "":
-			_say("العنوان لسه بيجي من النت — جرّب تاني بعد شوية")
+			_say("العنوان قادم من الشبكة — أعد المحاولة بعد قليل")
 			return
 	leave()
 	var peer = ENetMultiplayerPeer.new()
@@ -122,7 +122,7 @@ func open(as_mode: String, ip: String = "", role: String = ""):
 		err = peer.create_server(PORT, max_players if as_mode == "server" else max_players - 1)
 	if err != OK:
 		Sfx.flat("notifications/error")
-		_say("مش قادر أفتح الاتصال (%d)" % err)
+		_say("تعذّر فتح الاتصال (%d)" % err)
 		return
 	multiplayer.multiplayer_peer = peer
 	mode = as_mode
@@ -143,7 +143,7 @@ func _open_online(role: String, ip: String) -> void:
 			return
 	var script: GDScript = load("res://net/net_layer.gd")
 	if script == null:
-		_say("طبقة net/ مش موجودة")
+		_say("طبقة net/ غير موجودة")
 		return
 	net_layer = script.new()
 	net_layer.name = "NetLayer"
