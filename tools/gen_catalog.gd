@@ -1,8 +1,8 @@
 extends SceneTree
 # ٢٩-١٢ (main ٨:١٨): كتالوج مولّد آليًا — كل مبانٍ ومركبات في الشجرة، بأرقامها.
 # مفيش رقم مكتوب بالإيد: العدد = اللي الشجرة فيه وقت التشغيل.
-const DIRS_BUILD := ["res://models/buildings", "res://models/city", "res://models/eg", "res://models/sketch", "res://models/arch"]
-const DIRS_VEH := ["res://models/plane", "res://models/vehicles", "res://models/cars"]
+const DIRS_BUILD := ["res://models/buildings", "res://models/city", "res://addons-unused/models-buildings", "res://addons-unused/dels/city"]
+const DIRS_VEH := ["res://models/plane", "res://models/sal", "res://addons-unused/vehicles"]
 
 func _scan(dirs: Array) -> Array:
 	var out: Array = []
@@ -61,4 +61,14 @@ func _init() -> void:
 	fh.store_string(JSON.stringify(data, "  "))
 	fh.close()
 	print("CATALOG buildings=", b.size(), " vehicles=", v.size(), " -> data/building_catalog.json")
+	var cb := {}
+	for e in b:
+		cb[e["dir"]] = cb.get(e["dir"], 0) + 1
+	for k in cb:
+		print("CATALOG_DIR buildings ", k, " = ", cb[k])
+	var cv := {}
+	for e in v:
+		cv[e["dir"]] = cv.get(e["dir"], 0) + 1
+	for k in cv:
+		print("CATALOG_DIR vehicles ", k, " = ", cv[k])
 	quit()
