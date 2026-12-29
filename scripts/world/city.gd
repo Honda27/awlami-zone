@@ -909,7 +909,26 @@ func make_houses():
 				_n250 += 1
 			if _d <= 500.0:
 				_n500 += 1
-		print("HOUSE_RANGE pt=", _pt, " within250=", _n250, " within500=", _n500, " total_spots=", H.game.house_spots.size())
+		var _n80 := 0
+		var _n120 := 0
+		for _sp2 in H.game.house_spots:
+			var _d2 := Vector2(_sp2.x - _pt.x, _sp2.z - _pt.y).length()
+			if _d2 <= 80.0:
+				_n80 += 1
+			if _d2 <= 120.0:
+				_n120 += 1
+		print("HOUSE_RANGE pt=", _pt, " within80=", _n80, " within120=", _n120, " within250=", _n250, " within500=", _n500, " total_spots=", H.game.house_spots.size())
+	# ٢٩-١٠: تداخل البيوت — بيوت أقرب من ٦ م من بعضها معناها بصمات متراكبة.
+	var _ov := 0
+	var _ovmin := 1e9
+	var _spots: Array = H.game.house_spots
+	for _i in _spots.size():
+		for _j in range(_i + 1, _spots.size()):
+			var _dd := Vector2((_spots[_i] as Vector3).x - (_spots[_j] as Vector3).x, (_spots[_i] as Vector3).z - (_spots[_j] as Vector3).z).length()
+			if _dd < 6.0:
+				_ov += 1
+				_ovmin = minf(_ovmin, _dd)
+	print("HOUSE_OVERLAP pairs_lt6m=", _ov, " min_dist_m=", snappedf(_ovmin, 0.01) if _ov > 0 else -1.0, " spots=", _spots.size())
 	print("HOUSES houses=", placed, " doors=", H.house_stats.get("doors", 0), " windows=", H.house_stats.get("windows", 0), " wall_boxes=", H.house_stats.get("walls", 0), " roofs=", roof_mix, " build_ms=", H.house_stats["build_ms"])
 
 
