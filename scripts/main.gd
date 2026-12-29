@@ -3247,7 +3247,7 @@ var _rss_tick_n := 0
 func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
 	# شرط التشغيل: --collshapes بس. عدّ النودز مقابل الموارد الفريدة.
-	if OS.get_cmdline_user_args().has("--collshapes") and not _coll_done and get_tree() != null and get_tree().get_node_count() > 5000:
+	if OS.get_cmdline_user_args().has("--collshapes") and not _coll_done and get_tree() != null and _proc_kb("VmRSS") > 1500:
 		_coll_done = true
 		_coll_report()
 	if OS.get_cmdline_user_args().has("--rsspost"):
@@ -4885,6 +4885,57 @@ func _coll_report() -> void:
 			uniq[cs.shape.get_instance_id()] = true
 			var k := cs.shape.get_class()
 			by_class[k] = int(by_class.get(k, 0)) + 1
+	var classes := {}
+	for c2 in get_tree().root.find_children("*", "", true, false):
+		var k2: String = (c2 as Node).get_class()
+		classes[k2] = int(classes.get(k2, 0)) + 1
+	var top: Array = classes.keys()
+	top.sort_custom(func(a, b): return int(classes[a]) > int(classes[b]))
+	var tops := []
+	for i in mini(6, top.size()):
+		tops.append("%s=%d" % [top[i], int(classes[top[i]])])
+	print("NODE_CENSUS total=", get_tree().get_node_count(), " top=", tops,
+		" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"))
+	# الموارد: مش/هيكل/أنيميشن — فريد مقابل كلي (نفس فكرة COLL_SHAPES).
+	var mesh_u := {}
+	var mesh_n := 0
+	var skel_u := {}
+	var skel_n := 0
+	var anim_u := {}
+	var anim_n := 0
+	var chars := 0
+	for m in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			mesh_n += 1
+			mesh_u[mi.mesh.get_instance_id()] = true
+	for mm in get_tree().root.find_children("*", "MultiMeshInstance3D", true, false):
+		var mi2 := mm as MultiMeshInstance3D
+		if mi2 != null and mi2.multimesh != null and mi2.multimesh.mesh != null:
+			mesh_n += 1
+			mesh_u[mi2.multimesh.mesh.get_instance_id()] = true
+	for sk in get_tree().root.find_children("*", "Skeleton3D", true, false):
+		skel_n += 1
+		skel_u[(sk as Skeleton3D).get_instance_id()] = true
+	for ap in get_tree().root.find_children("*", "AnimationPlayer", true, false):
+		var a := ap as AnimationPlayer
+		if a == null:
+			continue
+		for lib_name in a.get_animation_library_list():
+			var lib := a.get_animation_library(lib_name)
+			if lib == null:
+				continue
+			for an in lib.get_animation_list():
+				var res := lib.get_animation(an)
+				anim_n += 1
+				if res != null:
+					anim_u[res.get_instance_id()] = true
+	for ch in get_tree().root.find_children("*", "CharacterBody3D", true, false):
+		chars += 1
+	print("RES_UNIQUE mesh_total=", mesh_n, " mesh_unique=", mesh_u.size(),
+		" skeleton_total=", skel_n, " skeleton_unique=", skel_u.size(),
+		" anim_total=", anim_n, " anim_unique=", anim_u.size(),
+		" character_bodies=", chars, " rss_mb=", _proc_kb("VmRSS"))
 	print("COLL_SHAPES nodes=", nodes, " unique_resources=", uniq.size(), " by_class=", by_class,
 		" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
 		" at=", Time.get_ticks_msec())
