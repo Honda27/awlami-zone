@@ -38,8 +38,12 @@ func _initialize() -> void:
 	gm.albedo_color = Color(0.72, 0.62, 0.45)
 	ground.material_override = gm
 	vp.add_child(ground)
+	var wh = load("res://scripts/world/walk_house.gd").new(self)
 	var shapes := 0
 	var placed := 0
+	var tex_paths := {}
+	var surf_total := 0
+	var surf_tex := 0
 	var x := 0.0
 	var first_door := Vector3.ZERO
 	for i in NAMES.size():
@@ -56,6 +60,17 @@ func _initialize() -> void:
 		holder.position = Vector3(x, 0, 0)
 		holder.add_child(scn)
 		vp.add_child(holder)
+		var _skinned := int(wh.call("_skin", holder, i))
+		print("SKIN asset=", a, " surfaces_skinned=", _skinned)
+		for mi in holder.find_children("*", "MeshInstance3D", true, false):
+			var mm := (mi as MeshInstance3D).mesh
+			if mm == null: continue
+			for si in mm.get_surface_count():
+				surf_total += 1
+				var mat := (mi as MeshInstance3D).get_active_material(si)
+				if mat is BaseMaterial3D and (mat as BaseMaterial3D).albedo_texture != null:
+					surf_tex += 1
+					tex_paths[(mat as BaseMaterial3D).albedo_texture.resource_path] = true
 		var cf := FileAccess.open("res://data/colliders_%s.json" % a, FileAccess.READ)
 		if cf != null:
 			var cj: Dictionary = JSON.parse_string(cf.get_as_text())
@@ -78,6 +93,17 @@ func _initialize() -> void:
 		if i == 0:
 			first_door = Vector3(x + 1.8, 1.1, 5.0)
 		x += 18.0
+	var marker := MeshInstance3D.new()
+	var mb := BoxMesh.new()
+	mb.size = Vector3(1.2, 1.6, 1.2)
+	marker.mesh = mb
+	var mm2 := StandardMaterial3D.new()
+	mm2.albedo_color = Color(1, 0, 1)
+	mm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.material_override = mm2
+	marker.position = Vector3(1.8, 0.9, 3.2)
+	vp.add_child(marker)
+	print("MATS surf_total=", surf_total, " textured=", surf_tex, " distinct_tex=", tex_paths.size(), " paths=", tex_paths.keys())
 	var cam := Camera3D.new()
 	cam.fov = 60.0
 	cam.position = Vector3(1.8, 1.5, 8.6)
