@@ -43,7 +43,28 @@ func _measure(path: String) -> void:
 				var v = arr[Mesh.ARRAY_VERTEX]
 				if v != null:
 					tris += v.size() / 3
-	print("AVATAR name=", path.get_file().get_basename(), " bones=", bones, " tris=", tris)
+	# قياسات التطبيع: mesh_height و rest_height لازم يكونوا في نفس الوحدة، وnode_scale قريب من ١.
+	var node_scale := 1.0
+	if scn is Node3D:
+		var b: Basis = (scn as Node3D).transform.basis
+		node_scale = b.get_scale().x
+	var mesh_h := 0.0
+	for mi in _meshes(scn):
+		var aabb: AABB = (mi as MeshInstance3D).get_aabb()
+		if aabb.size.y > mesh_h:
+			mesh_h = aabb.size.y
+	var rest_h := 0.0
+	if sk != null:
+		var lo := 1e20
+		var hi := -1e20
+		for i in sk.get_bone_count():
+			var y := sk.get_bone_rest(i).origin.y
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+		rest_h = hi - lo
+	print("AVATAR name=", path.get_file().get_basename(), " bones=", bones, " tris=", tris,
+		" mesh_height=", snappedf(mesh_h, 0.0001), " rest_height=", snappedf(rest_h, 0.0001),
+		" node_scale=", snappedf(node_scale, 0.00001))
 	scn.free()
 
 func _find_skel(n: Node) -> Skeleton3D:
