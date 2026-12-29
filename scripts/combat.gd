@@ -16,6 +16,19 @@ const WEAPONS := {
 	# 27-12: باقي اللعبة (player/rig/net) بتسمّي البندقية "ar" — لازم الاسمين يشتغلوا هنا.
 	"ar":      {"dmg": 28, "head": 2.0, "rate": 0.11, "mag": 30, "reserve": 120, "reload": 2.2, "range": 250.0, "falloff": 60.0, "spread": 0.012, "pellets": 1, "auto": true},
 }
+# ٢٩-١٢: جدول الأسلحة في اللعبة هو Character.WEAPONS (٨ بنادق). الجدول اللي فوق
+# ده ٦ أنواع قديمة — أي سلاح جديد (akm/m416/mutant…) كان بيوقع اللعبة عند أول ضربة.
+const CHAR_WEAPONS := preload("res://scripts/character.gd").WEAPONS
+static var _wmerged := {}
+
+static func wspec(kind: String) -> Dictionary:
+	if _wmerged.is_empty():
+		for _k in WEAPONS:
+			_wmerged[_k] = WEAPONS[_k]
+		for _k2 in CHAR_WEAPONS:
+			_wmerged[_k2] = CHAR_WEAPONS[_k2]
+	return _wmerged.get(kind, {})
+
 const MAX_REWIND_SEC := 0.4
 const MAX_ORIGIN_ERROR := 3.5
 
@@ -30,6 +43,7 @@ var next_offline_bot := -1
 var local_tick := 0
 
 func _ready() -> void:
+	print("WEAPONS src=Character count=", CHAR_WEAPONS.size(), " merged=", wspec("akm").size() > 0)
 	process_physics_priority = -1  # قبل Net
 
 # ---------- تسجيل ----------
@@ -118,14 +132,15 @@ func request_weapon(weapon: String) -> void:
 
 # ---------- السيرفر ----------
 func give_weapon(id: int, weapon: String) -> void:
-	if not WEAPONS.has(weapon) or not is_alive(id):
+	if wspec(weapon).is_empty() or not is_alive(id):
 		return
 	var s := _stats(id)
 	if s.weapon == weapon:
 		return
 	# كل سلاح يحتفظ بذخيرته
 	s["saved_" + s.weapon] = [s.ammo, s.reserve]
-	var saved: Array = s.get("saved_" + weapon, [WEAPONS[weapon].mag, WEAPONS[weapon].reserve])
+	var _ws: Dictionary = wspec(weapon)
+	var saved: Array = s.get("saved_" + weapon, [int(_ws.get("mag", 30)), int(_ws.get("reserve", 90))])
 	s.weapon = weapon
 	s.ammo = saved[0]
 	s.reserve = saved[1]
@@ -135,7 +150,7 @@ func give_weapon(id: int, weapon: String) -> void:
 
 func _server_reload(id: int) -> void:
 	var s := _stats(id)
-	var w: Dictionary = WEAPONS[s.weapon]
+	var w: Dictionary = wspec(str(s.weapon))
 	if s.hp <= 0 or s.reload_end > 0.0 or s.ammo >= w.mag or s.reserve <= 0:
 		return
 	s.reload_end = _now() + w.reload
@@ -148,7 +163,7 @@ func _server_fire(id: int, from: Vector3, dir: Vector3, view_tick: float) -> voi
 	if not from.is_finite() or not dir.is_finite() or dir.length_squared() < 0.5:
 		return
 	var s := _stats(id)
-	var w: Dictionary = WEAPONS[s.weapon]
+	var w: Dictionary = wspec(str(s.weapon))
 	var now := _now()
 	if s.reload_end > 0.0 or s.ammo <= 0 or s.next > now + 0.05:
 		return
@@ -279,7 +294,7 @@ func _physics_process(_delta: float) -> void:
 		if s.hp <= 0 and Net.queues.has(id):
 			Net.queues[id].clear()  # الميت مايتحركش
 		if s.reload_end > 0.0 and _now() >= s.reload_end:
-			var take := mini(WEAPONS[s.weapon].mag - s.ammo, s.reserve)
+			var take := mini(int(wspec(str(s.weapon)).get("mag", 30)) - s.ammo, s.reserve)
 			s.ammo += take
 			s.reserve -= take
 			s.reload_end = 0.0

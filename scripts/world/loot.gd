@@ -385,17 +385,42 @@ func merge_gun_mesh(path: String) -> ArrayMesh:
 	return merged
 
 
+var _loot_live := 0
+var _loot_virtual := 0
+var _loot_print_ms := 0
+
+
 func tick_loot():
 	if H.game == null or H.game.loot == null:
 		return
+	# ٣٠-١٢ (main ٠٠:٠٠): LOD على الـMultiMesh نفسه — ٨٤١٨ عنصر كانوا كلهم في الميش.
+	# القريب بس (≤ LOOT_LIVE_R) بيتحط في الـMultiMesh، والبعيد بيفضل في السجل (virtual).
+	var _cam0: Camera3D = H.get_viewport().get_camera_3d()
+	var _cpos: Vector3 = _cam0.global_position if _cam0 != null else Vector3.ZERO
+	var _live_r := 45.0
+	for _a0 in OS.get_cmdline_user_args():
+		if str(_a0).begins_with("--lootr="):
+			_live_r = float(str(_a0).split("=")[1])
 	var counts = {}
+	var virtual_n := 0
 	for kind in H.loot_kinds:
 		counts[kind] = 0
 	for item in H.game.loot:
 		var kind = item["kind"]
 		if not counts.has(kind):
 			continue
+		var nd0 = item["node"]
+		if nd0 == null or not is_instance_valid(nd0):
+			virtual_n += 1
+			continue
+		if (_cpos - (nd0 as Node3D).position).length() > _live_r:
+			virtual_n += 1
+			continue
 		counts[kind] += 1
+	_loot_live = 0
+	for kind in H.loot_kinds:
+		_loot_live += int(counts[kind])
+	_loot_virtual = virtual_n
 	for kind in H.loot_kinds:
 		# 26-12 (main ٨:٠٥): المفاتيح بتتعمل في make_loot_renderers — أي نوع لسه
 		# مالوش MultiMesh بيتخطى بدل ما يرمي «Invalid access to key» ١٧ مرة.
@@ -406,6 +431,9 @@ func tick_loot():
 			H.loot_detail[kind].instance_count = counts[kind]
 		if H.loot_beam.has(kind):
 			H.loot_beam[kind].instance_count = counts[kind]
+	if Time.get_ticks_msec() - _loot_print_ms > 1000:
+		_loot_print_ms = Time.get_ticks_msec()
+		print("LOOT_RENDER live=%d virtual=%d total=%d r=%.0f" % [_loot_live, _loot_virtual, H.game.loot.size(), _live_r])
 	var seen = {}
 	for kind in H.loot_kinds:
 		seen[kind] = 0
@@ -422,6 +450,9 @@ func tick_loot():
 		if node == null or not is_instance_valid(node):
 			continue
 		var p = node.position
+		# ٣٠-١٢: البعيد مش بيتحط في الميش خالص (LOD) — والالتقاط بيقرا من السجل.
+		if (_cpos - p).length() > _live_r:
+			continue
 		var bob = sin(H._t * 2.4 + float(item["id"])) * 0.07
 		var ang: float = 0.0 if H.loot_freeze_spin else H._t * 1.6 + float(item["id"])
 		var b = Basis(Vector3.UP, ang)

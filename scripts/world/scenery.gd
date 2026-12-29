@@ -33,26 +33,22 @@ func make_borders() -> void:
 		[Vector3(_r, 0.0, _r), Vector3(-_r, 0.0, _r)],
 		[Vector3(-_r, 0.0, _r), Vector3(-_r, 0.0, -_r)],
 	]
+	# ٣٠-١٢ (main ٠٠:٠٠): كان ~٢٠٠ عقدة CollisionShape3D (شريحة كل ٤٠ م على كل ضلع).
+	# الحد مربع مستقيم ⇒ ٤ صناديق طويلة، واحدة لكل ضلع = ٤ عقد.
 	var segs := 0
 	for sd in sides:
 		var a3: Vector3 = sd[0] as Vector3
 		var b3: Vector3 = sd[1] as Vector3
-		var n: int = int(maxf(ceil(a3.distance_to(b3) / 40.0), 1.0))
-		for i in n:
-			var t0: float = float(i) / float(n)
-			var t1: float = float(i + 1) / float(n)
-			var p0: Vector3 = a3.lerp(b3, t0)
-			var p1: Vector3 = a3.lerp(b3, t1)
-			var mid: Vector3 = (p0 + p1) * 0.5
-			var cs := CollisionShape3D.new()
-			var sh := BoxShape3D.new()
-			sh.size = Vector3(p0.distance_to(p1) * 1.05, 60.0, 2.0)
-			cs.shape = sh
-			var gy: float = H.game.height_at(mid.x, mid.z)
-			cs.position = Vector3(mid.x, gy + 20.0, mid.z)
-			cs.rotation.y = atan2(p1.z - p0.z, p1.x - p0.x)
-			body.add_child(cs)
-			segs += 1
+		var mid2: Vector3 = (a3 + b3) * 0.5
+		var cs2 := CollisionShape3D.new()
+		var sh2 := BoxShape3D.new()
+		sh2.size = Vector3(a3.distance_to(b3) * 1.02, 60.0, 2.0)
+		cs2.shape = sh2
+		var gy2: float = H.game.height_at(mid2.x, mid2.z)
+		cs2.position = Vector3(mid2.x, gy2 + 20.0, mid2.z)
+		cs2.rotation.y = atan2(b3.z - a3.z, b3.x - a3.x)
+		body.add_child(cs2)
+		segs += 1
 	H.add_child(body)
 	var _area: float = (2.0 * _r) * (2.0 * _r)
 	var _map: float = (2.0 * _half) * (2.0 * _half)
