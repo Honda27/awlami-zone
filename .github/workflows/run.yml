@@ -9,6 +9,10 @@ name: run
 #   import  - run a headless Godot import first
 #   timeout - job timeout in minutes (default 40)
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.script }}
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
