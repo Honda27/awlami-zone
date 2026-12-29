@@ -22,9 +22,51 @@ signal play_online(ip: String)
 
 const SAVE := "user://profile.cfg"
 const XP := {"kills": 10, "matches": 25, "wins": 100}
-const DAILY := [["kills", "اقتل %d أعداء", 5, 100], ["matches", "العب %d ماتشات", 3, 80], ["wins", "اكسب %d ماتش", 1, 150]]
-const WEEKLY := [["kills", "اقتل %d عدو", 60, 700], ["matches", "العب %d ماتش", 25, 500], ["wins", "اكسب %d ماتشات", 7, 1000]]
-const SKINS := [["عسكري", Color.WHITE, 0], ["صحراوي", Color(1.0, 0.85, 0.6), 500], ["ليلي", Color(0.45, 0.55, 0.8), 1200], ["ذهبي", Color(1.0, 0.8, 0.2), 3000]]
+# ٢٩-١٢: DAILY/WEEKLY كانوا مكتوبين بالإيد — بقوا من data/zone_challenges.json.
+# وSKINS (الأسماء والألوان والأسعار) بقت من data/skins.json.
+const CHAL_PATH := "res://data/zone_challenges.json"
+const SKINS_PATH := "res://data/skins.json"
+
+
+func _chal() -> Dictionary:
+	if not FileAccess.file_exists(CHAL_PATH):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(CHAL_PATH))
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+func _daily_rows() -> Array:
+	var out := []
+	var d := _chal()
+	if not d.has("daily"):
+		return out
+	var coins := int(d["daily"].get("coins", 0))
+	for it in d["daily"].get("pool", []):
+		out.append([str(it.get("metric", "")), str(it.get("text", "")), int(it.get("target", 0)), coins])
+	return out
+
+
+func _weekly_rows() -> Array:
+	var out := []
+	var d := _chal()
+	if not d.has("weekly"):
+		return out
+	var coins := int(d["weekly"].get("coins_per", 0))
+	for it in d["weekly"].get("pool", []):
+		out.append([str(it.get("metric", "")), str(it.get("text", "")), int(it.get("target", 0)), coins])
+	return out
+
+
+func _skins() -> Array:
+	var out := []
+	if not FileAccess.file_exists(SKINS_PATH):
+		return out
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SKINS_PATH))
+	if typeof(d) != TYPE_DICTIONARY:
+		return out
+	for it in d.get("skins", []):
+		out.append([str(it.get("name", "")), Color(str(it.get("color", "#ffffff"))), int(it.get("price", 0))])
+	return out
 const QUALITY := [[30, 0.65, false], [30, 0.8, false], [60, 1.0, true]]
 const SEASON := 1
 
@@ -75,7 +117,9 @@ static func record(key: String, amount := 1) -> void:
 	c.set_value("me", "xp", int(c.get_value("me", "xp", 0)) + XP.get(key, 0) * amount * (2 if double_xp() else 1))
 	c.save(SAVE)
 static func skin_color() -> Color:
-	return SKINS[int(load_profile().get_value("me", "skin", 0))][1]
+	var _sk := _skins()
+	var _i := int(load_profile().get_value("me", "skin", 0))
+	return _sk[_i][1] if _i >= 0 and _i < _sk.size() else Color.WHITE
 static func sensitivity() -> float:
 	return float(load_profile().get_value("set", "sens", 1.0))
 func _sv(section: String, key: String, value: Variant) -> void:
@@ -1369,13 +1413,15 @@ func _open(title: String, rows: Array) -> void:
 func _open_missions() -> void:
 	var c := load_profile()
 	var rows := ["— مهام يومية —"]
-	for m in DAILY:
+	for m in _daily_rows():
 		var have := int(c.get_value("daily", m[0], 0))
-		rows.append(_ar("%s  ·  %d/%d  ·  +%d" % [m[1] % m[2], mini(have, m[2]), m[2], m[3]]))
+		var _lbl: String = (m[1] % m[2]) if "%d" in String(m[1]) else String(m[1])
+		rows.append(_ar("%s  ·  %d/%d  ·  +%d" % [_lbl, mini(have, m[2]), m[2], m[3]]))
 	rows.append("— مهام أسبوعية —")
-	for m in WEEKLY:
+	for m in _weekly_rows():
 		var have2 := int(c.get_value("weekly", m[0], 0))
-		rows.append(_ar("%s  ·  %d/%d  ·  +%d" % [m[1] % m[2], mini(have2, m[2]), m[2], m[3]]))
+		var _lbl2: String = (m[1] % m[2]) if "%d" in String(m[1]) else String(m[1])
+		rows.append(_ar("%s  ·  %d/%d  ·  +%d" % [_lbl2, mini(have2, m[2]), m[2], m[3]]))
 	rows.append("")
 	rows.append("مضاعف الخبرة: %s" % ("مفعّل اليوم ×٢" if double_xp() else "الجمعة والسبت"))
 	_open("المهام", rows)
@@ -1384,8 +1430,9 @@ func _open_store() -> void:
 	var c := load_profile()
 	var coins := int(c.get_value("me", "coins", 0))
 	var rows := [_ar("رصيدك: %d عملة" % coins), ""]
-	for i in SKINS.size():
-		var s: Array = SKINS[i]
+	var _sk2 := _skins()
+	for i in _sk2.size():
+		var s: Array = _sk2[i]
 		var owned := int(c.get_value("me", "skin", 0)) == i
 		rows.append("%s  ·  %s" % [s[0], "مُختار" if owned else _ar("%d عملة" % s[2])])
 	rows.append("")
