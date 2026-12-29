@@ -40,6 +40,16 @@ else
   echo "REFUSE: $PROJ/scripts/main.gd missing"
   exit 3
 fi
+# ---- SETTINGS_GATE (29 Dec 2026): every setting in project.godot that differs from the official
+# Godot 4.4 default must be listed with a reason in tools/settings-allow.json, or the build stops here.
+# Why: pointing/emulate_mouse_from_touch was flipped to false and every on-screen button died on
+# touch devices while the desktop build looked fine. The gate reads the real file, not a copy.
+if [ "${SKIP_SETTINGS_GATE:-0}" != "1" ]; then
+  if ! bash "$(dirname "$0")/settings_gate.sh" "$PROJ/project.godot"; then
+    echo "REFUSE: settings gate failed — a project.godot setting changed without a reason in tools/settings-allow.json. Do not build."
+    exit 5
+  fi
+fi
 # ---- MODELS_GATE (26 Dec 2026): a build without the character/plane models is a broken build.
 # Measured: the canonical tree shipped 8 .glb while the code loads 41 model paths -> blank/primitive game.
 if [ "${SKIP_MODELS_GATE:-0}" != "1" ]; then
