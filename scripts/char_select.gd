@@ -1003,10 +1003,13 @@ func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 	_lbl(c, Rect2(0, ih + 2.0, cw, ch * 0.16), String(it["name"]), int(clampf(ch * 0.085, 14.0, 26.0)),
 		Color(1.0, 0.95, 0.75) if is_sel else Color(0.94, 0.96, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	# الرقم + الحالة
-	var num := "رقم " + _ar2(int(it.get("n", i + 1)))
-	var st2 := "مقفولة" if bool(it["locked"]) else "متاحة"
+	# ٢٩-١٢ (main): «رقم ١ · متاحة» — رقم الخانة مش معلومة للاعب، و«متاحة» لكل الأربعة
+	# فمش بتميّز حاجة. اللي بيفيد اللاعب: الدور. و«مقفولة» بتظهر بس لما تكون مقفولة فعلًا.
+	var _sub := "مقفولة" if bool(it["locked"]) else str(it.get("role", it.get("kind", "")))
+	if _sub == "":
+		_sub = "متاحة"
 	var sub_col := Color(1.0, 0.86, 0.45) if is_sel else Color(0.72, 0.76, 0.84)
-	_lbl(c, Rect2(6, ih + ch * 0.18, cw - 12, ch * 0.12), num + " · " + st2, int(clampf(ch * 0.055, 11.0, 16.0)), sub_col, HORIZONTAL_ALIGNMENT_CENTER)
+	_lbl(c, Rect2(6, ih + ch * 0.18, cw - 12, ch * 0.12), _sub, int(clampf(ch * 0.055, 11.0, 16.0)), sub_col, HORIZONTAL_ALIGNMENT_CENTER)
 	# لمس الكارت
 	var hit := Button.new()
 	hit.flat = true
