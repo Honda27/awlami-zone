@@ -31,7 +31,7 @@ on:
         default: "40"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   run:
@@ -140,3 +140,27 @@ jobs:
           name: run-log
           path: run-out/**
           if-no-files-found: warn
+
+      - name: Commit back small outputs
+        if: always()
+        run: |
+          set -uo pipefail
+          git config user.name "instinct-runner"
+          git config user.email "runner@instinct.local"
+          # الناتج الصغير بس يرجع للريبو: glb/gltf محوّلة + الكتالوجات + التراخيص.
+          # الخام الكبير (FBX/zip/psd) ميتحفظش — السكربت بينزّله تاني.
+          git add -A -- data ASSET-LICENSES.md 2>/dev/null || true
+          if [ -d models ]; then
+            find models -type f \( -name '*.glb' -o -name '*.gltf' -o -name '*.bin' -o -name '*.png' \) -size -5M -print0 2>/dev/null | xargs -0 -r git add -- 2>/dev/null || true
+          fi
+          if [ -d assets ]; then
+            find assets -type f \( -name '*.json' -o -name '*.tres' \) -size -1M -print0 2>/dev/null | xargs -0 -r git add -- 2>/dev/null || true
+          fi
+          for f in $(git diff --cached --name-only); do
+            sz=$(stat -c%s "$f" 2>/dev/null || echo 0)
+            if [ "$sz" -gt 5242880 ]; then echo "COMMITBACK skip big: $f ($sz bytes)"; git reset -q -- "$f"; fi
+          done
+          if git diff --cached --quiet; then echo "COMMITBACK nothing to commit"; exit 0; fi
+          git diff --cached --stat | tail -8
+          git commit -q -m "runner: outputs from $GITHUB_WORKFLOW #$GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD))"
+          git push origin HEAD:canonical && echo "COMMITBACK pushed $(git rev-parse --short HEAD)"
