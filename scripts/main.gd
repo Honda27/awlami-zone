@@ -69,6 +69,7 @@ var player
 var dmg_dealt := 0.0
 var dist_m := 0.0
 var loot_n := 0
+var _gloot_inv = null
 var _last_pp := Vector3.INF
 # 29-12: الأنماط والتحديات — مربوطة في main، والأرقام كلها من data/zone_modes.json.
 var mode_rules = null
@@ -2100,6 +2101,11 @@ func _init() -> void:
 
 
 func _ready():
+	# ٢٩-١٢: شاشة الحقوق (ODbL/OFL) — ورا فلاج لحد ما تتوصل بزرار في المنيو.
+	if OS.get_cmdline_user_args().has("--credits"):
+		var _cr = load("res://scripts/credits.gd").new()
+		_cr.name = "Credits"
+		add_child(_cr)
 	RunLog.boot()
 	call_deferred("_show_prev_log")
 	print("BUILD_TAG ", BuildTag.TAG)
@@ -6173,6 +6179,13 @@ func server_pickup(id: int, who):
 func apply_pickup(id: int, who):
 	if who == player:
 		loot_n += 1
+		# ٢٩-١٢ (main ٦:٠٣): مخزون gloot حقيقي — الغنيمة بتدخل Inventory مش عدّاد بس.
+		if _gloot_inv == null:
+			_gloot_inv = load("res://addons/gloot/core/inventory.gd").new()
+			_gloot_inv.name = "GlootInventory"
+			add_child(_gloot_inv)
+		_gloot_inv.add_item(load("res://addons/gloot/core/inventory_item.gd").new())
+		print("GLOOT inv_items=", _gloot_inv.get_item_count())
 	var found = loot.filter(func(i): return i["id"] == id)
 	if found.is_empty():
 		return

@@ -81,7 +81,10 @@ func _step(step_name: String, fn: Callable) -> void:
 	var took := Time.get_ticks_msec() - t
 	if took > max_step_ms:
 		max_step_ms = took
-	print("BUILD step=", step_name, " ms=", took, " rss_mb=", rss_mb(), " drss_mb=", rss_mb() - rss0, " at=", Time.get_ticks_msec())
+	# ٢٩-١٢ (main ٦:٠٦): تتبع VRAM لكل خطوة — vid_mb أكبر من tex_mb ومحدش كان بيقيسه.
+	var _vid := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
+	var _tex := int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
+	print("BUILD step=", step_name, " ms=", took, " rss_mb=", rss_mb(), " drss_mb=", rss_mb() - rss0, " vid_mb=", _vid, " tex_mb=", _tex, " at=", Time.get_ticks_msec())
 	# 26-12 (main ٨:١٢): فريم بين كل خطوة بيزوّد الإجمالي (كل فريم على الجهاز ~١٥٠ مللي).
 	# بنقف فريم بس لما الخطوة نفسها عدّت ٣٠ مللي — الباقي بيكمل في نفس الفريم.
 	if took > 30:

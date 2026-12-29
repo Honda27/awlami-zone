@@ -25,3 +25,5 @@ The current game bank is the field-recording revision. See `sfx/library/CREDITS.
 
 See `sfx/library/index.json` for the original author, source URL, source file, license and measured loudness of each new sound. The 73 effects and music assets derive from CC0 sources. The 6 generated Arabic announcer cues are marked separately under [Gemini API terms](https://ai.google.dev/gemini-api/terms) and are not offered as CC0. Prior assets remain in `sfx/`.
 | gloot | gloot inventory addon (github.com/peter-kish/gloot) — moved out of addons-unused/ to addons/gloot | MIT |
+
+| openstreetmap | OpenStreetMap contributors | ODbL v1.0 | data/osm_masaken_el_salam.json | https://www.openstreetmap.org/copyright |

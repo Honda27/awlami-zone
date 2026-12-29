@@ -32,7 +32,38 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary, opts := {}) -> No
 	var _kit_meshes := 0
 	var _kit_verts := 0
 	var _kit_bytes := 0
+	# ٢٩-١٢: العدّادين الاتنين بيتحسبوا في نفس العملية — ممنوع مقارنة بين عمليتين.
+	var _ab_merged := 0
+	var _ab_mm := 0
+	var _ab_boxes := 0
+	# ٢٩-١٢ (main ٦:٠٨): مسار MultiMesh — نفس الصناديق بالحرف، بس التحويل لكل نسخة (٦٤ بايت)
+	# بدل دمج الرؤوس (٤٣٢ بايت للصندوق). صفر تغيير في الشكل. ورا فلاج لحد ما يتقاس.
+	var _use_mm: bool = OS.get_cmdline_user_args().has("--kitmm")
 	for mat_name in b.boxes.keys():
+		if _use_mm:
+			var _bm := BoxMesh.new()
+			_bm.size = Vector3.ONE
+			var _mm := MultiMesh.new()
+			_mm.transform_format = MultiMesh.TRANSFORM_3D
+			_mm.mesh = _bm
+			var _items: Array = b.boxes[mat_name]
+			_mm.instance_count = _items.size()
+			for _i in _items.size():
+				var _it = _items[_i]
+				var _t: Transform3D = _it[0]
+				var _sz: Vector3 = _it[1]
+				_mm.set_instance_transform(_i, Transform3D(_t.basis * Basis.from_scale(_sz), _t.origin))
+			var _mmi := MultiMeshInstance3D.new()
+			_mmi.multimesh = _mm
+			_mmi.material_override = mats.get(mat_name, mats.get("wall"))
+			parent.add_child(_mmi)
+			_kit_meshes += 1
+			_kit_verts += 24 * _items.size()
+			_kit_bytes += _items.size() * 64
+			_ab_boxes += _items.size()
+			_ab_merged += _items.size() * (24 * 12 + 36 * 4)
+			_ab_mm += _items.size() * 64
+			continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for item in b.boxes[mat_name]:
@@ -50,6 +81,9 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary, opts := {}) -> No
 		var _ix: PackedInt32Array = _a[Mesh.ARRAY_INDEX]
 		_kit_verts += _v.size()
 		_kit_bytes += _v.size() * 12 + _ix.size() * 4
+		_ab_boxes += b.boxes[mat_name].size()
+		_ab_merged += _v.size() * 12 + _ix.size() * 4
+		_ab_mm += b.boxes[mat_name].size() * 64
 	# ٢٩-١٠ (main ١٠:٥٥): كل صندوق كان بيعمل BoxShape3D جديد — ٩٨٬٦٩٧ مورد بدل ٢١.
 	# بنتقاسم المورد بالمقاس: نفس النودز، نفس الأشكال، نفس التصادم بالحرف.
 	# (كل مقارنة هنا ببذرة ثابتة --seed=12345 — من غيرها الأرقام باطلة.)
@@ -79,7 +113,8 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary, opts := {}) -> No
 			body.add_child(cs)
 	print("KIT_SHARE boxes=", b.colliders.size(), " unique_shapes=", _shape_by_size.size(),
 		" unique_meshes=", _kit_meshes, " unique_materials=", b.boxes.size(), " verts=", _kit_verts,
-		" mesh_bytes=", _kit_bytes, " mode=", ("stream" if _stream else "all"))
+		" mesh_bytes=", _kit_bytes, " ab_boxes=", _ab_boxes, " ab_merged_mb=", snappedf(_ab_merged / 1048576.0, 0.1),
+		" ab_mm_mb=", snappedf(_ab_mm / 1048576.0, 0.1), " mode=", ("stream" if _stream else "all"))
 	parent.add_child(body)
 	return body
 

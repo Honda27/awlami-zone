@@ -443,8 +443,12 @@ func make_streets() -> void:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
 			m.albedo_color = Color(1.0, 0.72, 0.55)
-		if not OS.get_cmdline_user_args().has("--caravanserai"):
+		# ٢٩-١٢ (إصلاح مقيس): التنت (1.25,1.29,1.33) كان لحجر الخان الرملي (146,133,104).
+		# لما الأسفلت (69,67,67) بقى الافتراضي، التنت ده ضرب السطح لـ(174,174,171) أبيض.
+		if OS.get_cmdline_user_args().has("--caravanserai"):
 			m.albedo_color = Color(1.25, 1.29, 1.33)
+		elif _asph_path.ends_with("Asphalt012_color.jpg"):
+			m.albedo_color = Color(0.32, 0.32, 0.33)
 		print("STREETS_TEX asphalt=ok variant=", H.map_variant)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
@@ -458,7 +462,8 @@ func make_streets() -> void:
 		swi.mesh = swm
 		var sm := StandardMaterial3D.new()
 		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sm.albedo_color = Color(0.70, 0.71, 0.74)
+		# ٢٩-١٢ (إصلاح مقيس): الرصيف UNSHADED + albedo (1,1,1) × خرسانة = سطح أبيض ١٧٤ مش بيتأثر بنور.
+		sm.albedo_color = Color(0.25, 0.25, 0.26)
 		var ctex: Texture2D = load("res://textures/terrain/Concrete034_color.jpg")
 		if ctex == null:
 			var ci := Image.load_from_file(ProjectSettings.globalize_path("res://textures/terrain/Concrete034_color.jpg"))
@@ -468,7 +473,7 @@ func make_streets() -> void:
 			sm.albedo_texture = ctex
 			sm.uv1_triplanar = true
 			sm.uv1_scale = Vector3(0.35, 0.35, 0.35)
-			sm.albedo_color = Color(1, 1, 1)
+			sm.albedo_color = Color(0.25, 0.25, 0.26)
 		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		swi.material_override = sm
 		H.add_child(swi)
