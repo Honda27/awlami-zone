@@ -4,7 +4,6 @@
   "map": {
     "size_m": 2070,
     "safe_radius_m": 985,
-    "area_km2": 3.92,
     "volcano": {
       "name": "فوهة",
       "x": 0,
@@ -21,17 +20,20 @@
     "world_half_m": 1035,
     "playable_half_m": 990,
     "naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي).",
-    "first_circle_rule": "أول دائرة = ٥٠٪ من ضلع الخريطة = 2070 × 0.5 = ١٠٣٥ م = world_half_m — تتحسب وقت التشغيل من HALF",
+    "first_circle_rule": "أول دائرة = ٥٠٪ من ضلع الخريطة = world_size_m × 0.5 = ١٠٣٥ م",
     "livik_reference": {
       "area_km2": 4,
       "players": 52,
       "minutes": 15,
       "source": "PUBG Mobile FAQ 287 — ليفيك أُضيف ٧ يوليو ٢٠٢٠"
     },
-    "terrain_patch_half": 250
+    "area_world_km2": 4.28,
+    "area_playable_km2": 3.92,
+    "area_note": "مساحتين مقصودتين: world = ٢٠٧٠² = ٤٫٢٨ كم² (زي HALF في world.gd) · playable = ١٩٨٠² = ٣٫٩٢ كم² (نص ٩٩٠). الكثافة بتتحسب على playable.",
+    "world_size_source": "zone_modes.json هو المصدر الوحيد — match_rules.json اتشال (backups/retired/match_rules.json، كوميت 51500c4)",
+    "world_size_note": "القيمة هنا هي المرجع. مفيش ملف تاني بيحدد مقاس الخريطة."
   },
   "players_cap": 100,
-  "match_players": 30,
   "players_cap_evidence": "MAX_PLAYERS=100 في scripts/net.gd (كوميت 0820a2d) — تشغيل ١٠٠ لاعب: ٧٦٧ ميجا · ٩٢٬٧٦٣ object · ٣٨٪ من ميزانية الجهاز",
   "density_note": "١٠٠ لاعب ÷ ٣٫٩٢ كم² = ٢٥٫٥ لاعب/كم²",
   "default_family": "normal",
@@ -95,9 +97,7 @@
     "split_weeks": 4,
     "soft_reset_tiers_down": 1,
     "finale_days": 1,
-    "season_file": "res://data/zone_season.json",
-    "number": 1,
-    "number_note": "رقم الموسم — كان const SEASON := 1 في lobby_design.gd. start_date لسه مش موجودة."
+    "season_file": "res://data/zone_season.json"
   },
   "circles_superseded_spec_v2": {
     "count": 6,
@@ -925,6 +925,12 @@
       },
       "why": "رقم البوتات (١٢) كان مخترع؛ الصح في الكود main.gd:40 bot_count = 29. والبلوك كان بيانات ميتة: lobby_flat.gd مش بيتحمّل، ودوال mode_rules اللي بتقراه صفر نداء.",
       "instead": "players_source + max_players"
+    },
+    {
+      "key": "match_rules.json",
+      "removed_at": "٢٩ ديسمبر ٢٠٢٦ (كوميت 51500c4)",
+      "why": "كان مصدر تاني لمقاس الخريطة — اتنقل لـbackups/retired/ عشان يفضل مصدر واحد.",
+      "instead": "map.world_size_m في zone_modes.json"
     }
   ],
   "players_target": {
@@ -935,6 +941,15 @@
     "runtime_source": "main.gd:40 bot_count"
   },
   "circles_vs_match_rule": "مدة الزون ≤ مدة الماتش دايمًا. العادي/المصنّف ١٦ دقيقة زون · الشلّة ١٨ · دُغري ٩ بسرعة ٢×",
+  "density_reference": {
+    "note": "أرقام مرجعية للتصميم — مش قيم شغالة. الكثافة = عدد اللاعبين ÷ المساحة.",
+    "per_world_km2_at_100": 23.4,
+    "per_playable_km2_at_100": 25.5,
+    "per_playable_km2_at_target_52": 13.3,
+    "livik_reference": 13.0,
+    "why": "١٠٠ ÷ ٣٫٩٢ = ٢٥٫٥ = ٤× سانهوك (١٠٠÷١٦). الهدف ٥٢ ÷ ٣٫٩٢ = ١٣٫٣ = ٢٫١× ليفيك (١٣٫٠) — أقل زحمة من ليفيك، مناسب لخريطة فيها بلدة كثيفة وثلاث مناطق مفتوحة."
+  },
+  "match_players": 30,
   "physics": {
     "gravity": 22.0,
     "jump_velocity": 7.0,
