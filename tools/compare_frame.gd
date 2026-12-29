@@ -10,6 +10,9 @@ const OUT := "/tmp/run-out/compare.png"
 var _frames := 0
 var _done := false
 var _holders: Array[Node3D] = []
+var _models: Array[Node3D] = []
+var _tags: Array[String] = []
+var _framed := false
 
 func _initialize() -> void:
 	print("COMPARE start")
@@ -30,7 +33,7 @@ func _initialize() -> void:
 	root.add_child(sun)
 	_place(LEFT_PATH, Vector3(-0.70, 0, 0), "cartoon")
 	_place(RIGHT_PATH, Vector3(0.70, 0, 0), "rocketbox")
-	_frame_camera()
+	# القياس والكاميرا في أول فريم — قبل كده النودز مش جوه الشجرة وglobal_transform بيرجّع identity.
 
 func _load_glb(path: String) -> Node3D:
 	if ResourceLoader.exists(path):
@@ -58,20 +61,28 @@ func _place(path: String, at: Vector3, tag: String) -> void:
 	if n == null:
 		return
 	var holder := Node3D.new()
+	holder.name = "holder_" + tag
 	holder.position = at
 	holder.add_child(n)
 	root.add_child(holder)
-	holder.force_update_transform()
-	var box := _world_aabb(n)
-	var h := box.size.y
-	if h > 0.001:
-		var s := 1.7 / h
-		n.scale = n.scale * s
-		holder.force_update_transform()
-		print("COMPARE %s height=%.3f scale=%.3f" % [tag, h, s])
-	else:
-		print("COMPARE %s height=0 (no mesh)" % tag)
 	_holders.append(holder)
+	_models.append(n)
+	_tags.append(tag)
+
+func _normalize_and_frame() -> void:
+	# بيتنادى في أول فريم بعد ما الشجرة تبقى حيّة.
+	for i in range(_holders.size()):
+		var holder: Node3D = _holders[i]
+		var n: Node3D = _models[i]
+		var box := _world_aabb(n)
+		var h := box.size.y
+		if h > 0.001:
+			var s := 1.7 / h
+			n.scale = n.scale * s
+			print("COMPARE %s height=%.3f scale=%.3f" % [_tags[i], h, s])
+		else:
+			print("COMPARE %s height=0 (no mesh)" % _tags[i])
+	_frame_camera()
 
 func _world_aabb(n: Node) -> AABB:
 	# مش بنستخدم get_aabb() — على الموديلات المسكّلة بيرجّع صندوق أصغر من الحقيقة.
@@ -118,13 +129,15 @@ func _frame_camera() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 42.0
 	root.add_child(cam)
-	cam.position = center + Vector3(0, 0.05, dist)
-	cam.look_at(center, Vector3.UP)
+	cam.look_at_from_position(center + Vector3(0, 0.05, dist), center, Vector3.UP)
 	cam.current = true
 	print("COMPARE cam center=%s size=%s dist=%.2f" % [str(center), str(box.size), dist])
 
 func _process(_d: float) -> bool:
 	_frames += 1
+	if not _framed:
+		_framed = true
+		_normalize_and_frame()
 	if _frames < 30:
 		return false
 	if _done:
