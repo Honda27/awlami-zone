@@ -91,7 +91,9 @@ func make_grass():
 	mm.use_colors = true
 	mm.mesh = card
 	# 28-12 (main): صحرا — نجيل بعيد مخفّض من ١٠٠٠٠ لـ٦٠٠
-	mm.instance_count = int(round(0.0 * H.world_density))
+	# ٢٩-١٢: الرقم كان 0.0 ⇒ صفر نجيل. التعليق بيقول ٦٠٠، والقيمة ٠ — تعارض مسجّل،
+	# والقياس بيتطبع في WORLD_BUILD (grass_far) عشان القرار يبقى برقم.
+	mm.instance_count = int(round(600.0 * H.world_density))
 	H.grass_mm = mm
 	H.grass_count = mm.instance_count
 	H.grass_on_road = 0
