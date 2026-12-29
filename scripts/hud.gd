@@ -337,7 +337,7 @@ func _process(delta):
 		_fps_t = _ft
 		print("FPS=", Engine.get_frames_per_second(),
 			" DRAW_CALLS=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-			" MEM_MB=", _rss_mb(), " MEM_STATIC_MB_RAW=", int(OS.get_static_memory_usage() / 1048576.0),
+			" MEM_MB=", ("n/a" if _rss_mb() < 0 else str(_rss_mb())), " MEM_STATIC_MB_RAW=", int(OS.get_static_memory_usage() / 1048576.0),
 			" NODES=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" OBJ=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 			" TEX_MB=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),

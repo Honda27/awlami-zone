@@ -3258,7 +3258,7 @@ func _process(delta):
 			_shotnow_try += 1
 		if _lw != null and _lw.has_method("shot_now"):
 			_shotnow_try += 1
-			var _ok: bool = _lw.shot_now("/workspace/shots/lw_full_player.png")
+			var _ok: bool = _lw.shot_now("/workspace/shots/lw_full_player_%d.png" % Time.get_ticks_msec())
 			if _ok:
 				_shotnow_done = true
 				print("LW_SHOT_FINAL rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
