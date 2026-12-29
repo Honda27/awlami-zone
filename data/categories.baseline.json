@@ -4,7 +4,7 @@
    "id": "characters",
    "name": "شخصيات",
    "available": 197,
-   "in_apk": 146,
+   "in_apk": 197,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -22,7 +22,7 @@
    "id": "vehicles",
    "name": "مركبات",
    "available": 106,
-   "in_apk": 105,
+   "in_apk": 106,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -31,7 +31,7 @@
    "id": "weapons",
    "name": "أسلحة",
    "available": 288,
-   "in_apk": 286,
+   "in_apk": 288,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -49,7 +49,7 @@
    "id": "nature",
    "name": "طبيعة",
    "available": 378,
-   "in_apk": 377,
+   "in_apk": 378,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -58,7 +58,7 @@
    "id": "textures",
    "name": "خامات",
    "available": 1184,
-   "in_apk": 1105,
+   "in_apk": 1182,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -103,7 +103,7 @@
    "id": "animations",
    "name": "حركات",
    "available": 3,
-   "in_apk": 2,
+   "in_apk": 3,
    "connected": 0,
    "best_source": "",
    "status": "pending"
