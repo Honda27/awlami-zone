@@ -11,7 +11,7 @@ func _ready() -> void:
 		{"key": "distance", "label": "المسافة (م)", "value": 1450, "of": 0},
 		{"key": "survive", "label": "الزمن (ث)", "value": 412, "of": 0},
 		{"key": "loot", "label": "الغنيمة", "value": 7, "of": 0},
-		{"key": "revives", "label": "الإنعاش", "value": 1, "of": 0},
+		{"key": "revives", "label": "إحياء زمايل", "value": 1, "of": 0},
 		{"key": "coins", "label": "العملات", "value": 60, "of": 0},
 	]
 	var f := FileAccess.open("user://match_summary.json", FileAccess.WRITE)

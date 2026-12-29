@@ -614,10 +614,11 @@ func _draw() -> void:
 	var mx := w - 258.0
 	# ٢٩-١٢: العمود كان بمسافات ثابتة فكارت التحديات بيركب فوق كروت المودات على ٣٩٠ ارتفاع.
 	# بقى محسوب: الكروت من ١٠٤ بمسافة ٥٦، والتحديات بتاخد اللي فاضل لحد تحت.
-	var _top := 100.0
-	var _pitch := 52.0
-	var _chh := 46.0
-	_txt(Vector2(mx, 100), "المودات", 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
+	# ٢٩-١٢: ٥ كروت بـ٥٢ + كارت التحديات = أطول من ٣٩٠. المسافة بقت ٤٢ والكارت ٣٨.
+	var _top := 96.0
+	var _pitch := 42.0
+	var _chh := 38.0
+	_txt(Vector2(mx, 92), "المودات", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
 	for i in _cards.size():
 		var cd: Dictionary = _cards[i]
 		var cy2 := _top + float(i) * _pitch
@@ -625,11 +626,11 @@ func _draw() -> void:
 		_box(r2, Color(0.09, 0.08, 0.09, 0.9), 1)
 		# علامة «مختار» على اليمين — RTL.
 		draw_rect(Rect2(mx + 232, cy2, 4, _chh), GOLD if i == 0 else BORDER, true)
-		_txt(Vector2(mx + 10, cy2 + 22), str(cd.get("name", "")), 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-		_txt(Vector2(mx + 10, cy2 + 40), str(cd.get("sub", "")), 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(mx + 10, cy2 + 18), str(cd.get("name", "")), 14, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(mx + 10, cy2 + 33), str(cd.get("sub", "")), 11, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	# كارت التحديات — بياخد الفراغ من آخر كارت لآخر الشاشة (مش إحداثي ثابت).
 	var _cbottom := _top + float(_cards.size()) * _pitch + 4.0
-	var _srh: float = maxf(80.0, h - 10.0 - _cbottom)  # ٢٩-١٢: ٦٤ كانت بتخلي صفين بس من ٣ · +٨ للصف التالت
+	var _srh: float = maxf(72.0, h - 8.0 - _cbottom)  # ٢٩-١٢: بيتحدد بالمساحة الفاضية فعلًا — ٣ صفوف لازم تدخل
 	var sr := Rect2(mx, _cbottom, 236, _srh)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)

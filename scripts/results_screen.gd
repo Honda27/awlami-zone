@@ -36,19 +36,31 @@ func _ready() -> void:
 
 
 func _make_buttons() -> void:
-	_btn_again = _mk("ماتش تاني")
+	_btn_again = _mk("ماتش تاني", true)
 	_btn_again.name = "btn_again"
 	_btn_again.pressed.connect(_on_again)
-	_btn_home = _mk("الرئيسية")
+	_btn_home = _mk("الرئيسية", false)
 	_btn_home.name = "btn_home"
 	_btn_home.pressed.connect(_on_home)
 
 
-func _mk(label: String) -> Button:
+func _mk(label: String, accent: bool) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_color_override("font_color", Color(1, 0.96, 0.9))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = FIRE if accent else Color(0.10, 0.09, 0.10, 0.96)
+	sb.border_color = GOLD
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	b.add_theme_stylebox_override("normal", sb)
+	var sb2 := sb.duplicate() as StyleBoxFlat
+	sb2.bg_color = Color(0.16, 0.13, 0.12, 0.98) if accent else Color(0.16, 0.14, 0.14, 0.98)
+	b.add_theme_stylebox_override("hover", sb2)
+	b.add_theme_stylebox_override("pressed", sb2)
 	add_child(b)
 	return b
 
@@ -146,8 +158,23 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+var _arfont: Font = null
+
+
+func _font() -> Font:
+	# ٢٩-١٢: كان ThemeDB.fallback_font — مش بيشكّل العربي صح (نفس عيب «أسطلى» في اللوبي).
+	if _arfont == null:
+		for c in ["res://fonts/IBMPlexSansArabic-Medium.ttf", "res://fonts/NotoSansArabic-Regular.ttf", "res://fonts/IBMPlexSansArabic-Bold.ttf"]:
+			if ResourceLoader.exists(c):
+				_arfont = load(c)
+				break
+		if _arfont == null:
+			_arfont = ThemeDB.fallback_font
+	return _arfont
+
+
 func _txt(pos: Vector2, s: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(ThemeDB.fallback_font, pos, s, align, -1, sz, col)
+	draw_string(_font(), pos, s, align, -1, sz, col)
 
 
 func _draw() -> void:
@@ -176,9 +203,11 @@ func _draw() -> void:
 			draw_rect(Rect2(x0, y, x1 - x0, row_h * 0.92), Color(0.09, 0.08, 0.09, 0.85), true)
 		var val := int(r.get("value", 0))
 		var of := int(r.get("of", 0))
-		var txt := str(val)
+		# ٢٩-١٢: أرقام هندية عربية زي باقي اللعبة (كانت لاتينية).
+		var txt := _ar(str(val))
 		if of > 0:
-			txt = "%d من %d" % [val, of]
+			# RLM في الأول: «٣ من ٣٢» كانت بتترسم «٣٢ من ٣» (الرقمين بيتقلبوا في السياق العربي).
+			txt = "\u200F" + _ar(str(val)) + " من " + _ar(str(of))
 		_txt(Vector2(x0 + 16.0, y + row_h * 0.62), str(r.get("label", "")), int(h * 0.028), TEXT)
 		_txt(Vector2(x1 - 16.0, y + row_h * 0.62), txt, int(h * 0.030), GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	# ٢٩-١٢ (main): الأزرار المرسومة اتشالت — بقت Button حقيقية (btn_again · btn_home).
@@ -198,4 +227,4 @@ func _draw() -> void:
 			tl = "الرتبة: " + tto
 		tl += "  (" + ("+" if dlt >= 0 else "−") + _ar(str(absi(dlt))) + " نقطة)"
 		_txt(Vector2(w * 0.5, h * 0.725), tl, int(h * 0.030), GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(w * 0.5, h * 0.965), "v0.9.14 · HPI by HONDA", int(h * 0.018), Color(0.45, 0.42, 0.38), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(w * 0.02, h * 0.985), "v0.9.14 · HPI by HONDA", int(h * 0.018), Color(0.45, 0.42, 0.38))

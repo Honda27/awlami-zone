@@ -22,6 +22,7 @@ const SKIP := ["military_static", "military_walk", "soldier_anim", "soldier_mixa
 	"pharaoh_fixed", "firing_rifle", "rifle_idle", "rifle_run", "rifle_walk", "rb-pharaoh-rifle"]
 
 var roster: Array = []      # {name, path, kind, locked, tex}
+var _lod_skipped: Array = []
 var sel := 0
 var hero: Node3D = null
 var hero_ap: AnimationPlayer = null
@@ -47,9 +48,13 @@ var disc_mi: MeshInstance3D
 var thumbs_done := 0
 var cards: Array = []
 var name_lbl: Label = null
+var line_lbl: Label = null
 var kind_lbl: Label = null
 var desc_lbl: Label = null
 var count_lbl: Label = null
+var _ls: Dictionary = {}
+var _ok_rect := Rect2(0, 0, 0, 0)
+var _back_rect := Rect2(0, 0, 0, 0)
 
 
 # 28-12 (مهند): الشاشة كانت مقطوعة عن المنيو وعن الماتش. بقت شاشة حقيقية في النص.
@@ -58,7 +63,21 @@ signal closed
 var as_overlay := false
 
 
+# ٢٩-١٢ (main ٠٧:١٥): نفس حل اللوبي — الفيوبورت كان (844,474) في نافذة ٩٦٠×٥٤٠.
+# من الكود وقت التشغيل، و`project.godot` مش بنلمسه. الموبايل بيفضل على أساسه.
+func _fix_viewport_scale() -> void:
+	var w := get_window()
+	if w == null:
+		return
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		print("CHVIEWPORT kept mobile base=", get_viewport().get_visible_rect().size, " win=", w.size)
+		return
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	print("CHVIEWPORT native win=", w.size)
+
+
 func _ready() -> void:
+	_fix_viewport_scale()
 	_build_world()
 	_scan_roster()
 	_build_ui()
@@ -67,9 +86,24 @@ func _ready() -> void:
 	_build_thumbs()
 	# 28-12 (مهند): الاختيار لازم يوصل للريج في الماتش — بنكتبه في Settings،
 	# و main.gd بيقراه في rig.rb_avatar وقت بناء اللاعب.
+	if OS.get_cmdline_user_args().has("--shot"):
+		_shot()
 	if OS.get_cmdline_user_args().has("--autoconfirm"):
 		await get_tree().create_timer(1.0).timeout
 		_confirm_choice()
+
+
+# ٢٩-١٢: لقطة كادر من الشاشة نفسها — مفيش أي أداة تصوير خارجية.
+func _shot() -> void:
+	for _f in 30:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png("/workspace/shots/char_select.png")
+		print("CHSHOT saved w=", img.get_width(), " h=", img.get_height(), " vp=", get_viewport().get_visible_rect().size)
+	get_tree().quit()
 
 
 const CONFIRM_RECT := Rect2(202, 800, 152, 42)
@@ -88,15 +122,15 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var pt: Vector2 = (event as InputEventMouseButton).position
-		if CONFIRM_RECT.has_point(pt):
+		if _ok_rect.has_point(pt):
 			_confirm_choice()
-		elif BACK_RECT.has_point(pt):
+		elif _back_rect.has_point(pt):
 			_go_back()
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var pt2: Vector2 = (event as InputEventScreenTouch).position
-		if CONFIRM_RECT.has_point(pt2):
+		if _ok_rect.has_point(pt2):
 			_confirm_choice()
-		elif BACK_RECT.has_point(pt2):
+		elif _back_rect.has_point(pt2):
 			_go_back()
 
 
@@ -406,23 +440,36 @@ func _scan_roster() -> void:
 		for e in arr:
 			if not (e is Dictionary):
 				continue
+			# ٢٩-١٢ (main ٠٧:١٧): `String(null)` بيرمي SCRIPT ERROR ويوقّف الشاشة كلها
+			# (AVAIL_COUNT 0 of 0). كل حقل بيتقرا بفحص نوعه الأول.
 			var pth := ""
 			for k in ["path", "file", "glb", "model"]:
-				if e.has(k):
-					pth = String(e[k])
+				var v = e.get(k)
+				if v != null and typeof(v) == TYPE_STRING:
+					pth = str(v)
 					break
 			if pth != "" and not pth.begins_with("res://"):
 				pth = "res://" + pth.trim_prefix("/")
 			var nm := ""
 			for k in ["name_ar", "name", "title", "display"]:
-				if e.has(k):
-					nm = String(e[k])
+				var v2 = e.get(k)
+				if v2 != null and typeof(v2) == TYPE_STRING:
+					nm = str(v2)
+					break
+			var kd := "شخصية"
+			for k in ["role", "kind"]:
+				var v3 = e.get(k)
+				if v3 != null and typeof(v3) == TYPE_STRING and str(v3).strip_edges() != "":
+					kd = str(v3)
 					break
 			if pth == "" or not FileAccess.file_exists(pth):
 				print("ROSTER_MISS ", pth)
 				continue
 			roster.append({"name": nm if nm != "" else _pretty(pth.get_file().get_basename()),
-				"path": pth, "kind": String(e.get("role", e.get("kind", "شخصية"))), "locked": false, "tex": null})
+				"path": pth, "kind": kd, "locked": false, "tex": null,
+				"n": (int(e.get("n", roster.size() + 1)) if typeof(e.get("n")) == TYPE_FLOAT or typeof(e.get("n")) == TYPE_INT else roster.size() + 1),
+				"line": (str(e.get("line")) if typeof(e.get("line")) == TYPE_STRING else ""),
+				"accent": (str(e.get("accent")) if typeof(e.get("accent")) == TYPE_STRING else "")})
 		print("ROSTER_SRC data/roster.json n=", roster.size())
 	if roster.is_empty():
 		print("ROSTER_SRC dir scan (no data/roster.json)")
@@ -434,11 +481,19 @@ func _scan_roster() -> void:
 			var f: String = da.get_next()
 			while f != "":
 				if f.ends_with(".glb") and not f.ends_with(".import") and not _skipped(f.get_basename()):
-					roster.append({"name": _pretty(f.get_basename()), "path": d + f, "kind": "شخصية", "locked": false, "tex": null})
+					# ٢٩-١٢ (main ٠٧:١٧): استبعاد **LOD1 وLOD2 بالاسم الصريح** بس.
+					# الفلتر القديم كان بيستبعد أي حاجة فيها "lod" — يعني LOD0 كمان،
+					# والموديلات المرقّاة كانت هتختفي من الشاشة.
+					var low := f.to_lower()
+					if low.contains("lod1") or low.contains("lod2"):
+						_lod_skipped.append(f)
+					else:
+						roster.append({"name": _pretty(f.get_basename()), "path": d + f, "kind": "شخصية", "locked": false, "tex": null})
 				f = da.get_next()
 	var _nm: Array = []
 	for _r in roster:
 		_nm.append(String(_r["name"]))
+	print("ROSTER_FILTER kept=", roster.size(), " skipped_lod=", _lod_skipped.size(), " names=", _lod_skipped)
 	print("ROSTER n=", roster.size(), " playable=", roster.filter(func(x): return String(x["path"]) != "").size(), " names=", _nm)
 
 
@@ -517,54 +572,65 @@ func _pretty(b: String) -> String:
 
 
 func _build_ui() -> void:
+	# ٢٩-١٢ (main ٠٦:٥٣): الشاشة أفقية — ٤ كروت على مستوى واحد، كل كارت فيه صورة
+	# الشخصية واسمها ورقمها وحالتها، والمختار بإطار دهبي واضح.
+	# التخطيط بالبكسل الحقيقي مش على كانفس ٨٤٤ وهمي: الكانفس القديم كان بيصغّر
+	# كل حاجة لـ٠٫٤٦ على شاشة ٣٩٠، فالكروت كانت بتطلع ٩٤ بكسل.
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	ui = Control.new()
 	layer.add_child(ui)
 	var vw := float(get_viewport().get_visible_rect().size.x)
 	var vh := float(get_viewport().get_visible_rect().size.y)
-	# 29-12 (main): الشاشة أفقية — بنصمم على ارتفاع ثابت وعرض متغيّر، فالكادر بيتستغل كله.
-	ui_scale = maxf(0.4, vh / 844.0)
-	ui_w = vw / ui_scale
-	ui.scale = Vector2(ui_scale, ui_scale)
-	ui.position = Vector2.ZERO
-	ui.size = Vector2(ui_w, 844)
+	ui_scale = 1.0
+	ui_w = vw
+	ui.size = Vector2(vw, vh)
+	var hh := clampf(vh * 0.12, 40.0, 64.0)
+	var bh := clampf(vh * 0.17, 56.0, 96.0)
+	_ls = {"vw": vw, "vh": vh, "hh": hh, "bh": bh,
+		"y0": hh + 8.0, "y1": vh - bh - 8.0}
 	# هيدر
-	_panel(ui, Rect2(0, 0, ui_w, 84), Color(0.063, 0.071, 0.086, 0.93))
-	_line(ui, Vector2(0, 84), Vector2(ui_w, 84), Color(GOLD.r, GOLD.g, GOLD.b, 0.75), 2)
-	_lbl(ui, Rect2(0, 12, ui_w, 42), "اختيار الشخصية", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	var pop := _population_text()
-	if pop.strip_edges() != "" and pop != "—":
-		_lbl(ui, Rect2(28, 50, 300, 26), pop, 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	# 29-12 (main): الرقم كان ١٦ ورمادي — بقى ٢٠ وأبيض على الهيدر الغامق.
-	var cl := _lbl(ui, Rect2(ui_w - 380, 42, 352, 32), _avail_text(), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_RIGHT)
-	cl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	cl.add_theme_constant_override("outline_size", 4)
-	# 29-12 (main): البار بعرض الشاشة كلها وبهامش سفلي ١٢، وبيترسم قبل الكروت
-	# عشان الكروت تفضل فوقه — بدل ما يقطع في نص الشاشة بحرف حاد.
-	var bar_w := ui_w
-	var bar_top := 604.0
-	# 29-12 (main): البار يلزق في قاع الشاشة — مفيش شريط فاضي تحته.
-	var bar_bot := 844.0
-	_panel(ui, Rect2(0, bar_top, bar_w, bar_bot - bar_top), Color(0.105, 0.115, 0.145, 0.97))
-	_line(ui, Vector2(0, bar_top), Vector2(bar_w, bar_top), Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 2)
+	_panel(ui, Rect2(0, 0, vw, hh), Color(0.063, 0.071, 0.086, 0.94))
+	_line(ui, Vector2(0, hh), Vector2(vw, hh), Color(GOLD.r, GOLD.g, GOLD.b, 0.75), 2)
+	var tsz := int(clampf(hh * 0.52, 18.0, 30.0))
+	_lbl(ui, Rect2(0, 0, vw, hh), "اختيار الشخصية", tsz, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var cnt := _lbl(ui, Rect2(vw - 320, 0, 304, hh), "الشخصيات المتاحة: " + _ar2(roster.size()), int(tsz * 0.62), Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	cnt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	cnt.add_theme_constant_override("outline_size", 3)
+	# شريط سفلي: رجوع (شمال) · الاسم (وسط) · تأكيد (يمين)
+	var by := vh - bh
+	_panel(ui, Rect2(0, by, vw, bh), Color(0.105, 0.115, 0.145, 0.97))
+	_line(ui, Vector2(0, by), Vector2(vw, by), Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 2)
+	var bsz := int(clampf(bh * 0.34, 16.0, 26.0))
+	var bw := clampf(vw * 0.20, 120.0, 220.0)
+	var bhh := clampf(bh * 0.62, 38.0, 64.0)
+	var byy := by + (bh - bhh) * 0.5
+	_ok_rect = Rect2(vw - 16.0 - bw, byy, bw, bhh)
+	_panel(ui, _ok_rect, GOLD)
+	_lbl(ui, _ok_rect, "تأكيد", bsz, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
+	_back_rect = Rect2(16.0, byy, bw, bhh)
+	_panel(ui, _back_rect, Color(0.15, 0.16, 0.19, 0.95))
+	_lbl(ui, _back_rect, "رجوع", int(bsz * 0.9), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var nmw := vw - 2.0 * (bw + 32.0)
+	# ٢٩-١٢ (main ٠٧:١٨): الاسم + الدور + سطر التعريف في الشريط السفلي.
+	# ٢٩-١٢: كل ليبل واخد مستطيل أطول من خطه — الأول كان «نور» فوق «استطلاع» بالظبط.
+	name_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.00, nmw, bh * 0.32), "—", int(clampf(bh * 0.30, 14.0, 22.0)), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	kind_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.34, nmw, bh * 0.22), "", int(clampf(bh * 0.20, 11.0, 15.0)), Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	line_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.58, nmw, bh * 0.34), "", int(clampf(bh * 0.17, 9.0, 13.0)), Color(0.80, 0.84, 0.90), HORIZONTAL_ALIGNMENT_CENTER)
+	line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_cards()
-	# لوحة الاسم والأزرار — على الشمال، بعيد عن البطل
-	# 29-12 (main): اللوحة بقت تحت البطل مباشرة عشان العين تربطه بالاسم.
-	var lw := 360.0
-	var lx := ui_w * 0.5 - lw * 0.5
-	# 29-12 (main): الأزرار ولوحة الاسم في نص البار رأسيًا (٦٠٤ → ٨٤٤).
-	var ok_y := 604.0 + (240.0 - 66.0) * 0.5
-	var pl_y := 604.0 + (240.0 - 82.0) * 0.5
-	_panel(ui, Rect2(lx, pl_y, lw, 82), PANEL)
-	_line(ui, Vector2(lx, pl_y), Vector2(lx + lw, pl_y), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3)
-	name_lbl = _lbl(ui, Rect2(lx, pl_y + 4, lw, 44), "—", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	kind_lbl = _lbl(ui, Rect2(lx, pl_y + 46, lw, 30), "", 18, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
-	var okb := _panel(ui, Rect2(42, ok_y, 200, 66), GOLD)
-	_lbl(ui, Rect2(42, ok_y, 200, 66), "تأكيد", 28, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
-	var bkb := _panel(ui, Rect2(252, ok_y, 200, 66), Color(0.15, 0.16, 0.19, 0.95))
-	_lbl(ui, Rect2(252, ok_y, 200, 66), "رجوع", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
+
+func _ar2(n: int) -> String:
+	var d := ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"]
+	var s2 := ""
+	var v := absi(n)
+	if v == 0:
+		return d[0]
+	while v > 0:
+		s2 = d[v % 10] + s2
+		v = int(v / 10)
+	return ("-" if n < 0 else "") + s2
 
 func _panel(parent: Control, r: Rect2, col: Color) -> Panel:
 	var p := Panel.new()
@@ -845,34 +911,36 @@ func _skin_band(img: Image) -> int:
 
 
 func _build_cards() -> void:
-	var lowest := 0.0
 	for c in cards:
 		if is_instance_valid(c):
 			c.queue_free()
 	cards.clear()
-	# 29-12 (main): شبكة ٢×٢ على اليمين، كروت كبيرة.
-	# 29-12 (main): الكروت كانت بتنزل على البار السفلي (bottom 732 مقابل bar_top 604).
-	# صغّرناها وحطّيناها أعلى عشان تخلص فوق البار بفراغ موجب.
-	var cw := 205.0
-	var ch := 190.0
-	var gap := 20.0
-	var gx := ui_w - 48.0 - (cw * 2.0 + gap)
-	var gy := 180.0
+	if _ls.is_empty() or roster.is_empty():
+		return
+	var vw: float = _ls["vw"]
+	var y0: float = _ls["y0"]
+	var y1: float = _ls["y1"]
+	var margin := 16.0
+	var gap := 12.0
+	var cw := (vw - 2.0 * margin - gap * float(roster.size() - 1)) / float(maxi(roster.size(), 1))
+	var chh := y1 - y0
+	# ٢٩-١٢: ستارة معتمة ورا صف الكروت — الفراغ بين الكروت كان بيوري المشهد ٣D.
+	var strip := ColorRect.new()
+	strip.color = Color(0.055, 0.062, 0.075, 1.0)
+	strip.position = Vector2(0, y0 - 8.0)
+	strip.size = Vector2(vw, (y1 - y0) + 16.0)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(strip)
+	ui.move_child(strip, 0)
 	for i in roster.size():
-		var col := i % 2
-		var row := int(i / 2)
-		var x := gx + col * (cw + gap)
-		var y := gy + row * (ch + gap)
-		if y + ch > 844.0 - 20.0:
-			continue
-		cards.append(_make_card(x, y, i, cw, ch))
-		lowest = maxf(lowest, y + ch)
-	print("CARD_BOTTOM lowest=%d bar_top=%d gap_px=%d" % [int(lowest * ui_scale), int(604.0 * ui_scale), int((604.0 - lowest) * ui_scale)])
+		var x := margin + float(i) * (cw + gap)
+		cards.append(_make_card(x, y0, i, cw, chh))
+	print("CARDS n=", roster.size(), " cw=", snappedf(cw, 0.1), " ch=", snappedf(chh, 0.1),
+		" y0=", snappedf(y0, 0.1), " y1=", snappedf(y1, 0.1), " vp=", Vector2(vw, _ls["vh"]))
 
 
 func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 	var it: Dictionary = roster[i]
-	var k := cw / 68.0
 	var is_sel := i == sel
 	var c := Control.new()
 	c.position = Vector2(x, y)
@@ -880,77 +948,78 @@ func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 	c.clip_contents = true
 	ui.add_child(c)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.11, 0.12, 0.14, 0.92) if not is_sel else Color(0.24, 0.18, 0.06, 0.95)
-	bg.corner_radius_top_left = 7
-	bg.corner_radius_top_right = 7
-	bg.corner_radius_bottom_left = 7
-	bg.corner_radius_bottom_right = 7
-	bg.border_width_left = 2 if is_sel else 1
-	bg.border_width_top = 2 if is_sel else 1
-	bg.border_width_right = 2 if is_sel else 1
-	bg.border_width_bottom = 2 if is_sel else 1
+	# ٢٩-١٢ (main ٠٧:١٥): الشبح اللي كان ورا درية مش موديل قديم في الـSubViewport —
+	# ده **بطل المشهد الرئيسي** اللي كان بيبان من ورا الكارت لأن خلفيته كانت شفافة ٠٫٩٢.
+	# الخلفية بقت معتمة ١٫٠.
+	bg.bg_color = Color(0.24, 0.18, 0.06, 1.0) if is_sel else Color(0.11, 0.12, 0.14, 1.0)
+	var bw2 := 4 if is_sel else 1
+	bg.border_width_left = bw2
+	bg.border_width_top = bw2
+	bg.border_width_right = bw2
+	bg.border_width_bottom = bw2
 	bg.border_color = GOLD if is_sel else Color(0.27, 0.29, 0.33)
+	bg.set_corner_radius_all(8)
 	var p := Panel.new()
 	p.size = Vector2(cw, ch)
 	p.add_theme_stylebox_override("panel", bg)
 	c.add_child(p)
-	# 28-12 (مهند): صور الموديلات طلعت بيضا (التكسترات مش بتتحمّل في الـSubViewport)
-	# فبقى سيلويت دهبي مسطّح — أنضف من ٢٢ كارت أبيض.
-	var sil := Color(0.74, 0.58, 0.22, 0.95) if not bool(it["locked"]) else Color(0.35, 0.37, 0.41, 1.0)
-	var head := Panel.new()
-	head.position = Vector2(26 * k, 8 * k)
-	head.size = Vector2(16 * k, 16 * k)
-	var hs := StyleBoxFlat.new()
-	hs.bg_color = sil
-	hs.corner_radius_top_left = int(8 * k)
-	hs.corner_radius_top_right = int(8 * k)
-	hs.corner_radius_bottom_left = int(8 * k)
-	hs.corner_radius_bottom_right = int(8 * k)
-	head.add_theme_stylebox_override("panel", hs)
-	var has_shot = it.get("tex") != null and not bool(it["locked"])
-	if not has_shot:
-		c.add_child(head)
-	var body := Panel.new()
-	body.position = Vector2(20 * k, 27 * k)
-	body.size = Vector2(28 * k, 32 * k)
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = sil
-	bs.corner_radius_top_left = 10
-	bs.corner_radius_top_right = 10
-	bs.corner_radius_bottom_left = 4
-	bs.corner_radius_bottom_right = 4
-	body.add_theme_stylebox_override("panel", bs)
-	if not has_shot:
-		c.add_child(body)
-	# 29-12: الصورة الحقيقية للموديل فوق السيلويت. كانت بتطلع بيضا قبل كده،
-	# فالكارت كان سيلويت دهبي بس. دلوقتي لو الصورة اتولّدت بنستخدمها، ولو لأ بنرجع للسيلويت.
+	# الصورة: أعلى ٦٢٪ من الكارت. لو الصورة اتولّدت بنستخدمها، ولو لأ سيلويت دهبي.
+	var ih := ch * 0.62
 	var shot = it.get("tex")
-	if shot != null and not bool(it["locked"]):
+	if shot != null:
 		var tr := TextureRect.new()
+		# الترتيب مهم: expand_mode الأول. لو اتظبط بعد الحجم، الحجم بيتثبّت على
+		# مقاس التكستشر (٣٦٠×٣٤٠) والصورة بتطلع أكبر من الكارت.
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		# 29-12 (main): قصّ من الراس لنص الصدر جوه الصورة نفسها (من غير تقريب الكاميرا —
-		# التقريب كان بيخلّي المنظور يوري الراس من الجناب).
-		var at := AtlasTexture.new()
-		at.atlas = shot
-		var rg: Rect2 = it.get("crop", Rect2(0, 0, shot.get_width(), shot.get_height()))
-		at.region = rg
-		tr.texture = at
-		tr.position = Vector2(3 * k, 3 * k)
-		tr.size = Vector2(cw - 6 * k, ch - 26 * k)
-		tr.clip_contents = true
+		tr.texture = shot
+		tr.position = Vector2(0, 0)
+		tr.size = Vector2(cw, ih)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(tr)
-	var nm := _lbl(c, Rect2(0, ch - 22 * k, cw, 20 * k), String(it["name"]).substr(0, 12), int(10 * k),
-		Color.WHITE if is_sel else GREY, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.clip_text = true
-	if bool(it["locked"]):
-		var lk := _lbl(c, Rect2(34 * k, 34 * k, 30 * k, 24 * k), "🔒", int(15 * k), Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-		lk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	else:
+		var sil := Color(0.74, 0.58, 0.22, 0.95) if not bool(it["locked"]) else Color(0.35, 0.37, 0.41, 1.0)
+		var head := Panel.new()
+		head.position = Vector2(cw * 0.42, ih * 0.10)
+		head.size = Vector2(cw * 0.16, cw * 0.16)
+		var hs := StyleBoxFlat.new()
+		hs.bg_color = sil
+		hs.set_corner_radius_all(int(cw * 0.08))
+		head.add_theme_stylebox_override("panel", hs)
+		c.add_child(head)
+		var body := Panel.new()
+		body.position = Vector2(cw * 0.36, ih * 0.10 + cw * 0.18)
+		body.size = Vector2(cw * 0.28, ih * 0.45)
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = sil
+		bs.set_corner_radius_all(int(cw * 0.05))
+		body.add_theme_stylebox_override("panel", bs)
+		c.add_child(body)
+	_line(c, Vector2(0, ih), Vector2(cw, ih), Color(GOLD.r, GOLD.g, GOLD.b, 0.55 if is_sel else 0.25), 1)
+	# الاسم
+	_lbl(c, Rect2(0, ih + 2.0, cw, ch * 0.16), String(it["name"]), int(clampf(ch * 0.085, 14.0, 26.0)),
+		Color(1.0, 0.95, 0.75) if is_sel else Color(0.94, 0.96, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	# الرقم + الحالة
+	var num := "رقم " + _ar2(int(it.get("n", i + 1)))
+	var st2 := "مقفولة" if bool(it["locked"]) else "متاحة"
+	var sub_col := Color(1.0, 0.86, 0.45) if is_sel else Color(0.72, 0.76, 0.84)
+	_lbl(c, Rect2(6, ih + ch * 0.18, cw - 12, ch * 0.12), num + " · " + st2, int(clampf(ch * 0.055, 11.0, 16.0)), sub_col, HORIZONTAL_ALIGNMENT_CENTER)
+	# لمس الكارت
+	var hit := Button.new()
+	hit.flat = true
+	hit.position = Vector2.ZERO
+	hit.size = Vector2(cw, ch)
+	hit.focus_mode = Control.FOCUS_NONE
+	var empty := StyleBoxEmpty.new()
+	hit.add_theme_stylebox_override("normal", empty)
+	hit.add_theme_stylebox_override("hover", empty)
+	hit.add_theme_stylebox_override("pressed", empty)
+	hit.pressed.connect(func():
+		_select(i)
+		_build_cards())
+	c.add_child(hit)
 	return c
 
-
-# ---------- اختيار الشخصية ----------
 func _select(i: int) -> void:
 	if roster.is_empty():
 		return
@@ -960,6 +1029,8 @@ func _select(i: int) -> void:
 		name_lbl.text = String(it["name"])
 	if kind_lbl != null:
 		kind_lbl.text = String(it["kind"])
+	if line_lbl != null:
+		line_lbl.text = String(it.get("line", ""))
 	if hero != null and is_instance_valid(hero):
 		hero.queue_free()
 		hero = null
@@ -1175,6 +1246,7 @@ func _build_thumbs() -> void:
 		n.rotation_degrees = Vector3(0, best_deg, 0)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
+		print("THUMB_KIDS i=", i, " vp_children=", vp.get_child_count())
 		var best_img: Image = vp.get_texture().get_image()
 		print("THUMB_ANGLE i=", i, " name=", it["name"], " deg=", best_deg, " facing=0")
 		roster[i]["face_deg"] = best_deg
@@ -1183,7 +1255,11 @@ func _build_thumbs() -> void:
 			roster[i]["crop"] = _head_crop(best_img)
 			thumbs_done += 1
 		vp.remove_child(n)
-		n.queue_free()
+		# ٢٩-١٢ (main ٠٧:١٥): `queue_free` مؤجّل للفريم اللي بعده، فالموديل كان
+		# بيفضل مرسوم في صورة الشخصية اللي بعده (شبح حسان في كارت درية).
+		# `free()` فوري بعد الفصل — والـawait فريم للتأكيد.
+		n.free()
+		await get_tree().process_frame
 		if thumbs_done % 4 == 0:
 			_build_cards()
 	print("CHARSELECT thumbs=", thumbs_done, " roster=", roster.size())

@@ -3759,8 +3759,8 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 		{"key": "damage", "label": "ضرر", "value": int(dmg_dealt), "of": 0},
 		{"key": "distance", "label": "مسافة", "value": int(dist_m), "of": 0},
 		{"key": "loot", "label": "غنيمة", "value": loot_n, "of": 0},
-		{"key": "rp", "label": "RP الماتش", "value": rp_delta, "of": 0},
-		{"key": "rp_total", "label": "إجمالي RP", "value": points, "of": 0},
+		{"key": "rp", "label": "نقاط الرتبة في الماتش", "value": rp_delta, "of": 0},
+		{"key": "rp_total", "label": "إجمالي نقاط الرتبة", "value": points, "of": 0},
 		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": 0},
 		{"key": "level", "label": "المستوى", "value": level, "of": 0},
 	]
