@@ -112,6 +112,8 @@ static func _setup_pool() -> void:
 		for i in int(FOOTSTEP_COUNTS[key]):
 			_asset("footsteps/%s_%d" % [key, i + 1])
 	print("SFX_BANK_LOAD bank=", BANK, " revision=recordings_v2 clips=", _cache.size(), " missing=", _missing.size())
+	# ٢٩-١٢: رقم واحد مجمّع بدل عشرات سطور SFX_MISSING — أول اسم وعدد الناقص.
+	print("SFX_MISSING_TOTAL n=", _missing.size(), " first=", (_missing.keys()[0] if _missing.size() > 0 else "none"))
 
 
 static func _asset(id: String, legacy: String = "") -> AudioStream:
