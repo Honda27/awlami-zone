@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2hsbgbkq22ux"
-path="res://.godot/imported/Military_Rig_sm002_helmet_color_acu.png-9a63b8ffc4bb3ae58a735ff88e6bcd24.ctex"
+path.s3tc="res://.godot/imported/Military_Rig_sm002_helmet_color_acu.png-9a63b8ffc4bb3ae58a735ff88e6bcd24.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fdfa1e72783a2676e279c0d92be2c217"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/military/Military_Rig_sm002_helmet_color_acu.png"
-dest_files=["res://.godot/imported/Military_Rig_sm002_helmet_color_acu.png-9a63b8ffc4bb3ae58a735ff88e6bcd24.ctex"]
+dest_files=["res://.godot/imported/Military_Rig_sm002_helmet_color_acu.png-9a63b8ffc4bb3ae58a735ff88e6bcd24.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

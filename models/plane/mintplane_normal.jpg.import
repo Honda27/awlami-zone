@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cel4sesaghu6g"
-path="res://.godot/imported/mintplane_normal.jpg-f852569d5eea15d045231481008dd68d.ctex"
+path.s3tc="res://.godot/imported/mintplane_normal.jpg-f852569d5eea15d045231481008dd68d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "40aa8a119be57176e8b02fb750ae3ec8"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/plane/mintplane_normal.jpg"
-dest_files=["res://.godot/imported/mintplane_normal.jpg-f852569d5eea15d045231481008dd68d.ctex"]
+dest_files=["res://.godot/imported/mintplane_normal.jpg-f852569d5eea15d045231481008dd68d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://caif1kwk1y6cx"
-path="res://.godot/imported/BaseColor.jpg-2fd95d60ae2205d5a217f9e425b1aa43.ctex"
+path.s3tc="res://.godot/imported/BaseColor.jpg-2fd95d60ae2205d5a217f9e425b1aa43.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/mega/asphalt_road/BaseColor.jpg"
-dest_files=["res://.godot/imported/BaseColor.jpg-2fd95d60ae2205d5a217f9e425b1aa43.ctex"]
+dest_files=["res://.godot/imported/BaseColor.jpg-2fd95d60ae2205d5a217f9e425b1aa43.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

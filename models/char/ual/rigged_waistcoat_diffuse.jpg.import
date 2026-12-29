@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfl4e07c5rh0o"
-path="res://.godot/imported/rigged_waistcoat_diffuse.jpg-0c9e471f46e5f20b5eefd473206a36bc.ctex"
+path.s3tc="res://.godot/imported/rigged_waistcoat_diffuse.jpg-0c9e471f46e5f20b5eefd473206a36bc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a00a2a269ffe76a8a62abbf1c412c6d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/ual/rigged_waistcoat_diffuse.jpg"
-dest_files=["res://.godot/imported/rigged_waistcoat_diffuse.jpg-0c9e471f46e5f20b5eefd473206a36bc.ctex"]
+dest_files=["res://.godot/imported/rigged_waistcoat_diffuse.jpg-0c9e471f46e5f20b5eefd473206a36bc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

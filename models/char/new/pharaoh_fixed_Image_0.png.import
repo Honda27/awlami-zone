@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxdd40mm44mi"
-path="res://.godot/imported/pharaoh_fixed_Image_0.png-d6a48fd1ba76d0137cb4af9f15ae761f.ctex"
+path.s3tc="res://.godot/imported/pharaoh_fixed_Image_0.png-d6a48fd1ba76d0137cb4af9f15ae761f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fc4fc1772477cc2763399e8fe96fa625"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/new/pharaoh_fixed_Image_0.png"
-dest_files=["res://.godot/imported/pharaoh_fixed_Image_0.png-d6a48fd1ba76d0137cb4af9f15ae761f.ctex"]
+dest_files=["res://.godot/imported/pharaoh_fixed_Image_0.png-d6a48fd1ba76d0137cb4af9f15ae761f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

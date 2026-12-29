@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://em5xd07gf62e"
-path="res://.godot/imported/Ground037_normal.jpg-2e37df9369348f991ffd219f198cea96.ctex"
+path.s3tc="res://.godot/imported/Ground037_normal.jpg-2e37df9369348f991ffd219f198cea96.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/terrain/Ground037_normal.jpg"
-dest_files=["res://.godot/imported/Ground037_normal.jpg-2e37df9369348f991ffd219f198cea96.ctex"]
+dest_files=["res://.godot/imported/Ground037_normal.jpg-2e37df9369348f991ffd219f198cea96.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

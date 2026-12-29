@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbku8tre67gkn"
-path="res://.godot/imported/moon_rock_01_lod_moon_rock_01_diff.jpg-9e759c5401d76b460c536b2c06344503.ctex"
+path.s3tc="res://.godot/imported/moon_rock_01_lod_moon_rock_01_diff.jpg-9e759c5401d76b460c536b2c06344503.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "10f6a00a21d4d88f664ec2fd710bb8d3"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/rock/moon_rock_01_lod_moon_rock_01_diff.jpg"
-dest_files=["res://.godot/imported/moon_rock_01_lod_moon_rock_01_diff.jpg-9e759c5401d76b460c536b2c06344503.ctex"]
+dest_files=["res://.godot/imported/moon_rock_01_lod_moon_rock_01_diff.jpg-9e759c5401d76b460c536b2c06344503.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

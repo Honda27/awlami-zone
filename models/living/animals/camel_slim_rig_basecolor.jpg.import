@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://n8r5fduk20x1"
-path="res://.godot/imported/camel_slim_rig_basecolor.jpg-5185f839813b6c8e35bec88057e3d202.ctex"
+path.s3tc="res://.godot/imported/camel_slim_rig_basecolor.jpg-5185f839813b6c8e35bec88057e3d202.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "87c0ec0fe581c5d60b7e086d91ff0e0a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/living/animals/camel_slim_rig_basecolor.jpg"
-dest_files=["res://.godot/imported/camel_slim_rig_basecolor.jpg-5185f839813b6c8e35bec88057e3d202.ctex"]
+dest_files=["res://.godot/imported/camel_slim_rig_basecolor.jpg-5185f839813b6c8e35bec88057e3d202.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

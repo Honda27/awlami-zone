@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eemdg7dt0fud"
-path="res://.godot/imported/rb-pharaoh-rifle_Image_1.png-c5d7065e86bc7ba5530af452fc6aed7e.ctex"
+path.s3tc="res://.godot/imported/rb-pharaoh-rifle_Image_1.png-c5d7065e86bc7ba5530af452fc6aed7e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "397c7b383b8eb2a1e6b58b583a78b552"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/new/rb-pharaoh-rifle_Image_1.png"
-dest_files=["res://.godot/imported/rb-pharaoh-rifle_Image_1.png-c5d7065e86bc7ba5530af452fc6aed7e.ctex"]
+dest_files=["res://.godot/imported/rb-pharaoh-rifle_Image_1.png-c5d7065e86bc7ba5530af452fc6aed7e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
