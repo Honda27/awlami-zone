@@ -2121,7 +2121,7 @@ func _make_splash():
 	var bg := ColorRect.new()
 	bg.color = Color(0.03, 0.05, 0.04, 1.0)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(bg)
 	var col := Color(1.0, 0.93, 0.75)
 
