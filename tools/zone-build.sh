@@ -163,6 +163,8 @@ PY
   shred -u /tmp/ks2.txt "$KS"
   echo "APK ok export_wall=$((t1-t0))s size=$(stat -c%s "${OUTAPK%.apk}-signed.apk")"
   bash "$PROJ/gate/apk_guard.sh" "${OUTAPK%.apk}-signed.apk" | tail -2
+  # ٢٩-١٢: الـrelease بينشر $OUTAPK — فبنسيبه هو الملف الموقّع نفسه، مش غير موقّع.
+  cp -f "${OUTAPK%.apk}-signed.apk" "$OUTAPK"
   # 26-12 (طلب main): البوابة تتأكد إن شغل الفريقين وصل فعلًا مش بس الكوميت موجود
   for need in textures/pbr docs/audio-hooks.md; do
     [ -e "$PROJ/$need" ] || { echo "REFUSE: missing $need in the tree"; exit 1; }
