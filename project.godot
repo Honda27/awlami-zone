@@ -22,6 +22,7 @@ config/icon="res://icon.png"
 [autoload]
 
 ZZDelAcct="*res://zz_delacct.gd"
+ZZResTest="*res://zz_restest.gd"
 
 Settings="*res://scripts/settings.gd"
 SaveSystem="*res://scripts/save_system.gd"

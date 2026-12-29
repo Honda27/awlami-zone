@@ -175,6 +175,7 @@ func save_points():
 
 # 23-12 (بند ٧٣): آخر XP مكتسب — بيتعرض في شاشة نهاية الماتش
 var last_xp_gain := 0
+var rp_at_start := -1  # ٢٩-١٢: نقاط الرتبة وقت بداية الماتش — عشان «تغيّر التير»
 
 
 func add_xp(n: int) -> void:
@@ -2335,7 +2336,8 @@ func _ready():
 	else:
 		print("SETTINGS_GUARD FAIL applied=false — apply_all لم تُنفّذ، الشمس على قيمة الإقلاع")
 		push_warning("SETTINGS_GUARD FAIL: Settings.apply_all لم تُنفّذ قبل جاهزية الماتش")
-	print("READY_END t_ms=", Time.get_ticks_msec())
+	rp_at_start = SaveSystem.rank_points()
+	print("READY_END t_ms=", Time.get_ticks_msec(), " rp_at_start=", rp_at_start)
 
 
 func _make_menu():
@@ -3789,10 +3791,17 @@ func _show_results() -> void:
 			layer = c
 			break
 	if layer == null:
-		print("RESULTS no_layer")
-		return
+		# ٢٩-١٢: من اللوبي مفيش CanvasLayer — بنعمله بدل ما الشاشة تختفي.
+		layer = CanvasLayer.new()
+		layer.layer = 70
+		add_child(layer)
+		print("RESULTS layer_created=true layer=70")
 	var rs = load("res://scripts/results_screen.gd").new()
 	rs.name = "ResultsScreen"
+	# ٢٩-١٢ (main): XP من last_xp_gain، والتير من نقاط الرتبة قبل الماتش وبعده.
+	rs.setup({"xp": int(last_xp_gain), "rp_from": rp_at_start, "rp_to": SaveSystem.rank_points()})
+	rs.again_pressed.connect(func() -> void: restart())
+	rs.home_pressed.connect(func() -> void: back_to_lobby())
 	layer.add_child(rs)
 	print("RESULTS shown rows=", rs.display.size(), " victory=", won)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

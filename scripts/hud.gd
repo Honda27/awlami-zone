@@ -1,4 +1,6 @@
 extends Control
+# ٢٩-١٢: الشاشة القديمة (نص مرسوم + زرين مرسومين) — _unused. الباقي results_screen.
+const SHOW_END_PANEL := false
 const RunLog = preload("res://scripts/run_log.gd")
 
 const SHOW_SQUAD_PANEL := false
@@ -1081,7 +1083,8 @@ func _draw():
 	var mid = dsize / 2.0
 	if hurt > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, dsize), Color(0.8, 0, 0, hurt * 0.6))
-	if game.over:
+	# ٢٩-١٢ (main): شاشة النهاية بقت results_screen بس. الكود ده _unused — متقفل، مش متمسوح.
+	if game.over and SHOW_END_PANEL:
 		draw_rect(Rect2(Vector2.ZERO, dsize), Color(0, 0, 0, 0.30))
 		# 23-12 (main ١١:٤٧، عيب RTL): «ترتيبك #٨» كانت بتتقري مقلوبة — الرقم والعلامة
 		# بيتبدلوا في السياق العربي. بقت «ترتيبك ٨» من غير علامة #.

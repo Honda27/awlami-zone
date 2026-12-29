@@ -629,7 +629,7 @@ func _draw() -> void:
 		_txt(Vector2(mx + 10, cy2 + 40), str(cd.get("sub", "")), 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	# كارت التحديات — بياخد الفراغ من آخر كارت لآخر الشاشة (مش إحداثي ثابت).
 	var _cbottom := _top + float(_cards.size()) * _pitch + 4.0
-	var _srh: float = maxf(70.0, h - 12.0 - _cbottom)  # ٢٩-١٢: ٦٤ كانت بتخلي صفين بس من ٣
+	var _srh: float = maxf(80.0, h - 10.0 - _cbottom)  # ٢٩-١٢: ٦٤ كانت بتخلي صفين بس من ٣ · +٨ للصف التالت
 	var sr := Rect2(mx, _cbottom, 236, _srh)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
