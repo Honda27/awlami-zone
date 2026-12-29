@@ -3243,6 +3243,7 @@ var _shotnow_done := false
 var _shotnow_try := 0
 var _loot_queue: Array = []
 var _loot_budget := 400
+var _loot_tick := 0
 var _coll_done := false
 var _rss_tick_last := 0
 var _rss_tick_n := 0
@@ -3272,6 +3273,11 @@ func _process(delta):
 			var it: Array = _loot_queue.pop_front()
 			_add_loot(it[0], it[1])
 			_n += 1
+		# ٢٩-١٢: السطر اللي بيثبت إن التفريغ على دفعات — رقم مقاس مش مكتوب.
+		_loot_tick += 1
+		if _loot_tick % 10 == 0 or _loot_queue.size() == 0:
+			print("LOOT_TICK n=", _loot_tick, " freed_this_frame=", _n, " queue=", _loot_queue.size(),
+				" loot=", loot.size(), " budget=", _loot_budget)
 		if _loot_queue.size() == 0:
 			print("LOOT_DONE loot=", loot.size(),
 				" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0),
