@@ -369,12 +369,14 @@ func _load_char() -> void:
 			var mm2 := (mi2 as MeshInstance3D)
 			if mm2.mesh == null:
 				continue
-			var b2: AABB = mm2.global_transform * mm2.get_aabb()
+			# ٢٩-١٢: القياس بالـAABB المحلي — global_transform وقت التحميل لسه مش محسوب،
+			# فالقياس القديم طلع ٢٫٨ مم والمقياس ١٫٦٢ كان تخمين.
+			var b2: AABB = mm2.get_aabb()
 			box = b2 if first else box.merge(b2)
 			first = false
 		# ٢٩-١٢: موديلات roster بتتقاس صح على مقياس ~١٫٤٥ مع نزول ٠٫٦ م (اتأكد بالكادر)
-		var forced := 1.62
-		var yoff := -0.80
+		var forced := 0.0
+		var yoff := 0.0
 		for a in OS.get_cmdline_user_args():
 			var sa := String(a)
 			if sa.begins_with("--lobbyscale="): forced = float(sa.substr(13))
@@ -384,6 +386,8 @@ func _load_char() -> void:
 		player_model.position = Vector3(0.0, yoff, 0.0)
 		# ٢٩-١٢ (main ٠٠:٢٩): الموديل جاي ضهره للكاميرا — نلفّه ١٨٠° يبان الوش.
 		player_model.rotation = Vector3(0.0, base_yaw, 0.0)
+		print("HERO_SRC path=", c, " forced=", forced)
+		print("HERO_HEIGHT_M native=", snappedf(box.size.y, 0.001), " scale=", snappedf(s, 0.001), " height_m=", snappedf(box.size.y * s, 0.001))
 		print("LOBBY scale=", s, " yoff=", yoff, " raw_aabb_size=", box.size, " raw_aabb_pos=", box.position)
 		# ٢٩-١٢ (main ٠٠:٢٩): الشرايط البيضا المكسّرة — الـGLB كل مواده doubleSided=true
 		# وطبقات القميص فوق الجسم متطابقة ⇒ الوش الخلفي بيتزاحم مع الأمامي (z-fighting).
@@ -494,6 +498,7 @@ func _draw() -> void:
 	# ٢٨-١٢: النص العربي بيتسحب لليسار من نقطة الرسم ⇒ كل ليبل بنقطة = حده اليمين.
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
 	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
+	print("HERO_TIER name=\"", _tier_name(), "\" len=", _tier_name().length(), " rp=", _rp, " next=", _rp_next)
 	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	_txt(Vector2(w - 470, 48), _ar(str(_rp)) + " / " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	_txt(Vector2(w * 0.5 - 250, 34), _season_line(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
