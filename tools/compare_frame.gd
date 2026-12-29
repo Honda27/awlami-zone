@@ -74,19 +74,34 @@ func _place(path: String, at: Vector3, tag: String) -> void:
 	_holders.append(holder)
 
 func _world_aabb(n: Node) -> AABB:
-	var out := AABB()
-	var first := true
+	# مش بنستخدم get_aabb() — على الموديلات المسكّلة بيرجّع صندوق أصغر من الحقيقة.
+	# بنقرا الفيرتكس نفسها ونحوّلها لـworld.
+	var lo := Vector3(1e20, 1e20, 1e20)
+	var hi := Vector3(-1e20, -1e20, -1e20)
+	var found := false
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = m
 		if mi.mesh == null:
 			continue
-		var b: AABB = mi.global_transform * mi.get_aabb()
-		if first:
-			out = b
-			first = false
-		else:
-			out = out.merge(b)
-	return out
+		var xf := mi.global_transform
+		for s in range(mi.mesh.get_surface_count()):
+			var arr = mi.mesh.surface_get_arrays(s)
+			if arr == null or arr.size() <= Mesh.ARRAY_VERTEX:
+				continue
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			if verts == null or verts.size() == 0:
+				continue
+			var step := maxi(1, verts.size() / 4000)
+			var i := 0
+			while i < verts.size():
+				var p := xf * verts[i]
+				lo = Vector3(minf(lo.x, p.x), minf(lo.y, p.y), minf(lo.z, p.z))
+				hi = Vector3(maxf(hi.x, p.x), maxf(hi.y, p.y), maxf(hi.z, p.z))
+				found = true
+				i += step
+	if not found:
+		return AABB()
+	return AABB(lo, hi - lo)
 
 func _frame_camera() -> void:
 	var box := AABB()
