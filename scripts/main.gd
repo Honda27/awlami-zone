@@ -4310,6 +4310,10 @@ func _make_materials():
 		mats["ground"] = _tm3
 	if OS.get_cmdline_user_args().has("--dayshot"):
 		_dayshot()
+	# ٢٩-١٢ (main ٩:٠٤): أداة --groundid — تسمّي السطح اللي اللاعب واقف عليه بمادته،
+	# وتطبع الأرصفة/أرض البلدة بخامة ولا لون فلات، ومعاها نداءات الرسم.
+	if OS.get_cmdline_user_args().has("--groundid"):
+		_groundid()
 
 
 # 26-12 (main ٥:٥٠): الشريط الرفيع سببه إن الشاشة كانت بتتقفل على الاتجاه من السكربت
@@ -4413,6 +4417,66 @@ func _dayshot() -> void:
 	var _out := "/workspace/shots/town.png" if _town else "/workspace/shots/day.png"
 	img.save_png(_out)
 	print("DAYSHOT saved path=", _out, " w=", img.get_width(), " h=", img.get_height())
+	get_tree().quit()
+
+
+func _groundid() -> void:
+	# شرط التشغيل: --groundid بس. مفيش أي أثر على اللعب العادي.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	while player != null and String(player.air) != "ground" and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	if player == null:
+		print("GROUNDID no_player")
+		get_tree().quit()
+		return
+	var _pp: Vector3 = player.global_position
+	var _q := PhysicsRayQueryParameters3D.create(_pp + Vector3(0, 1.2, 0), _pp + Vector3(0, -3.0, 0))
+	_q.exclude = [player.get_rid()]
+	var _hit := get_world_3d().direct_space_state.intersect_ray(_q)
+	if _hit.is_empty():
+		print("GROUNDID ray=miss pos=", _pp)
+	else:
+		var _col := _hit["collider"] as Node
+		print("GROUNDID hit_y=", snappedf(float((_hit["position"] as Vector3).y), 0.01), " collider=", _col.name,
+			" path=", _col.get_path(), " parent=", _col.get_parent().name)
+		for _ch in _col.get_children():
+			if _ch is MeshInstance3D:
+				var _mc := _ch as MeshInstance3D
+				var _oc = _mc.material_override
+				var _line := "GROUNDID colmesh=" + String(_mc.name) + " override=" + str(_oc)
+				if _oc is StandardMaterial3D:
+					var _sm2 := _oc as StandardMaterial3D
+					_line += " albedo=" + str(_sm2.albedo_color) + " tex=" + ("yes" if _sm2.albedo_texture != null else "FLAT")
+				print(_line)
+	for _mi in find_children("*", "MeshInstance3D", true, false):
+		var _m := _mi as MeshInstance3D
+		var _nm := String(_m.name)
+		if _nm.contains("TownGround") or _nm.contains("Sidewalk") or _nm.contains("Ground") or _nm.contains("Street") or _nm.contains("Road"):
+			var _mo = _m.material_override
+			var _tex := "no_override"
+			var _alb := "-"
+			if _mo is StandardMaterial3D:
+				_tex = "tex" if (_mo as StandardMaterial3D).albedo_texture != null else "FLAT"
+				_alb = str((_mo as StandardMaterial3D).albedo_color)
+			print("GROUNDID mesh=", _nm, " parent=", _m.get_parent().name, " visible=", _m.visible, " mat=", _tex, " albedo=", _alb)
+	for _mm in find_children("*", "MultiMeshInstance3D", true, false):
+		var _m2 := _mm as MultiMeshInstance3D
+		var _mo2 = _m2.material_override
+		var _t2 := "no_override"
+		var _a2 := "-"
+		if _mo2 is StandardMaterial3D:
+			_t2 = "tex" if (_mo2 as StandardMaterial3D).albedo_texture != null else "FLAT"
+			_a2 = str((_mo2 as StandardMaterial3D).albedo_color)
+		var _ic := -1
+		if _m2.multimesh != null:
+			_ic = _m2.multimesh.instance_count
+		print("GROUNDID mm=", String(_m2.name), " instances=", _ic, " mat=", _t2, " albedo=", _a2)
+	print("GROUNDID perf draws=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		" objects=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		" vid_mb=", snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		" coins=", SaveSystem.coins())
 	get_tree().quit()
 
 

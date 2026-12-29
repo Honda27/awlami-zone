@@ -343,13 +343,11 @@ func _load_progress() -> void:
 			break
 	if _rp_next == 0 and not _ladder.is_empty():
 		_rp_next = int((_ladder[_ladder.size() - 1] as Dictionary).get("rp", 0))
-	# ٢٩-١٢: العملات من رصيد الاقتصاد (user://economy.json) — مش من نقاط الرتبة.
-	_coins = 0
-	if FileAccess.file_exists("user://economy.json"):
-		var ed = JSON.parse_string(FileAccess.get_file_as_string("user://economy.json"))
-		if typeof(ed) == TYPE_DICTIONARY:
-			_coins = int(ed.get("balance", ed.get("coins", 0)))
-	print("LOBBY_RP rp=", _rp, " next=", _rp_next, " ladder_rows=", _ladder.size(), " coins=", _coins, " coins_src=user://economy.json")
+	# ٢٩-١٢ (main ٩:٠٩): محفظة واحدة. اللوبي كان بيقرا user://economy.json (ملف قديم)
+	# والماتش/المهام/الصناديق بتكتب في SaveSystem — فالرقم المعروض مكانش اللي بيتصرف.
+	# دلوقتي المعروض واللي بيتصرف من نفس المصدر: SaveSystem.coins().
+	_coins = SaveSystem.coins()
+	print("LOBBY_RP rp=", _rp, " next=", _rp_next, " ladder_rows=", _ladder.size(), " coins=", _coins, " coins_src=SaveSystem.coins")
 
 
 func _tier_name() -> String:
