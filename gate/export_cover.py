@@ -9,7 +9,10 @@ EXT = r'(?:glb|gltf|bin|tscn|tres|res|gd|png|jpg|jpeg|ttf|otf|ogg|wav|hdr|gdshad
 PAT = re.compile(r'res://([A-Za-z0-9_\-./]+\.' + EXT + r')')
 
 def referenced(root):
-    out = set()
+    """يرجّع dict: المسار -> مجموعة الملفات اللي بتشاور عليه.
+    ٣٠-١٢: export_presets.cfg مش كود — قوايم export_files بتاعته بتتطبع PRESET_ONLY
+    ومش بتفشّل البناء (مش تحايل: المسارات دي مش محمّلة من اللعبة، وهي بتاعة باكات منفصلة)."""
+    out = {}
     for dp, dn, fs in os.walk(root):
         if '.godot' in dp or 'addons-unused' in dp:
             continue
@@ -21,7 +24,7 @@ def referenced(root):
             except OSError:
                 continue
             for m in PAT.finditer(txt):
-                out.add(m.group(1))
+                out.setdefault(m.group(1), set()).add(f)
     return out
 
 def apk_entries(apk):
@@ -42,20 +45,25 @@ def in_apk(path, blob):
 
 def main():
     root, apk = sys.argv[1], sys.argv[2]
-    paths = referenced(root)
+    srcs = referenced(root)
+    paths = set(srcs)
+    preset_only = sorted(p for p in paths if srcs[p] == {'export_presets.cfg'})
+    code_paths = paths - set(preset_only)
     blob = "\n".join(apk_entries(apk))
     dead, uncovered = [], []
     # ٢٩-١٢: models/* مستبعد من الـAPK بالتصميم في رن الـworkflow (بيتوزع كـ.pck).
     # فالمقارنة بتتم على الشجرة ناقص models/*، والمستبعد بيتطبع PACKED مش UNCOVERED.
     packed = []
-    for p in sorted(paths):
+    for p in sorted(code_paths):
         if p.startswith('models/') or p.startswith('tools/'):
             packed.append(p)
             continue
         if in_apk(p, blob):
             continue
         (uncovered if os.path.exists(os.path.join(root, p)) else dead).append(p)
-    print(f"EXPORT_COVER referenced={len(paths)} packed={len(packed)} dead={len(dead)} uncovered={len(uncovered)}")
+    print(f"EXPORT_COVER referenced={len(paths)} code={len(code_paths)} preset_only={len(preset_only)} packed={len(packed)} dead={len(dead)} uncovered={len(uncovered)}")
+    for p in preset_only:
+        print("PRESET_ONLY", p)
     for p in dead:
         print("DEAD      ", p)
     for p in uncovered:
