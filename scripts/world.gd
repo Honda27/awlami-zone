@@ -508,8 +508,11 @@ func merge_unnamed_statics() -> int:
 		# من غير سقف ⇒ R‌SS بيضرب السقف جوه الدمج نفسه (مقيس: RSS_STEP name_nodes=1011 ثم Killed).
 		# السقف دلوقتي: ميش فردي كبير بيتخطى، والمجموعة بتقف عند حد رؤوس.
 		var _vs := 0
-		for si in mi.mesh.get_surface_count():
-			_vs += mi.mesh.surface_get_array_len(si)
+		if mi.mesh is ArrayMesh:
+			for si in mi.mesh.get_surface_count():
+				_vs += (mi.mesh as ArrayMesh).surface_get_array_len(si)
+		else:
+			_vs = 2000  # ميش بريميتيف (CylinderMesh وغيره) — صغير، تقدير ثابت
 		if _vs > MERGE_MAX_MESH_VERTS:
 			continue
 		if not groups.has(key):

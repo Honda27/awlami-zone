@@ -338,16 +338,30 @@ func _maybe_shot() -> void:
 			print("HEROES count=", life.hero_nodes.size(), " animated=", life.hero_count)
 		if wx != null:
 			print("WEATHER states=", 4, " current=", wx.state if "state" in wx else "?")
+			_probe_water()
 		if au != null:
-			var ac := -1
-			var ar = au.get("root")
-			if ar != null:
-				ac = (ar as Node).get_child_count()
-			print("AUDIO nodes=", ac, " wind=", (au.get("wind") != null), " rain=", (au.get("rain") != null))
+			# ٢٩-١٢ (main): كان بيعدّ أبناء au.root وهو مش موجود ⇒ -1 دايمًا.
+			# الرقم المهم هو playing مش وجود النود.
+			var wp = au.get("wind")
+			var rp = au.get("rain")
+			print("AUDIO wind_playing=", (wp != null and (wp as AudioStreamPlayer).playing),
+				" wind_db=", snappedf((wp as AudioStreamPlayer).volume_db if wp != null else -999.0, 0.1),
+				" rain_playing=", (rp != null and (rp as AudioStreamPlayer).playing),
+				" rain_db=", snappedf((rp as AudioStreamPlayer).volume_db if rp != null else -999.0, 0.1),
+				" wind_stream=", (wp != null and (wp as AudioStreamPlayer).stream != null),
+				" rain_stream=", (rp != null and (rp as AudioStreamPlayer).stream != null))
 		if dn != null:
+			# ٢٩-١٢: الباتش كان بينادي dn.get_hour()/is_day() وهم مش موجودين في lw_daynight.gd.
+			# بنطبع المصدر الحقيقي: current_time من sky3d.tod + طاقة الشمس من _main_sun().
 			var sk = dn.get("sky3d")
+			var _h := -1.0
 			if sk != null and sk.get("tod") != null:
-				print("DAYNIGHT hour=", snappedf(float(sk.get("tod").get("current_time")), 0.01), " sun_energy=", snappedf(float(sk.get("sun_energy")), 0.01))
+				_h = float(sk.get("tod").get("current_time"))
+			var sunx := _main_sun()
+			var _se := sunx.light_energy if sunx != null else -1.0
+			print("DAYNIGHT hour=", snappedf(_h, 0.01), " is_day=", (_se > 0.05),
+				" sun_energy=", snappedf(_se, 0.01),
+				" panorama=", dn.get("panorama_mode"), " hdri=", String(dn.get("hdri_file")))
 	if OS.get_cmdline_user_args().has("--lwenvs") and _shot_stage == 0:
 		for ev in get_tree().root.find_children("*", "WorldEnvironment", true, false):
 			var we3 := ev as WorldEnvironment
@@ -1815,3 +1829,19 @@ func _probe_ground() -> void:
 		" fog_begin=", snappedf(envx.fog_depth_begin if envx != null else -1.0, 1.0),
 		" fog_end=", snappedf(envx.fog_depth_end if envx != null else -1.0, 1.0),
 		" hour=", snappedf(dn.get_hour() if dn != null else -1.0, 0.01))
+
+
+# ٢٩-١٢ (main): LakeWater مقابل Zone_Canal في نفس الكادر — وجود + ظهور + حجم.
+func _probe_water() -> void:
+	for lw in get_tree().root.find_children("*", "Node3D", true, false):
+		var ln := String(lw.name).to_lower()
+		if ln.find("lakewater") < 0 and ln.find("canal") < 0:
+			continue
+		var n3 := lw as Node3D
+		var sz := Vector3.ZERO
+		var mi9 := n3 as MeshInstance3D
+		if mi9 != null and mi9.mesh != null:
+			sz = mi9.get_aabb().size
+		print("WATER name=", String(n3.name), " visible=", n3.is_visible_in_tree(),
+			" pos=", n3.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
+			" size_m=", sz.snapped(Vector3(0.1, 0.1, 0.1)))
