@@ -3253,7 +3253,7 @@ func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
 	# شرط التشغيل: --lwshotnow بس. نداءين: الأول warming والتاني بيكتب الملف.
 	# شرط التشغيل: --shot-ground=x,z بس. كاميرا أرضية ثابتة في النقطة دي — مش محتاجة اللاعب ينزل.
-	if not _shotnow_done and _shotnow_try < 8 and Time.get_ticks_msec() > 40000:
+	if not _shotnow_done and _shotnow_try < 8 and Time.get_ticks_msec() > 62000:
 		for _a in OS.get_cmdline_user_args():
 			if _a.begins_with("--shot-ground="):
 				var _pp: PackedStringArray = _a.split("=")[1].split(",")
@@ -3263,11 +3263,11 @@ func _process(delta):
 						_shotnow_try += 1
 						var _gy: float = float(_pp[2]) if _pp.size() >= 3 else 2.7
 						var _lk2: Vector3 = Vector3(float(_pp[3]), float(_pp[4]), float(_pp[5])) if _pp.size() >= 6 else Vector3.INF
-						var _okg: bool = _lwg.shot_ground(float(_pp[0]), float(_pp[1]), "/workspace/shots/ground_%d.png" % Time.get_ticks_msec(), _gy, _lk2)
-						if _okg:
-							_shotnow_done = true
-							print("LW_SHOT_GROUND_FINAL x=", _pp[0], " z=", _pp[1],
-								" rss_mb=", _proc_kb("VmRSS"), " tex_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0))
+						_shotnow_done = true
+						print("LW_SHOT_GROUND_FINAL x=", _pp[0], " z=", _pp[1],
+							" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
+							" tex_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0))
+						_lwg.shot_ground(float(_pp[0]), float(_pp[1]), "/workspace/shots/ground_%d.png" % Time.get_ticks_msec(), _gy, _lk2)
 	if OS.get_cmdline_user_args().has("--lwshotnow") and not _shotnow_done and Time.get_ticks_msec() > 80000 and _shotnow_try < 6 and player != null and player.global_position.y < 18.0:
 		var _lw = world.get_meta("lw") if world != null else null
 		if _lw == null:
@@ -4407,25 +4407,25 @@ func _terrain_material():
 	# الشيدر بيسمي الخانة الرابعة «grass» — خامتنا الرابعة أسفلت (الخريطة صحراء بشوارع).
 	# ٢٩-١٢: .res الأول (بيشتغل من الحزمة) و.jpg احتياطي وقت التطوير بس.
 	var pairs := {
-		"sand_alb": "sand_albedo_1k", "sand_nrm": "sand_normal_1k",
-		"dirt_alb": "mud_albedo_1k", "dirt_nrm": "mud_normal_1k",
-		"rock_alb": "rock_albedo_1k", "rock_nrm": "rock_normal_1k",
-		"grass_alb": "asphalt_albedo_1k", "grass_nrm": "asphalt_normal_1k",
+		"sand_alb": "res://textures/mega/bright_desert_sand/BaseColor.jpg",
+		"sand_nrm": "res://textures/mega/bright_desert_sand/Normal.jpg",
+		"dirt_alb": "res://textures/terrain/Ground037_color.jpg",
+		"dirt_nrm": "res://textures/terrain/Ground037_normal.jpg",
+		"rock_alb": "res://textures/terrain/Rock030_color.jpg",
+		"rock_nrm": "res://textures/terrain/Rock030_normal.jpg",
+		"grass_alb": "res://textures/ground/asphalt_01.jpg",
+		"grass_nrm": "res://textures/mega/asphalt_road/Normal.jpg",
 	}
 	var set_n := 0
 	for k in pairs:
-		var base := str(pairs[k])
-		var tx = _ground_tex("res://assets/textures/ground/" + base + ".res")
+		var pth := str(pairs[k])
+		var tx = _ground_tex(pth)
 		if tx == null:
-			tx = _ground_tex("res://assets/textures/ground/" + base + ".jpg")
-		if tx == null:
-			print("TERRAIN_MAT missing=", base)
+			print("TERRAIN_MAT missing=", pth)
 			continue
 		m.set_shader_parameter(k, tx)
 		set_n += 1
-	var dt = _ground_tex("res://assets/textures/ground/rock_albedo_1k.res")
-	if dt == null:
-		dt = _ground_tex("res://assets/textures/ground/rock_albedo_1k.jpg")
+	var dt = _ground_tex("res://textures/terrain/Rock030_color.jpg")
 	if dt != null:
 		m.set_shader_parameter("detail_alb", dt)
 	# مفيش أوزان رؤوس على الميش ⇒ كل الأوزان صفر ⇒ «الباقي رمل» في الشيدر. بنثبّتها صريح.

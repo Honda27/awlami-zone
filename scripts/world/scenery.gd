@@ -2248,6 +2248,8 @@ func _ground_mat(tex_path: String, tile_m: float, col: Color, nrm_path := "") ->
 			m.uv1_scale = Vector3(1.0 / tile_m, 1.0 / tile_m, 1.0)
 			m.uv1_triplanar = false
 			print("GROUND tex_loaded=", tex_path.get_file(), " ", img.get_width(), "x", img.get_height())
+	else:
+		print("TEX_MISSING want=", tex_path, " used=flat_color")
 	return m
 
 
@@ -2373,10 +2375,10 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 			paving_m2 += bw * bh
 	# ٢٩-١٢ (main ٩:٥٠): الرصيف كان فاتح (مقيس (231,231,231) في الكادر) فبيبان ورق.
 	# بقى خامة الطين CC0 (assets/textures/ground) بصبغة أغمق، والأسفلت خامة الأسفلت CC0.
-	var ma := _ground_mat("res://assets/textures/ground/asphalt_albedo_1k.jpg", 1.6, Color(0.42, 0.40, 0.38),
-		"res://assets/textures/ground/asphalt_normal_1k.jpg")
-	var mp := _ground_mat("res://assets/textures/ground/mud_albedo_1k.jpg", 1.4, Color(0.50, 0.44, 0.36),
-		"res://assets/textures/ground/mud_normal_1k.jpg")
+	var ma := _ground_mat("res://textures/ground/asphalt_01.jpg", 1.6, Color(0.62, 0.60, 0.58),
+		"res://textures/mega/asphalt_road/Normal.jpg")
+	var mp := _ground_mat("res://textures/ground/paving_01.jpg", 1.4, Color(0.72, 0.66, 0.56),
+		"res://textures/mega/concrete_wall_vhjldck/Normal.jpg")
 	var _ra := _ground_rough("res://textures/mega/asphalt_road/Roughness.jpg")
 	if _ra != null:
 		ma.roughness_texture = _ra
@@ -2408,8 +2410,8 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 	mi_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(mi_p)
 	var total: float = span_x * span_z
-	print("GROUND tex_asphalt=", FileAccess.file_exists("res://textures/ground/asphalt_01.jpg"),
-		" tex_paving=", FileAccess.file_exists("res://textures/ground/paving_01.jpg"))
+	print("GROUND tex_asphalt=", ma.albedo_texture != null, " tex_paving=", mp.albedo_texture != null,
+		" nrm_asphalt=", ma.normal_texture != null, " nrm_paving=", mp.normal_texture != null)
 	print("GROUND asphalt_m2=", int(asphalt_m2), " paving_m2=", int(paving_m2),
 		" town_m2=", int(total), " pct=", snappedf((asphalt_m2 + paving_m2) / maxf(total, 1.0) * 100.0, 0.1),
 		" ms=", Time.get_ticks_msec() - t0)

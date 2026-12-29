@@ -1953,8 +1953,8 @@ func _road_dir(street: String, at: Vector3) -> Vector3:
 # مفيش await جوه الدالة: الكاميرا تتحط، الفريم يتقرا، الملف يتكتب، ترجع bool.
 # أول نداء = warming (false) · النداء اللي بعده = بيكتب الملف (true).
 # ═══════════════════════════════════════════════════════════════════════════
-func shot_ground(x: float, z: float, path: String, y: float = 2.7, look: Vector3 = Vector3.INF) -> bool:
-	# شرط التشغيل: --shot-ground=x,z من main.gd بس. كاميرا أرضية ثابتة، مش محتاجة اللاعب.
+func shot_ground(x: float, z: float, path: String, y: float = 2.7, look: Vector3 = Vector3.INF) -> void:
+	# شرط التشغيل: --shot-ground=x,z[,y[,lx,ly,lz]] من main.gd بس.
 	if _shot_cam == null or not is_instance_valid(_shot_cam):
 		_shot_cam = Camera3D.new()
 		_shot_cam.name = "LW_ShotCam"
@@ -1965,8 +1965,32 @@ func shot_ground(x: float, z: float, path: String, y: float = 2.7, look: Vector3
 		_shot_cam.fov = 70.0
 		_shot_cam.current = true
 		print("LW_SHOT_GROUND_SETUP x=", x, " y=", y, " z=", z, " pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)))
-		return false
-	return shot_now(path)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var vp := get_viewport()
+	if vp == null:
+		print("LW_SHOT_GROUND_FAIL no_viewport")
+		return
+	var tex := vp.get_texture()
+	if tex == null:
+		print("LW_SHOT_GROUND_FAIL no_texture")
+		return
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		print("LW_SHOT_GROUND_FAIL image_null")
+		return
+	var dir := path.get_base_dir()
+	if dir != "":
+		DirAccess.make_dir_recursive_absolute(dir)
+	var err := img.save_png(path)
+	var bytes := 0
+	if FileAccess.file_exists(path):
+		var ff := FileAccess.open(path, FileAccess.READ)
+		if ff != null:
+			bytes = ff.get_length()
+			ff.close()
+	print("LW_SHOT path=", path, " bytes=", bytes, " ok=", err == OK and bytes > 0,
+		" w=", img.get_width(), " h=", img.get_height(), " err=", err)
 
 
 func shot_now(path: String) -> bool:
