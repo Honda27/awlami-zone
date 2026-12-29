@@ -909,11 +909,11 @@ func make_houses():
 		roof_mix[rk] = roof_mix.get(rk, 0) + 1
 		placed += 1
 	# ٢٩-١٢ (main ١١:٣٧): الكولایدر بقى متدفق حول اللاعب (٨٠ م · ٥٠/فريم) — الميش زي ما هو.
-	# ٢٩-١٢: الافتراضي لسه الكولایدر الكامل — التدفق بيتفعّل بـ--kitstream بس لحد ما
-	# مقارنة الـ٢٠٠ شعاع تطلع ٢٠٠/٢٠٠ (دلوقتي ١٦٩/٢٠٠).
-	var _ks: bool = OS.get_cmdline_user_args().has("--kitstream")
+	# ٢٩-١٢: التدفق بقى الافتراضي بعد ما طلع ٢٠٠/٢٠٠ في مقارنة الشعاع.
+	# --kitold بيرجّع الكولایدر الكامل (للمقارنة)، و--kitstream بيشغّل القياس ويطبع.
+	var _ks: bool = not OS.get_cmdline_user_args().has("--kitold")
 	H.Kit.commit(batch, H, H.mats, {"stream": _ks, "game": H.game})
-	if _ks:
+	if OS.get_cmdline_user_args().has("--kitstream"):
 		var _from: Vector3 = H.game.player.global_position if H.game != null and H.game.player != null else Vector3.ZERO
 		await H.Kit.stream_ray_check(Engine.get_main_loop() as SceneTree, H, batch.colliders, _from)
 	H.house_stats = batch.stats.duplicate()
