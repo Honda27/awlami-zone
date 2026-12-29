@@ -53,26 +53,29 @@ def main():
 
     p = os.path.join(root, 'export_presets.cfg')
     s = open(p, encoding='utf-8').read()
-    # ٢٩-١٢: assets/library/* برضه مستبعدة كـwildcard — والكود بيشاور على بنادق منها.
-    # نفس المنطق: اللي مش مستخدم بالاسم في الفلتر، واللي مستخدم يدخل الـAPK.
-    lib_wild = 'assets/library/*,assets/library/*/*,assets/library/*/*/*'
-    # ٣٠-١٢: مراجع export_presets.cfg نفسها مش مراجع كود — بتتحسب لوحدها.
-    # اللي الكود بيشاور عليه بس هو اللي يتشال من الاستبعاد.
-    code_refs = referenced(root, skip_presets=True)
-    lib_changed = False
-    if lib_wild in s:
-        lib_dir = os.path.join(root, 'assets/library')
-        lib_all = []
-        if os.path.isdir(lib_dir):
-            for dp, dn, fs in os.walk(lib_dir):
+    # ٣٠-١٢: assets/library/* وaddons-unused/* برضه wildcards — والكود بيشاور على
+    # ملفات جواهم. نفس المنطق: اللي الكود بيشاور عليه بالاسم يدخل، والباقي يفضل مستبعد.
+    def _rewrite_wild(s_in, wild, prefix_dir, label):
+        if wild not in s_in:
+            print(f"MODEL_FILTER {label}_rewritten=0")
+            return s_in, False
+        all_files = []
+        d = os.path.join(root, prefix_dir)
+        if os.path.isdir(d):
+            for dp, dn, fs in os.walk(d):
                 for f in fs:
-                    lib_all.append(os.path.relpath(os.path.join(dp, f), root))
-        lib_unused = sorted(set(lib_all) - code_refs)
-        s = s.replace(lib_wild, ','.join(lib_unused) if lib_unused else 'assets/library/.keep')
-        lib_changed = True
-        lib_kept = sorted(set(lib_all) & code_refs)
-        kb = sum(os.path.getsize(os.path.join(root, q)) for q in lib_kept)
-        print(f"MODEL_FILTER library_rewritten=1 unused={len(lib_unused)} kept={len(lib_kept)} kept_bytes={kb}")
+                    all_files.append(os.path.relpath(os.path.join(dp, f), root))
+        unused_l = sorted(set(all_files) - code_refs)
+        kept_l = sorted(set(all_files) & code_refs)
+        kb = sum(os.path.getsize(os.path.join(root, q)) for q in kept_l)
+        s_out = s_in.replace(wild, ','.join(unused_l) if unused_l else prefix_dir + '/.keep')
+        print(f"MODEL_FILTER {label}_rewritten=1 unused={len(unused_l)} kept={len(kept_l)} kept_bytes={kb}")
+        return s_out, True
+
+    code_refs = referenced(root, skip_presets=True)
+    s, lib_changed = _rewrite_wild(s, 'assets/library/*,assets/library/*/*,assets/library/*/*/*', 'assets/library', 'library')
+    s, au_changed = _rewrite_wild(s, 'addons-unused/*', 'addons-unused', 'addons_unused')
+    lib_changed = lib_changed or au_changed
     if 'models/*' in s:
         # شيل `models/*` من كل فلتر واستبدلها بقايمة اللي مش مستخدم
         s = s.replace('models/*,', '')
