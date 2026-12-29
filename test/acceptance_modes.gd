@@ -1,21 +1,57 @@
 extends SceneTree
-## فحص قبول لأنماط زون وتحدياتها — يشتغل headless:
-##   godot --headless --path . res://test/acceptance_modes.gd
-## بيطبع الأرقام اللي بتقفل البنود: صرف مزدوج · الأنماط الأربعة · سلم الزون.
+## فحص قبول لأنماط زون وتحدياتها — headless:
+##   godot --headless --path . --script res://test/acceptance_modes.gd
+## كل خطوة بتطبع STEP قبلها، والنتيجة بتتطبع في كل الحالات، والخروج من _process مش من _initialize.
 
 const MODES_PATH := "res://data/zone_modes.json"
-const CHAL_PATH := "res://data/zone_challenges.json"
 const ECON_TMP := "user://acceptance_economy.json"
 
+var game_players := -1
 var fails := 0
+var steps := 0
+var _frames := 0
+var _exit_code := 0
 
 
 func _initialize() -> void:
-	_check_zone()
-	_check_families()
-	_check_double_grant()
-	print("ACCEPTANCE fails=", fails)
-	quit(1 if fails > 0 else 0)
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--game-players="):
+			game_players = int(String(a).substr(15))
+	print("ACCEPTANCE start game_players_arg=", game_players)
+	_step("zone", _check_zone)
+	_step("families", _check_families)
+	_step("double_grant", _check_double_grant)
+	_exit_code = 1 if fails > 0 else 0
+	print("ACCEPTANCE fails=%d steps=%d" % [fails, steps])
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames >= 3:
+		quit(_exit_code)
+		return true
+	return false
+
+
+func _step(name: String, fn: Callable) -> void:
+	steps += 1
+	print("STEP n=%d name=%s" % [steps, name])
+	fn.call()
+
+
+## تحميل بالمسار مش بالـclass_name — عشان مايتعلقش لو الكاش مش مبني.
+func _rules():
+	var script = load("res://scripts/modes/mode_rules.gd")
+	if script == null:
+		fails += 1
+		print("  FAIL load mode_rules.gd")
+		return null
+	var r = script.new()
+	if not r.load_file(MODES_PATH):
+		fails += 1
+		print("  FAIL load_file ", MODES_PATH)
+		return null
+	return r
 
 
 func _ok(cond: bool, label: String, value: String) -> void:
@@ -27,12 +63,10 @@ func _ok(cond: bool, label: String, value: String) -> void:
 
 
 func _check_zone() -> void:
-	var rules := ModeRules.new()
-	if not rules.load_file(MODES_PATH):
-		fails += 1
-		print("  FAIL load ", MODES_PATH)
+	var rules = _rules()
+	if rules == null:
 		return
-	var solo := rules.get_mode("solo", "normal")
+	var solo: Dictionary = rules.get_mode("solo", "normal")
 	var c: Dictionary = solo.get("circles", {})
 	print("ZONE_CFG stages=%d total_s=%d first_m=%.1f last_m=%.1f dmg_min=%.1f dmg_max=%.1f" % [
 		int(c.get("count", 0)), int(c.get("total_seconds", 0)),
@@ -48,27 +82,39 @@ func _check_zone() -> void:
 
 
 func _check_families() -> void:
-	var rules := ModeRules.new()
-	rules.load_file(MODES_PATH)
-	var fams := rules.list_families()
+	var rules = _rules()
+	if rules == null:
+		return
+	var fams: Array = rules.list_families()
 	print("MODES families=%d formats=%d default=%s/%s" % [
 		fams.size(), rules.format_ids().size(),
 		String(rules.data.get("default_family", "")), String(rules.data.get("default_format", ""))])
 	_ok(fams.size() == 4, "families", str(fams.size()))
 	_ok(rules.format_ids().size() == 7, "formats", str(rules.format_ids().size()))
 	for fam in fams:
-		var fid := String(fam.get("id", ""))
+		var fid: String = String(fam.get("id", ""))
 		var ids: Array = fam.get("formats", [])
-		var first_id := String(ids[0]) if not ids.is_empty() else ""
-		var m := rules.get_mode(first_id, fid)
+		var first_id: String = String(ids[0]) if not ids.is_empty() else ""
+		var m: Dictionary = rules.get_mode(first_id, fid)
 		print("MODE_PICK family=%s format=%s minutes=%d ranked=%s kill_cap=%d max_players=%d" % [
 			fid, String(m.get("id", "")), int(m.get("minutes", 0)),
 			str(bool(m.get("ranked", false))), int(m.get("kill_cap", 0)),
 			int(m.get("max_players", 0))])
 		_ok(not m.is_empty(), "pick " + fid, String(m.get("id", "EMPTY")))
-	# المصنّف مقفول قبل ١٠ ماتشات ومفتوح بعدها
-	var locked := rules.is_unlocked("solo", "ranked", {"matches_completed": 9})
-	var open_ := rules.is_unlocked("solo", "ranked", {"matches_completed": 10})
+	var cap: int = int(rules.get_mode("solo", "normal").get("max_players", 0))
+	var mp: int = int(rules.data.get("density_reference", {}).get("match_players", rules.data.get("match_players", -1)))
+	print("MODES_FILE path=%s players=%d" % [rules.loaded_path, mp])
+	print("MODES_SHOW players=%d cap=%d" % [mp, cap])
+	var same := "unknown"
+	if game_players > 0:
+		same = "yes" if mp == game_players else "no"
+	print("MATCH_PLAYERS module=%d game=%d same=%s" % [mp, game_players, same])
+	_ok(mp > 0, "match_players in file", str(mp))
+	if game_players > 0:
+		_ok(mp == game_players, "module == game", same)
+	_ok(cap == 100, "cap", str(cap))
+	var locked: bool = rules.is_unlocked("solo", "ranked", {"matches_completed": 9})
+	var open_: bool = rules.is_unlocked("solo", "ranked", {"matches_completed": 10})
 	print("RANKED locked_at_9=%s open_at_10=%s" % [str(locked), str(open_)])
 	_ok(locked == false and open_ == true, "ranked gate", "%s/%s" % [str(locked), str(open_)])
 
@@ -76,16 +122,21 @@ func _check_families() -> void:
 func _check_double_grant() -> void:
 	if FileAccess.file_exists(ECON_TMP):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ECON_TMP))
-	var rew := ChallengeRewards.new()
+	var script = load("res://scripts/challenges/challenge_rewards.gd")
+	if script == null:
+		fails += 1
+		print("  FAIL load challenge_rewards.gd")
+		return
+	var rew = script.new()
 	if not rew.setup(ECON_TMP):
 		fails += 1
 		print("  FAIL setup rewards")
 		return
-	var before := rew.balance()
-	var first := rew.grant_daily("daily_kills")
-	var mid := rew.balance()
-	var second := rew.grant_daily("daily_kills")
-	var after := rew.balance()
+	var before: int = rew.balance()
+	var first: int = rew.grant_daily("daily_kills")
+	var mid: int = rew.balance()
+	var second: int = rew.grant_daily("daily_kills")
+	var after: int = rew.balance()
 	print("COIN before=%d granted1=%s after1=%d granted2=%s after2=%d" % [
 		before, str(first > 0), mid, str(second > 0), after])
 	_ok(first > 0, "first grant", str(first))
