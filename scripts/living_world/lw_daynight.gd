@@ -140,6 +140,14 @@ func build() -> void:
 		_own_env = we
 		print("LW_DAYNIGHT env_created=true (مفيش WorldEnvironment في المشهد)")
 	env = we.environment
+	# ── ٢٩-١٢ (main): sky_3d خرج من مسار التشغيل ───────────────────────────
+	# ملفاته الأربعة مش مستوردة، و--headless --import بيموت عند ١١٢ ثانية.
+	# الافتراضي بقى PanoramaSkyMaterial + الـ٣ HDRIs (assets/sky). الإضافة سايبة
+	# في مكانها متقفلة مش متمسوحة، وبترجع بـ--lwsky3d.
+	panorama_mode = not OS.get_cmdline_user_args().has("--lwsky3d")
+	if panorama_mode:
+		_build_panorama()
+		return
 	# Sky3D مابيستبدلش سما موجودة (شرطه: sky == null). عشان كده بنشيل سما اللعبة من
 	# الـEnvironment ونسجّلها في أرشيف الوحدة (مفيش حذف — المرجع محفوظ ونرجعها لو العلم اتقفل).
 	if env.sky != null and env.sky.sky_material != null:
@@ -351,6 +359,10 @@ func _enforce_sky_lights() -> void:
 
 
 func tick(_delta: float) -> void:
+	if panorama_mode:
+		_adopt_game_env()
+		_tick_panorama(_delta)
+		return
 	if sky3d == null:
 		return
 	_adopt_game_env()
@@ -381,6 +393,8 @@ func _adopt_game_env() -> void:
 		env = we2.environment
 		_own_env.environment = null   # _unused — متقفل، مش متمسوح (WorldEnvironment مش Node3D، مفيش visible)
 		print("LW_ENVOWNER adopted=", String(we2.get_path()), " own_env_hidden=true")
+		if panorama_mode:
+			_pan_apply_env()
 		break
 
 
@@ -583,6 +597,11 @@ func _report(tag: String) -> void:
 
 # للسجلات والاختبار: تثبيت الوقت فورًا (الساعة بالكسور، 17.5 = 5:30 م).
 func set_hour(h: float) -> void:
+	if panorama_mode:
+		_hour = clampf(h, 0.0, 23.99)
+		_apply_panorama_sky(_hdri_for_hour(_hour))
+		_tick_panorama(0.0)
+		return
 	if sky3d != null and sky3d.tod != null:
 		sky3d.tod.current_time = clampf(h, 0.0, 23.99)
 		_report("set_hour")
@@ -710,3 +729,172 @@ func _make_star_sprite(size: int) -> ImageTexture:
 			a = a * a
 			img.set_pixel(x, y, Color(1, 1, 1, a))
 	return ImageTexture.create_from_image(img)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# مسار البانوراما — الافتراضي. صفر اعتماد على addons/sky_3d.
+# ٢٩-١٢ (main): sky_3d ملفاته الأربعة مش مستوردة في .godot/imported،
+# و--headless --import بيموت عند ١١٢ ثانية. القرار: PanoramaSkyMaterial +
+# الـ٣ HDRIs اللي في assets/sky، والنهار/الغروب/الليل بيتغيّروا بضبط mat.panorama.
+# الـHDR بيتقرا بـImage.load من الملف مباشرة — مش محتاج .godot/imported خالص.
+# ═══════════════════════════════════════════════════════════════════════════
+var panorama_mode := false
+var _hdri_now := ""
+var _pan_mat: PanoramaSkyMaterial = null
+var _pan_sky: Sky = null
+var _pan_tex_cache := {}
+var _hour := 17.25
+var _pan_last_report := 0
+
+
+func _load_hdri_tex(path: String) -> Texture2D:
+	if _pan_tex_cache.has(path):
+		return _pan_tex_cache[path]
+	var abs_path := ProjectSettings.globalize_path(path)
+	var img := Image.new()
+	var err := img.load(abs_path)
+	if err != OK or img.is_empty():
+		print("LW_PAN FAIL load path=", path, " err=", err)
+		return null
+	if img.get_format() != Image.FORMAT_RGBF and img.get_format() != Image.FORMAT_RGBAF:
+		img.convert(Image.FORMAT_RGBF)
+	var tex := ImageTexture.create_from_image(img)
+	if tex == null:
+		img.convert(Image.FORMAT_RGBAH)
+		tex = ImageTexture.create_from_image(img)
+	_pan_tex_cache[path] = tex
+	print("LW_PAN tex=", path.get_file(), " w=", img.get_width(), " h=", img.get_height(),
+		"fmt=", img.get_format(), " source=Image.load")
+	return tex
+
+
+# بيحط إعدادات البانوراما على env الحالي (بيتنادى من build ومن _adopt_game_env).
+func _pan_apply_env() -> void:
+	if env == null or _pan_sky == null:
+		return
+	env.sky = _pan_sky
+	env.background_mode = Environment.BG_SKY
+	env.background_energy_multiplier = 1.0
+	# gl_compatibility مابيقراش الأمبيَنت من السما (بيرجع صفر) — أمبيَنت لون ثابت مقفول من main.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.68, 0.78)
+	env.ambient_light_sky_contribution = 0.0
+	env.ambient_light_energy = _arg_num("--lwamb", 0.26)
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	env.tonemap_exposure = _arg_num("--lwexp", 0.76)
+	env.ssao_enabled = false
+
+
+func _build_panorama() -> void:
+	if env == null:
+		print("LW_DAYNIGHT FAIL panorama_no_env")
+		return
+	# سما اللعبة القديمة بتتأرشف (مفيش حذف) والبانوراما بتاخد مكانها.
+	if env.sky != null and env.sky.sky_material != null:
+		old_sky_mat = env.sky.sky_material
+		old_sky_path = (old_sky_mat.resource_path if old_sky_mat is Resource else "")
+	_hour = _arg_num("--lwhour", -1.0)
+	if _hour < 0.0:
+		var _a := OS.get_cmdline_user_args()
+		_hour = 22.0 if _a.has("--lwnight") else (12.0 if _a.has("--lwday") else start_hour)
+	_pan_mat = PanoramaSkyMaterial.new()
+	_pan_mat.filter = true
+	_pan_sky = Sky.new()
+	_pan_sky.sky_material = _pan_mat
+	_pan_sky.radiance_size = Sky.RADIANCE_SIZE_256
+	_pan_apply_env()
+	_apply_panorama_sky(_hdri_for_hour(_hour))
+	_finalize_sun()
+	if _sun_keep != null:
+		# البانوراما فيها شمسها مطبوخة في الصورة — الضوء الاتجاهي يضوي المشهد بس
+		# وميرسمش شمس تانية في السما (كان بيطلع شمسين).
+		_sun_keep.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		_sun_keep.shadow_enabled = not OS.get_cmdline_user_args().has("--noshadow")
+	print("LW_DAYNIGHT build panorama=true sky3d=OFF hdri=", hdri_file,
+		" hour=", snappedf(_hour, 0.01),
+		" amb_src=", env.ambient_light_source,
+		" amb_color=", env.ambient_light_color,
+		" amb_e=", snappedf(env.ambient_light_energy, 0.01),
+		" exp=", snappedf(env.tonemap_exposure, 0.01),
+		" sun=", (_sun_keep.name if _sun_keep != null else "NONE"),
+		" sun_e=", snappedf(_sun_keep.light_energy if _sun_keep != null else -1.0, 0.01),
+		" old_sky_archived=", old_sky_mat != null, " minutes_per_day=", minutes_per_day)
+	if _sun_keep != null:
+		print("LW_SUNKEEP name=", _sun_keep.name, " rot=", _sun_keep.rotation_degrees.snapped(Vector3(0.1, 0.1, 0.1)),
+			" shadow=", _sun_keep.shadow_enabled, " max_dist=", snappedf(_sun_keep.directional_shadow_max_distance, 1.0),
+			" sky_mode=LIGHT_ONLY")
+
+
+func _apply_panorama_sky(path: String) -> void:
+	if path == _hdri_now:
+		return
+	var tex := _load_hdri_tex(path)
+	if tex == null:
+		return
+	_pan_mat.panorama = tex
+	_hdri_now = path
+	hdri_active = true
+	hdri_file = path.get_file()
+	print("LW_PAN swap=", hdri_file, " hour=", snappedf(_hour, 0.01))
+
+
+func _tick_panorama(delta: float) -> void:
+	if _pan_mat == null or env == null:
+		return
+	_hour = fmod(_hour + delta * (24.0 / maxf(1.0, minutes_per_day * 60.0)), 24.0)
+	_apply_panorama_sky(_hdri_for_hour(_hour))
+	# شمس اللعبة (scripts/env.gd) بتتعمل بعد طبقة الحياة في مسار الماتش — فبنعيد
+	# البحث لحد ما تظهر، وإلا الطاقة تفضل مش متظبطة (كانت بتطلع -1 / 1.45 ثابتة).
+	if _sun_keep == null or not is_instance_valid(_sun_keep):
+		_sun_finalized = false
+		_finalize_sun()
+		if _sun_keep != null:
+			_sun_keep.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+			print("LW_SUNKEEP late_adopt name=", _sun_keep.name,
+				" rot=", _sun_keep.rotation_degrees.snapped(Vector3(0.1, 0.1, 0.1)),
+				" energy_before=", snappedf(_sun_keep.light_energy, 0.01))
+	# الشمس: الدوران ملك scripts/env.gd (-38/42 اللي مهند طلبه) — الطاقة بس هي اللي
+	# بتتحرك مع الوقت. مفيش تحريك دوران هنا.
+	var want := _arg_num("--lwsun", 1.45)
+	if _sun_keep != null:
+		var e := 0.0
+		if _hour >= 6.5 and _hour <= 18.5:
+			e = want
+		elif _hour > 5.5 and _hour < 6.5:
+			e = want * smoothstep(5.5, 6.5, _hour)
+		elif _hour > 18.5 and _hour < 19.5:
+			e = want * (1.0 - smoothstep(18.5, 19.5, _hour))
+		if absf(_sun_keep.light_energy - e) > 0.01:
+			_sun_keep.light_energy = e
+	var amb_day := _arg_num("--lwamb", 0.26)
+	var amb := amb_day
+	if _hour < 5.5 or _hour > 19.5:
+		amb = amb_day * 0.38
+	elif _hour < 6.5:
+		amb = lerpf(amb_day * 0.38, amb_day, smoothstep(5.5, 6.5, _hour))
+	elif _hour > 18.5:
+		amb = lerpf(amb_day, amb_day * 0.38, smoothstep(18.5, 19.5, _hour))
+	if absf(env.ambient_light_energy - amb) > 0.005:
+		env.ambient_light_energy = amb
+	var now := Time.get_ticks_msec()
+	if now - _pan_last_report >= 5000:
+		_pan_last_report = now
+		print("LW_TIME tag=tick hour=", snappedf(_hour, 0.01), " hdri=", hdri_file,
+			" sun_e=", snappedf(_sun_keep.light_energy if _sun_keep != null else -1.0, 0.01),
+			" ambient=", snappedf(env.ambient_light_energy, 0.01),
+			" exp=", snappedf(env.tonemap_exposure, 0.01), " is_day=", is_day(),
+			" sun_name=", (String(_sun_keep.name) if _sun_keep != null else "NONE"))
+
+
+func is_day() -> bool:
+	if not panorama_mode:
+		return sky3d != null and sky3d.is_day()
+	return _hour >= 6.0 and _hour < 18.0
+
+
+func get_hour() -> float:
+	if not panorama_mode:
+		return (sky3d.tod.current_time if sky3d != null and sky3d.tod != null else -1.0)
+	return _hour

@@ -102,6 +102,8 @@ func _cand_list() -> Array:
 
 var _pc_moved := false
 var _ln_done := false
+var _ln_next := 5
+var _gr_done := false
 
 
 func _find_player() -> Node3D:
@@ -804,8 +806,8 @@ func _maybe_shot() -> void:
 	var path := "/workspace/shots/lw_portrait.png" if _argf("--lwportrait", -1.0) >= 0.0 else ("/workspace/shots/lw_face.png" if OS.get_cmdline_user_args().has("--lwface") else ("/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else ("/workspace/shots/lw_sky.png" if OS.get_cmdline_user_args().has("--lwsky") else "/workspace/shots/lw_heroes.png")))
 	var err := img.save_png(path)
 	var hour := -1.0
-	if dn != null and dn.sky3d != null and dn.sky3d.tod != null:
-		hour = dn.sky3d.tod.current_time
+	if dn != null:
+		hour = dn.get_hour()
 	if dn != null and dn.sky3d != null and dn.sky3d.sky != null and dn.sky3d.sky.sky_material != null:
 		var sm5 := dn.sky3d.sky.sky_material as ShaderMaterial
 		print("LW_STARS starfield=", sm5.get_shader_parameter("starfield_enabled"),
@@ -1589,6 +1591,9 @@ func tick(delta: float) -> void:
 	_maybe_shot()
 	if life != null:
 		life.tick(delta, t)
+	if OS.get_cmdline_user_args().has("--lwground") and frames >= 5 and not _gr_done:
+		_gr_done = true
+		_probe_ground()
 	if OS.get_cmdline_user_args().has("--lwcivwall") and life != null and not _ln_done:
 		_ln_done = true
 		var sp5 := get_viewport().find_world_3d().direct_space_state
@@ -1612,28 +1617,41 @@ func tick(delta: float) -> void:
 			if checked >= 48:
 				break
 		print("CIV_WALL inside=", inside, " of=", checked, " rule=blocked_in_3_of_4_dirs_within_1m")
-	if OS.get_cmdline_user_args().has("--lwlifenear") and _shot_cam != null and not _ln_done:
-		var rp4 := _shot_cam.global_position
+	# ٢٩-١٢ (main): LIFE_NEAR كان مربوط بكاميرا اللقطة بس (وهي مش موجودة في اللعب
+	# العادي) — فكان مابيطبعش خالص. بقى المرجع: كاميرا اللقطة ← اللاعب ← نقطة الشارع،
+	# وبيتطبع من غير فلاج كل ٣٠٠ فريم (وكل ٦٠ مع --lwlifenear).
+	if life != null and frames >= _ln_next:
+		_ln_next = frames + (60 if OS.get_cmdline_user_args().has("--lwlifenear") else 150)
+		var rp4 := Vector3(0.0, 0.0, 110.0)
+		var ref_src := "focal"
+		if _shot_cam != null and is_instance_valid(_shot_cam) and _shot_cam.current:
+			rp4 = _shot_cam.global_position
+			ref_src = "shot_cam"
+		else:
+			var pl4 := _find_player()
+			if pl4 != null:
+				rp4 = pl4.global_position
+				ref_src = "player"
 		var nc4 := 0
 		var ncar4 := 0
 		var nan4 := 0
-		if life != null:
-			for c4 in life.civ:
-				var p4: Vector3 = c4.get("pos", Vector3.ZERO)
-				if Vector2(p4.x - rp4.x, p4.z - rp4.z).length() <= 50.0:
-					nc4 += 1
-			for cr4 in life.cars:
-				var p5b: Vector3 = cr4.get("pos", Vector3.ZERO)
-				if Vector2(p5b.x - rp4.x, p5b.z - rp4.z).length() <= 50.0:
-					ncar4 += 1
-			for a4 in life.animals:
-				var n4 = a4.get("node")
-				if n4 != null and is_instance_valid(n4):
-					var pp4: Vector3 = (n4 as Node3D).global_position
-					if Vector2(pp4.x - rp4.x, pp4.z - rp4.z).length() <= 50.0:
-						nan4 += 1
-		_ln_done = true
-		print("LIFE_NEAR r=50m civilians=", nc4, " cars=", ncar4, " animals=", nan4, " ref=", rp4.snapped(Vector3(0.1, 0.1, 0.1)), " totals civ=", (life.civ.size() if life != null else -1))
+		for c4 in life.civ:
+			var p4: Vector3 = c4.get("pos", Vector3.ZERO)
+			if Vector2(p4.x - rp4.x, p4.z - rp4.z).length() <= 50.0:
+				nc4 += 1
+		for cr4 in life.cars:
+			var p5b: Vector3 = cr4.get("pos", Vector3.ZERO)
+			if Vector2(p5b.x - rp4.x, p5b.z - rp4.z).length() <= 50.0:
+				ncar4 += 1
+		for a4 in life.animals:
+			var n4 = a4.get("node")
+			if n4 != null and is_instance_valid(n4):
+				var pp4: Vector3 = (n4 as Node3D).global_position
+				if Vector2(pp4.x - rp4.x, pp4.z - rp4.z).length() <= 50.0:
+					nan4 += 1
+		print("LIFE_NEAR r=50m civilians=", nc4, " cars=", ncar4, " animals=", nan4,
+			" ref=", rp4.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=", ref_src,
+			" totals civ=", life.civ.size(), " cars=", life.cars.size(), " animals=", life.animals.size())
 	if dr != null and _shot_cam != null and _shot_cam.current and frames == 3:
 		var nrd := 1e9
 		var nry := 0.0
@@ -1657,8 +1675,8 @@ func tick(delta: float) -> void:
 	if au != null:
 		var _ws: String = (wx.state if wx != null else "clear")
 		var _day := true
-		if dn != null and dn.sky3d != null:
-			_day = dn.sky3d.is_day()
+		if dn != null:
+			_day = dn.is_day()
 		au.tick(delta, _ws, _day)
 
 
@@ -1667,7 +1685,7 @@ func status() -> Dictionary:
 		"built": built,
 		"frames": frames,
 		"build_ms": build_ms,
-		"hour": (dn.sky3d.tod.current_time if dn != null and dn.sky3d != null and dn.sky3d.tod != null else -1.0),
+		"hour": (dn.get_hour() if dn != null else -1.0),
 	}
 
 
@@ -1712,3 +1730,86 @@ func _road_anchor(road_name: String) -> Array:
 		return [px, y, pz, dx, dz]
 	print("LW_ROAD_ANCHOR not_found ", road_name)
 	return []
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ٢٩-١٢ (main): رقم واحد يفصل «الخامة فاتحة» عن «الإضاءة مغسّلة».
+# --lwground بيطبع albedo كل ميش أرض + في نفس الكادر: ambient_light_energy
+# و sun.light_energy (وشوية إعدادات تانية بتفسّر الرقم).
+# ═══════════════════════════════════════════════════════════════════════════
+func _active_env() -> Environment:
+	for n in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		var we := n as WorldEnvironment
+		if we != null and we.environment != null:
+			return we.environment
+	return null
+
+
+func _main_sun() -> DirectionalLight3D:
+	for n in get_tree().get_nodes_in_group("sun"):
+		var dl := n as DirectionalLight3D
+		if dl != null and dl.visible and dl.light_energy > 0.001:
+			return dl
+	for n2 in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+		var dl2 := n2 as DirectionalLight3D
+		if dl2 != null and dl2.visible and dl2.light_energy > 0.001:
+			return dl2
+	return null
+
+
+func _probe_ground() -> void:
+	var kw := ["ground", "terrain", "land", "sand", "desert", "floor", "road",
+		"street", "pave", "plaza", "dirt", "patch", "soil", "zone_"]
+	var scanned := 0
+	var hits := 0
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		scanned += 1
+		var nm := String(mi.name).to_lower()
+		var is_ground := false
+		for k in kw:
+			if nm.find(k) >= 0:
+				is_ground = true
+				break
+		if not is_ground:
+			continue
+		hits += 1
+		if hits > 20:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(si)
+			var alb := "none"
+			var texp := "none"
+			var vc := "none"
+			var rough := -1.0
+			var metal := -1.0
+			if mat is StandardMaterial3D:
+				var sm := mat as StandardMaterial3D
+				alb = str(sm.albedo_color)
+				texp = (sm.albedo_texture.resource_path.get_file() if sm.albedo_texture != null else "none")
+				vc = str(sm.vertex_color_use_as_albedo)
+				rough = snappedf(sm.roughness, 0.01)
+				metal = snappedf(sm.metallic, 0.01)
+			elif mat != null:
+				alb = "<" + mat.get_class() + ">"
+			print("GROUND_ALBEDO node=", String(mi.get_path()), " surf=", si,
+				" albedo=", alb, " tex=", texp, " vcol=", vc,
+				" rough=", rough, " metal=", metal)
+	print("GROUND_SCAN meshes=", scanned, " ground_hits=", hits, " printed=", mini(hits, 20))
+	var envx := _active_env()
+	var sunx := _main_sun()
+	print("GROUND_LIGHT ambient_src=", (envx.ambient_light_source if envx != null else -1),
+		" ambient_color=", (envx.ambient_light_color if envx != null else "n/a"),
+		" ambient_energy=", snappedf(envx.ambient_light_energy if envx != null else -1.0, 0.01),
+		" sky_contrib=", snappedf(envx.ambient_light_sky_contribution if envx != null else -1.0, 0.01),
+		" tonemap=", (envx.tonemap_mode if envx != null else -1),
+		" exposure=", snappedf(envx.tonemap_exposure if envx != null else -1.0, 0.01),
+		" sun_name=", (String(sunx.name) if sunx != null else "NONE"),
+		" sun_energy=", snappedf(sunx.light_energy if sunx != null else -1.0, 0.01),
+		" sun_color=", (sunx.light_color if sunx != null else "n/a"),
+		" sun_rot=", (sunx.rotation_degrees.snapped(Vector3(0.1, 0.1, 0.1)) if sunx != null else "n/a"),
+		" fog_begin=", snappedf(envx.fog_depth_begin if envx != null else -1.0, 1.0),
+		" fog_end=", snappedf(envx.fog_depth_end if envx != null else -1.0, 1.0),
+		" hour=", snappedf(dn.get_hour() if dn != null else -1.0, 0.01))
