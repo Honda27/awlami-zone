@@ -20,7 +20,8 @@ var _vp: SubViewport = null
 var _cam: Camera3D = null
 # ٢٩-١٢: اتشالوا لأنهم وعود مش موجودة: «٣ من أصحابك أونلاين» (مفيش حضور على السيرفر)
 # و«خصم ٢٠٪ على صندوق الأسلحة» (مفيش صندوق أسلحة في اللعبة).
-var _events: Array = ["بدأ الموسم الجديد — الرتب بتتصفّر كل ٣٠ يوم", "الجولة الجاية بعد ٤ دقايق"]
+# ٢٩-١٢: «الجولة الجاية بعد ٤ دقايق» كان رقم ثابت مش عدّاد — وعد مش موجود، اتشال.
+var _events: Array = ["بدأ الموسم الجديد — الرتب بتتصفّر كل ٣٠ يوم"]
 
 
 func _ready() -> void:
@@ -310,7 +311,8 @@ func _season_line() -> String:
 	# ٢٩-١٢: أرقام الموسم من الملف — لو null مفيش رقم في الشاشة.
 	if _season_week <= 0:
 		return "· الموسم لسه ما بدأش"
-	return "الموسم %s · %s يوم" % [_ar(str(_season_week)), _ar(str(_season_days))]
+	# ٢٩-١٢: «الموسم ١٠ يوم» عربية مكسورة. الصيغة: «الموسم ١ · اليوم ١٠».
+	return "الموسم %s · اليوم %s" % [_ar(str(_season_week)), _ar(str(_season_days))]
 
 
 func _load_progress() -> void:
@@ -665,7 +667,7 @@ func _draw() -> void:
 		_box(_r, Color(0.10, 0.09, 0.10, 0.92), 1)
 		draw_rect(_r, GOLD if i == _sel_slot else BORDER, false, 2.0 if i == _sel_slot else 1.0)
 		_txt(Vector2(_r.position.x + _sw * 0.5, _r.position.y + 20), str(_rn[i]), 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		_txt(Vector2(_r.position.x + _sw * 0.5, _r.position.y + 37), _ar(str(i + 1)), 11, Color(0.65, 0.60, 0.52), HORIZONTAL_ALIGNMENT_CENTER)
+		# ٢٩-١٢: الرقم (١..٤) تحت الاسم مكانه مش واضح للاعب — اتشال. الاسم لوحده كفاية.
 
 
 	# زرار ابدأ

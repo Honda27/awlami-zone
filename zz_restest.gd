@@ -17,7 +17,7 @@ func _ready() -> void:
 	var rows := [
 		{"key": "place", "label": "الترتيب", "value": 3, "of": 32},
 		{"key": "kills", "label": "قتلات", "value": 4, "of": 0},
-		{"key": "alive", "label": "فضلوا", "value": 12, "of": 32},
+		{"key": "alive", "label": "فضلوا", "value": 3, "of": 32},
 		{"key": "seconds", "label": "المدة", "value": 412, "of": 0},
 		{"key": "damage", "label": "ضرر", "value": 812, "of": 0},
 		{"key": "distance", "label": "مسافة", "value": 1450, "of": 0},
