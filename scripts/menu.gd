@@ -1083,7 +1083,23 @@ func _lobby_rect_report() -> void:
 		print("LOBBY_RECT panel x=", snappedf(r2.position.x, 1.0), " y=", snappedf(r2.position.y, 1.0), " w=", snappedf(r2.size.x, 1.0), " h=", snappedf(r2.size.y, 1.0))
 
 
+# ٢٩-١٢ (main ٠٢:٥٦): الفيوبورت كان (844,474) في نافذة ٩٦٠×٥٤٠ — مش سترتش غلط، ده
+# `stretch/mode=canvas_items` + `aspect=expand` والأساس ٨٤٤×٣٩٠. الحل من الكود وقت
+# التشغيل، مش من `project.godot` (ممنوع نلمسه): على الديسكتوب بنلغي السترتش فيبقى
+# الفيوبورت بمقاس النافذة بالظبط. على أندرويد/آي أو إس الأساس بيفضل زي ما هو.
+func _fix_viewport_scale() -> void:
+	var w := get_window()
+	if w == null:
+		return
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		print("VIEWPORT kept mobile base=", get_viewport().get_visible_rect().size, " win=", w.size)
+		return
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	print("VIEWPORT native mode=disabled win=", w.size)
+
+
 func _make_ui():
+	_fix_viewport_scale()
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	var root = Control.new()
@@ -1205,12 +1221,15 @@ func _make_ui():
 	# ٢٤-١٢ (main ١٠:٥٦): العامود كان يبدأ عند ٢٠٪ (٧٨px) وسطر «باتل رويال…» عند ٨٠–١٠٨px،
 	# فشريط الأوضاع وسطر الخريطة كانوا مرسومين فوقه. بقى يبدأ تحت السطر عند ٢٨.٥٪.
 	# ٢٩-١٢ (قرار main): صف الأنماط بقى تحت الشريط مباشرة في العمود الشمال.
-	box.anchor_top = 0.5696
-	box.anchor_bottom = 0.5696
+	# ٢٩-١٢ (عيب مقيس): كان مربوط بنسبة من فوق (0.5696) والشريط والأزرار مربوطين
+	# بإزاحات من تحت ⇒ لما الفيوبورت بقى ٥٤٠ وقف صف الأنماط تحت الشريط بـ٢٤ بكسل.
+	# بقى زي جيرانه: مرساة تحت + إزاحة ثابتة ⇒ الترتيب ثابت على أي ارتفاع.
+	box.anchor_top = 1.0
+	box.anchor_bottom = 1.0
 	box.offset_left = 0
 	box.offset_right = 0
-	box.offset_top = 0
-	box.offset_bottom = 0
+	box.offset_top = -204.0
+	box.offset_bottom = -174.0
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_END
 	box.add_theme_constant_override("separation", 4)
