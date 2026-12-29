@@ -348,6 +348,23 @@ func _load_progress() -> void:
 	# دلوقتي المعروض واللي بيتصرف من نفس المصدر: SaveSystem.coins().
 	_coins = SaveSystem.coins()
 	print("LOBBY_RP rp=", _rp, " next=", _rp_next, " ladder_rows=", _ladder.size(), " coins=", _coins, " coins_src=SaveSystem.coins")
+	# ٢٩-١٠ (main ١٠:٢١): الموسم كان مسجّل تواريخه في الملف ومفيش كود بيقراها.
+	# بنقرا ends_at من data/zone_season.json ونطبع الأيام الباقية — رقم من التشغيل.
+	if FileAccess.file_exists("res://data/zone_season.json"):
+		var _sd = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_season.json"))
+		if _sd is Dictionary:
+			var _ends := String((_sd as Dictionary).get("ends_at", ""))
+			var _starts := String((_sd as Dictionary).get("started_at", ""))
+			var _days := -1
+			if _ends != "":
+				var _e := Time.get_unix_time_from_datetime_string(_ends)
+				var _now := Time.get_unix_time_from_system()
+				_days = int(floor((_e - _now) / 86400.0))
+			print("SEASON id=", String((_sd as Dictionary).get("id", "")), " started_at=", _starts, " ends_at=", _ends, " ends_in_days=", _days)
+		else:
+			print("SEASON parse_fail")
+	else:
+		print("SEASON file_missing")
 
 
 func _tier_name() -> String:
