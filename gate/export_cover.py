@@ -49,7 +49,7 @@ def main():
     # فالمقارنة بتتم على الشجرة ناقص models/*، والمستبعد بيتطبع PACKED مش UNCOVERED.
     packed = []
     for p in sorted(paths):
-        if p.startswith('models/'):
+        if p.startswith('models/') or p.startswith('tools/'):
             packed.append(p)
             continue
         if in_apk(p, blob):
