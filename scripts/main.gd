@@ -4204,6 +4204,56 @@ func _pick_house_spots():
 			house_spots.append(Vector3(bx, Field.height(bx, bz), bz))
 			made += 1
 		print("POI ", p["name"], " placed=", made, "/", p["n"])
+func _ground_tex(pth: String):
+	# الخامات لسه مش متستوردة (مفيش .import) — بنقراها كصورة وقت التشغيل.
+	if ResourceLoader.exists(pth):
+		return load(pth)
+	var abs := ProjectSettings.globalize_path(pth)
+	if not FileAccess.file_exists(abs):
+		return null
+	var im := Image.load_from_file(abs)
+	if im == null:
+		return null
+	return ImageTexture.create_from_image(im)
+
+
+func _terrain_material():
+	# ٢٩-١٢ (main): shaders/terrain.gdshader كان موجود بـ٨ uniform ومش موصول بأي حاجة
+	# في مسار اللعب — والأرض كانت لون مسطح من _material(). ده اللي بيوصّله.
+	var sh = load("res://shaders/terrain.gdshader")
+	if sh == null:
+		print("TERRAIN_MAT ok=false reason=no_shader")
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	# الشيدر بيسمي الخانة الرابعة «grass» — خامتنا الرابعة أسفلت (الخريطة صحراء بشوارع).
+	var pairs := {
+		"sand_alb": "sand_albedo_1k.jpg", "sand_nrm": "sand_normal_1k.jpg",
+		"dirt_alb": "mud_albedo_1k.jpg", "dirt_nrm": "mud_normal_1k.jpg",
+		"rock_alb": "rock_albedo_1k.jpg", "rock_nrm": "rock_normal_1k.jpg",
+		"grass_alb": "asphalt_albedo_1k.jpg", "grass_nrm": "asphalt_normal_1k.jpg",
+	}
+	var set_n := 0
+	for k in pairs:
+		var pth := "res://assets/textures/ground/" + str(pairs[k])
+		var tx = _ground_tex(pth)
+		if tx == null:
+			print("TERRAIN_MAT missing=", pth)
+			continue
+		m.set_shader_parameter(k, tx)
+		set_n += 1
+	var det := "res://assets/textures/ground/rock_albedo_1k.jpg"
+	var dt = _ground_tex(det)
+	if dt != null:
+		m.set_shader_parameter("detail_alb", dt)
+	# مفيش أوزان رؤوس على الميش ⇒ كل الأوزان صفر ⇒ «الباقي رمل» في الشيدر. بنثبّتها صريح.
+	m.set_shader_parameter("force_sand", 1.0)
+	m.set_shader_parameter("normal_strength", 1.0)
+	print("TERRAIN_MAT ok=", set_n == 8, " uniforms_set=", set_n, " detail=", dt != null)
+	print("UNIFORMS set=", set_n, "/8")
+	return m
+
+
 func _material(color: Color, rough: float, grain: float, freq: float):
 	var m = StandardMaterial3D.new()
 	m.albedo_color = color
@@ -4250,6 +4300,12 @@ func _make_materials():
 		mats[sp[0]] = _material(sp[1], sp[2], sp[3], sp[4])
 		await get_tree().process_frame
 		print("SHADER_WARM n=", i + 1, "/", specs.size(), " key=", sp[0], " ms=", Time.get_ticks_msec() - t0)
+	# ٢٩-١٢: الأرض بتحصل على شيدر الخامات — كل مستهلكي mats["ground"] (world/terrain.gd) بياخدوه.
+	var _tm3 = _terrain_material()
+	if _tm3 != null:
+		mats["ground"] = _tm3
+	if OS.get_cmdline_user_args().has("--dayshot"):
+		_dayshot()
 
 
 # 26-12 (main ٥:٥٠): الشريط الرفيع سببه إن الشاشة كانت بتتقفل على الاتجاه من السكربت
@@ -4308,6 +4364,14 @@ func _make_environment():
 	add_child(sun)
 
 
+func _dayshot() -> void:
+	await get_tree().create_timer(6.0).timeout
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/day.png")
+	print("DAYSHOT saved w=", img.get_width(), " h=", img.get_height())
+	get_tree().quit()
+
+
 func _make_terrain():
 	var step = 4.0
 	var cells = int(HALF * 2.0 / step)
@@ -4331,7 +4395,8 @@ func _make_terrain():
 	var body = StaticBody3D.new()
 	var mi = MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = mats["ground"]
+	var _tm = _terrain_material()
+	mi.material_override = _tm if _tm != null else mats["ground"]
 	body.add_child(mi)
 	var cs = CollisionShape3D.new()
 	var tri = mesh.create_trimesh_shape()
