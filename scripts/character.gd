@@ -620,6 +620,9 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 				if game != null and self != game.player and victim != game.player:
 					_dmg *= 0.35
 				victim.take_damage(_dmg * (2.0 if head else 1.0), self, false, head)
+				# ٢٩-١٢: ضرر اللاعب بيتجمّع لشاشة النتيجة (ضرر ٢١٠٠ في الكادر القديم).
+				if game != null and self == game.player:
+					game.dmg_dealt += _dmg * (2.0 if head else 1.0)
 			else:
 				Net.hit.rpc_id(1, game.fighters.find(victim), head)
 			game.spawn_impact(end, Color(0.7, 0.05, 0.05))

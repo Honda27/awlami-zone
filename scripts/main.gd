@@ -61,6 +61,11 @@ const ZONE_DPS = [0.01, 0.02, 0.05, 0.10, 0.20, 0.40]
 var noise = FastNoiseLite.new()
 var house_spots = []
 var player
+# ٢٩-١٢: إحصائيات الماتش اللي شاشة النتيجة بتعرضها — بتتحسب أثناء اللعب.
+var dmg_dealt := 0.0
+var dist_m := 0.0
+var loot_n := 0
+var _last_pp := Vector3.INF
 # 29-12: الأنماط والتحديات — مربوطة في main، والأرقام كلها من data/zone_modes.json.
 var mode_rules = null
 var director = null
@@ -1446,6 +1451,7 @@ func _play60() -> void:
 						_fights += 1
 				await get_tree().process_frame
 		await get_tree().process_frame
+	print("PLAY60_STATS dmg=", int(dmg_dealt), " dist_m=", int(dist_m), " loot=", loot_n)
 	print("PLAY60 t=", snappedf(match_time, 0.1), " walked_m=", snappedf(_walked, 0.1), " crates_opened=", _crates,
 		" weapon_picked=", _weapon, " fights=", _fights, " shots=", _shots, " hits=", _hits, " kills=", _kills, " hp_end=", snappedf(player.hp, 0.1) if player != null else -1.0,
 		" dead=", player.dead if player != null else true)
@@ -3119,6 +3125,12 @@ func _frame_time_tick(delta: float) -> void:
 
 
 func _process(delta):
+	# ٢٩-١٢: المسافة المقطوعة — فرق الموضع الأفقي كل فريم.
+	if player != null and not player.dead:
+		var _pp: Vector3 = player.global_position
+		if _last_pp != Vector3.INF:
+			dist_m += Vector2(_pp.x - _last_pp.x, _pp.z - _last_pp.z).length()
+		_last_pp = _pp
 	if _ft_n == 0 and _ft_sum == 0.0:
 		print("FRAME_FIRST t_ms=", Time.get_ticks_msec())
 	_frame_time_tick(delta)
@@ -3698,10 +3710,13 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 	var al := alive_count()
 	var secs := int(match_time)
 	var rows := [
-		{"key": "place", "label": "الترتيب", "value": rank + 1, "of": Net.MAX_PLAYERS},
+		{"key": "place", "label": "الترتيب", "value": rank + 1, "of": bot_count + 1},
 		{"key": "kills", "label": "قتلات", "value": k, "of": 0},
-		{"key": "alive", "label": "فضلوا", "value": al, "of": Net.MAX_PLAYERS},
+		{"key": "alive", "label": "فضلوا", "value": al, "of": bot_count + 1},
 		{"key": "seconds", "label": "المدة", "value": secs, "of": 0},
+		{"key": "damage", "label": "ضرر", "value": int(dmg_dealt), "of": 0},
+		{"key": "distance", "label": "مسافة", "value": int(dist_m), "of": 0},
+		{"key": "loot", "label": "غنيمة", "value": loot_n, "of": 0},
 		{"key": "rp", "label": "RP الماتش", "value": rp_delta, "of": 0},
 		{"key": "rp_total", "label": "إجمالي RP", "value": points, "of": 0},
 		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": 0},
@@ -3723,7 +3738,8 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 		return
 	f.store_string(JSON.stringify(d))
 	f.close()
-	print("SUMMARY wrote rows=", rows.size(), " place=", rank + 1, " kills=", k, " alive=", al, " secs=", secs)
+	print("SUMMARY wrote rows=", rows.size(), " place=", rank + 1, " kills=", k, " alive=", al, " secs=", secs,
+		" dmg=", int(dmg_dealt), " dist_m=", int(dist_m), " loot=", loot_n)
 
 
 func _show_results() -> void:
@@ -5297,6 +5313,8 @@ func server_pickup(id: int, who):
 
 
 func apply_pickup(id: int, who):
+	if who == player:
+		loot_n += 1
 	var found = loot.filter(func(i): return i["id"] == id)
 	if found.is_empty():
 		return
