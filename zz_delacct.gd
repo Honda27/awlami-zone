@@ -1,7 +1,15 @@
 extends Node
 # شرط تشغيل: --delacct فقط. من غيره مفيش أي تنفيذ ولا أي مسح.
 func _ready() -> void:
-	# شرط تشغيل: --delacct أو --devid فقط.
+	# شرط تشغيل: --delacct أو --devid أو --csparse فقط.
+	if OS.get_cmdline_user_args().has("--csparse"):
+		await get_tree().process_frame
+		var cs = load("res://scripts/char_select.gd")
+		print("CSPARSE loaded=", cs != null, " parse_ok=", cs != null)
+		var rf := FileAccess.file_exists("res://data/roster.json")
+		print("CSPARSE roster_json=", rf)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--devid"):
 		await get_tree().process_frame
 		print("DEVID exists=", FileAccess.file_exists("user://nakama.json"))
