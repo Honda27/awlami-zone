@@ -125,6 +125,10 @@ CONTAINERS = [
 
 SPAWN = {
     "seed": 20261229,
+    # الخريطة فيها ~٢٧٩١ نقطة مبنى، فقاعدة «لكل مبنى» لوحدها بتطلع ٩٠٠٠+ غنيمة.
+    # السقوف دي بتخلي الكثافة مضبوطة على الخريطة الكبيرة.
+    "max_ground_items": 1200,
+    "max_containers": 600,
     "per_building": {"ground_items": [1, 2], "containers": {"chest": 0.55, "ammo_box": 0.30}},
     "hot_container_every": 10,
     "ground_scatter": {"count": 45, "radius_m": 1240},

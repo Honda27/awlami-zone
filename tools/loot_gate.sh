@@ -48,6 +48,15 @@ set -e
 say "LOOT_GATE stage2 rc=$rc2 wall_s=$(( $(date +%s) - t0 ))"
 
 ok=1
+# ٣٠-١٢: سقف الكثافة — ١٢٠٠ فرش + ٦٠٠ صندوق = ١٨٠٠ عقدة لوت في الماتش كحد أقصى.
+LOWN=$(grep -aoE 'LOOTGATE_SPAWN .*' "$LOG" | tail -1 | grep -oE 'loot_now=[0-9]+' | cut -d= -f2)
+if [ -n "${LOWN:-}" ]; then
+  say "LOOT_GATE density loot_now=$LOWN cap=1800"
+  [ "$LOWN" -le 1800 ] || { ok=0; say "LOOT_GATE density_fail loot_now=$LOWN > 1800"; }
+else
+  ok=0
+  say "LOOT_GATE density_fail loot_now_missing"
+fi
 grep -aq 'LOOTGATE_OK 1' "$LOG" || ok=0
 grep -aq 'LOOTGATE_MATCH_OK 1' "$LOG" || ok=0
 [ "$rc1" = "0" ] || ok=0
