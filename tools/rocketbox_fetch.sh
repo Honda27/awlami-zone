@@ -2,7 +2,7 @@
 # tools/rocketbox_fetch.sh — ٤ شخصيات Rocketbox بس (sparse checkout، مش ١٠ جيجا) + تحويل لـglb.
 # usage: bash tools/rocketbox_fetch.sh [outdir]
 set -uo pipefail
-OUT="${1:-models/char/rocketbox}"
+OUT="$(pwd)/${1:-models/char/rocketbox}"
 SRC=/tmp/rocketbox
 BIN=/tmp/fbx2gltf
 REPO=https://github.com/microsoft/Microsoft-Rocketbox
@@ -12,10 +12,10 @@ mkdir -p "$OUT"
 if [ ! -d "$SRC/.git" ]; then
   echo "== sparse clone Rocketbox (4 avatars only)"
   git clone --filter=blob:none --sparse --depth 1 "$REPO" "$SRC" || exit 1
-  cd "$SRC" || exit 1
   paths=""
   for a in $AVS; do paths="$paths Assets/Avatars/Adults/$a"; done
-  git sparse-checkout set $paths || exit 1
+  # من غير cd — الـOUT نسبي والـcwd لازم يفضل جذر المشروع
+  git -C "$SRC" sparse-checkout set $paths || exit 1
   echo "ROCKETBOX checkout dirs=$(echo $paths | wc -w) size=$(du -sh "$SRC" | cut -f1)"
 fi
 
