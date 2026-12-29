@@ -19,6 +19,35 @@ var bird_mm: MultiMeshInstance3D = null
 
 var _feetneg_done := false
 var civ := []      # {pos, dir, speed, target, phase}
+# ٢٩-١٢ (main): شبكة الشوارع — نقاط كل ~١٢ متر على الطرق من data/map_masaken_el_salam.json.
+# التوزيع بقى على الشبكة مش على دايرة حوالين نقطة واحدة.
+var road_pts: Array = []
+
+
+func set_road_points(pts: Array) -> void:
+	road_pts = pts
+	print("LIFE_ROADS points=", road_pts.size())
+
+
+func _pick_road_point(focal: Vector3, rmax: float) -> Array:
+	if road_pts.size() == 0:
+		return []
+	for _i in 60:
+		var e: Dictionary = road_pts[_rng.randi_range(0, road_pts.size() - 1)]
+		var p: Vector3 = e["pos"]
+		if focal != Vector3.ZERO and Vector2(p.x - focal.x, p.z - focal.z).length() > rmax:
+			continue
+		return [p, e["dir"]]
+	return []
+
+
+func road_len_within(focal: Vector3, rmax: float, spacing: float) -> float:
+	var n := 0
+	for e in road_pts:
+		var p: Vector3 = e["pos"]
+		if Vector2(p.x - focal.x, p.z - focal.z).length() <= rmax:
+			n += 1
+	return float(n) * spacing
 var cars := []     # {pos, dir, speed, target}
 var birds := []    # {ang, radius, alt, speed, phase}
 var civ_count := 0
@@ -424,8 +453,15 @@ func _spawn_civilians(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 	var near_n := int(round(float(n) * 0.65))
 	center = focal
 	for i in near_n:
-		var p := _pick_point(10.0, 48.0, true)
-		var t := _pick_point(10.0, 48.0, true)
+		var rp := _pick_road_point(focal, 500.0)
+		var p: Vector3
+		var t: Vector3
+		if rp.size() == 2:
+			p = rp[0]
+			t = p + (rp[1] as Vector3) * 12.0
+		else:
+			p = _pick_point(10.0, 48.0, true)
+			t = _pick_point(10.0, 48.0, true)
 		civ.append({
 			"pos": p, "target": t, "speed": _rng.randf_range(0.9, 1.7),
 			"phase": _rng.randf() * TAU,
@@ -433,8 +469,15 @@ func _spawn_civilians(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 		civ_count += 1
 	center = saved
 	for i in n - near_n:
-		var p2 := _pick_point(8.0, 120.0, true)
-		var t2 := _pick_point(8.0, 120.0, true)
+		var rp2 := _pick_road_point(focal, 900.0)
+		var p2: Vector3
+		var t2: Vector3
+		if rp2.size() == 2:
+			p2 = rp2[0]
+			t2 = p2 + (rp2[1] as Vector3) * 12.0
+		else:
+			p2 = _pick_point(8.0, 120.0, true)
+			t2 = _pick_point(8.0, 120.0, true)
 		civ.append({
 			"pos": p2, "target": t2, "speed": _rng.randf_range(0.9, 1.7),
 			"phase": _rng.randf() * TAU,
@@ -449,14 +492,28 @@ func _spawn_cars(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 	var near_n := int(round(float(n) * 0.7))
 	center = focal
 	for i in near_n:
-		var p := _pick_point(15.0, 55.0, true)
-		var t := _pick_point(15.0, 55.0, true)
+		var rp := _pick_road_point(focal, 500.0)
+		var p: Vector3
+		var t: Vector3
+		if rp.size() == 2:
+			p = rp[0]
+			t = p + (rp[1] as Vector3) * 40.0
+		else:
+			p = _pick_point(15.0, 55.0, true)
+			t = _pick_point(15.0, 55.0, true)
 		cars.append({"pos": p, "target": t, "speed": _rng.randf_range(6.0, 12.0)})
 		car_count += 1
 	center = saved
 	for i in n - near_n:
-		var p2 := _pick_point(20.0, 140.0, true)
-		var t2 := _pick_point(20.0, 140.0, true)
+		var rp2 := _pick_road_point(focal, 900.0)
+		var p2: Vector3
+		var t2: Vector3
+		if rp2.size() == 2:
+			p2 = rp2[0]
+			t2 = p2 + (rp2[1] as Vector3) * 40.0
+		else:
+			p2 = _pick_point(20.0, 140.0, true)
+			t2 = _pick_point(20.0, 140.0, true)
 		cars.append({"pos": p2, "target": t2, "speed": _rng.randf_range(6.0, 12.0)})
 		car_count += 1
 

@@ -59,6 +59,25 @@ func build(host) -> void:
 		_focal = Vector3(_pp.x, 0.0, _pp.z)
 		_fsrc = "player_spawn"
 	print("LW_LIFE_FOCAL ref=", _focal.snapped(Vector3(0.1, 0.1, 0.1)), " source=", _fsrc)
+	# ٢٩-١٢ (main): شبكة شوارع من الخريطة — كل ~١٢ متر نقطة باتجاهها.
+	life.set_road_points(_build_road_points(12.0))
+	# ٢٩-١٢ (main): الكثافة بالطول مش بالعدد. ٤ مدني لكل ١٠٠ متر شارع في نطاق ٤٠٠ متر
+	# من نقطة اللعب، و٠٫٦ عربية لكل ١٠٠ متر. العدد بيطلع من طول الشبكة نفسه.
+	var _play_len: float = life.road_len_within(_focal, 400.0, 12.0)
+	# ٦ مدني و١٫٢ عربية لكل ١٠٠ متر — الرقم اللي بيخلي LIFE_IN_FRAME (٣ مدنيين + عربية
+	# في ٣٠ متر) يعدّي من أي نقطة على الشارع. قابل للتغيير بـ--lwcivdensity/--lwcardensity.
+	var _civ_per_100 := _argf("--lwcivdensity", 6.0)
+	var _car_per_100 := _argf("--lwcardensity", 2.5)
+	var _need_civ := int(ceil(_play_len / 100.0 * _civ_per_100))
+	var _need_car := int(ceil(_play_len / 100.0 * _car_per_100))
+	if _need_civ > _lc:
+		_lc = _need_civ
+	if _need_car > _lcar:
+		_lcar = _need_car
+	print("CIV_DENSITY play_road_km=", snappedf(_play_len / 1000.0, 0.01),
+		" target_civ_per_100m=", _civ_per_100, " civilians=", _lc, " actual_per_100m=",
+		snappedf(float(_lc) / maxf(0.01, _play_len / 100.0), 0.01),
+		" cars=", _lcar, " cars_per_100m=", snappedf(float(_lcar) / maxf(0.01, _play_len / 100.0), 0.01))
 	life._spawn_civilians(_lc, _focal)
 	life._spawn_cars(_lcar, _focal)
 	# ٢٩-١٢ (main): ٩ سكان حقيقيين على ٩ شوارع مقاسة — التفاصيل في lw_npc_life.gd
@@ -1701,6 +1720,18 @@ func tick(delta: float) -> void:
 				var pp4: Vector3 = (n4 as Node3D).global_position
 				if Vector2(pp4.x - rp4.x, pp4.z - rp4.z).length() <= 50.0:
 					nan4 += 1
+		var _c30 := 0
+		var _k30 := 0
+		for _c in life.civ:
+			var _p: Vector3 = _c.get("pos", Vector3.ZERO)
+			if Vector2(_p.x - rp4.x, _p.z - rp4.z).length() <= 30.0:
+				_c30 += 1
+		for _cr in life.cars:
+			var _q: Vector3 = _cr.get("pos", Vector3.ZERO)
+			if Vector2(_q.x - rp4.x, _q.z - rp4.z).length() <= 30.0:
+				_k30 += 1
+		print("LIFE_IN_FRAME r=30m civilians=", _c30, " cars=", _k30,
+			" ok=", (_c30 >= 3 and _k30 >= 1), " ref=", rp4.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=", ref_src)
 		print("RESIDENTS_MOVE moving=", life.residents_moving(), " of=", life.residents.size(),
 			" pos0=", (life.residents[0]["pos"] as Vector3).snapped(Vector3(0.1, 0.1, 0.1)) if life.residents.size() > 0 else Vector3.ZERO)
 		print("LIFE_NEAR r=50m civilians=", nc4, " cars=", ncar4, " animals=", nan4,
@@ -1991,3 +2022,40 @@ func shot_now(path: String) -> bool:
 	print("LW_SHOT path=", path, " bytes=", bytes, " ok=", ok,
 		" w=", img.get_width(), " h=", img.get_height(), " err=", err)
 	return ok
+
+
+# نقاط شبكة الشوارع من data/map_masaken_el_salam.json — كل ~spacing متر على كل طريق.
+func _build_road_points(spacing: float) -> Array:
+	var out: Array = []
+	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+	if f == null:
+		print("LW_ROADS FAIL open")
+		return out
+	var data = JSON.parse_string(f.get_as_text())
+	f.close()
+	if data == null or not (data is Dictionary):
+		print("LW_ROADS FAIL parse")
+		return out
+	var total_len := 0.0
+	for r in (data.get("roads", []) as Array):
+		var pts: Array = r.get("pts", [])
+		if pts.size() < 2:
+			continue
+		for i in range(0, pts.size() - 1):
+			var a := Vector3(float(pts[i][0]), 0.0, float(pts[i][1]))
+			var b := Vector3(float(pts[i + 1][0]), 0.0, float(pts[i + 1][1]))
+			var seg := b - a
+			var L := seg.length()
+			if L < 0.5:
+				continue
+			total_len += L
+			var d := seg / L
+			var steps := maxi(1, int(L / spacing))
+			for k in steps:
+				var p := a + seg * (float(k) / float(steps))
+				var y := 0.0
+				if H != null and H.game != null and H.game.has_method("height_at"):
+					y = float(H.game.height_at(p.x, p.z))
+				out.append({"pos": Vector3(p.x, y, p.z), "dir": d})
+	print("LW_ROADS points=", out.size(), " total_km=", snappedf(total_len / 1000.0, 0.01), " spacing_m=", spacing)
+	return out
