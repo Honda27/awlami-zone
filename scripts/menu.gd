@@ -3270,9 +3270,9 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 	var gun: Node3D = null
 	var gk := 1.0
 	for _gp in ["res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__Barrel_Pistol_2.glb",
-			"res://addons-unused/weapons/modern_tactical_carbine.glb",
-			"res://addons-unused/weapons/compact_submachine_gun.glb",
-			"res://addons-unused/weapons/pump_action_shotgun.glb",
+			"res://assets/library/weapons-polyy/modern_tactical_carbine.glb",
+			"res://assets/library/weapons-polyy/compact_submachine_gun.glb",
+			"res://assets/library/weapons-polyy/pump_action_shotgun.glb",
 			"res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__Barrel_Single.glb"]:
 		# 28-12: في الحزمة المصدّرة الملف الخام مش موجود، بس remap الـ.import موجود —
 		# فبنفحص ResourceLoader كمان، مش FileAccess لوحده.

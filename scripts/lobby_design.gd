@@ -1114,7 +1114,7 @@ func _attach_weapon() -> void:
 	if hand < 0:
 		print("LOBBY_DESIGN no_hand_bone")
 		return
-	var wp := "res://addons-unused/weapons/modern_tactical_carbine.glb"
+	var wp := "res://assets/library/weapons-polyy/modern_tactical_carbine.glb"
 	var gun: Node3D = null
 	if ResourceLoader.exists(wp):
 		var wps: PackedScene = load(wp)
