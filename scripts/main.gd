@@ -3257,7 +3257,9 @@ func _process(delta):
 			_rss_tick_n += 1
 			print("RSS_TICK n=", _rss_tick_n, " t=", snappedf(float(_now) / 1000.0, 0.01),
 				" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
-				" nodes=", get_tree().get_node_count() if get_tree() != null else -1)
+				" nodes=", get_tree().get_node_count() if get_tree() != null else -1,
+				" tex_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0),
+				" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0))
 	# ٢٩-١٢: المسافة المقطوعة — فرق الموضع الأفقي كل فريم.
 	if player != null and not player.dead:
 		var _pp: Vector3 = player.global_position
@@ -4949,6 +4951,16 @@ func _apply_mem_toggles() -> void:
 		vp.msaa_2d = Viewport.MSAA_DISABLED
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		print("MEM_TOGGLE msaa=off rss_mb=", _proc_kb("VmRSS"))
+	if a.has("--shadow2s"):
+		# أطلس أصغر + ٢ splits بدل ٤ — إعداد يتشحن، مش تنازل للقطة.
+		ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", 2048)
+		ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size.mobile", 2048)
+		var ns := 0
+		for l2 in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+			var dl := l2 as DirectionalLight3D
+			dl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			ns += 1
+		print("MEM_TOGGLE shadow=2splits_atlas2048 lights=", ns, " rss_mb=", _proc_kb("VmRSS"))
 	if a.has("--lownoshadow"):
 		var n := 0
 		for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
