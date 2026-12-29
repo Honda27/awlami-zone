@@ -2563,11 +2563,13 @@ func _sun_shadow_tick() -> void:
 		if _sun_ref == null:
 			return
 		print("SUNSHADOW found group=", suns.size(), " was_m=", snappedf(_sun_ref.directional_shadow_max_distance, 0.1))
-	if _sun_ref.directional_shadow_max_distance != 60.0:
-		_sun_ref.directional_shadow_max_distance = 60.0
+	# ٢٩-١٢ (main): المشهد ميفرضش رقم — بياخد اللي اللاعب مختاره من settings.gd.
+	var _want: float = Settings.shadow_distance()
+	if absf(_sun_ref.directional_shadow_max_distance - _want) > 0.01:
+		_sun_ref.directional_shadow_max_distance = _want
 		if not _sun_tick_logged:
 			_sun_tick_logged = true
-			print("SUNSHADOW set max_distance_m=60")
+			print("SUNSHADOW set max_distance_m=", snappedf(_want, 0.1), " from=settings quality=", Settings.quality)
 
 
 func _zone_mm_ranged(nm: String, mesh: ArrayMesh, xfs: Array, r0: float, r1: float) -> int:

@@ -5,6 +5,8 @@ const PATH := "user://settings.cfg"
 const QUALITY_NAMES := ["منخفضة", "متوسطة", "عالية"]
 
 var quality := 2
+# ٢٩-١٢ (main): حرس — apply_all هي المالك الوحيد لمسافة الظل، و`applied` بيقول اتشغلت ولا لأ.
+var applied := false
 var volume := 80
 var sense := 1.0
 var touch_scale := 1.0
@@ -81,7 +83,13 @@ func apply_all(tree: SceneTree) -> void:
 		if l is DirectionalLight3D:
 			l.shadow_enabled = quality > 0
 			l.directional_shadow_max_distance = [40.0, 90.0, 160.0][clampi(quality, 0, 2)]
+	applied = true
 	print("SETTINGS applied volume_db=", snappedf(AudioServer.get_bus_volume_db(bus), 0.1), " suns=", lights.size(), " shadow_on=", quality > 0)
+
+
+# ٢٩-١٢ (main): مصدر واحد لمسافة الظل — المشهد يقرا من هنا، مفيش أرقام ظل في سكربتات المشهد.
+func shadow_distance() -> float:
+	return [40.0, 90.0, 160.0][clampi(quality, 0, 2)]
 
 
 func quality_name() -> String:

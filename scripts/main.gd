@@ -1500,6 +1500,41 @@ func _shots3_grab(tag: String) -> void:
 		print("SHOTS3 saved ", tag, " t=", snappedf(float(match_time), 0.1))
 
 
+func _sdcap() -> void:
+	# أداة التقاط مؤقتة (مش جزء من اللعبة): كاميرا اللاعب على الأرض في نقطة ثابتة + كادر.
+	var _pos := Vector2(298.4, -106.1)
+	for _a in OS.get_cmdline_user_args():
+		if _a.begins_with("--at="):
+			var _p: PackedStringArray = _a.substr(5).split(",")
+			if _p.size() == 2:
+				_pos = Vector2(float(_p[0]), float(_p[1]))
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 30000:
+		await get_tree().process_frame
+	if player == null:
+		print("SDCAP no_player")
+		get_tree().quit()
+		return
+	player.global_position = Vector3(_pos.x, height_at(_pos.x, _pos.y) + 1.2, _pos.y)
+	player.velocity = Vector3.ZERO
+	for _i in 10:
+		await get_tree().process_frame
+	for _l in get_tree().get_nodes_in_group("sun"):
+		if _l is DirectionalLight3D:
+			var _d := _l as DirectionalLight3D
+			if OS.get_cmdline_user_args().has("--nodshadow"):
+				_d.shadow_enabled = false
+				print("SDCAP shadows OFF")
+			print("SDCAP sun max_dist=", snappedf(_d.directional_shadow_max_distance, 0.1), " shadow=", _d.shadow_enabled, " energy=", snappedf(_d.light_energy, 0.01))
+	var _cam := get_viewport().get_camera_3d()
+	print("SDCAP pos=", player.global_position, " on_floor=", player.is_on_floor(), " cam=", (_cam.global_position if _cam != null else Vector3.ZERO), " cam_rot=", (_cam.rotation_degrees if _cam != null else Vector3.ZERO))
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/town_sd.png")
+	print("SDCAP saved ", img.get_width(), "x", img.get_height())
+	get_tree().quit()
+
+
 func _hudshot() -> void:
 	# 24-12 (main ٥:٢٦): تحت xvfb الفريم بياخد ١٠٠+ ملي ثانية، فـ٢٠٠ فريم انتظار = ٢٥ ثانية
 	# زيادة على تحميل العالم ⇒ الرن بيتقطع قبل الحفظ. مع --fastshot بننزّل اللاعب فورًا
@@ -2061,7 +2096,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -2089,6 +2124,8 @@ func _ready():
 		_match60.call_deferred()
 	if OS.get_cmdline_user_args().has("--play60"):
 		_play60.call_deferred()
+	if OS.get_cmdline_user_args().has("--sdcap"):
+		_sdcap.call_deferred()
 	if OS.get_cmdline_user_args().has("--movetest"):
 		_movetest.call_deferred()
 	if OS.get_cmdline_user_args().has("--walktest"):
@@ -2185,6 +2222,21 @@ func _ready():
 	_spawn_ual_characters()
 	_load_progress("الشخصيات")
 	Settings.apply_all(get_tree())
+	# ٢٩-١٢: جرد الإضاءة — كل DirectionalLight في الشجرة وقيمه، ومين في مجموعة sun.
+	for _l in get_tree().get_nodes_in_group("sun"):
+		if _l is DirectionalLight3D:
+			var _d := _l as DirectionalLight3D
+			print("SUN_AUDIT grp=sun name=", _d.name, " shadow=", _d.shadow_enabled,
+				" max_dist=", snappedf(_d.directional_shadow_max_distance, 0.1),
+				" energy=", snappedf(_d.light_energy, 0.01), " rot=", _d.rotation_degrees)
+	var _all := 0
+	for _n in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+		_all += 1
+		var _d2 := _n as DirectionalLight3D
+		print("SUN_AUDIT all name=", _d2.name, " in_group=", _d2.is_in_group("sun"),
+			" shadow=", _d2.shadow_enabled, " max_dist=", snappedf(_d2.directional_shadow_max_distance, 0.1),
+			" energy=", snappedf(_d2.light_energy, 0.01))
+	print("SUN_AUDIT total_directional=", _all)
 	_lock_landscape()
 	_load_progress("الإعدادات")
 	await get_tree().process_frame
@@ -2264,6 +2316,11 @@ func _ready():
 	if player:
 		layer.add_child(hud)
 	Net.game = self
+	if Settings.applied:
+		print("SETTINGS_GUARD ok applied=true quality=", Settings.quality, " shadow_m=", snappedf(Settings.shadow_distance(), 0.1))
+	else:
+		print("SETTINGS_GUARD FAIL applied=false — apply_all لم تُنفّذ، الشمس على قيمة الإقلاع")
+		push_warning("SETTINGS_GUARD FAIL: Settings.apply_all لم تُنفّذ قبل جاهزية الماتش")
 	print("READY_END t_ms=", Time.get_ticks_msec())
 
 
