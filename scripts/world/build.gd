@@ -28,6 +28,12 @@ var _spread_batches := 0
 # كل مرحلة بقت بتقف بعدها فريم كامل، والفريم الواحد مش بيعدي مرحلة واحدة.
 # ٢٨-١٢ (main ١٨:٤٩): الرام هي اللي بتقتل الرن (الاستوديو: موت عند ١٤–١٧ ث جوه بناء البلدة).
 # كل خطوة بقت تطبع ذروة الرام بعدها، و--preview بيبني أقل عدد خطوات يكفي للقطة.
+# شرط التشغيل: --rsspost بس. بيطبع الرام بين خطوات آخر البناء.
+func _rss_step(tag: String) -> void:
+	if OS.get_cmdline_user_args().has("--rsspost"):
+		print("RSS_STEP ", tag, " rss_mb=", rss_mb(), " at=", Time.get_ticks_msec())
+
+
 func rss_mb() -> int:
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
 	if f == null:
@@ -242,9 +248,13 @@ func run(g):
 	H.terrain_report()
 	H.loot_model_report()
 	H.name_unnamed_nodes()
+	_rss_step("name_nodes")
 	H.merge_unnamed_statics()
+	_rss_step("merge_statics")
 	H.hide_probe()
+	_rss_step("hide_probe")
 	H.dedupe_materials()
+	_rss_step("dedupe_materials")
 	H.mem_report()
 	H.map_shot()
 	H.build_surface_grid()

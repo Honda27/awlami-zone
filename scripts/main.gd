@@ -2264,6 +2264,7 @@ func _ready():
 	world.name = "World"
 	add_child(world)
 	await world.build(self)
+	_rssp("after_world_build")
 	# 24-12 (main ١:٠٦): الميني-ماب الموحّد — كان في الريبو ومفيش حاجة بتستدعيه.
 	# بياخد مصدره من World.street_roads اللي _make_streets() بتملاها.
 	var _mm_script = preload("res://scripts/zone_minimap.gd")
@@ -2272,12 +2273,14 @@ func _ready():
 	add_child(_mm)
 	_mm.setup(null, self)
 	print("ZONEMM spawned")
+	_rssp("after_minimap")
 	_load_progress("العالم")
 	await get_tree().process_frame
 	env_node = Env.new()
 	env_node.name = "Env"
 	add_child(env_node)
 	env_node.build(self)
+	_rssp("after_env")
 	# 29-12: قياس الضباب والكاميرا الفعليين — الكادر بيقارن قبل/بعد من السطر ده.
 	var _we0 = env_node.get("world_env")
 	if _we0 != null:
@@ -2291,13 +2294,17 @@ func _ready():
 	_load_progress("البيئة")
 	await get_tree().process_frame
 	_make_sounds()
+	_rssp("after_sounds")
 	_load_progress("الصوت")
 	_make_zone()
+	_rssp("after_zone")
 	_load_progress("المنطقة")
 	await get_tree().process_frame
 	_spawn_vehicles()
+	_rssp("after_vehicles")
 	_load_progress("المركبات")
 	_spawn_ual_characters()
+	_rssp("after_characters")
 	_load_progress("الشخصيات")
 	Settings.apply_all(get_tree())
 	# ٢٩-١٢: جرد الإضاءة — كل DirectionalLight في الشجرة وقيمه، ومين في مجموعة sun.
@@ -4841,6 +4848,13 @@ func _do_nodecount(_sample: int) -> void:
 		" shapes=", int(_counts.get("CollisionShape3D", 0)), " static=", int(_counts.get("StaticBody3D", 0)),
 		" mesh=", int(_counts.get("MeshInstance3D", 0)), " mm=", int(_counts.get("MultiMeshInstance3D", 0)),
 		" rss_mb=", snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1))
+
+
+# شرط التشغيل: --rsspost بس. بيطبع الرام بعد كل مرحلة ما بعد بناء العالم.
+func _rssp(tag: String) -> void:
+	if OS.get_cmdline_user_args().has("--rsspost"):
+		var _r: int = world.rss_mb() if world != null and world.has_method("rss_mb") else -1
+		print("RSS_POST ", tag, " rss_mb=", _r, " at=", Time.get_ticks_msec())
 
 
 func _xpneed_check() -> void:

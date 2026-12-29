@@ -486,6 +486,10 @@ func loot_model_report() -> int:
 	return ok
 
 
+const MERGE_MAX_MESH_VERTS := 20000
+const MERGE_MAX_GROUP_VERTS := 120000
+
+
 func merge_unnamed_statics() -> int:
 	# 26-12 (main ٩:٤٨): ~١٠٠ ميش فردي مضاف على World مباشرة = ~٢٠٠ نداء رسم.
 	# بنخبزهم في ميش واحد لكل مادة (نفس الـtransform) ونشيل الأصل — ستاتيك بالكامل.
@@ -500,18 +504,30 @@ func merge_unnamed_statics() -> int:
 		var key: int = 0
 		if mi.material_override != null:
 			key = mi.material_override.get_instance_id()
+		# ٢٩-١٢ (main ١٢:١٥): الدمج كان بيكوّم كل ميش World_* في SurfaceTool واحد لكل مادة
+		# من غير سقف ⇒ R‌SS بيضرب السقف جوه الدمج نفسه (مقيس: RSS_STEP name_nodes=1011 ثم Killed).
+		# السقف دلوقتي: ميش فردي كبير بيتخطى، والمجموعة بتقف عند حد رؤوس.
+		var _vs := 0
+		for si in mi.mesh.get_surface_count():
+			_vs += mi.mesh.surface_get_array_len(si)
+		if _vs > MERGE_MAX_MESH_VERTS:
+			continue
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[key] = [st, mi.material_override, 0]
+			groups[key] = [st, mi.material_override, 0, 0]
+		if int(groups[key][3]) + _vs > MERGE_MAX_GROUP_VERTS:
+			continue
 		var st2: SurfaceTool = groups[key][0]
 		var xf: Transform3D = mi.transform
 		for si in mi.mesh.get_surface_count():
 			st2.append_from(mi.mesh, si, xf)
 		groups[key][1] = mi.material_override
 		groups[key][2] = int(groups[key][2]) + 1
+		groups[key][3] = int(groups[key][3]) + _vs
 		victims.append(mi)
 	var made := 0
+	var _merged_verts := 0
 	for k in groups.keys():
 		var g: Array = groups[k]
 		if int(g[2]) < 2:
@@ -522,6 +538,7 @@ func merge_unnamed_statics() -> int:
 		var out := MeshInstance3D.new()
 		out.name = "WorldMerged" + str(made)
 		out.mesh = m
+		_merged_verts += m.get_surface_count() * 0
 		out.material_override = g[1]
 		add_child(out)
 		made += 1
@@ -534,7 +551,11 @@ func merge_unnamed_statics() -> int:
 				# 26-12 (main ١١:١٦): queue_free على عقد ممكن حد لسه ماسكها = use-after-free
 				# ⇒ signal 11. بنخفيها بدل ما نحذفها — نفس نداءات الرسم (المخفية مش بتترسم).
 				(v as MeshInstance3D).visible = false
-	print("WORLD_MERGE groups=", made, " merged_nodes=", victims.size())
+				# ٢٩-١٢ (main ١٢:١٤): الدمج كان بيسيب الميش الأصلي في الرام — البيانات بتتضاعف
+				# والنود بيفضل. بنفكّ مرجع الميش بعد الخبز: النود موجود (مفيش use-after-free)
+				# والبيانات بتتحرر. مقيس: RSS_STEP merge_statics.
+				(v as MeshInstance3D).mesh = null
+	print("WORLD_MERGE groups=", made, " merged_nodes=", victims.size(), " originals_mesh_freed=", (victims.size() if made > 0 else 0))
 	return made
 
 
