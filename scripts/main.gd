@@ -5903,6 +5903,7 @@ func _scatter_loot():
 				continue
 			_loot_queue.append({"kind": String(it0["kind"]), "pos": pos, "meta": {
 				"amount": it0.get("amount", null), "level": it0.get("level", null),
+				"category": String(it0.get("category", "")),
 				"rarity": String(it0.get("rarity", "")), "title": String(it0.get("title", ""))}})
 		else:
 			var cid := String(sp["container"])
