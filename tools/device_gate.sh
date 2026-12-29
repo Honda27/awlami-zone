@@ -44,7 +44,9 @@ adb exec-out screencap -p > "$OUT/shot_tap_char.png"
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx.txt" 2>/dev/null || true
 CRASH=0
-grep -qE 'FATAL EXCEPTION|has died|ANR in' "$OUT/logcat.txt" && CRASH=1
+# ٢٩-١٢: الفحص القديم كان بيمسك «has died» لأي تطبيق على الجهاز (جوجل مابس مثلاً)
+# فكان بيعلن crash وهو كاذب. الفحص بقى مربوط بحزمتنا بالاسم.
+grep -qE 'FATAL EXCEPTION|ANR in com\.awlami\.zone|Process com\.awlami\.zone.*has died|Force finishing activity.*com\.awlami\.zone' "$OUT/logcat.txt" && CRASH=1
 RES=$(python3 - "$OUT" <<'PY'
 import sys, zlib, struct, os
 out=sys.argv[1]

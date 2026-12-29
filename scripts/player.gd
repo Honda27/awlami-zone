@@ -509,6 +509,9 @@ func _unhandled_input(event):
 	elif event is InputEventKey and not event.pressed and event.physical_keycode == KEY_G:
 		# 22-12: سيب زرار القنبلة = ارمي (زي PUBG: دوس تصوّب، سيب ترمي)
 		action("grenade")
+	elif Input.is_action_just_pressed("fire"):
+		# ٢٩-١٢ (main ١٠:٢٤): زرار النار على الشاشة بيوصل لنفس مسار الضرب.
+		action("fire")
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_SPACE:
@@ -668,7 +671,31 @@ static var perf_move_us := 0
 static var perf_grass_us := 0
 
 
+func _move_axis() -> Vector2:
+	# ٢٩-١٢ (main ١٠:٢٤): مسار واحد للحركة — أكشنات [input] (لمس/جيم باد) + مفاتيح الكيبورد
+	# كـfallback. من غير كده الموبايل كان على مسار تاني خالص والكيبورد شغال لوحده.
+	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if v == Vector2.ZERO:
+		# fallback: كيبورد بالحرف لو الأكشنات مش متسجلة (نسخة قديمة من project.godot)
+		v = Vector2(
+			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	return v
+
+
+var _log_n := 0
+
+
 func _physics_process(delta):
+	# ٢٩-١٢ (main ١٠:٢٦): لوج مراحل اللعب — طيارة/قفزة/برشوت/أرض.
+	_log_n += 1
+	if _log_n % 30 == 0 and rig != null and cam != null:
+		var _cg: float = cam.global_position.distance_to(global_position + Vector3(0, 1.8, 0))
+		print("PLAYER air=", air, " visible=", rig.visible, " cam_gap=", snappedf(_cg, 0.01), " pos=", global_position.snapped(Vector3(0.01, 0.01, 0.01)))
+		if game != null:
+			var _pl = game.get("plane")
+			var _pp: Vector3 = (_pl.global_position if _pl != null else Vector3.ZERO)
+			print("PLANE exists=", _pl != null, " pos=", _pp.snapped(Vector3(0.1, 0.1, 0.1)), " moving=", _pp.length() > 0.01)
 	_gt += delta * 1000.0
 	var _pt0 := Time.get_ticks_usec()
 	_update_arc()
@@ -700,14 +727,10 @@ func _phys_body(delta):
 	var keys := Vector2.ZERO
 	if game != null and game.player == self:
 		if not dead:
-			Net.local_input = Vector2(
-				float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-				float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+			Net.local_input = _move_axis()
 		keys = Net.local_input
 	else:
-		keys = Vector2(
-			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+		keys = _move_axis()
 	var wish = (keys + move_input).limit_length(1.0)
 	var move = Basis(Vector3.UP, yaw) * Vector3(wish.x, 0, wish.y)
 	rotation.y = yaw
@@ -719,6 +742,14 @@ func _phys_body(delta):
 		if _plane_t0_ms == 0:
 			_plane_t0_ms = GameClock.now_ms()
 		plane_time = GameClock.elapsed_s(_plane_t0_ms)
+		# ٢٩-١٢ (main ١٠:٢٦): لو الطيارة مش موجودة اللاعب كان بيقعد مخفي في الهوا للأبد
+		# («الشخصية مختفية» + «مفيش طيارة»). مفيش طيارة ⇒ برشوت مباشر من الجو.
+		if game.plane == null:
+			print("PLANE exists=false => air=chute at t=", snappedf(plane_time, 0.1))
+			air = "chute"
+			rig.visible = true
+			velocity = Vector3(0.0, -2.0, 0.0)
+			return
 		global_position = game.plane.global_position + Vector3(-42.0, -2.0, 0)
 		rig.visible = false
 		if plane_time >= PLANE_MAX_SEC or game.plane.global_position.x > game.HALF - 30.0:
@@ -1011,7 +1042,7 @@ func _update_camera(delta):
 		height = HEIGHTS[stance] - 0.18
 	# 22-12: لما الكاميرا تقرب من اللاعب (سبرينج بيصطدم بالأرض وقت الميل لفوق)
 	# جسم اللاعب كان بيملا ركن الشاشة — بنخفيه لما المسافة تقل عن ١.١ م
-	var cam_gap: float = cam.global_position.distance_to(global_position + Vector3(0, height, 0))
+	var cam_gap: float = cam.global_position.distance_to(global_position + Vector3(0, 1.8, 0))
 	if air != "plane":
 		# 22-12: الإخفاء بقى للحالة القصوى بس (أقل من ٠.٦ م) — الكتف/الراس يفضلوا باينين
 		rig.visible = (not fpp) and cam_gap > 0.9
