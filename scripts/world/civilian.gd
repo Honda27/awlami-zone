@@ -15,6 +15,10 @@ func _ready() -> void:
 	_phase = randf() * 6.2831
 
 
+static var _anim_warned := {}
+var _walk_clip := ""
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	var w: float = speed / maxf(span, 1.0)
@@ -25,5 +29,21 @@ func _process(delta: float) -> void:
 	if absf(fwd) > 0.05:
 		var yaw: float = atan2(dir.x * signf(fwd), dir.z * signf(fwd))
 		rotation.y = lerp_angle(rotation.y, yaw, 0.12)
+	# ٢٩-١٢: "walk" مش اسم كليب في الموديلات (الأسماء من glTF) — كان بيطبع
+	# Animation not found أكتر من ١٠٠٠ مرة في الرن. بنختار أقرب كليب موجود مرة واحدة.
 	if ap != null and not ap.is_playing():
-		ap.play("walk")
+		if _walk_clip == "":
+			_walk_clip = _pick_walk()
+		if _walk_clip != "none":
+			ap.play(_walk_clip)
+
+
+func _pick_walk() -> String:
+	var names: Array = ap.get_animation_list() if ap != null else []
+	for n in names:
+		if str(n).to_lower().contains("walk"):
+			return str(n)
+	if not _anim_warned.has("walk"):
+		_anim_warned["walk"] = true
+		print("ANIM_MISSING n=1 names=[\"walk\"] src=civilian.gd available=", names)
+	return "none"
