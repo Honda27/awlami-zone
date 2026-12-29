@@ -157,7 +157,8 @@ PY
   zipalign -f 4 "$OUTAPK" "${OUTAPK%.apk}-aligned.apk" || exit 1
   KS=/home/sandbox/.vault/awlami-keystore-b6ae-new-store-password-2026-12-05-7e3983/password
   [ -f "$KS" ] || { echo "REFUSE: keystore password not materialized — run first (tools box):"; echo "  tools vault write-file --name \"Awlami keystore b6ae — new store password (2026-12-05)\" --key password --return-channel app_chat"; exit 2; }
-  { cat "$KS"; echo; cat "$KS"; } > /tmp/ks2.txt
+  _PW=$(tr -d "\r\n" < "$KS")
+  printf "%s\n%s\n" "$_PW" "$_PW" > /tmp/ks2.txt
   apksigner sign --ks /downloads/1giZKp-awlami-b6ae.keystore --ks-key-alias awlami --ks-pass file:/tmp/ks2.txt --key-pass file:/tmp/ks2.txt --out "${OUTAPK%.apk}-signed.apk" "${OUTAPK%.apk}-aligned.apk" || exit 1
   shred -u /tmp/ks2.txt "$KS"
   echo "APK ok export_wall=$((t1-t0))s size=$(stat -c%s "${OUTAPK%.apk}-signed.apk")"
