@@ -771,9 +771,11 @@ func _make_hero():
 	else:
 		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
 		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
-		inst.scale = Vector3(2.9, 2.9, 2.9)
+		# ٢٩-١٢ (main ٠٢:٢٩): الموديل ٢٫٠٥٦ م عند scale=١ (مقيس من الـGLB)، و2.9 كانت
+		# بتعمل بطل ٥٫٩٦ م — ده اللي كان بيوقف الإقلاع. scale يفضل ١٫٠ والكاميرا تتظبط.
+		inst.scale = Vector3(1.0, 1.0, 1.0)
 		inst.position = Vector3(-1.15, 1.60, -1.4)
-		print("HERO_LAND fixed scale=3.2 pos=", inst.position)
+		print("HERO_LAND fixed scale=1.0 pos=", inst.position)
 	# 28-12 (مهند): الفرعون واقف على الأرض بظل — مش على بلوك عائم.
 	if _hero_pedestal != null and is_instance_valid(_hero_pedestal):
 		_hero_pedestal.visible = false
@@ -3170,7 +3172,10 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -
 	if cam == null:
 		print("HERO_FIT no_camera")
 		return
-	for pass_i in range(1, 4):
+	# ٢٩-١٢ (main ٠٢:٢٩): ممنوع لمس scale. البطل بيتكبّر ٣٫٩× كان بيعمل موديل ٦+ متر
+	# وبيمنع الإقلاع. الضبط بقى بحركة الكاميرا (dolly) على المحور بينها وبين البطل.
+	var _start_scale: Vector3 = inst.scale
+	for pass_i in range(1, 5):
 		var frac: float = _hero_bone_frac(inst, cam)
 		if frac < 0.0:
 			print("HERO_FIT no_bones")
@@ -3179,9 +3184,14 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -
 		if frac > 0.005:
 			k = target_frac / frac
 		print("HERO_FIT pass=", pass_i, " frac=", snappedf(frac, 0.001), " k=", snappedf(k, 0.001), " scale=", snappedf(inst.scale.y, 0.001), " foot_frac=", snappedf(_last_foot_frac, 0.001))
-		if absf(frac - target_frac) <= target_frac * 0.03 or pass_i == 3:
+		if absf(frac - target_frac) <= target_frac * 0.03 or pass_i == 4:
 			break
-		inst.scale = inst.scale * k
+		var to_hero: Vector3 = inst.global_position - cam.global_position
+		var dist: float = to_hero.length()
+		if dist < 0.05:
+			break
+		var new_dist: float = clampf(dist / maxf(k, 0.2), 0.8, 40.0)
+		cam.global_position = inst.global_position - to_hero.normalized() * new_dist
 	# الوقفة: القدمان عند ٠٫٩٠ من ارتفاع الشاشة — بنحرك Y لحد ما توصل.
 	for step_i in range(1, 5):
 		_hero_bone_frac(inst, cam)
@@ -3190,10 +3200,17 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -
 		if absf(d) <= 0.02:
 			break
 		# نحوّل فرق النسبة لمتر: ارتفاع الجسم الحقيقي ÷ نسبته = متر/نسبة
-		var body_m: float = 1.84 * inst.scale.y
+		var body_m: float = 2.056 * inst.scale.y
 		var frac_now: float = _hero_bone_frac(inst, cam)
 		var m_per_frac: float = body_m / maxf(frac_now, 0.01)
 		inst.position.y -= d * m_per_frac
+	# ٢٩-١٢: تقرير الإصلاح — scale لازم يفضل ١٫٠
+	var _h_m: float = 2.056 * inst.scale.y  # ٢٫٠٥٦ م مقيسة من rb-pharaoh-rifle.glb عند scale=1
+	var _win: Vector2i = get_window().size if get_window() != null else Vector2i.ZERO
+	print("HERO_FIX scale=", snappedf(inst.scale.y, 0.001), " height_m=", snappedf(_h_m, 0.01),
+		" frac_of_screen=", snappedf(_hero_bone_frac(inst, cam), 0.001),
+		" window=", _win, " viewport=", Vector2i(get_viewport().get_visible_rect().size),
+		" start_scale=", snappedf(_start_scale.y, 0.001))
 
 # 28-12 (main): في العرضي الموديل مبيتحركش رأسيًا — القدمان على سطح البيدستال
 # (1.60) واللي بيتحرك هو الكاميرا. حلقة: بُعد الكاميرا لضبط frac، وبعدها ارتفاعها
