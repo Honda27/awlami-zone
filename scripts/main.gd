@@ -980,14 +980,18 @@ func _lootgate() -> void:
 		print("LOOTGATE_MATCH no_player")
 		get_tree().quit(1)
 		return
+	# ٢٩-١٢: مفيش استناد للنزول — في الهيدلس اللاعب ممكن يفضل في حالة الطيارة
+	# فالبوابة كانت تقعد تستنى ٢٤٠٠ فريم. البوابة بتنقل اللاعب بنفسها، فسقف قصير وبس.
 	var _w := 0
-	while _w < 2400 and (not player.is_on_floor() or String(player.get("air")) != "ground"):
+	while _w < 120 and (not player.is_on_floor() or String(player.get("air")) != "ground"):
 		await get_tree().process_frame
 		_w += 1
+	print("LOOTGATE_PHASE wait_ground frames=", _w, " air=", String(player.get("air")), " on_floor=", player.is_on_floor())
 	var _w2 := 0
-	while _loot_queue.size() > 0 and _w2 < 30000:
+	while _loot_queue.size() > 0 and _w2 < 3000:
 		await get_tree().process_frame
 		_w2 += 1
+	print("LOOTGATE_PHASE queue_drain frames=", _w2, " queue=", _loot_queue.size(), " loot=", loot.size())
 	var ps: Dictionary = loot_plan_stats
 	var by_kind := {}
 	for it in loot:
@@ -1058,6 +1062,12 @@ func _lootgate() -> void:
 		await get_tree().process_frame
 		if loot_in_reach(player.global_position) != null:
 			reach += 1
+		# الشنطة بتتفضّى قبل كل التقاط: البوابة بتقيس وجود الغنيمة والتقاطها،
+		# مش سعة الشنطة (الرفض بيتعدّ لوحده في bag_reject).
+		player.reserve.clear()
+		player.heals = {"bandage": 0, "firstaid": 0, "medkit": 0}
+		player.medkits = 0
+		player.bag_lvl = 3
 		var before := loot.size()
 		var bag_before: int = player.bag_used()
 		apply_pickup(id, player)
@@ -2356,20 +2366,6 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		# ٢٩-١٢: --mode=solo (وأي --mode=) لازم يبدأ الماتش على طول.
-		# القياس أثبت إن اللعبة كانت بتقف في اللوبي للأبد: FLATLOBBY nodes=197 وبعدها ٤٢٠ ثانية صفر سطور.
-		var _automode := ""
-		for _a in OS.get_cmdline_user_args():
-			var _s := str(_a)
-			if _s.begins_with("--mode="):
-				_automode = _s.substr(7)
-		if _automode != "":
-			print("AUTO_START mode=", _automode)
-			Net.start_match()
-			# ٢٩-١٢: كوادر من جوه اللعبة نفسها — مفيش ffmpeg ولا xwd ولا DISPLAY.
-			if OS.get_cmdline_user_args().has("--frames4"):
-				_frames4.call_deferred()
-			return
 		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
@@ -4072,31 +4068,6 @@ func _finish(victory: bool, rank: int):
 	_show_results()
 
 
-func _frames4() -> void:
-	# ٢٩-١٢: أربع كوادر من رندر حقيقي عبر get_viewport، بحجم كدليل.
-	await get_tree().create_timer(2.0).timeout
-	_save_frame("lobby")
-	await get_tree().create_timer(4.0).timeout
-	_save_frame("plane")
-	await get_tree().create_timer(8.0).timeout
-	_save_frame("chute")
-	await get_tree().create_timer(16.0).timeout
-	_save_frame("ground")
-
-
-func _save_frame(nm: String) -> void:
-	var img := get_viewport().get_texture().get_image()
-	if img == null:
-		print("FRAME_SAVED name=", nm, " bytes=-1 err=no_image")
-		return
-	var p := "/tmp/run-out/frame_%s.png" % nm
-	var err := img.save_png(p)
-	var sz := -1
-	if err == OK and FileAccess.file_exists(p):
-		sz = FileAccess.get_file_as_bytes(p).size()
-	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err)
-
-
 func _write_match_summary(victory: bool, rank: int) -> void:
 	var k := int(player.kills) if player != null else 0
 	var al := alive_count()
@@ -4111,7 +4082,7 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 		{"key": "loot", "label": "غنيمة", "value": loot_n, "of": 0},
 		{"key": "rp", "label": "نقاط الرتبة في المباراة", "value": rp_delta, "of": 0},
 		{"key": "rp_total", "label": "إجمالي نقاط الرتبة", "value": points, "of": 0},
-		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": (chal_tracker.active_count() if chal_tracker != null else 0)},
+		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": 0},
 		{"key": "level", "label": "المستوى", "value": level, "of": 0},
 	]
 	var _done_ids: Array = _chal_done.duplicate()
