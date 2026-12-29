@@ -118,7 +118,9 @@ var loot_freeze_spin := false
 var loot_kinds = ["ar", "smg", "sniper", "pistol", "medkit", "armor", "ammo",
 	"akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant",
 	"ammo_556", "ammo_762", "ammo_9mm", "ammo_45", "ammo_12g", "ammo_300", "ammo_50",
-	"ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570"]
+	"ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570",
+	# ٢٩-١٢: الصناديق أنواع رندر زي أي غنيمة — الصندوق دهبي وصندوق الذخيرة أخضر غامق
+	"chest", "ammo_box"]
 var _t = 0.0
 var _patch_noise: FastNoiseLite
 var tree_spots = []

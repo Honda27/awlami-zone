@@ -37,7 +37,6 @@ const LAKE_DEPTH := 11.0
 const LAKE_WATER_Y := -3.0
 var HALF: float = 1035.0  # من data/zone_modes.json (map.world_size_m / 2)
 const Field = preload("res://scripts/terrain_field.gd")
-var _autostart_wanted := false
 var bot_count := 29  # ٢٩-١٢: من data/zone_modes.json (match_players - 1)، والـfallback ٢٩ = ٣٠ لاعب
 # ٢٩-١٢: القيم الافتراضية احتياطي فقط — الشغال من data/zone_modes.json (formats[].circles.table).
 const RADII_DEFAULT = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
@@ -101,6 +100,12 @@ var loot = []
 var crates = []
 var shot_sounds = {}
 var loot_seq = 0
+# ٢٩-١٢: جدول الغنائم الواحد — الأصناف وأوزانها وصناديقه ونقاط ظهوره من ملف واحد.
+const LootTable = preload("res://scripts/loot/loot_table.gd")
+var loot_tbl = null
+var loot_titles := {}
+var loot_plan_stats := {}
+var chests_opened := 0
 var info_label
 var over = false
 var match_time := 0.0
@@ -960,6 +965,180 @@ func _loottest() -> void:
 		" in_reach=", _in_reach, " loot_before=", _n0, " loot_after=", loot.size(), " opened=", loot.size() != _n0,
 		" hp_before=", snappedf(_hp0, 0.1), " hp_after=", snappedf(player.hp, 0.1), " weapon=", String(player.weapon))
 	get_tree().quit()
+
+
+# ============================================================================
+# بوابة الغنائم (المرحلة ٢): ماتش كامل — اللاعب بيوصل لنقاط ظهور حقيقية،
+# بيلاقي غنائم، بيفتح صناديق، وكل رقم مطبوع. مفيش «شغال» من غير أرقام.
+# التشغيل: Godot --headless --path . -- --lootgate
+# ============================================================================
+func _lootgate() -> void:
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 120000:
+		await get_tree().process_frame
+	if player == null:
+		print("LOOTGATE_MATCH no_player")
+		get_tree().quit(1)
+		return
+	var _w := 0
+	while _w < 2400 and (not player.is_on_floor() or String(player.get("air")) != "ground"):
+		await get_tree().process_frame
+		_w += 1
+	var _w2 := 0
+	while _loot_queue.size() > 0 and _w2 < 30000:
+		await get_tree().process_frame
+		_w2 += 1
+	var ps: Dictionary = loot_plan_stats
+	var by_kind := {}
+	for it in loot:
+		var k := String(it.get("kind", "?"))
+		by_kind[k] = int(by_kind.get(k, 0)) + 1
+	print("LOOTGATE_SPAWN buildings=", int(ps.get("buildings", 0)),
+		" ground_items=", int(ps.get("ground_items", 0)),
+		" containers=", int(ps.get("containers", 0)),
+		" contents=", int(ps.get("container_contents", 0)),
+		" dropped=", int(ps.get("dropped_by_separation", 0)),
+		" loot_now=", loot.size(),
+		" chests_in_world=", int(by_kind.get("chest", 0)),
+		" ammo_boxes=", int(by_kind.get("ammo_box", 0)),
+		" kinds=", by_kind.size())
+	var land: Vector3 = player.global_position
+	var near_d := 9999.0
+	var near_kind := "none"
+	for it2 in loot:
+		var n2 = it2.get("node", null)
+		if n2 == null or not is_instance_valid(n2):
+			continue
+		var d2: float = _loot_pos(n2).distance_to(land)
+		if d2 < near_d:
+			near_d = d2
+			near_kind = String(it2.get("kind", "?"))
+	print("LOOTGATE_LANDING at=", land.snapped(Vector3(0.1, 0.1, 0.1)),
+		" nearest_m=", snappedf(near_d, 0.1), " nearest_kind=", near_kind)
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	# البوابة بتقيس الغنائم مش سعة الشنطة: أكبر شنطة، وأي رفض للشنطة بيتعدّ ويُطبع كرقم.
+	player.bag_lvl = 3
+
+	# ---- مرحلة ١: غنائم أرضية من نقاط حقيقية موزّعة على الخريطة ----
+	var target := 30
+	var ids: Array = []
+	var ground_ids: Array = []
+	for it3 in loot:
+		if it3.get("contents", null) == null:
+			ground_ids.append(int(it3["id"]))
+	if ground_ids.size() > 0:
+		var stride: int = maxi(1, int(ground_ids.size() / target))
+		var gi := 0
+		while gi < ground_ids.size() and ids.size() < target:
+			ids.append(int(ground_ids[gi]))
+			gi += stride
+	var tried := 0
+	var reach := 0
+	var picked := 0
+	var bag_reject := 0
+	var by_cat := {}
+	var titles: Array = []
+	for id in ids:
+		var item = null
+		for it4 in loot:
+			if int(it4["id"]) == id:
+				item = it4
+				break
+		if item == null:
+			continue
+		var n1 = item.get("node", null)
+		if n1 == null or not is_instance_valid(n1):
+			continue
+		var cat := String(item.get("category", "?"))
+		var ttl := loot_title(String(item["kind"]))
+		tried += 1
+		var p1: Vector3 = _loot_pos(n1)
+		player.global_position = p1 + Vector3(0.9, 0.2, 0.0)
+		await get_tree().process_frame
+		if loot_in_reach(player.global_position) != null:
+			reach += 1
+		var before := loot.size()
+		var bag_before: int = player.bag_used()
+		apply_pickup(id, player)
+		await get_tree().process_frame
+		if loot.size() < before:
+			picked += 1
+			by_cat[cat] = int(by_cat.get(cat, 0)) + 1
+			if titles.size() < 8:
+				titles.append(ttl)
+		elif player.bag_used() == bag_before:
+			bag_reject += 1
+	print("LOOTGATE_PICKUP tried=", tried, " reach=", reach, " picked=", picked,
+		" bag_reject=", bag_reject, " by_category=", JSON.stringify(by_cat),
+		" sample=", ", ".join(titles))
+
+	# ---- مرحلة ٢: صناديق — نفتحها ونعدّ اللي طلع منها ----
+	var chest_ids: Array = []
+	for it5 in loot:
+		if it5.get("contents", null) != null and chest_ids.size() < 6:
+			chest_ids.append(int(it5["id"]))
+	var opened := 0
+	var spilled := 0
+	for id2 in chest_ids:
+		var citem = null
+		for it6 in loot:
+			if int(it6["id"]) == id2:
+				citem = it6
+				break
+		if citem == null:
+			continue
+		var cn = citem.get("node", null)
+		if cn == null or not is_instance_valid(cn):
+			continue
+		var p2: Vector3 = _loot_pos(cn)
+		player.global_position = p2 + Vector3(0.9, 0.2, 0.0)
+		await get_tree().process_frame
+		var before2 := loot.size()
+		apply_pickup(id2, player)
+		await get_tree().process_frame
+		if loot.size() != before2:
+			opened += 1
+			spilled += loot.size() - before2 + 1
+	# نلتقط حاجتين من اللي طلع من الصناديق — دليل إن المحتوى غنيمة حقيقية
+	var spill_pick := 0
+	var spill_ids: Array = []
+	for it7 in loot:
+		if spill_ids.size() < 2:
+			spill_ids.append(int(it7["id"]))
+	for id3 in spill_ids:
+		var sitem = null
+		for it8 in loot:
+			if int(it8["id"]) == id3:
+				sitem = it8
+				break
+		if sitem == null:
+			continue
+		var sn = sitem.get("node", null)
+		if sn == null or not is_instance_valid(sn):
+			continue
+		player.global_position = _loot_pos(sn) + Vector3(0.9, 0.2, 0.0)
+		await get_tree().process_frame
+		var b3 := loot.size()
+		apply_pickup(id3, player)
+		await get_tree().process_frame
+		if loot.size() < b3:
+			spill_pick += 1
+
+	var el := float(Time.get_ticks_msec() - _t0) / 1000.0
+	print("LOOTGATE_RESULT tried=", tried, " reach=", reach, " picked=", picked,
+		" bag_reject=", bag_reject, " chests_opened=", opened, " contents_spilled=", spilled,
+		" spilled_picked=", spill_pick, " weapon=", String(player.weapon),
+		" armor_lvl=", player.armor_lvl, " helmet_lvl=", player.helmet_lvl,
+		" heals=", JSON.stringify(player.heals), " reserve=", JSON.stringify(player.reserve),
+		" bag_used=", player.bag_used(), " bag_cap=", player.bag_cap(),
+		" loot_left=", loot.size(), " elapsed_s=", snappedf(el, 0.1))
+	var pickable: int = tried - bag_reject
+	var ok_pick: bool = tried >= 20 and pickable > 0 and picked >= int(float(pickable) * 0.9) and reach >= int(float(tried) * 0.9)
+	var ok_chest: bool = opened >= mini(3, chest_ids.size()) and spilled > 0
+	var ok: bool = ok_pick and ok_chest
+	print("LOOTGATE_MATCH_OK ", 1 if ok else 0)
+	get_tree().quit(0 if ok else 1)
 
 
 func _combattest() -> void:
@@ -2177,7 +2356,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -2225,6 +2404,8 @@ func _ready():
 		_botanim.call_deferred()
 	if OS.get_cmdline_user_args().has("--loottest"):
 		_loottest.call_deferred()
+	if OS.get_cmdline_user_args().has("--lootgate"):
+		_lootgate.call_deferred()
 	if OS.get_cmdline_user_args().has("--combattest"):
 		_combattest.call_deferred()
 	if OS.get_cmdline_user_args().has("--shots3"):
@@ -3124,16 +3305,6 @@ func _borderprobe() -> void:
 
 
 func _setup_modes() -> void:
-	# ٢٩-١٢ (مهند): --mode=<id> = تشغيل ماتش كامل بدون لوبي. قبل كده مفيش أي مسار
-	# بتحط Engine meta "awlamy_mode"، فالماتش كان بيبدأ من زرار اللوبي بس — وده كان
-	# بيمنع أي قياس لماتش كامل في الساندبوكس أو على الرنر.
-	for _a in OS.get_cmdline_user_args():
-		if _a.begins_with("--mode="):
-			var _mid_arg := _a.substr(7)
-			if _mid_arg != "":
-				Engine.set_meta("awlamy_mode", _mid_arg)
-				_autostart_wanted = true
-				print("AUTOMODE mode=", _mid_arg)
 	# النمط: من اختيار اللاعب لو موجود، وإلا الافتراضي من الملف (normal/solo).
 	mode_rules = load("res://scripts/modes/mode_rules.gd").new()
 	if not mode_rules.load_file():
@@ -3166,20 +3337,6 @@ func _setup_modes() -> void:
 	chal_rewards = load("res://scripts/challenges/challenge_rewards.gd").new()
 	print("REW ready=", chal_rewards.setup(), " bal=", chal_rewards.balance())
 	_check_mode_fields()
-	# ٢٩-١٢: بدء الماتش تلقائيًا لو اتطلب --mode=
-	if _autostart_wanted:
-		call_deferred("_autostart_match")
-
-
-func _autostart_match() -> void:
-	# ٢٩-١٢: لازم نستنى اللاعب والعالم يتبنوا — start_match بيلمس process_frame بتاعة اللعبة.
-	var waited := 0
-	while (Net.game == null or Net.game != self) and waited < 3000:
-		await get_tree().process_frame
-		waited += 1
-	print("AUTOSTART players=", bot_count + 1, " cap=", Net.max_players,
-		" mode=", str(Engine.get_meta("awlamy_mode", "")), " waited_frames=", waited, " net_game=", (Net.game != null))
-	Net.start_match()
 
 
 func _check_mode_fields() -> void:
@@ -3275,8 +3432,8 @@ func _process(delta):
 	if _loot_queue.size() > 0:
 		var _n := 0
 		while _n < _loot_budget and _loot_queue.size() > 0:
-			var it: Array = _loot_queue.pop_front()
-			_add_loot(it[0], it[1])
+			var it: Dictionary = _loot_queue.pop_front()
+			_add_loot(String(it["kind"]), it["pos"], it.get("meta", {}))
 			_n += 1
 		# ٢٩-١٢: السطر اللي بيثبت إن التفريغ على دفعات — رقم مقاس مش مكتوب.
 		_loot_tick += 1
@@ -3284,7 +3441,7 @@ func _process(delta):
 			print("LOOT_TICK n=", _loot_tick, " freed_this_frame=", _n, " queue=", _loot_queue.size(),
 				" loot=", loot.size(), " budget=", _loot_budget)
 		if _loot_queue.size() == 0:
-			print("LOOT_DONE loot=", loot.size(),
+			print("LOOT_DONE loot=", loot.size(), " chests=", chests_opened,
 				" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0),
 				" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"))
 	# شرط التشغيل: --collshapes بس. عدّ النودز مقابل الموارد الفريدة.
@@ -5670,21 +5827,45 @@ func _anim_tick(delta: float) -> void:
 
 
 func _scatter_loot():
-	var kinds = ["ar", "ar", "smg", "smg", "sniper", "medkit", "medkit", "armor", "helmet", "bag", "scope", "bandage", "firstaid", "ammo", "ammo"]
-	# 23-12 (#23 دفعة 1): الدفعة الأولى بتنزل في اللوت كمان، مش بس في التدقيق
-	kinds += ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant"]
-	kinds += ["ammo_556", "ammo_762", "ammo_9mm", "ammo_45", "ammo_12g", "ammo_300", "ammo_50", "ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570"]
-	# ٢٩-١٢ (main ١:٠٥): اللوت كان بيتولد كله مرة واحدة (٨٤١٨) واللاعب في الهوا.
-	# بقى طابور بيتفرّغ على دفعات في _process — نفس العدد، نفس المواضع، بس موزّع.
+	# ٢٩-١٢: الغنائم كلها من جدول واحد (data/loot/loot_table.json). مفيش نوع
+	# ولا وزن مكتوب في الكود. الخطة بترجع نقاط ظهور على الخريطة:
+	# فرش حوالين كل مبنى + صندوق (صندوق/ذخيرة) + فرش في الخلاء.
+	loot_tbl = LootTable.new()
+	if not loot_tbl.load_path():
+		print("LOOT_TABLE_FAIL errors=", str(loot_tbl.errors))
+	var errs: Array = loot_tbl.validate(Player.WEAPONS.keys())
+	var st: Dictionary = loot_tbl.stats()
+	print("LOOT_TABLE path=", String(st["path"]), " items=", int(st["items"]), " containers=", int(st["containers"]),
+		" pools=", str(st["pools"]), " errors=", errs.size())
+	for e in errs:
+		print("LOOT_TABLE_ERR ", e)
+	loot_titles.clear()
+	for row in loot_tbl.items:
+		loot_titles[String(row.get("kind", ""))] = String(row.get("title", ""))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(loot_tbl.data.get("spawn", {}).get("seed", 20261229))
+	var plan: Dictionary = loot_tbl.plan(house_spots, Callable(self, "random_ground_point"), rng)
+	loot_plan_stats = plan["stats"]
 	_loot_queue.clear()
-	for s2 in house_spots:
-		for i in 3:
-			_loot_queue.append([kinds.pick_random(), s2 + Vector3(-2.5 + i * 2.5, 0, 1.0)])
-	for i in 45:
-		_loot_queue.append([kinds.pick_random(), random_ground_point(Vector2.ZERO, HALF * 1.2)])
-	print("LOOT_QUEUE total=", _loot_queue.size(), " per_frame=", _loot_budget,
-		" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0),
-		" rss_mb=", _proc_kb("VmRSS"))
+	for sp in plan["spawns"]:
+		var pos: Vector3 = sp["pos"]
+		if String(sp["container"]) == "":
+			var it0: Dictionary = sp["item"]
+			if it0.is_empty():
+				continue
+			_loot_queue.append({"kind": String(it0["kind"]), "pos": pos, "meta": {
+				"amount": it0.get("amount", null), "level": it0.get("level", null),
+				"rarity": String(it0.get("rarity", "")), "title": String(it0.get("title", ""))}})
+		else:
+			var cid := String(sp["container"])
+			var cdef: Dictionary = loot_tbl.containers.get(cid, {})
+			_loot_queue.append({"kind": String(cdef.get("kind", "chest")), "pos": pos, "meta": {
+				"container": cid, "contents": sp["contents"]}})
+	print("LOOT_QUEUE total=", _loot_queue.size(), " ground=", int(loot_plan_stats.get("ground_items", 0)),
+		" containers=", int(loot_plan_stats.get("containers", 0)),
+		" contents=", int(loot_plan_stats.get("container_contents", 0)),
+		" buildings=", int(loot_plan_stats.get("buildings", 0)),
+		" seed=", int(loot_plan_stats.get("seed", 0)))
 	# 23-12 (#23): تدقيق الدفعة الأولى — كل نوع: الاسم + الرندر + الإضافة + الالتقاط
 	if OS.get_cmdline_user_args().has("--items"):
 		var batch := ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant",
@@ -6081,25 +6262,35 @@ func _lootshot_arm() -> void:
 				print("LOOTOPEN t=", snappedf(match_time, 0.1), " loot_left=", loot.size(), " weapon=", player.weapon))
 
 
-func _add_loot(kind: String, at: Vector3):
-	var colors = {"ar": Color(1.0, 0.6, 0.1), "smg": Color(1.0, 0.85, 0.2), "sniper": Color(0.8, 0.2, 1.0),
-		"pistol": Color(0.8, 0.8, 0.8), "medkit": Color(1.0, 0.2, 0.2), "armor": Color(0.2, 0.55, 1.0), "helmet": Color(0.55, 0.75, 1.0), "bag": Color(0.85, 0.72, 0.35), "scope": Color(0.95, 0.95, 0.98), "bandage": Color(1.0, 0.85, 0.85), "firstaid": Color(1.0, 0.55, 0.55), "ammo": Color(0.3, 0.9, 0.4)}
+func _add_loot(kind: String, at: Vector3, meta: Dictionary = {}):
+	if kind == "":
+		return
 	# العقدة دي مكان اللوت بس — الرسم بيتم في world.gd بـMultiMesh لكل نوع
 	var node = Node3D.new()
 	node.position = Vector3(at.x, height_at(at.x, at.z) + 0.25, at.z)
 	add_child(node)
 	loot_seq += 1
-	loot.append({"id": loot_seq, "kind": kind, "node": node})
+	var entry := {"id": loot_seq, "kind": kind, "node": node}
+	for k in meta.keys():
+		if meta[k] != null:
+			entry[k] = meta[k]
+	loot.append(entry)
 
 
 func loot_title(kind: String) -> String:
 	var names = {"medkit": "علاج", "armor": "درع", "helmet": "خوذة", "bag": "شنطة", "scope": "سكوب", "bandage": "ضمادة", "firstaid": "إسعاف", "ammo": "ذخيرة",
 		"ammo_556": "ذخيرة ٥٫٥٦", "ammo_762": "ذخيرة ٧٫٦٢", "ammo_9mm": "ذخيرة ٩ مم", "ammo_45": "ذخيرة ٠٫٤٥",
 		"ammo_12g": "ذخيرة شوزن", "ammo_300": "ذخيرة ٠٫٣٠٠", "ammo_50": "ذخيرة ٠٫٥٠", "ammo_40mm": "قنبلة ٤٠",
-		"ammo_60mm": "قذيفة هاون", "ammo_arrow": "سهم", "ammo_flare": "صاروخ إشارة", "ammo_4570": "ذخيرة ٠٫٤٥–٧٠"}
+		"ammo_60mm": "قذيفة هاون", "ammo_arrow": "سهم", "ammo_flare": "صاروخ إشارة", "ammo_4570": "ذخيرة ٠٫٤٥–٧٠",
+		"chest": "صندوق", "ammo_box": "صندوق ذخيرة", "supply_drop": "إنزال جوي"}
+	# ٢٩-١٢: اسم الصنف من الجدول الأول — هو المصدر.
+	if loot_titles.has(kind):
+		return String(loot_titles[kind])
 	if names.has(kind):
 		return names[kind]
-	return Player.WEAPONS[kind]["title"]
+	if Player.WEAPONS.has(kind):
+		return String(Player.WEAPONS[kind]["title"])
+	return kind
 
 
 func _loot_pos(n: Node3D) -> Vector3:
@@ -6185,33 +6376,69 @@ func server_pickup(id: int, who):
 
 
 func apply_pickup(id: int, who):
-	if who == player:
-		loot_n += 1
 	var found = loot.filter(func(i): return i["id"] == id)
 	if found.is_empty():
 		return
 	var item = found[0]
 	var kind = item["kind"]
+	# ٢٩-١٢: الصندوق محتواه من الجدول. فتحه بيفرّغ المحتوى حواليه، مش بياخد حاجة واحدة.
+	if item.get("contents", null) != null:
+		var contents: Array = item["contents"]
+		var at: Vector3 = _loot_pos(item["node"])
+		var spilled := 0
+		for i in contents.size():
+			var c: Dictionary = contents[i]
+			var ck := String(c.get("kind", ""))
+			if ck == "":
+				continue
+			var ang := TAU * float(i) / float(maxi(1, contents.size()))
+			var off := Vector3(cos(ang), 0.0, sin(ang)) * 1.15
+			_add_loot(ck, at + off, {"amount": c.get("amount", null), "level": c.get("level", null),
+				"rarity": String(c.get("rarity", "")), "title": String(c.get("title", ""))})
+			spilled += 1
+		chests_opened += 1
+		print("CHEST_OPEN id=", id, " container=", String(item.get("container", "")), " contents=", contents.size(),
+			" spilled=", spilled, " at=", at)
+		if who == player:
+			_say("فتحت صندوق — %d حاجة" % spilled)
+			_feed_add("فتحت: صندوق (%d حاجة)" % spilled)
+			Sfx.crate_open(at)
+			_loot_pop(at)
+		item["node"].queue_free()
+		loot.erase(item)
+		return
+	if who == player:
+		loot_n += 1
 	if kind == "medkit" or kind == "bandage" or kind == "firstaid":
-		if not who.bag_fits(who.MEDKIT_COST):
+		var n_heal := int(item.get("amount", 1))
+		if not who.bag_fits(who.MEDKIT_COST * n_heal):
 			_say("الشنطة مليانة")
 			print("BAG_REJECT item=", kind, " used=", who.bag_used(), " cap=", who.bag_cap())
 			return
-		who.heals[kind] = int(who.heals[kind]) + 1
+		who.heals[kind] = int(who.heals[kind]) + n_heal
 		who.medkits = who.heal_count()
 	elif kind == "scope":
-		who.scope_lvl = mini(who.scope_lvl + 1, 3)
+		# ٢٩-١٢: درجة السكوب من الجدول مش من العداد
+		who.scope_lvl = maxi(who.scope_lvl, int(item.get("level", mini(who.scope_lvl + 1, 3))))
 		_say("سكوب %s" % ["", "نقطة حمرا", "٢×", "٤×"][who.scope_lvl])
 	elif kind == "bag":
-		who.bag_lvl = mini(who.bag_lvl + 1, 3)
+		who.bag_lvl = maxi(who.bag_lvl, int(item.get("level", mini(who.bag_lvl + 1, 3))))
 		_say("شنطة أكبر — سعة %d" % who.bag_cap())
 	elif kind == "armor":
-		# 22-12: الدرع بقى بدرجات — بتاخد أعلى درجة
-		who.armor_lvl = maxi(who.armor_lvl, randi_range(1, 3))
+		# 22-12: الدرع بقى بدرجات — بتاخد أعلى درجة. ٢٩-١٢: الدرجة من الجدول.
+		who.armor_lvl = maxi(who.armor_lvl, int(item.get("level", randi_range(1, 3))))
 		who.armor = 100.0
 	elif kind == "helmet":
-		who.helmet_lvl = maxi(who.helmet_lvl, randi_range(1, 3))
+		who.helmet_lvl = maxi(who.helmet_lvl, int(item.get("level", randi_range(1, 3))))
 		who.helmet_durability = 100.0
+	elif kind.begins_with("ammo_") and who.WEAPONS.has(kind) and who.WEAPONS[kind].get("ammo_only", false):
+		# ٢٩-١٢: كمية الذخيرة من الجدول (amount) بدل mag×2 الثابت
+		var add2 := int(item.get("amount", int(who.WEAPONS[kind]["mag"]) * 2))
+		if not who.bag_fits(add2):
+			_say("الشنطة مليانة")
+			print("BAG_REJECT item=", kind, " add=", add2, " used=", who.bag_used(), " cap=", who.bag_cap())
+			return
+		who.reserve[kind] = int(who.reserve.get(kind, 0)) + add2
 	elif kind == "ammo":
 		var add := 0
 		for k in who.reserve:
@@ -6300,8 +6527,19 @@ func _update_crates(delta):
 		node.position.y -= delta * 7.0
 		if node.position.y <= crate["ground"] + 0.6:
 			var at = node.position
-			for i in (3 if Net.is_authority() else 0):
-				drop_loot(["sniper", "armor", "medkit"][i], at + Vector3(i * 1.2 - 1.2, 0, 1.6))
+			# ٢٩-١٢: محتوى الإنزال الجوي من الجدول (supply_drop) — مش ٣ أنواع مكتوبة هنا.
+			var drop: Array = []
+			if Net.is_authority():
+				if loot_tbl != null:
+					var rng2 := RandomNumberGenerator.new()
+					rng2.randomize()
+					drop = loot_tbl.roll_container("supply_drop", rng2)
+				if drop.is_empty():
+					drop = [{"kind": "sniper"}, {"kind": "armor"}, {"kind": "medkit"}]
+				for i in drop.size():
+					var d: Dictionary = drop[i]
+					drop_loot(String(d.get("kind", "")), at + Vector3(float(i) * 1.2 - 1.2, 0, 1.6))
+				print("SUPPLY_DROP items=", drop.size(), " at=", at)
 			node.position.y = crate["ground"] + 0.6
 			Sfx.crate_land(at)
 			crates.erase(crate)
