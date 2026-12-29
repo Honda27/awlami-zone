@@ -34,6 +34,24 @@ func _rss_step(tag: String) -> void:
 		print("RSS_STEP ", tag, " rss_mb=", rss_mb(), " at=", Time.get_ticks_msec())
 
 
+# ٢٩-١٢: ذروة الرام (VmHWM) — الرقم اللي بيقتل الرن، مش اللحظي.
+func peak_mb() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1
+	var out := -1
+	while not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmHWM:"):
+			for part in l.split(" ", false):
+				if part.is_valid_int():
+					out = int(part) / 1024
+					break
+			break
+	f.close()
+	return out
+
+
 func rss_mb() -> int:
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
 	if f == null:
@@ -84,7 +102,7 @@ func _step(step_name: String, fn: Callable) -> void:
 	# ٢٩-١٢ (main ٦:٠٦): تتبع VRAM لكل خطوة — vid_mb أكبر من tex_mb ومحدش كان بيقيسه.
 	var _vid := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
 	var _tex := int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
-	print("BUILD step=", step_name, " ms=", took, " rss_mb=", rss_mb(), " drss_mb=", rss_mb() - rss0, " vid_mb=", _vid, " tex_mb=", _tex, " at=", Time.get_ticks_msec())
+	print("BUILD step=", step_name, " ms=", took, " rss_mb=", rss_mb(), " peak_mb=", peak_mb(), " drss_mb=", rss_mb() - rss0, " vid_mb=", _vid, " tex_mb=", _tex, " at=", Time.get_ticks_msec())
 	# 26-12 (main ٨:١٢): فريم بين كل خطوة بيزوّد الإجمالي (كل فريم على الجهاز ~١٥٠ مللي).
 	# بنقف فريم بس لما الخطوة نفسها عدّت ٣٠ مللي — الباقي بيكمل في نفس الفريم.
 	if took > 30:

@@ -2332,9 +2332,16 @@ func _ready():
 			" energy=", snappedf(_d2.light_energy, 0.01))
 	print("SUN_AUDIT total_directional=", _all)
 	_lock_landscape()
+	_rssp("after_lock_landscape")
 	_load_progress("الإعدادات")
 	await get_tree().process_frame
+	_rssp("before_hide_loading")
 	_hide_loading()
+	# ٢٩-١٢: الفريم الأول بعد كشف المشهد هو المشتبه في +٥٤٣ ميجا. بنقيسه فريم بفريم.
+	for _pf in [1, 2, 5, 15, 40]:
+		for _i in _pf:
+			await get_tree().process_frame
+		_rssp("after_frames_%d" % _pf)
 	if OS.get_cmdline_user_args().has("--endshot"):
 		_endshot.call_deferred()
 	if OS.get_cmdline_user_args().has("--borderprobe"):
