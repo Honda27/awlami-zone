@@ -37,6 +37,7 @@ const LAKE_DEPTH := 11.0
 const LAKE_WATER_Y := -3.0
 var HALF: float = 1035.0  # من data/zone_modes.json (map.world_size_m / 2)
 const Field = preload("res://scripts/terrain_field.gd")
+var _autostart_wanted := false
 var bot_count := 29  # ٢٩-١٢: من data/zone_modes.json (match_players - 1)، والـfallback ٢٩ = ٣٠ لاعب
 # ٢٩-١٢: القيم الافتراضية احتياطي فقط — الشغال من data/zone_modes.json (formats[].circles.table).
 const RADII_DEFAULT = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
@@ -3123,6 +3124,16 @@ func _borderprobe() -> void:
 
 
 func _setup_modes() -> void:
+	# ٢٩-١٢ (مهند): --mode=<id> = تشغيل ماتش كامل بدون لوبي. قبل كده مفيش أي مسار
+	# بتحط Engine meta "awlamy_mode"، فالماتش كان بيبدأ من زرار اللوبي بس — وده كان
+	# بيمنع أي قياس لماتش كامل في الساندبوكس أو على الرنر.
+	for _a in OS.get_cmdline_user_args():
+		if _a.begins_with("--mode="):
+			var _mid_arg := _a.substr(7)
+			if _mid_arg != "":
+				Engine.set_meta("awlamy_mode", _mid_arg)
+				_autostart_wanted = true
+				print("AUTOMODE mode=", _mid_arg)
 	# النمط: من اختيار اللاعب لو موجود، وإلا الافتراضي من الملف (normal/solo).
 	mode_rules = load("res://scripts/modes/mode_rules.gd").new()
 	if not mode_rules.load_file():
@@ -3155,6 +3166,20 @@ func _setup_modes() -> void:
 	chal_rewards = load("res://scripts/challenges/challenge_rewards.gd").new()
 	print("REW ready=", chal_rewards.setup(), " bal=", chal_rewards.balance())
 	_check_mode_fields()
+	# ٢٩-١٢: بدء الماتش تلقائيًا لو اتطلب --mode=
+	if _autostart_wanted:
+		call_deferred("_autostart_match")
+
+
+func _autostart_match() -> void:
+	# ٢٩-١٢: لازم نستنى اللاعب والعالم يتبنوا — start_match بيلمس process_frame بتاعة اللعبة.
+	var waited := 0
+	while (Net.game == null or Net.game != self) and waited < 3000:
+		await get_tree().process_frame
+		waited += 1
+	print("AUTOSTART players=", bot_count + 1, " cap=", Net.max_players,
+		" mode=", str(Engine.get_meta("awlamy_mode", "")), " waited_frames=", waited, " net_game=", (Net.game != null))
+	Net.start_match()
 
 
 func _check_mode_fields() -> void:

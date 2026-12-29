@@ -3180,6 +3180,12 @@ func _scene_or_runtime(path: String) -> PackedScene:
 	var ps: PackedScene = load(path)
 	if ps != null:
 		return ps
+	# ٢٩-١٢: GLTFDocument كان بياخد أي مسار — ولما الملف يبقى .scn (مورد جودت ثنائي)
+	# كان بيحاول يقراه كـglTF ويطبع «Expected 'true', 'false', or 'null', got 'RSRC'».
+	# المسار الاحتياطي ده للـglTF بس.
+	var ext := path.get_extension().to_lower()
+	if ext != "glb" and ext != "gltf":
+		return null
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
 	var gp := path

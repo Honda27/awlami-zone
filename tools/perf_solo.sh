@@ -1,0 +1,20 @@
+#!/bin/bash
+# perf_solo.sh — يشغّل اللعبة headless بماتش solo وبيقيس بناء العالم.
+# الاستخدام على الرانر:  tools/perf_solo.sh  (بيرجع سطر PERF_WALL + سطور PERF/ZONE/WORLD)
+# المخرجات: زمن بناء العالم · أول فريم · عدد العقد · الميموري · الـtick
+set -uo pipefail
+G=${GODOT_BIN:-/workspace/godot44/Godot_v4.4-stable_linux.x86_64}
+PROJ=${ZONE_PROJ:-$(pwd)}
+LIMIT=${PERF_LIMIT:-420}
+LOG=${PERF_LOG:-/tmp/perf_solo.log}
+mkdir -p /tmp/run-out
+echo "PERF_BIN $G"
+echo "PERF_PROJ $PROJ"
+echo "PERF_HEAD $(cd "$PROJ" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+T0=$(date +%s)
+timeout "$LIMIT" "$G" --headless --path "$PROJ" -- --mode=solo --perf 2>&1 | tee "$LOG" | tail -5
+RC=$?
+T1=$(date +%s)
+echo "PERF_WALL seconds=$((T1-T0)) limit=$LIMIT rc=$RC timed_out=$([ $RC -eq 124 ] && echo true || echo false)"
+echo "PERF_LINES $(grep -ac 'PERF ' "$LOG" || true)"
+grep -aE 'PERF |WORLD_BUILD|WORLD |ZONE_CFG|PLAYER |tick=|MEM|mem_mb|nodes=' "$LOG" | tail -40
