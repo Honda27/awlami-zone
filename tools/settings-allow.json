@@ -96,5 +96,9 @@
  },
  "fusion/connection/default_region": {
   "reason": "إعداد إضافة Nakama (المنطقة) — مفيش ليه افتراضي في جودوت"
+ },
+ "rendering/screen_space_aa": {
+  "value": "0",
+  "reason": "سطر ميت: الاسم الصح rendering/anti_aliasing/quality/screen_space_aa وقيمته ٠ = الافتراضي، فمفيش أثر سلوكي — محتاج تصحيح من صاحب project.godot"
  }
 }
