@@ -2191,9 +2191,52 @@ func _week_str() -> String:
 
 
 func _missions_state_key(kind: String) -> Dictionary:
+	# ٢٩-١٢: كان بيرجّع نفس الحالة اليومية للفرعين ⇒ مهام الأسبوع والموسم بتتقبض كل يوم.
+	# دلوقتي كل نوع له مفتاحه: يومي · أسبوعي (ISO week) · موسمي (رقم الموسم).
+	var key := "day"
+	var stamp := _today_str()
 	if kind == "week":
-		return _missions_state()
-	return _missions_state()
+		key = "week"
+		stamp = _week_str()
+	elif kind == "season":
+		key = "season"
+		stamp = _season_str()
+	return _missions_state_for(key, stamp)
+
+
+func _season_str() -> String:
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _f != null:
+		var _d = JSON.parse_string(_f.get_as_text())
+		_f.close()
+		if _d is Dictionary and (_d as Dictionary).has("season"):
+			var sn = ((_d as Dictionary)["season"] as Dictionary).get("number", 1)
+			return "S" + str(sn)
+	return "S1"
+
+
+func _missions_state_for(key: String, stamp: String) -> Dictionary:
+	var path := "user://awlami_missions_" + key + ".json"
+	var d := {"key": key, "stamp": stamp, "claimed": []}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f != null:
+		var raw = JSON.parse_string(f.get_as_text())
+		f.close()
+		if raw is Dictionary and str(raw.get("stamp", "")) == stamp:
+			d["claimed"] = (raw as Dictionary).get("claimed", [])
+		else:
+			var fw := FileAccess.open(path, FileAccess.WRITE)
+			if fw != null:
+				fw.store_string(JSON.stringify(d))
+				fw.close()
+				print("MISSIONS reset key=", key, " from=", (str(raw.get("stamp", "")) if raw is Dictionary else "?"), " to=", stamp)
+	else:
+		var fw2 := FileAccess.open(path, FileAccess.WRITE)
+		if fw2 != null:
+			fw2.store_string(JSON.stringify(d))
+			fw2.close()
+	print("MISSIONS key=", key, " claimed=", (d["claimed"] as Array).size(), " stamp=", stamp)
+	return d
 
 
 func _claim_mission(mid: String, rew: int) -> void:

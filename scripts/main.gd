@@ -1992,6 +1992,19 @@ func _ready():
 	print("BUILD_TAG ", BuildTag.TAG)
 	# ٢٩-١٢: موديول التحليلات المحلي (٢٢) — بلا شبكة، بيكتب أحداث محلية بس.
 	Analytics.start()
+	# ٢٩-١٢: `NetConfig.refresh()` كان صفر نداء في كود اللعبة — لاعب جديد بيقعد على عنوان ""
+	# للأبد. النداء هنا، والعنوان من data/zone_modes.json (مش من الكود).
+	var _ne := ""
+	var _nf := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _nf != null:
+		var _nj = JSON.parse_string(_nf.get_as_text())
+		_nf.close()
+		if _nj is Dictionary and (_nj as Dictionary).has("net"):
+			_ne = str(((_nj as Dictionary)["net"] as Dictionary).get("netcfg_endpoint", ""))
+	var _src := "cache" if NetConfig.load_cache() else ("data" if _ne != "" else "none")
+	NetConfig.refresh(_ne)
+	print("NETCFG boot=fetch url=", (String(_ne).get_slice("//", 1).get_slice("/", 0) if _ne != "" else "-"),
+		" source=", _src, " ok=", NetConfig.state != "failed")
 	# ٢٩-١٢: إعدادات الدائرة من الملف قبل أي استخدام لـRADII
 	_load_zone_cfg()
 	zone_radius = float(RADII[0])

@@ -966,7 +966,8 @@
   "net": {
     "enet_port": 24545,
     "layer_port": 7777,
-    "note": "مسارين نقل: ENet للعب عبر المنيو، وطبقة net/ لوضع online"
+    "note": "مسارين نقل: ENet للعب عبر المنيو، وطبقة net/ لوضع online",
+    "netcfg_endpoint": "https://awlami-watch.elberens54.workers.dev/games/net.json"
   },
   "max_level": 21,
   "max_level_note": "قرار تصميم مش قياس: اللعبة مفيهاش سقف مستوى في الكود (main.gd:171 level بيزيد بـXP_PER_LEVEL بلا حد). ٢١ = ٧ رتب × ٣ مستويات — للعرض على الشاشة بس.",
