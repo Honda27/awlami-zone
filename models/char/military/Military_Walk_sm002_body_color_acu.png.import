@@ -14,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/military/Military_Walk_sm002_body_color_acu.png"
-dest_files=["res://.godot/imported/Military_Walk_sm002_body_color_acu.png-5c06123635a37a5d053fdac968442372.ctex"]
+dest_files=["res://.godot/imported/Military_Walk_sm002_body_color_acu.png-5c06123635a37a5d053fdac968442372.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

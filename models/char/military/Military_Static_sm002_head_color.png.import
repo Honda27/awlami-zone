@@ -14,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/military/Military_Static_sm002_head_color.png"
-dest_files=["res://.godot/imported/Military_Static_sm002_head_color.png-370809f4b2b0ecf795cebfbfdfb9c81d.ctex"]
+dest_files=["res://.godot/imported/Military_Static_sm002_head_color.png-370809f4b2b0ecf795cebfbfdfb9c81d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

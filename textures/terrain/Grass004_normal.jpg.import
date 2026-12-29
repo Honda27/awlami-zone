@@ -11,17 +11,17 @@ metadata={
 [deps]
 
 source_file="res://textures/terrain/Grass004_normal.jpg"
-dest_files=["res://.godot/imported/Grass004_normal.jpg-fec2ea361842fd8e7cf03f3625098739.ctex"]
+dest_files=["res://.godot/imported/Grass004_normal.jpg-fec2ea361842fd8e7cf03f3625098739.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

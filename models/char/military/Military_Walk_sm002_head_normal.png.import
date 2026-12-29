@@ -14,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/char/military/Military_Walk_sm002_head_normal.png"
-dest_files=["res://.godot/imported/Military_Walk_sm002_head_normal.png-a08a7df7f86938d95cebb0d99bfcf252.ctex"]
+dest_files=["res://.godot/imported/Military_Walk_sm002_head_normal.png-a08a7df7f86938d95cebb0d99bfcf252.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

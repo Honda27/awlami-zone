@@ -11,17 +11,17 @@ metadata={
 [deps]
 
 source_file="res://textures/pbr/bark_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/bark_nor_gl_1k.jpg-3493267da7782207e1fe68759824fe70.ctex"]
+dest_files=["res://.godot/imported/bark_nor_gl_1k.jpg-3493267da7782207e1fe68759824fe70.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -11,17 +11,17 @@ metadata={
 [deps]
 
 source_file="res://models/char/military/Military_Rig_sm002_head_color.png"
-dest_files=["res://.godot/imported/Military_Rig_sm002_head_color.png-5149327ace33f6221fe28f5fd1827547.ctex"]
+dest_files=["res://.godot/imported/Military_Rig_sm002_head_color.png-5149327ace33f6221fe28f5fd1827547.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

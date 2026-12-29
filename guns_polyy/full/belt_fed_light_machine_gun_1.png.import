@@ -14,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://guns_polyy/full/belt_fed_light_machine_gun_1.png"
-dest_files=["res://.godot/imported/belt_fed_light_machine_gun_1.png-87d1ab706d4fe42133c3fecd957c0621.ctex"]
+dest_files=["res://.godot/imported/belt_fed_light_machine_gun_1.png-87d1ab706d4fe42133c3fecd957c0621.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

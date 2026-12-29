@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://textures/ground/asphalt_01.jpg"
-dest_files=["res://.godot/imported/asphalt_01.jpg-b9ad2703fd03cf6b00eb68cbef2b556a.ctex"]
+dest_files=["res://.godot/imported/asphalt_01.jpg-b9ad2703fd03cf6b00eb68cbef2b556a.s3tc.ctex"]
 
 [params]
 
