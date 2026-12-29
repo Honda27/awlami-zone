@@ -237,7 +237,7 @@ func _make_viewport() -> void:
 	pm.size = Vector2(6, 6)
 	floor_mi.mesh = pm
 	floor_mi.position = Vector3(0, 0, 0)
-	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOW_ONLY
+	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_vp.add_child(floor_mi)
 	_cam.current = true
 	if "--lobbyhead" in OS.get_cmdline_user_args():

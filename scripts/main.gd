@@ -4386,6 +4386,9 @@ func _make_materials():
 	# ٢٩-١٠ (main ١٠:٢٩): --nodecount — توزيع النودز بالكلاس من تشغيل، مش من grep.
 	if OS.get_cmdline_user_args().has("--nodecount"):
 		_nodecount()
+	# ٢٩-١٠: --raycheck — ١٠٠ شعاع لأسفل + ١٠٠ أفقي من نقاط ثابتة، مرجع قبل/بعد أي دمج تصادم.
+	if OS.get_cmdline_user_args().has("--raycheck"):
+		_raycheck()
 	# ٢٩-١٢ (main ٩:١٨): --envcount — يحسب كل WorldEnvironment في الشجرة ويطبع إعدادات كل واحد.
 	# السبب: بيئتين في نفس المشهد = الأرقام بتتحرك بين الكوادر. المطلوب count=1.
 	if OS.get_cmdline_user_args().has("--envcount"):
@@ -4773,6 +4776,15 @@ func _nodecount() -> void:
 			break
 		await get_tree().process_frame
 	await get_tree().create_timer(2.0).timeout
+	# ٢٩-١٠: ٤ لحظات — العدّ بيتكرر كل ٥ ث لحد ٤٠ ث بعد town_ready، عشان يبان اللي بيقفز فين.
+	for _sample in 8:
+		_do_nodecount(_sample)
+		await get_tree().create_timer(5.0).timeout
+	if not OS.get_cmdline_user_args().has("--envcount") and not OS.get_cmdline_user_args().has("--dayshot"):
+		get_tree().quit()
+
+
+func _do_nodecount(_sample: int) -> void:
 	var _counts := {}
 	var _total := 0
 	var _stack: Array = [get_tree().root]
@@ -4786,12 +4798,48 @@ func _nodecount() -> void:
 	var _keys := _counts.keys()
 	_keys.sort_custom(func(a, b): return int(_counts[a]) > int(_counts[b]))
 	var _scene := "miniworld" if OS.get_cmdline_user_args().has("--miniworld") else "full"
-	print("NODES scene=", _scene, " total=", _total, " distinct=", _keys.size())
-	for _i in mini(12, _keys.size()):
-		print("NODES class=", _keys[_i], " n=", _counts[_keys[_i]])
-	print("NODES rss_mb=", snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1))
-	if not OS.get_cmdline_user_args().has("--envcount") and not OS.get_cmdline_user_args().has("--dayshot"):
-		get_tree().quit()
+	print("NODES sample=", _sample, " t_ms=", Time.get_ticks_msec(), " scene=", _scene, " total=", _total,
+		" shapes=", int(_counts.get("CollisionShape3D", 0)), " static=", int(_counts.get("StaticBody3D", 0)),
+		" mesh=", int(_counts.get("MeshInstance3D", 0)), " mm=", int(_counts.get("MultiMeshInstance3D", 0)),
+		" rss_mb=", snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1))
+
+
+func _raycheck() -> void:
+	# شرط التشغيل: --raycheck بس.
+	var _tw := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - _tw < 120000:
+		if world != null and world.has_meta("town_ready"):
+			break
+		await get_tree().process_frame
+	await get_tree().create_timer(3.0).timeout
+	var _tag := "BEFORE" if OS.get_cmdline_user_args().has("--raytag-before") else "AFTER"
+	var _st := get_world_3d().direct_space_state
+	var _n := 0
+	# ١٠٠ نقطة على شبكة ١٠×١٠ حوالين البلدة (مركزها 325,0) بخطوة ٤٥ م
+	for _i in 10:
+		for _j in 10:
+			var _x: float = 325.0 + (float(_i) - 5.0) * 45.0
+			var _z: float = 0.0 + (float(_j) - 5.0) * 45.0
+			var _y: float = height_at(_x, _z) + 60.0
+			var _q := PhysicsRayQueryParameters3D.create(Vector3(_x, _y, _z), Vector3(_x, _y - 120.0, _z))
+			var _h := _st.intersect_ray(_q)
+			var _bn := "miss"
+			var _d := -1.0
+			if not _h.is_empty():
+				_bn = String((_h["collider"] as Node).name)
+				_d = snappedf(_y - float((_h["position"] as Vector3).y), 0.01)
+			print("RAY ", _tag, " k=D", _n, " x=", snappedf(_x, 0.1), " z=", snappedf(_z, 0.1), " body=", _bn, " d=", _d)
+			_n += 1
+			# شعاع أفقي من نفس النقطة على ارتفاع الأرض +١٫٢ م
+			var _q2 := PhysicsRayQueryParameters3D.create(Vector3(_x, height_at(_x, _z) + 1.2, _z), Vector3(_x + 30.0, height_at(_x, _z) + 1.2, _z))
+			var _h2 := _st.intersect_ray(_q2)
+			var _bn2 := "miss"
+			var _d2 := -1.0
+			if not _h2.is_empty():
+				_bn2 = String((_h2["collider"] as Node).name)
+				_d2 = snappedf(Vector3(_x, height_at(_x, _z) + 1.2, _z).distance_to(_h2["position"] as Vector3), 0.01)
+			print("RAY ", _tag, " k=H", _n, " x=", snappedf(_x, 0.1), " z=", snappedf(_z, 0.1), " body=", _bn2, " d=", _d2)
+	get_tree().quit()
 
 
 func _make_terrain():
