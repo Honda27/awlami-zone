@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8pmnisrdltld"
-path="res://.godot/imported/nor_gl_1k.jpg-62ff4b37186bd04eb99c4108ae1d2c0c.ctex"
+path.s3tc="res://.godot/imported/nor_gl_1k.jpg-62ff4b37186bd04eb99c4108ae1d2c0c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/polyhaven/damaged_plaster/nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/nor_gl_1k.jpg-62ff4b37186bd04eb99c4108ae1d2c0c.ctex"]
+dest_files=["res://.godot/imported/nor_gl_1k.jpg-62ff4b37186bd04eb99c4108ae1d2c0c.s3tc.ctex"]
 
 [params]
 

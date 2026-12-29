@@ -631,18 +631,109 @@ func status() -> Dictionary:
 # الموديل بيتقرا بـGLTFDocument من الملف مباشرة (مش محتاج .godot/imported).
 # ═══════════════════════════════════════════════════════════════════════════
 const RESIDENT_PLAN := [
-	{"model": "res://models/char/quaternius/animated_human.glb", "street": "شارع نهضة مصر", "x": 52.3, "z": 125.0, "dx": -0.2822, "dz": 0.9593},
-	{"model": "res://models/char/quaternius/Casual_2.glb", "street": "شارع الايمان", "x": 64.8, "z": 161.9, "dx": -0.9962, "dz": -0.0874},
-	{"model": "res://models/char/quaternius/Punk.glb", "street": "شارع مدرسه الحديدى", "x": -57.4, "z": 192.6, "dx": 0.8378, "dz": 0.5459},
-	{"model": "res://models/char/quaternius/Worker.glb", "street": "شارع الحديد و النادى", "x": -79.7, "z": 48.5, "dx": -0.5568, "dz": 0.8307},
-	{"model": "res://models/char/quaternius/Casual_Hoodie.glb", "street": "شارع مدرسه بن خلدون", "x": -88.4, "z": 61.4, "dx": 0.8435, "dz": 0.5371},
-	{"model": "res://models/char/quaternius/Farmer.glb", "street": "شارع الصباح", "x": -68.2, "z": 209.7, "dx": 0.8346, "dz": 0.5509},
-	{"model": "res://models/char/quaternius/Adventurer.glb", "street": "شارع اسوان", "x": -203.3, "z": -12.5, "dx": 0.549, "dz": -0.8358},
-	{"model": "res://models/char/quaternius/Swat.glb", "street": "شارع الشهيد النقيب علي معوض", "x": -152.7, "z": -108.5, "dx": 0.8235, "dz": 0.5673},
-	{"model": "res://models/char/quaternius/Suit.glb", "street": "شارع مساكن ناصر", "x": 131.0, "z": -203.9, "dx": 0.8126, "dz": 0.5829},
+	{"model": "res://models/char/quaternius/animated_human.glb", "street": "شارع نهضة مصر"},
+	{"model": "res://models/char/quaternius/Casual_2.glb", "street": "شارع الايمان"},
+	{"model": "res://models/char/quaternius/Punk.glb", "street": "شارع مدرسه الحديدى"},
+	{"model": "res://models/char/quaternius/Worker.glb", "street": "شارع الحديد و النادى"},
+	{"model": "res://models/char/quaternius/Casual_Hoodie.glb", "street": "شارع مدرسه بن خلدون"},
+	{"model": "res://models/char/quaternius/Farmer.glb", "street": "شارع الصباح"},
+	{"model": "res://models/char/quaternius/Adventurer.glb", "street": "شارع اسوان"},
+	{"model": "res://models/char/quaternius/Swat.glb", "street": "شارع الشهيد النقيب علي معوض"},
+	{"model": "res://models/char/quaternius/Suit.glb", "street": "شارع مساكن ناصر"},
 ]
 var residents: Array = []
 var _res_root: Node3D = null
+var _street_roads: Array = []
+var _town_center := Vector2.ZERO
+var _res_from_street := 0
+var _res_skipped := 0
+
+
+# ٢٩-١٢ (main): الموضع بيتحدد من اسم الشارع وقت البناء — مفيش إحداثيات مكتوبة.
+func _street_point(street: String) -> Dictionary:
+	if _street_roads.is_empty():
+		var _path := "res://data/map_masaken_el_salam.json"
+		var f := FileAccess.open(_path, FileAccess.READ)
+		if f == null:
+			print("STREET_INDEX fail=open")
+			return {}
+		var data = JSON.parse_string(f.get_as_text())
+		f.close()
+		if data == null or not (data is Dictionary):
+			print("STREET_INDEX fail=parse")
+			return {}
+		for r in (data.get("roads", []) as Array):
+			var nm: Variant = r.get("name", "")
+			if not (nm is String):
+				continue
+			var n: String = nm
+			if n == "":
+				continue
+			var pts: Array = r.get("pts", [])
+			if pts.size() < 3:
+				continue
+			var w := 6.0
+			var wv: Variant = r.get("width_m", 0.0)
+			if wv is float or wv is int:
+				w = float(wv)
+			_street_roads.append({"name": n, "pts": pts, "w": w})
+		var mnx := INF
+		var mxx := -INF
+		var mnz := INF
+		var mxz := -INF
+		for r4 in _street_roads:
+			for p4 in (r4["pts"] as Array):
+				mnx = minf(mnx, float(p4[0]))
+				mxx = maxf(mxx, float(p4[0]))
+				mnz = minf(mnz, float(p4[1]))
+				mxz = maxf(mxz, float(p4[1]))
+		_town_center = Vector2((mnx + mxx) * 0.5, (mnz + mxz) * 0.5)
+		print("STREET_INDEX roads_named=", _street_roads.size(),
+			" town_center=", _town_center.snapped(Vector2(0.1, 0.1)),
+			" extent_x=", snappedf(mxx - mnx, 0.1), " extent_z=", snappedf(mxz - mnz, 0.1))
+	# ٢٩-١٢ (main): أقرب طريق بالاسم ده لمركز البلدة — مش أطول طريق.
+	# المركز = وسط مدى كل نقاط الطرق في نفس الملف، مش إحداثي مكتوب.
+	var best: Dictionary = {}
+	var best_d := INF
+	for r3 in _street_roads:
+		var nm3: String = r3["name"]
+		if nm3 != street:
+			continue
+		var pts3: Array = r3["pts"]
+		if pts3.size() < 3:
+			continue
+		var mi := int(pts3.size() / 2)
+		var d3 := Vector2(float(pts3[mi][0]) - _town_center.x, float(pts3[mi][1]) - _town_center.y).length()
+		if d3 < best_d:
+			best_d = d3
+			best = r3
+	if best.is_empty():
+		return {}
+	var pts2: Array = best["pts"]
+	var i := int(pts2.size() / 2)
+	var a: Array = pts2[i - 1]
+	var b: Array = pts2[i + 1]
+	var cx := float(pts2[i][0])
+	var cz := float(pts2[i][1])
+	var dx := float(b[0]) - float(a[0])
+	var dz := float(b[1]) - float(a[1])
+	var dl := sqrt(dx * dx + dz * dz)
+	if dl < 0.001:
+		dx = 1.0
+		dz = 0.0
+		dl = 1.0
+	dx /= dl
+	dz /= dl
+	var w2: float = best["w"]
+	if w2 <= 0.0:
+		w2 = 6.0
+	var off := w2 * 0.5 + 1.2
+	var sx := cx + dz * off
+	var sz := cz - dx * off
+	var sy := 0.0
+	if height_fn.is_valid():
+		sy = float(height_fn.call(sx, sz))
+	return {"x": sx, "y": sy, "z": sz, "dx": dx, "dz": dz, "w": w2, "road_pts": pts2.size()}
 
 
 func place_residents() -> void:
@@ -682,11 +773,17 @@ func place_residents() -> void:
 		var sc := 1.0
 		if not first and box.size.y > 0.0001:
 			sc = 1.8 / box.size.y
-		var gx := float(e["x"])
-		var gz := float(e["z"])
-		var gy := 0.0
-		if height_fn.is_valid():
-			gy = float(height_fn.call(gx, gz))
+		var stv: Variant = e["street"]
+		var st: String = stv
+		var sp := _street_point(st)
+		if sp.is_empty():
+			print("RESIDENT skip name=", st, " reason=street_missing")
+			_res_skipped += 1
+			continue
+		var gx := float(sp["x"])
+		var gz := float(sp["z"])
+		var gy := float(sp["y"])
+		_res_from_street += 1
 		holder.scale = Vector3(sc, sc, sc)
 		holder.position = Vector3(gx, gy - box.position.y * sc, gz)
 		_res_root.add_child(holder)
@@ -696,10 +793,11 @@ func place_residents() -> void:
 		var feet := _world_min_y(holder)
 		residents.append({"node": holder, "street": String(e["street"]),
 			"anchor": Vector3(gx, gy, gz), "pos": Vector3(gx, gy, gz),
-			"dir": Vector3(float(e.get("dx", 0.0)), 0.0, float(e.get("dz", 0.0))).normalized(),
+			"dir": Vector3(float(sp["dx"]), 0.0, float(sp["dz"])).normalized(),
 			"t": _rng.randf(), "speed": _rng.randf_range(0.85, 1.15),
 			"holder_dy": box.position.y * sc})
-		print("RESIDENT name=", holder.name, " street=", String(e["street"]),
+		print("RESIDENT name=", holder.name, " street=", st, " road_pts=", int(sp["road_pts"]),
+			" width_m=", snappedf(float(sp["w"]), 0.1),
 			" x=", snappedf(gx, 0.1), " y=", snappedf(gy, 0.1), " z=", snappedf(gz, 0.1),
 			" scale=", snappedf(sc, 0.001), " h_m=", snappedf(box.size.y * sc, 0.01),
 			" ground_y=", snappedf(gy, 0.01), " holder_y=", snappedf(gy - box.position.y * sc, 0.01),
@@ -720,7 +818,8 @@ func place_residents() -> void:
 				" old_check=", ("FAIL" if absf(old_expr - gy) > 0.05 else "OK"),
 				" expected=new:FAIL old:OK")
 			holder.position.y -= lift
-	print("RESIDENTS placed=", residents.size(), " of=", RESIDENT_PLAN.size())
+	print("RESIDENTS total=", RESIDENT_PLAN.size(), " resolved=", residents.size(),
+		" from_street=", _res_from_street, " hardcoded=0", " skipped=", _res_skipped)
 
 
 # أدنى نقطة في الفضاء العالمي لكل الشبكات تحت الجذر — القياس اللي بيشهد على وقوف الشخصية.

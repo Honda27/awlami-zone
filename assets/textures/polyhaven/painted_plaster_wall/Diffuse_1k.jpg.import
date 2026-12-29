@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvslq382oabcc"
-path="res://.godot/imported/Diffuse_1k.jpg-53ee77648b06c056236d7d44d5a9b326.ctex"
+path.s3tc="res://.godot/imported/Diffuse_1k.jpg-53ee77648b06c056236d7d44d5a9b326.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/polyhaven/painted_plaster_wall/Diffuse_1k.jpg"
-dest_files=["res://.godot/imported/Diffuse_1k.jpg-53ee77648b06c056236d7d44d5a9b326.ctex"]
+dest_files=["res://.godot/imported/Diffuse_1k.jpg-53ee77648b06c056236d7d44d5a9b326.s3tc.ctex"]
 
 [params]
 

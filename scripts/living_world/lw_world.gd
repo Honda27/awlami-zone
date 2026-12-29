@@ -148,6 +148,13 @@ func _cand_list() -> Array:
 var _pc_moved := false
 var _ln_done := false
 var _ln_next := 5
+var _ln_ref := Vector3(0.0, 0.0, 110.0)
+var _ln_src := "focal"
+var _recenter_done := false
+var _spawn_ref := Vector3(0.0, 0.0, 110.0)
+var _carsavg_printed := false
+var _cars50_sum := 0.0
+var _cars50_n := 0
 var _gr_done := false
 
 
@@ -1660,8 +1667,68 @@ func tick(delta: float) -> void:
 		wx.tick(delta)
 	t += delta
 	_maybe_shot()
+	# ٢٩-١٢ (main): اللاعب مش موجود وقت البناء، فالحياة بتتوزّع على الشبكة حوالين نقطة
+	# اللعب القديمة. أول ما اللاعب يظهر، بنعيد التوزيع على الشبكة حوالين نقطة نزوله —
+	# نفس التوزيع على الطرق، مش تكديس حوالين نقطة.
+	if life != null and not _recenter_done and frames >= 5:
+		var _plr := _find_player()
+		if _plr != null:
+			_recenter_done = true
+			_spawn_ref = Vector3(_plr.global_position.x, 0.0, _plr.global_position.z)
+			var _plen: float = life.road_len_within(_spawn_ref, 400.0, 12.0)
+			var _cneed := int(ceil(_plen / 100.0 * _argf("--lwcivdensity", 6.0)))
+			var _kneed := int(ceil(_plen / 100.0 * _argf("--lwcardensity", 2.5)))
+			life._spawn_civilians(_cneed, _spawn_ref)
+			life._spawn_cars(_kneed, _spawn_ref)
+			_ln_next = frames + 1
+			print("LW_LIFE_RECENTER ref=", _spawn_ref.snapped(Vector3(0.1, 0.1, 0.1)),
+				" play_road_km=", snappedf(_plen / 1000.0, 0.01),
+				" civilians=", _cneed, " cars=", _kneed, " frames=", frames)
+			# ٢٩-١٢ (main): المعايير التلاتة من نقطة نزول اللاعب نفسها، مش من النقطة المركزية.
+			var _sc30 := 0
+			var _sk30 := 0
+			var _sk50 := 0
+			for _cc in life.civ:
+				var _cp: Vector3 = _cc.get("pos", Vector3.ZERO)
+				if Vector2(_cp.x - _spawn_ref.x, _cp.z - _spawn_ref.z).length() <= 30.0:
+					_sc30 += 1
+			for _ck in life.cars:
+				var _ckp: Vector3 = _ck.get("pos", Vector3.ZERO)
+				var _d5 := Vector2(_ckp.x - _spawn_ref.x, _ckp.z - _spawn_ref.z).length()
+				if _d5 <= 30.0:
+					_sk30 += 1
+				if _d5 <= 50.0:
+					_sk50 += 1
+			_ln_ref = _spawn_ref
+			_ln_src = "player_spawn"
+			print("LIFE_IN_FRAME r=30m civilians=", _sc30, " cars=", _sk30,
+				" cars50=", _sk50, " cars_avg50=", snappedf(float(_sk50), 0.1),
+				" frames=", frames, " ok=", (_sc30 >= 1 and _sk50 >= 1),
+				" ref=", _spawn_ref.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=player_spawn")
+			print("LIFE_NEAR r=50m civilians=", _sc30, " cars=", _sk50, " ref=",
+				_spawn_ref.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=player_spawn")
 	if life != null:
 		life.tick(delta, t)
+		# ٢٩-١٢ (main): العربية بتتحرك ٦–١٢ م/ث فالفريم الواحد مش مقياس — بنعدّ كل فريم
+		# وبنطبع المتوسط. النطاق ٥٠ متر زي ما main طلب.
+		# ٢٩-١٢ (main): المتوسط لازم يكون من نقطة اللاعب — فريمات ما قبل ظهوره
+		# (المرجع المركزي) ما بتتحسبش في المتوسط، وإلا الرقم بيختلط.
+		var _plc := _find_player()
+		if life.cars.size() > 0 and _plc != null:
+			var _rf: Vector3 = _plc.global_position
+			var _n50 := 0
+			for _c5 in life.cars:
+				var _q5: Vector3 = _c5.get("pos", Vector3.ZERO)
+				if Vector2(_q5.x - _rf.x, _q5.z - _rf.z).length() <= 50.0:
+					_n50 += 1
+			_cars50_sum += float(_n50)
+			_cars50_n += 1
+			if _cars50_n >= 30 and not _carsavg_printed:
+				_carsavg_printed = true
+				print("LIFE_CARS_AVG r=50m avg=", snappedf(_cars50_sum / float(_cars50_n), 0.01),
+					" frames=", _cars50_n, " last=", _n50,
+					" ref=", _rf.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=player_spawn",
+					" ok=", (_cars50_sum / float(_cars50_n) >= 0.7))
 	if OS.get_cmdline_user_args().has("--lwground") and frames >= 5 and not _gr_done:
 		_gr_done = true
 		_probe_ground()
@@ -1693,8 +1760,8 @@ func tick(delta: float) -> void:
 	# وبيتطبع من غير فلاج كل ٣٠٠ فريم (وكل ٦٠ مع --lwlifenear).
 	if life != null and frames >= _ln_next:
 		_ln_next = frames + (60 if OS.get_cmdline_user_args().has("--lwlifenear") else 150)
-		var rp4 := Vector3(0.0, 0.0, 110.0)
-		var ref_src := "focal"
+		var rp4 := _ln_ref
+		var ref_src := _ln_src
 		if _shot_cam != null and is_instance_valid(_shot_cam) and _shot_cam.current:
 			rp4 = _shot_cam.global_position
 			ref_src = "shot_cam"
@@ -1730,8 +1797,16 @@ func tick(delta: float) -> void:
 			var _q: Vector3 = _cr.get("pos", Vector3.ZERO)
 			if Vector2(_q.x - rp4.x, _q.z - rp4.z).length() <= 30.0:
 				_k30 += 1
+		var _k50 := 0
+		for _cr2 in life.cars:
+			var _q2: Vector3 = _cr2.get("pos", Vector3.ZERO)
+			if Vector2(_q2.x - rp4.x, _q2.z - rp4.z).length() <= 50.0:
+				_k50 += 1
+		var _avg := (_cars50_sum / float(maxi(1, _cars50_n)))
 		print("LIFE_IN_FRAME r=30m civilians=", _c30, " cars=", _k30,
-			" ok=", (_c30 >= 3 and _k30 >= 1), " ref=", rp4.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=", ref_src)
+			" cars50=", _k50, " cars_avg50=", snappedf(_avg, 0.01), " frames=", _cars50_n,
+			" ok=", (_c30 >= 3 and _k50 >= 1 and _avg >= 0.7),
+			" ref=", rp4.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=", ref_src)
 		print("RESIDENTS_MOVE moving=", life.residents_moving(), " of=", life.residents.size(),
 			" pos0=", (life.residents[0]["pos"] as Vector3).snapped(Vector3(0.1, 0.1, 0.1)) if life.residents.size() > 0 else Vector3.ZERO)
 		print("LIFE_NEAR r=50m civilians=", nc4, " cars=", ncar4, " animals=", nan4,
@@ -2007,8 +2082,8 @@ func shot_now(path: String) -> bool:
 			var fwd: Vector3 = -pl.global_transform.basis.z
 			fwd.y = 0.0
 			fwd = fwd.normalized()
-			_shot_cam.global_position = pl.global_position + Vector3(0.0, 2.0, 0.0) - fwd * 7.0
-			var look: Vector3 = pl.global_position + Vector3(0.0, 1.8, 0.0) + fwd * 25.0
+			_shot_cam.global_position = pl.global_position + Vector3(0.0, 14.0, 0.0) - fwd * 20.0
+			var look: Vector3 = pl.global_position + Vector3(0.0, 6.0, 0.0) + fwd * 45.0
 			_shot_cam.look_at(look, Vector3.UP)
 			_shot_cam.fov = 70.0
 			print("LW_SHOT_SETUP cam=player pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
