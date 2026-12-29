@@ -2418,52 +2418,14 @@ func _make_menu():
 	# ٢٩-١٢ (main): الافتراضي بقى lobby_flat — من غير أي فلاج. menu.gd القديم ورا --menulobby بس.
 	if not OS.get_cmdline_user_args().has("--menulobby"):
 		print("DEFAULT_LOBBY src=lobby_flat")
-		# ٢٩-١٢: اللوبي القديم كان أسود — منيوه بيبني عالم صحرا 3D. بنبني المنيو
-		# ونخفي واجهته بس (Control) ونسيب الـ3D، وبعدها نحط lobby_flat فوقه.
-		var _mw = load("res://scripts/menu.gd").new()
-		_mw.name = "MenuWorld"
-		add_child(_mw)
-		for _c in _mw.get_children():
-			if _c is Control or _c is CanvasLayer:
-				(_c as Node).visible = false
-		# ٢٩-١٢: بطل menu.gd (3D) كان بيظهر ورا بطل اللوبي ⇒ يتشال من الكادر
-		var _mh = _mw.get("hero")
-		if _mh != null and _mh is Node3D:
-			(_mh as Node3D).visible = false
-			print("FLATLOBBY menu_hero_hidden=", (_mh as Node).name)
-		print("FLATLOBBY world=menu.gd hidden_ui=", _mw.get_child_count())
-		var _lf0 = load("res://scripts/lobby_flat.gd").new()
-		_lf0.name = "LobbyFlat"
-		add_child(_lf0)
-		# ٢٩-١٢: Control تحت Node مش بياخد مقاس — لازم يتحدد صريح.
-		_lf0.size = Vector2(get_viewport().get_visible_rect().size)
-		_lf0.position = Vector2.ZERO
-		print("FLATLOBBY only=1")
-		# ٢٩-١٢: بطل menu.gd بيتبني بعد فريم ⇒ نشيله بعد فريم، مش في نفس اللحظة
-		for _i in 20:
-			await get_tree().process_frame
-		var _hid := 0
-		for _h in _mw.find_children("*", "Node", true, false):
-			if _h is Node3D:
-				var _sp := str((_h as Node3D).scene_file_path)
-				# ٢٩-١٢: أي عقدة فيها Skeleton3D = شخصية، مش ديكور عالم. العالم مباني بس.
-				var _is_char := (_h as Node).has_meta("src_glb") or _sp.contains("pharaoh")
-				if not _is_char and (_h as Node).find_children("*", "Skeleton3D", true, false).size() > 0:
-					_is_char = true
-				if _is_char:
-					(_h as Node3D).visible = false
-					_hid += 1
-					print("FLATLOBBY hid=", (_h as Node).name, " sp=", _sp)
-		print("FLATLOBBY hid_total=", _hid, " nodes=", _mw.find_children("*", "Node", true, false).size())
-		# شرط تشغيل: --nodeprobe فقط — بيطبع أي Node3D فيه ميش جوه عالم المنيو.
-		if OS.get_cmdline_user_args().has("--nodeprobe"):
-			for _h2 in _mw.find_children("*", "Node", true, false):
-				if _h2 is Node3D and (_h2 as Node3D).visible:
-					var _mi := 0
-					for _m in (_h2 as Node).find_children("*", "MeshInstance3D", true, false):
-						_mi += 1
-					if _mi > 0:
-						print("NODEPROBE name=", (_h2 as Node).name, " sp=", (_h2 as Node3D).scene_file_path, " mi=", _mi, " pos=", (_h2 as Node3D).global_position)
+		# ٢٩-١٢ (main ٦:٠٧): عالم menu.gd الـ3D ورا اللوبي اتنقل ورا --menu3d (أرشيف).
+		# الافتراضي: lobby_flat لوحده بخلفيته الغامقة — زي كادر امبارح، ومن غير خطوط ٢٢ بكسل.
+		# ٢٩-١٢ (main ٦:٢٨): كادر تليفونه هو المرجع — الشارع الـ3D بيبان ورا اللوبي افتراضي.
+		# --nomenu3d بقى الاستثناء (كان --menu3d).
+		if OS.get_cmdline_user_args().has("--nomenu3d"):
+			_lobby_flat_only()
+		else:
+			await _menu3d_world()
 		if OS.get_cmdline_user_args().has("--lobbyshot"):
 			_lobbyshot()
 		return
@@ -2484,7 +2446,7 @@ func _make_menu():
 
 
 func _lobbyshot() -> void:
-	for _f in 40:
+	for _f in 10:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -4450,11 +4412,15 @@ func _material(color: Color, rough: float, grain: float, freq: float):
 		tex.noise = n
 		tex.seamless = true
 		tex.color_ramp = ramp
+		tex.width = 256
+		tex.height = 256
 		m.albedo_texture = tex
 		var bump = NoiseTexture2D.new()
 		bump.noise = n
 		bump.seamless = true
 		bump.as_normal_map = true
+		bump.width = 256
+		bump.height = 256
 		bump.bump_strength = 4.0
 		m.normal_enabled = true
 		m.normal_texture = bump
@@ -6564,6 +6530,8 @@ var _boom_t := 0.0
 func throw_grenade(who) -> void:
 	if over or who == null or who.dead:
 		return
+	# ٢٩-١٢ (main ٣:١٧): الرمي بقى له سطر قياس
+	print("GRENADE throw=ok who=", ("player" if who == player else "bot"), " pos=", who.global_position.snapped(Vector3.ONE * 0.1))
 	var n := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.11
@@ -7142,3 +7110,62 @@ func _drawn_frame() -> void:
 		await get_tree().process_frame
 	else:
 		await RenderingServer.frame_post_draw
+
+
+
+func _menu3d_world() -> void:
+		# ٢٩-١٢: اللوبي القديم كان أسود — منيوه بيبني عالم صحرا 3D. بنبني المنيو
+		# ونخفي واجهته بس (Control) ونسيب الـ3D، وبعدها نحط lobby_flat فوقه.
+		var _mw = load("res://scripts/menu.gd").new()
+		_mw.name = "MenuWorld"
+		add_child(_mw)
+		for _c in _mw.get_children():
+			if _c is Control or _c is CanvasLayer:
+				(_c as Node).visible = false
+		# ٢٩-١٢: بطل menu.gd (3D) كان بيظهر ورا بطل اللوبي ⇒ يتشال من الكادر
+		var _mh = _mw.get("hero")
+		if _mh != null and _mh is Node3D:
+			(_mh as Node3D).visible = false
+			print("FLATLOBBY menu_hero_hidden=", (_mh as Node).name)
+		print("FLATLOBBY world=menu.gd hidden_ui=", _mw.get_child_count())
+		var _lf0 = load("res://scripts/lobby_flat.gd").new()
+		_lf0.name = "LobbyFlat"
+		add_child(_lf0)
+		# ٢٩-١٢: Control تحت Node مش بياخد مقاس — لازم يتحدد صريح.
+		_lf0.size = Vector2(get_viewport().get_visible_rect().size)
+		_lf0.position = Vector2.ZERO
+		print("FLATLOBBY only=1")
+		# ٢٩-١٢: بطل menu.gd بيتبني بعد فريم ⇒ نشيله بعد فريم، مش في نفس اللحظة
+		for _i in 20:
+			await get_tree().process_frame
+		var _hid := 0
+		for _h in _mw.find_children("*", "Node", true, false):
+			if _h is Node3D:
+				var _sp := str((_h as Node3D).scene_file_path)
+				# ٢٩-١٢: أي عقدة فيها Skeleton3D = شخصية، مش ديكور عالم. العالم مباني بس.
+				var _is_char := (_h as Node).has_meta("src_glb") or _sp.contains("pharaoh")
+				if not _is_char and (_h as Node).find_children("*", "Skeleton3D", true, false).size() > 0:
+					_is_char = true
+				if _is_char:
+					(_h as Node3D).visible = false
+					_hid += 1
+					print("FLATLOBBY hid=", (_h as Node).name, " sp=", _sp)
+		print("FLATLOBBY hid_total=", _hid, " nodes=", _mw.find_children("*", "Node", true, false).size())
+		# شرط تشغيل: --nodeprobe فقط — بيطبع أي Node3D فيه ميش جوه عالم المنيو.
+		if OS.get_cmdline_user_args().has("--nodeprobe"):
+			for _h2 in _mw.find_children("*", "Node", true, false):
+				if _h2 is Node3D and (_h2 as Node3D).visible:
+					var _mi := 0
+					for _m in (_h2 as Node).find_children("*", "MeshInstance3D", true, false):
+						_mi += 1
+					if _mi > 0:
+						print("NODEPROBE name=", (_h2 as Node).name, " sp=", (_h2 as Node3D).scene_file_path, " mi=", _mi, " pos=", (_h2 as Node3D).global_position)
+
+
+func _lobby_flat_only() -> void:
+	var _lf0 = load("res://scripts/lobby_flat.gd").new()
+	_lf0.name = "LobbyFlat"
+	add_child(_lf0)
+	_lf0.size = Vector2(get_viewport().get_visible_rect().size)
+	_lf0.position = Vector2.ZERO
+	print("FLATLOBBY only=1 world=none")
