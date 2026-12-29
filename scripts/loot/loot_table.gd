@@ -251,6 +251,12 @@ func plan(building_points: Array, ground_fn: Callable, rng: RandomNumberGenerato
 	var chances: Dictionary = per.get("containers", {})
 	var hot_every := int(sp.get("hot_container_every", 0))
 	var min_sep := float(sp.get("min_separation_m", 0.0))
+	# ٣٠-١٢: سقوف الكثافة — الخريطة فيها ٢٧٩١ مبنى، فقاعدة «لكل مبنى» لوحدها
+	# طلعت ٩٠٠٠+ غنيمة و٦١٤٥ عقدة لوت في الماتش. السقف من الملف، والعدّاد هنا.
+	var max_ground := int(sp.get("max_ground_items", 0))
+	var max_cont := int(sp.get("max_containers", 0))
+	var cap_g := 0
+	var cap_c := 0
 	var spawns: Array = []
 	var grid := {}  # خلية ٢ م -> عدد النقاط، لفحص التقارب
 	var dropped := 0
@@ -262,6 +268,8 @@ func plan(building_points: Array, ground_fn: Callable, rng: RandomNumberGenerato
 		# فرش أرضي حوالين المبنى
 		var gcount := rng.randi_range(int(gi[0]), int(gi[1]))
 		for k in gcount:
+			if max_ground > 0 and cap_g >= max_ground:
+				break
 			var off := Vector3(-2.2 + float(k) * 2.2, 0.0, 1.2)
 			var p: Vector3 = base + off
 			if min_sep > 0.0 and _too_close(grid, p, min_sep):
@@ -269,15 +277,19 @@ func plan(building_points: Array, ground_fn: Callable, rng: RandomNumberGenerato
 				continue
 			_mark(grid, p)
 			spawns.append({"pos": p, "container": "", "item": roll("ground", rng)})
+			cap_g += 1
 		# صندوق: الاحتمالات من الجدول، وكل مبنى عاشر بياخد صندوق زيادة (نقطة ساخنة)
 		var cid := _pick(chances, rng)
 		if hot_every > 0 and idx % hot_every == 0:
 			cid = "chest"
+		if max_cont > 0 and cap_c >= max_cont:
+			cid = ""
 		if cid != "":
 			var p2: Vector3 = base + Vector3(0.0, 0.0, -2.0)
 			if min_sep <= 0.0 or not _too_close(grid, p2, min_sep):
 				_mark(grid, p2)
 				spawns.append({"pos": p2, "container": cid, "contents": roll_container(cid, rng)})
+				cap_c += 1
 			else:
 				dropped += 1
 
@@ -285,12 +297,15 @@ func plan(building_points: Array, ground_fn: Callable, rng: RandomNumberGenerato
 	var gs: Dictionary = sp.get("ground_scatter", {})
 	if int(gs.get("count", 0)) > 0 and ground_fn.is_valid():
 		for _i in int(gs.get("count", 0)):
+			if max_ground > 0 and cap_g >= max_ground:
+				break
 			var p3: Vector3 = ground_fn.call(Vector2.ZERO, float(gs.get("radius_m", 1200.0)))
 			if min_sep > 0.0 and _too_close(grid, p3, min_sep):
 				dropped += 1
 				continue
 			_mark(grid, p3)
 			spawns.append({"pos": p3, "container": "", "item": roll("ground", rng)})
+			cap_g += 1
 
 	var n_items := 0
 	var n_cont := 0
