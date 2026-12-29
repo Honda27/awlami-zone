@@ -1,10 +1,17 @@
 class_name TerrainField
 extends RefCounted
+
+func _init() -> void:
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _f != null:
+		var _d = JSON.parse_string(_f.get_as_text())
+		if _d is Dictionary and _d.has("map") and _d["map"].has("terrain_patch_half"):
+			HALF = float(_d["map"]["terrain_patch_half"])
 # تضاريس أولامي زون — 500×500 م، شبكة 5×5 خلية كل واحدة 100 م، 3 طبقات ارتفاع: 0 / 8 / 20 م.
 # كل خلية ليها طبقة من جدول ثابت، والانتقال بين الطبقات بممر (ramp) مش حيطة.
 # المصدر الوحيد للحقيقة في الارتفاع — أي حاجة عايزة تعرف الأرض كام تستخدم height().
 
-const HALF := 250.0          # نصف ضلع الخريطة: 500×500 م
+static var HALF: float = 250.0  # terrain_patch_half من data/zone_modes.json — منطقة تضاريس قريبة، مش مقاس اللعب
 const CELL := 100.0          # خلية POI
 const GRID := 5              # 5×5 = 25 خلية
 const TIER_H := [0.0, 8.0, 20.0]

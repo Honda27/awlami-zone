@@ -35,9 +35,9 @@ const LAKE_C := Vector2(-380.0, 380.0)
 const LAKE_R := 130.0
 const LAKE_DEPTH := 11.0
 const LAKE_WATER_Y := -3.0
-const HALF = 1035.0  # ٢٩-١٢: موحّد مع world.gd — اللعب ٣٫٩٢ كم² (كان ٧٠٠)
+var HALF: float = 1035.0  # من data/zone_modes.json (map.world_size_m / 2)
 const Field = preload("res://scripts/terrain_field.gd")
-var bot_count := 29
+var bot_count := Net.MAX_PLAYERS - 1  # مشتقة من سقف اللاعبين
 # ٢٩-١٢: القيم الافتراضية احتياطي فقط — الشغال من data/zone_modes.json (formats[].circles.table).
 const RADII_DEFAULT = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
 var RADII: Array = RADII_DEFAULT.duplicate()
@@ -133,7 +133,7 @@ var xp := 0
 var matches := 0
 var wins := 0
 var total_kills := 0
-const XP_PER_LEVEL := 500
+var XP_PER_LEVEL: int = 500  # من data/zone_modes.json (progression.xp_per_level)
 
 
 func load_points():
@@ -1976,6 +1976,16 @@ func size_hint_x() -> float:
 
 
 var _bootlog = null
+func _init() -> void:
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _f != null:
+		var _d = JSON.parse_string(_f.get_as_text())
+		if _d is Dictionary and _d.has("map") and _d["map"].has("world_size_m"):
+			HALF = float(_d["map"]["world_size_m"]) / 2.0
+		if _d is Dictionary and _d.has("progression") and _d["progression"].has("xp_per_level"):
+			XP_PER_LEVEL = int(_d["progression"]["xp_per_level"])
+
+
 func _ready():
 	RunLog.boot()
 	call_deferred("_show_prev_log")

@@ -7,7 +7,7 @@ const ACCEL := 9.0
 const BRAKE := 20.0
 const DRAG := 3.2
 const TURN_RATE := 1.7
-const GRAVITY := 22.0
+var GRAVITY: float = 22.0  # من data/zone_modes.json (physics.gravity)
 
 var driver = null
 # 22-12: خطاف قياس — الاختبار بيحط قيمة هنا بدل ما يدوس كيبورد
@@ -19,6 +19,11 @@ var body_root: Node3D
 
 
 func _ready() -> void:
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _f != null:
+		var _d = JSON.parse_string(_f.get_as_text())
+		if _d is Dictionary and _d.has("physics") and _d["physics"].has("gravity"):
+			GRAVITY = float(_d["physics"]["gravity"])
 	collision_layer = 4
 	collision_mask = 1
 	body_root = Node3D.new()

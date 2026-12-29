@@ -16,9 +16,14 @@ const GrassMod = preload("res://scripts/world/grass.gd")
 const MaterialsMod = preload("res://scripts/world/materials.gd")
 const SceneryMod = preload("res://scripts/world/scenery.gd")
 const ZonemapMod = preload("res://scripts/world/zonemap.gd")
-const HALF = 1035.0
+var HALF: float = 1035.0  # من data/zone_modes.json (map.world_size_m / 2)
 
 func _init() -> void:
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _f != null:
+		var _d = JSON.parse_string(_f.get_as_text())
+		if _d is Dictionary and _d.has("map") and _d["map"].has("world_size_m"):
+			HALF = float(_d["map"]["world_size_m"]) / 2.0
 	_build = BuildMod.new(self)
 	_tick = TickMod.new(self)
 	_terrain = TerrainMod.new(self)

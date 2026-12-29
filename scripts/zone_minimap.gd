@@ -667,7 +667,7 @@ func _region_spots() -> Array:
 # والصورة تبقى خلفية الميني-ماب والخريطة الكاملة. مطابقة للعالم بالبناء، مش استخراج.
 var map_tex: ImageTexture = null
 var _cap_tries := 0
-const MAP_SPAN := 2070.0  # نفس نافذة الرسم: HALF*2
+var MAP_SPAN: float = 2070.0  # من data/zone_modes.json (map.world_size_m)
 # 24-12: الرندر على البلدة نفسها (٦٢٠ م) مش على العالم كله — البلدة عرضها ~٥٠٠ م.
 const USE_ORTHO := false  # 25-12: مقفول بقرار main
 var map_center := Vector2.ZERO

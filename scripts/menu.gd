@@ -1150,7 +1150,7 @@ func _make_ui():
 
 	# 22-12: سطر واحد يقول اللعبة إيه لأول واحد يفتحها
 	var desc = Label.new()
-	desc.text = "باتل رويال | ٣٠ لاعب | آخر واحد واقف يفوز"
+	desc.text = "باتل رويال | " + _ar_digits(str(Net.MAX_PLAYERS)) + " لاعب | آخر واحد واقف يفوز"
 	desc.add_theme_font_size_override("font_size", 18)
 	desc.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
 	desc.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -2318,11 +2318,26 @@ func _buy_char(cid: String, price: int) -> void:
 	_open_panel("store")
 
 
+const LEGACY_RANK_NAMES := ["برونزي", "فضي", "ذهبي", "بلاتيني", "ماسي", "نخبة", "سيد", "أسطورة"]  # legacy — ميتقراش
+
+
 func _rank_name(level: int) -> String:
-	# سلم رتب من ٨ درجات، كل ٣ مستويات درجة (نفس منطق فكرة الرتب في المرجع)
-	var names := ["برونزي", "فضي", "ذهبي", "بلاتيني", "ماسي", "نخبة", "سيد", "أسطورة"]
-	var idx := clampi((level - 1) / 3, 0, names.size() - 1)
-	return names[idx] + " " + str(clampi(((level - 1) % 3) + 1, 1, 3))
+	# ٢٩-١٢: السلم الرسمي من data/zone_modes.json (ladder)
+	var names: Array = ["تلميذ", "صنايعي", "أسطى", "معلّم", "باشا", "باشا أول", "أسطورة الحتة"]
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	var _d = null  # ٢٩-١٢: التصريح بره البلوك — كان مستخدم بعد قفله (parse error)
+	if _f != null:
+		_d = JSON.parse_string(_f.get_as_text())
+		if _d is Dictionary and _d.has("ladder") and (_d["ladder"] as Array).size() > 0:
+			names = []
+			for _row in _d["ladder"]:
+				names.append(str((_row as Dictionary).get("name", "")))
+	var _maxlvl := 21
+	if _d is Dictionary and _d.has("max_level"):
+		_maxlvl = int(_d["max_level"])
+	var span := maxi(1, int(ceil(float(_maxlvl) / maxf(1.0, float(names.size())))))
+	var idx := clampi((level - 1) / span, 0, names.size() - 1)
+	return str(names[idx]) + " " + str(clampi(((level - 1) % span) + 1, 1, span))
 
 
 func _rail_style(bg: Color, border: Color) -> StyleBoxFlat:

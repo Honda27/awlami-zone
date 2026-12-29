@@ -3,7 +3,12 @@ extends RefCounted
 # الـApp ID مش سِر (بيتحط في العميل عادي)، بس الباسورد والحساب في الخزنة.
 const APP_ID := "6810d33f-a88e-4de3-827e-6c06eda60256"
 const REGION := "eu"          # أقرب منطقة لأوروبا/مصر — تتغيّر لو اللاعبين في مكان تاني
-const MAX_PLAYERS := 100
+static func max_players() -> int:
+	var f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if f == null:
+		return 100
+	var d = JSON.parse_string(f.get_as_text())
+	return int(d.get("players_cap", 100)) if d is Dictionary else 100
 const ROOM := "awlamy-zone"
 
 

@@ -1,7 +1,7 @@
 extends Node
 # الشبكة: السيرفر هو الحكم في الدم واللوت والدايرة والبوتات
 
-const PORT = 24545
+var PORT: int = 24545  # من data/zone_modes.json (net.enet_port)
 const MAX_PLAYERS = 100
 # 29-12: السقف بييجي من data/zone_modes.json (MatchDirector) — الثابت ده fallback بس.
 var max_players := MAX_PLAYERS
@@ -36,7 +36,17 @@ var _bots := {}
 var _next_bot_id := 1000
 
 
+func _load_rules() -> void:
+	var f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary and d.has("net") and d["net"].has("enet_port"):
+		PORT = int(d["net"]["enet_port"])
+
+
 func _ready():
+	_load_rules()
 	multiplayer.peer_connected.connect(_joined)
 	multiplayer.peer_disconnected.connect(_left)
 	multiplayer.connected_to_server.connect(_audio_connected)

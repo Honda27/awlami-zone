@@ -60,7 +60,14 @@ const RECOIL_STANCE = [1.0, 0.5, 0.33]  # تقديرنا — ببجي بتنشر
 # نسبة الضرر الباقية بعد كل "مدى رئيسي" زيادة، وأقل نسبة ممكنة
 const FALLOFF_PER_PRIME = 0.22
 const FALLOFF_FLOOR = 0.5
-const GRAVITY = 20.0
+var GRAVITY: float = 22.0  # من data/zone_modes.json (physics.gravity)
+
+func _init() -> void:
+	var _f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _f != null:
+		var _d = JSON.parse_string(_f.get_as_text())
+		if _d is Dictionary and _d.has("physics") and _d["physics"].has("gravity"):
+			GRAVITY = float(_d["physics"]["gravity"])
 
 var game
 var rig

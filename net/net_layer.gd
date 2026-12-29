@@ -6,8 +6,8 @@ extends Node
 # جوّه Net._open_online() بس، و Net.mode الافتراضي "offline".
 
 const Snapshot = preload("res://net/snapshot.gd")
-const PORT := 7777
-const MAX_PLAYERS := 100
+var PORT: int = 7777  # من data/zone_modes.json (net.layer_port)
+var MAX_PLAYERS: int = 100  # من data/zone_modes.json (players_cap)
 const SPEED := 6.0
 const KEYFRAME_TICKS := 60     # snapshot كامل كل ثانيتين
 const INTEREST_RADIUS := 0.0   # 0 = مقفول: كل اللاعبين لكل لاعب
@@ -23,7 +23,20 @@ var _bytes_sent := 0
 var _snapshots := 0
 var _acks := 0
 
+func _load_rules() -> void:
+	var f := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		if d.has("players_cap"):
+			MAX_PLAYERS = int(d["players_cap"])
+		if d.has("net") and d["net"].has("layer_port"):
+			PORT = int(d["net"]["layer_port"])
+
+
 func start(as_role: String, ip: String = "") -> void:
+	_load_rules()
 	role = as_role
 	var peer := ENetMultiplayerPeer.new()
 	var err: int
