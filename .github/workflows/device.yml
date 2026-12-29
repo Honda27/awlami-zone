@@ -1,0 +1,46 @@
+name: device
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["build"]
+    types: [completed]
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: canonical
+      - name: latest APK from releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh release list --limit 1 --json tagName -q '.[0].tagName')
+          echo "TAG=$TAG"
+          gh release download "$TAG" -p out.apk -O /tmp/out.apk
+          ls -l /tmp/out.apk
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: device gate (boot + screenshot + crash/black/frame checks)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          disable-animations: true
+          script: |
+            bash tools/device_gate.sh /tmp/out.apk /tmp/device com.awlami.zone/com.godot.game.GodotApp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device
+          path: |
+            /tmp/device/shot1.png
+            /tmp/device/shot2.png
+            /tmp/device/logcat.txt
+            /tmp/device/gfx.txt
