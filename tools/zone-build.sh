@@ -160,6 +160,8 @@ s=open(p).read()
 s2=re.sub(r'version/code=\d+','version/code=%s'%vc,s)
 open(p,'w').write(s2); print("version/code=%s"%vc)
 PY
+  # ٢٩-١٢: الموديلات اللي الكود بيشاور عليها تدخل الـAPK، والباقي يتستبعد بقايمة صريحة.
+  python3 "$PROJ/tools/model_filter.py" "$PROJ" 2>&1 | head -25 || true
   t0=$(date +%s)
   timeout 1200 $G --headless --path "$PROJ" --export-release Android "$OUTAPK" 2>&1 | grep -aiE '^ERROR' | grep -viE 'fusion|DPITexture' | head -8
   t1=$(date +%s)
