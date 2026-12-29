@@ -29,6 +29,9 @@ class Batch:
 static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = "KitBody"
+	var _kit_meshes := 0
+	var _kit_verts := 0
+	var _kit_bytes := 0
 	for mat_name in b.boxes.keys():
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -41,6 +44,12 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
 		mi.mesh = st.commit()
 		mi.material_override = mats.get(mat_name, mats.get("wall"))
 		parent.add_child(mi)
+		_kit_meshes += 1
+		var _a = mi.mesh.surface_get_arrays(0)
+		var _v: PackedVector3Array = _a[Mesh.ARRAY_VERTEX]
+		var _ix: PackedInt32Array = _a[Mesh.ARRAY_INDEX]
+		_kit_verts += _v.size()
+		_kit_bytes += _v.size() * 12 + _ix.size() * 4
 	# ٢٩-١٠ (main ١٠:٥٥): كل صندوق كان بيعمل BoxShape3D جديد — ٩٨٬٦٩٧ مورد بدل ٢١.
 	# بنتقاسم المورد بالمقاس: نفس النودز، نفس الأشكال، نفس التصادم بالحرف.
 	# (كل مقارنة هنا ببذرة ثابتة --seed=12345 — من غيرها الأرقام باطلة.)
@@ -59,7 +68,9 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
 		cs.shape = _shape
 		cs.transform = c[0]
 		body.add_child(cs)
-	print("KIT_SHARE boxes=", b.colliders.size(), " unique_shapes=", _shape_by_size.size())
+	print("KIT_SHARE boxes=", b.colliders.size(), " unique_shapes=", _shape_by_size.size(),
+		" unique_meshes=", _kit_meshes, " unique_materials=", b.boxes.size(), " verts=", _kit_verts,
+		" mesh_bytes=", _kit_bytes)
 	parent.add_child(body)
 	return body
 
