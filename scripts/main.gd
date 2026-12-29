@@ -3645,8 +3645,38 @@ func _show_results() -> void:
 
 # ---------- الأرض ----------
 
+
+# ٢٩-١٢ (main ٢:٢١): خريطة ارتفاعات المناطق انتقلت هنا من terrain.gd — مصدر واحد للمنسوب.
+# كانت في terrain.gd وheight_at مش عارفها، فالميش كان أعلى من height_at بـ١٢ م واللاعب مدفون.
+func _town_mask(x: float, z: float) -> float:
+	var dx: float = maxf(maxf(95.0 - x, x - 555.0), 0.0)
+	var dz: float = maxf(maxf(-230.0 - z, z - 230.0), 0.0)
+	return smoothstep(0.0, 45.0, Vector2(dx, dz).length())
+
+func _bump(x: float, z: float, cx: float, cz: float, r: float, h: float) -> float:
+	var d: float = Vector2(x - cx, z - cz).length()
+	if d >= r:
+		return 0.0
+	var t: float = 1.0 - d / r
+	return h * t * t * (3.0 - 2.0 * t)
+
+func _feat_h(x: float, z: float) -> float:
+	var add: float = 0.0
+	add += _bump(x, z, 0.0, -595.0, 520.0, 18.0)
+	add += _bump(x, z, -430.0, -610.0, 240.0, 18.0)
+	add += _bump(x, z, 60.0, 640.0, 320.0, 12.0)
+	if z > -200.0 and z < 200.0:
+		var bx: float = (x - 580.0) / 26.0
+		add += 3.0 * exp(-bx * bx)
+	var vr: float = Vector2(x, z).length()
+	if vr < 300.0:
+		add += 12.0 * smoothstep(300.0, 125.0, vr)
+	return add * _town_mask(x, z)
+
+
 func height_at(x: float, z: float) -> float:
 	var h = Field.height(x, z)
+	h += _feat_h(x, z)
 	# ٢٨-١٢: حوض البحيرة — انحدار ناعم على ١٫٦× نصف القطر (الميش والفيزياء من نفس الدالة)
 	var _ld: float = Vector2(x - LAKE_C.x, z - LAKE_C.y).length()
 	if _ld < LAKE_R * 1.6:

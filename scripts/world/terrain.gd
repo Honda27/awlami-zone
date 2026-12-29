@@ -125,44 +125,13 @@ func terrain_weights(x: float, z: float, grid: Array, ix: int, iz: int, step: fl
 # الموقع اتقاس: أدنى بقعة أرض مسطّحة ≥٨٠ م من نقطة الهبوط (مسح ٤٠×٤٠ نقطة).
 
 
-# ٢٨-١٢ (main ٢١:٤٨): خريطة ارتفاعات المناطق — تل رملي، حرف صخري، حافة الترعة، قاعدة البركان.
-# كلها إضافية وناعمة (smoothstep) فالميش والكوليزن يفضلوا متصلين، ومصفّرة جوّه البلدة.
-func _town_mask(x: float, z: float) -> float:
-	var dx: float = maxf(maxf(95.0 - x, x - 555.0), 0.0)
-	var dz: float = maxf(maxf(-230.0 - z, z - 230.0), 0.0)
-	return smoothstep(0.0, 45.0, Vector2(dx, dz).length())
+# ٢٩-١٢ (main ٢:٢١): _town_mask/_bump/_feat_h انتقلت لـmain.gd جنب height_at — مصدر واحد.
 
-func _bump(x: float, z: float, cx: float, cz: float, r: float, h: float) -> float:
-	var d: float = Vector2(x - cx, z - cz).length()
-	if d >= r:
-		return 0.0
-	var t: float = 1.0 - d / r
-	return h * t * t * (3.0 - 2.0 * t)
-
-func _feat_h(x: float, z: float) -> float:
-	var add := 0.0
-	# ١) تل الرملة — قمة ١٨ م في الرملة المفتوحة
-	add += _bump(x, z, -430.0, -610.0, 240.0, 18.0)
-	# ٢) حرف صخري — ١٢ م في وسط الأرض الصخرية
-	add += _bump(x, z, 60.0, 640.0, 320.0, 12.0)
-	# ٣) حافة الترعة — جسر ترابي ٣ م على الحد الغربي للترعة (x=525) بطول المنطقة
-	if z > -200.0 and z < 200.0:
-		var bx: float = (x - 580.0) / 26.0
-		add += 3.0 * exp(-bx * bx)
-	# ٤) قاعدة البركان — رفع من ٠ عند ٣٠٠ م لـ١٢ م عند حد الفوهة ١٢٥ م
-	var vr: float = Vector2(x, z).length()
-	if vr < 300.0:
-		add += 12.0 * smoothstep(300.0, 125.0, vr)
-	return add * _town_mask(x, z)
 
 func ground_h(x: float, z: float) -> float:
-	var h: float = H.game.height_at(x, z)
-	h += _feat_h(x, z)
-	var d: float = Vector2(x - H.LAKE_CENTER.x, z - H.LAKE_CENTER.z).length()
-	if d < H.LAKE_R:
-		var t: float = d / H.LAKE_R
-		h -= H.LAKE_DEPTH * (1.0 - t * t)
-	return h
+	# ٢٩-١٢ (main ٢:٢١): مفيش حساب تاني هنا — height_at بقى فيها _feat_h وحوض البحيرة.
+	# قبل كده الميش كان بياخد +_feat_h وheight_at لأ، فالميش طلع ١٢ م فوق منسوب اللعب.
+	return H.game.height_at(x, z)
 
 
 func chunk_mesh(x0: float, z0: float, size: float, step: float) -> ArrayMesh:
@@ -257,7 +226,7 @@ func make_terrain():
 		var _gz: float = float(_p[2])
 		print("TERRAIN_FEAT ", _p[0], " ground_h=", snappedf(ground_h(_gx, _gz), 0.01),
 			" base=", snappedf(H.game.height_at(_gx, _gz), 0.01),
-			" add=", snappedf(_feat_h(_gx, _gz), 0.01))
+			" add=", snappedf(H.game._feat_h(_gx, _gz), 0.01))
 	print("SKIRT verts=", H.skirt_verts, " max_drop=", H.SKIRT_DROP, " from_r=", H.SKIRT_R0, " to_r=", H.SKIRT_R1)
 
 

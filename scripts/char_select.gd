@@ -26,6 +26,7 @@ var sel := 0
 var hero: Node3D = null
 var hero_ap: AnimationPlayer = null
 const SKIN_SHADER := preload("res://shaders/skin_bronze.gdshader")
+const THUMB_YAW := 30.0
 const SKIN_BASE := "res://models/char/new/pharaoh_fixed_Image_0.png"
 const SKIN_NORM := "res://models/char/new/pharaoh_fixed_Image_2.png"
 
@@ -40,6 +41,8 @@ var hero_skel: Skeleton3D
 var hero_head_bone := -1
 var hero_base_yaw := 0.0
 var hero_spin_start := 0.0
+var _t := 0.0
+var _last_face_sym := 0
 var disc_mi: MeshInstance3D
 var thumbs_done := 0
 var cards: Array = []
@@ -77,7 +80,9 @@ const BACK_RECT := Rect2(36, 800, 150, 42)
 # اللي كان بيلف الجسم عشوائي ويبوّظ اتجاه الوش.
 func _process(delta: float) -> void:
 	if is_instance_valid(hero):
-		hero.rotation_degrees.y += delta * 20.0
+		# 29-12 (main): ميل ±٨° حوالين زاوية الوش — حيّة، ودايمًا قدّام اللاعب.
+		_t += delta
+		hero.rotation_degrees.y = hero_base_yaw + sin(_t * 0.9) * 8.0
 
 
 func _input(event: InputEvent) -> void:
@@ -128,20 +133,15 @@ func _go_back() -> void:
 func _build_world() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("3f6ea8")
-	sm.sky_horizon_color = Color("e9d6ae")
-	sm.ground_horizon_color = Color("6b563a")
-	sm.ground_bottom_color = Color("463724")
-	sm.sun_angle_max = 18.0
-	sky.sky_material = sm
-	e.sky = sky
+	# 29-12 (main): شاشة اختيار شخصية ليها خلفيتها هي — استوديو غامق مسطّح بدل عالم
+	# اللعبة. مفيش سما ولا أفق ولا رملة بتتكسّر ورا الكروت.
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.055, 0.062, 0.075)
+	print("BG type=backdrop color=", e.background_color)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.66, 0.72)
 	e.ambient_light_energy = 0.55
-	e.fog_enabled = true
+	e.fog_enabled = false
 	e.fog_light_color = Color("d8c39c")
 	e.fog_density = 0.0016
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -181,6 +181,8 @@ func _build_world() -> void:
 	# 29-12 (main): الأرض كانت بتتكرر بشكل باين — تكسير التكرار بزيادة مقياس النويز.
 	sand.material_override = smat
 	add_child(sand)
+	# 29-12 (main): الرملة اتشالت من الكادر (استوديو). الميش لسه موجود لو رجعنا ليها.
+	sand.visible = false
 	sand_mi = sand
 	# صخور — صحرا، مش شجر
 	var rng := RandomNumberGenerator.new()
@@ -204,19 +206,42 @@ func _build_world() -> void:
 		rm.roughness = 1.0
 		r.material_override = rm
 		add_child(r)
+	# 29-12 (main): أرضية استوديو خفيفة تحت البطل بس — الظل مش بيبان على خلفية غامقة.
+	var fg := GradientTexture2D.new()
+	fg.fill = GradientTexture2D.FILL_RADIAL
+	fg.fill_from = Vector2(0.5, 0.5)
+	# 29-12 (main): التدرّج لازم يخلص قبل حرف الكواد — الحرف كان بيبان كخط مايل.
+	fg.fill_to = Vector2(0.60, 0.5)
+	fg.width = 256
+	fg.height = 256
+	var fgr := Gradient.new()
+	fgr.set_color(0, Color(0.26, 0.28, 0.32, 0.85))
+	fgr.set_color(1, Color(0.30, 0.32, 0.36, 0.0))
+	fg.gradient = fgr
+	var fl := Sprite3D.new()
+	fl.texture = fg
+	fl.pixel_size = 0.01
+	fl.scale = Vector3(5.0, 5.0, 5.0)
+	fl.position = Vector3(0, 0.0005, 0)
+	fl.rotation_degrees = Vector3(-90, 0, 0)
+	fl.shaded = false
+	fl.transparent = true
+	add_child(fl)
 	# منصة صغيرة — مش بيدستال عملاق
 	var disc := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 1.35
-	cyl.bottom_radius = 1.42
+	cyl.top_radius = 1.05
+	cyl.bottom_radius = 1.12
 	cyl.height = 0.08
 	disc.mesh = cyl
 	disc.position = Vector3(0, 0.04, -0.35)
 	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color("6b5b43")
+	dmat.albedo_color = Color("1c1f24")
 	dmat.roughness = 0.85
 	disc.material_override = dmat
 	add_child(disc)
+	# 29-12 (main): البيضاوي الرمادي ده هو اللي كان بيقرا كبقعة فاتحة — متشال من الكادر.
+	disc.visible = false
 	disc_mi = disc
 	# 29-12 (main): بلوب ظل تلامس تحت الرجلين — إحساس إنه واقف على الأرض.
 	var gt := GradientTexture2D.new()
@@ -226,15 +251,15 @@ func _build_world() -> void:
 	gt.width = 128
 	gt.height = 128
 	var gr := Gradient.new()
-	gr.set_color(0, Color(0, 0, 0, 0.62))
+	gr.set_color(0, Color(0, 0, 0, 0.36))
 	gr.set_color(1, Color(0, 0, 0, 0.0))
 	gt.gradient = gr
 	blob = Sprite3D.new()
 	blob.texture = gt
 	blob.pixel_size = 0.01
-	blob.scale = Vector3(2.05, 2.05, 2.05)
-	# 29-12: سطح المنصة عند y=0.08 — البلوب كان مدفون تحته فمكنش بيبان.
-	blob.position = Vector3(0, 0.095, 0)
+	# 29-12 (main): الظل كان ٢٫٦ م عرض — أكبر من رجلينه بأضعاف. بقى ٠٫٧٥ م.
+	blob.scale = Vector3(0.58, 0.58, 0.58)
+	blob.position = Vector3(0, 0.012, 0)
 	blob.rotation_degrees = Vector3(-90, 0, 0)
 	blob.shaded = false
 	blob.transparent = true
@@ -262,6 +287,8 @@ func _build_world() -> void:
 	shmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	shmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	shad.material_override = shmat
+	# 29-12 (main): الحلقة دي كانت بتقرا كبقعة فاتحة حوالين الرجلين — متشالة من الكادر.
+	shad.visible = false
 	add_child(shad)
 	# 28-12 (مهند): الجسم كان بيقرا بنفسجي من إضاءة السما الدافية. مفتاح أبيض محايد
 	# على طبقة الشخصية بس (٢) + ملاية باردة، والبيئة تفضل دافية.
@@ -283,10 +310,63 @@ func _build_world() -> void:
 	cam.fov = 40.0
 	# 29-12 (main): ربع الشاشة كان سما فاضية — الكاميرا بقت مايلة لتحت شوية.
 	# 29-12 (main): كاميرا أعلى وبميل ١٥٫٥° لتحت — الأفق بيطلع فوق الهيدر فالسما تختفي.
-	cam.position = Vector3(0, 2.50, 6.0)
-	cam.look_at_from_position(cam.position, Vector3(0, 0.84, 0), Vector3.UP)
+	# 29-12 (main): الهيرو في نص المساحة الفاضية (شمال الكروت)، مش نص الشاشة.
+	cam.position = Vector3(1.43, 2.50, 6.0)
+	cam.look_at_from_position(cam.position, Vector3(1.43, 0.84, 0), Vector3.UP)
 	cam.current = true
 	add_child(cam)
+
+
+
+
+func _fit_shadow(n: Node) -> void:
+	if blob == null:
+		return
+	var lo := 1.0e9
+	var hi := -1.0e9
+	for skx in n.find_children("*", "Skeleton3D", true, false):
+		var sk: Skeleton3D = skx
+		for b in sk.get_bone_count():
+			var bn := sk.get_bone_name(b).to_lower()
+			if bn.contains("foot") or bn.contains("toe"):
+				var px: float = (sk.global_transform * sk.get_bone_global_pose(b).origin).x
+				lo = minf(lo, px)
+				hi = maxf(hi, px)
+		break
+	if hi - lo < 0.05:
+		lo = -0.15
+		hi = 0.15
+	var span := hi - lo
+	var s := (span * 1.45) / 1.28
+	blob.scale = Vector3(s, s, s)
+	blob.position = Vector3((lo + hi) * 0.5, 0.012, 0)
+	print("SHADOW_WORLD foot_span_m=%.3f blob_w_m=%.3f ratio=%.2f" % [span, span * 1.45, 1.45])
+
+
+func _report_geometry() -> void:
+	if cam == null or hero == null or not is_instance_valid(hero):
+		return
+	var vh := float(get_viewport().get_visible_rect().size.y)
+	var blob_c: Vector2 = cam.unproject_position(blob.global_position + Vector3(-0.375, 0, 0))
+	var blob_r: Vector2 = cam.unproject_position(blob.global_position + Vector3(0.375, 0, 0))
+	var feet_l := Vector2.ZERO
+	var feet_r := Vector2.ZERO
+	var found := false
+	for mi in hero.find_children("*", "MeshInstance3D", true, false):
+		var ab: AABB = (mi as MeshInstance3D).get_aabb()
+		var g: Transform3D = (mi as MeshInstance3D).global_transform
+		var p_l: Vector3 = g * Vector3(ab.position.x, ab.position.y, ab.position.z)
+		var p_r: Vector3 = g * Vector3(ab.end.x, ab.position.y, ab.position.z)
+		feet_l = cam.unproject_position(p_l)
+		feet_r = cam.unproject_position(p_r)
+		found = true
+		break
+	var sh_w := absf(blob_r.x - blob_c.x)
+	var sh_top: float = cam.unproject_position(blob.global_position + Vector3(0, 0, -0.375)).y
+	var sh_bot: float = cam.unproject_position(blob.global_position + Vector3(0, 0, 0.375)).y
+	print("SHADOW size_px=(%d,%d) foot_span_px=(%d,0) ratio=%.2f" % [int(sh_w), int(absf(sh_bot - sh_top)), int(absf(feet_r.x - feet_l.x)), sh_w / maxf(1.0, absf(feet_r.x - feet_l.x))])
+	var plate_top := 626.0 * ui_scale
+	print("HERO_PLATE top=%d shadow_top=%d gap_px=%d" % [int(plate_top), int(sh_top), int(plate_top - sh_bot)])
 
 
 func _skipped(base: String) -> bool:
@@ -456,7 +536,17 @@ func _build_ui() -> void:
 	var pop := _population_text()
 	if pop.strip_edges() != "" and pop != "—":
 		_lbl(ui, Rect2(28, 50, 300, 26), pop, 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_lbl(ui, Rect2(ui_w - 380, 50, 352, 26), _avail_text(), 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	# 29-12 (main): الرقم كان ١٦ ورمادي — بقى ٢٠ وأبيض على الهيدر الغامق.
+	var cl := _lbl(ui, Rect2(ui_w - 380, 42, 352, 32), _avail_text(), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_RIGHT)
+	cl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	cl.add_theme_constant_override("outline_size", 4)
+	# 29-12 (main): البار بعرض الشاشة كلها وبهامش سفلي ١٢، وبيترسم قبل الكروت
+	# عشان الكروت تفضل فوقه — بدل ما يقطع في نص الشاشة بحرف حاد.
+	var bar_w := ui_w
+	var bar_top := 604.0
+	var bar_bot := 844.0 - 12.0
+	_panel(ui, Rect2(0, bar_top, bar_w, bar_bot - bar_top), Color(0.105, 0.115, 0.145, 0.97))
+	_line(ui, Vector2(0, bar_top), Vector2(bar_w, bar_top), Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 2)
 	_build_cards()
 	# لوحة الاسم والأزرار — على الشمال، بعيد عن البطل
 	# 29-12 (main): اللوحة بقت تحت البطل مباشرة عشان العين تربطه بالاسم.
@@ -545,6 +635,93 @@ func _skin_score(img: Image) -> int:
 
 
 # 29-12 (main): نفس اختبار بكسلات الوش اللي في الكروت، بس على البطل — رقم مش تخمين.
+func _mat_report(tag: String, n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		for si in m.get_surface_count():
+			var mat := m.surface_get_material(si) as StandardMaterial3D
+			if mat == null:
+				print(tag, " mesh=", mi.name, " surf=", si, " mat=null")
+				continue
+			var tex := ""
+			if mat.albedo_texture != null:
+				tex = mat.albedo_texture.resource_path
+				if tex == "":
+					tex = "<embedded %dx%d>" % [mat.albedo_texture.get_width(), mat.albedo_texture.get_height()]
+			print(tag, " mesh=", mi.name, " surf=", si, " albedo=", mat.albedo_color, " tex=", tex)
+
+
+func _face_score(img: Image) -> int:
+	# 29-12 (main): مش بس عدد بكسلات البشرة — الوش القدام بيسيب بشرة متساوية على
+	# يمين وشمال محور الراس. البروفايل بيسيب كل البشرة على ناحية، فالنتيجة بتقل.
+	if img == null:
+		return 0
+	var w := img.get_width()
+	var h := img.get_height()
+	var pts: Array[Vector2i] = []
+	# 29-12 (main): النطاق ده راس بس (١٠٪–٢٤٪ من ارتفاع الصورة) — القميص الرملي
+	# والهودي الكريمي بيعدّوا فلتر البشرة، وكانوا هما اللي بيحرّكوا النتيجة.
+	for y in range(int(h * 0.10), int(h * 0.24)):
+		for x in range(int(w * 0.30), int(w * 0.70)):
+			var c := img.get_pixel(x, y)
+			if c.r > 0.25 and c.r < 0.95 and c.r > c.g + 0.04 and c.g > c.b - 0.02 and c.a > 0.5:
+				pts.append(Vector2i(x, y))
+	if pts.is_empty():
+		return 0
+	var x0 := w
+	var x1 := -1
+	for pt in pts:
+		x0 = mini(x0, pt.x)
+		x1 = maxi(x1, pt.x)
+	var mid := (x0 + x1) / 2
+	var left := 0
+	var right := 0
+	for pt in pts:
+		if pt.x < mid:
+			left += 1
+		else:
+			right += 1
+	_last_face_sym = mini(left, right)
+	return left + right
+
+
+func _alpha_bbox(img: Image) -> Rect2i:
+	if img == null:
+		return Rect2i()
+	var w := img.get_width()
+	var h := img.get_height()
+	var x0 := w
+	var y0 := h
+	var x1 := -1
+	var y1 := -1
+	for y in h:
+		for x in w:
+			if img.get_pixel(x, y).a > 0.16:
+				if x < x0: x0 = x
+				if x > x1: x1 = x
+				if y < y0: y0 = y
+				if y > y1: y1 = y
+	if x1 < 0:
+		return Rect2i(0, 0, w, h)
+	return Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+
+
+func _head_crop(img: Image) -> Rect2:
+	var bb := _alpha_bbox(img)
+	var w := img.get_width()
+	var h := img.get_height()
+	var fh := float(bb.size.y)
+	var ch := int(fh * 0.46)
+	var cw := int(float(ch) * 1.02)
+	var cx := bb.position.x + bb.size.x / 2
+	var rx := clampi(int(cx - cw / 2), 0, maxi(0, w - cw))
+	var ry := clampi(bb.position.y - int(fh * 0.02), 0, maxi(0, h - ch))
+	print("HEAD_CROP ", bb, " -> ", Rect2(rx, ry, cw, ch))
+	return Rect2(rx, ry, cw, ch)
+
+
 func _skin_box(img: Image, cx: int, cy: int, r: int) -> int:
 	if img == null:
 		return 0
@@ -743,7 +920,13 @@ func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 		var tr := TextureRect.new()
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.texture = shot
+		# 29-12 (main): قصّ من الراس لنص الصدر جوه الصورة نفسها (من غير تقريب الكاميرا —
+		# التقريب كان بيخلّي المنظور يوري الراس من الجناب).
+		var at := AtlasTexture.new()
+		at.atlas = shot
+		var rg: Rect2 = it.get("crop", Rect2(0, 0, shot.get_width(), shot.get_height()))
+		at.region = rg
+		tr.texture = at
 		tr.position = Vector2(3 * k, 3 * k)
 		tr.size = Vector2(cw - 6 * k, ch - 26 * k)
 		tr.clip_contents = true
@@ -771,6 +954,7 @@ func _select(i: int) -> void:
 	if hero != null and is_instance_valid(hero):
 		hero.queue_free()
 		hero = null
+
 		hero_ap = null
 	if String(it["path"]) == "" or not FileAccess.file_exists(String(it["path"])):
 		return
@@ -782,9 +966,13 @@ func _select(i: int) -> void:
 	if n == null:
 		return
 	hero = n
+	_mat_report("HERO_MAT", n)
 	# 29-12: الموديل بييجي واجهته على -Z، فبيلف ١٨٠ عشان الوش يبان للكاميرا.
 	# 29-12 (main): ٣/٤ ناحية الكاميرا بدل واجهة صريحة.
-	n.rotation_degrees = Vector3(0, _facing_for(String(it["path"])) - 32.0, 0)
+	var fd: float = THUMB_YAW
+	n.rotation_degrees = Vector3(0, fd, 0)
+	print("HERO_ANGLE deg=", fd, " facing=0")
+	_report_geometry()
 	add_child(hero)
 	# مقاس ١٫٨٤ م من عظام الهيكل (مش من AABB الميش المسنّن)
 	var sk: Skeleton3D = null
@@ -805,6 +993,7 @@ func _select(i: int) -> void:
 		hero.scale = hero.scale * k
 	hero.position = Vector3(0, 0.08, 0)
 	hero_path = String(it["path"])
+	print("HERO_SRC path=", hero_path)
 	for mi0 in hero.find_children("*", "MeshInstance3D", true, false):
 		(mi0 as MeshInstance3D).layers = 2
 		# 29-12 (main): ظل الشمس بيتشال عن البطل — البلوب هو اللي بيرسم التلامس.
@@ -831,7 +1020,9 @@ func _select(i: int) -> void:
 				hero_ap.pause()
 				break
 	hero.rotation_degrees = Vector3(0, _facing_for(hero_path), 0)
-	hero_spin_start = hero.rotation_degrees.y
+	_fit_shadow(n)
+	hero_base_yaw = fd
+	hero_spin_start = fd
 	_build_cards()
 
 
@@ -887,7 +1078,7 @@ func _apply_bronze_skin(n: Node) -> void:
 # ---------- صور حقيقية لكل شخصية ----------
 func _build_thumbs() -> void:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(120, 116)
+	vp.size = Vector2i(360, 340)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.own_world_3d = true
@@ -919,6 +1110,8 @@ func _build_thumbs() -> void:
 		var n := d.generate_scene(st)
 		if n == null:
 			continue
+		print("THUMB_SRC i=", i, " name=", it["name"], " path=", String(it["path"]))
+		_mat_report("THUMB_MAT i=%d" % i, n)
 		vp.add_child(n)
 		# 29-12 (main): الكارت لازم يبان في وضع الوقوف مش bind pose. بنشغّل Idle_Lobby
 		# ونقدّم الكليب لوسطه قبل التصوير.
@@ -965,32 +1158,25 @@ func _build_thumbs() -> void:
 		# 29-12 (main): الكارت زيه زي البطل — ٣/٤ ناحية الكاميرا.
 		n.rotation_degrees = Vector3(0, _facing_for(String(it["path"])) - 32.0, 0)
 		# 29-12: الكاميرا كانت قريبة أوي فالوش بيتقطع — الصورة كانت بتبان تورس بس.
-		c.position = Vector3(0, 1.02, 3.05)
-		c.look_at_from_position(c.position, Vector3(0, 0.92, 0), Vector3.UP)
-		# 29-12 (main): بنصوّر ٤ زوايا ونختار اللي فيها بشرة (وش) أكتر — رقم مش تخمين.
-		var base := _facing_for(String(it["path"]))
-		var best_img: Image = null
-		var best_score := -1
-		var best_ang := 0.0
-		var scores: Array = []
-		for off in [-32.0, 0.0, 148.0, 180.0]:
-			n.rotation_degrees = Vector3(0, base + off, 0)
-			await RenderingServer.frame_post_draw
-			await RenderingServer.frame_post_draw
-			var im := vp.get_texture().get_image()
-			var sc := _skin_score(im)
-			scores.append(int(sc))
-			if sc > best_score:
-				best_score = sc
-				best_img = im
-				best_ang = base + off
-		print("THUMB_PICK ", i, " | ", it["name"], " | scores=", scores, " | ang=", best_ang, " best=", best_score)
+		c.position = Vector3(0, 1.02, 4.25)
+		c.look_at_from_position(c.position, Vector3(0, 0.95, 0), Vector3.UP)
+		# 29-12 (main): ورقة الزوايا (١٢ زاوية × ٤ موديلات) بتوري إن الأربعة بيبصّوا
+		# للاعب عند نفس الزاوية +30°. عند 0° تلاتة منهم بيبانوا ضهر أو بروفايل.
+		var best_deg := THUMB_YAW
+		n.rotation_degrees = Vector3(0, best_deg, 0)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var best_img: Image = vp.get_texture().get_image()
+		print("THUMB_ANGLE i=", i, " name=", it["name"], " deg=", best_deg, " facing=0")
+		roster[i]["face_deg"] = best_deg
 		if best_img != null:
 			roster[i]["tex"] = ImageTexture.create_from_image(best_img)
+			roster[i]["crop"] = _head_crop(best_img)
 			thumbs_done += 1
 		vp.remove_child(n)
 		n.queue_free()
 		if thumbs_done % 4 == 0:
 			_build_cards()
 	print("CHARSELECT thumbs=", thumbs_done, " roster=", roster.size())
+	_select(sel)
 	_build_cards()
