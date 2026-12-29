@@ -3577,7 +3577,7 @@ func _assetdemo_run():
 	print("ASSETDEMO children_before=", g.get_child_count())
 	# 22-12: أفاتار عسكري Rocketbox (Military_Male_01) — خامات color+normal متوصّلة
 	# في الـGLB نفسه (مفيش material override)، وأنيميشن وقوف حقيقي من مكتبة Rocketbox.
-	var av: PackedScene = load("res://models/char/rocketbox/Male_Adult_01.glb")
+	var av: PackedScene = load("res://models/char/rocketbox/Male_Adult_03.glb")
 	if av != null:
 		var an = av.instantiate()
 		g.add_child(an)
@@ -4182,7 +4182,7 @@ func _street_run():
 	# ٤) الشخصية
 	var use_rig := OS.get_cmdline_user_args().has("--rig")
 	# 22-12: --char=<path> لاختبار العزل — حمّل موديل مجهّز تاني في نفس المشهد
-	var char_path := "res://models/char/rocketbox/Male_Adult_01.glb" if use_rig else "res://models/char/rocketbox/Male_Adult_01.glb"
+	var char_path := "res://models/char/rocketbox/Male_Adult_04.glb" if use_rig else "res://models/char/rocketbox/Male_Adult_05.glb"
 	for a10 in OS.get_cmdline_user_args():
 		if a10.begins_with("--char="):
 			char_path = a10.substr(7)
@@ -4617,7 +4617,7 @@ func _street_run():
 				ba9 = BoneAttachment3D.new()
 				ba9.bone_name = sk9.get_bone_name(hb9)
 				sk9.add_child(ba9)
-				var gm9 = load("res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__AR_1.glb").instantiate()
+				var gm9 = load("res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__Barrel_Sniper_2.glb").instantiate()
 				gun9 = Node3D.new()
 				g.add_child(gun9)
 				gun9.add_child(gm9)
@@ -4871,7 +4871,7 @@ func _fire_sequence(g, pl, cam, poly: Array, acc_d: float, old_an: Node3D):
 			want = int(a.substr(9))
 	var yaw_me: float = atan2(-f0.x, -f0.z)
 	# اللاعب — موديل المشي (عنده ٨٠ عظمة) واقف في مكانه
-	var me: Node3D = load("res://models/char/rocketbox/Male_Adult_01.glb").instantiate()
+	var me: Node3D = load("res://models/char/rocketbox/Male_Adult_06.glb").instantiate()
 	g.add_child(me)
 	me.global_position = p0 + Vector3(0, 0.06, 0)
 	me.look_at(me.global_position - f0, Vector3.UP)
@@ -4888,7 +4888,7 @@ func _fire_sequence(g, pl, cam, poly: Array, acc_d: float, old_an: Node3D):
 			hand_ba = BoneAttachment3D.new()
 			hand_ba.bone_name = sk.get_bone_name(hi)
 			sk.add_child(hand_ba)
-			var gm = load("res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__AR_1.glb").instantiate()
+			var gm = load("res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__Body_AR4.glb").instantiate()
 			gun_holder = Node3D.new()
 			gun_holder.add_child(gm)
 			hand_ba.add_child(gun_holder)
@@ -4923,7 +4923,7 @@ func _fire_sequence(g, pl, cam, poly: Array, acc_d: float, old_an: Node3D):
 		_aim_arm(sk2, "Bip01 R UpperArm", "Bip01 R Forearm", want_r, -40.0)
 		_aim_arm(sk2, "Bip01 L UpperArm", "Bip01 L Forearm", want_l, 40.0)
 	# العدو — بيمشي ناحية اللاعب
-	var en: Node3D = load("res://models/char/rocketbox/Male_Adult_01.glb").instantiate()
+	var en: Node3D = load("res://models/char/rocketbox/Female_Adult_01.glb").instantiate()
 	g.add_child(en)
 	var epos: Vector3 = p0 + f0 * 8.0 + Vector3(0, 0.06, 0)
 	en.global_position = epos

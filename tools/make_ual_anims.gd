@@ -2,8 +2,8 @@ extends SceneTree
 # ٢٩-١٢: بيولّد models/char/military/ual_anims.res من soldier_animated_v1.glb (٦١ كليب).
 # الملف كان ناقص والكود بيطلبه في rig.gd:121 · menu.gd:819 · lobby_design · anim_preview.
 func _init() -> void:
-	var src := "res://models/char/rocketbox/Male_Adult_01.glb"
-	var out := "res://models/char/rocketbox/Male_Adult_01.glb"
+	var src := "res://models/char/rocketbox/Female_Adult_02.glb"
+	var out := "res://models/char/rocketbox/Female_Adult_03.glb"
 	if not FileAccess.file_exists(src):
 		print("UAL_FAIL src_missing ", src); quit(1); return
 	var doc := GLTFDocument.new()

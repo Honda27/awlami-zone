@@ -1,6 +1,6 @@
 extends SceneTree
 func _init():
-	var ps: PackedScene = load(OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb")
+	var ps: PackedScene = load(OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "res://assets/library/quaternius-characters/models__char__quaternius__Worker.glb")
 	if ps == null:
 		print("VERIFY load_fail"); quit(); return
 	var n: Node = ps.instantiate()

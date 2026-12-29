@@ -33,8 +33,8 @@ var hero: Node3D = null
 var hero_ap: AnimationPlayer = null
 const SKIN_SHADER := preload("res://shaders/skin_bronze.gdshader")
 const THUMB_YAW := 30.0
-const SKIN_BASE := "res://models/anim/UAL1_Standard.glb"
-const SKIN_NORM := "res://models/anim/UAL1_Standard.glb"
+const SKIN_BASE := "res://models/anim/retargeted.res"
+const SKIN_NORM := "res://models/anim/rifle_idle.res"
 
 var cam: Camera3D = null
 var ui: Control = null

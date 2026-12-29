@@ -2372,9 +2372,9 @@ func _ready():
 	var _cp: String = Settings.character_path
 	# 28-12: على جهاز جديد مفيش settings محفوظة ⇒ لازم افتراضي في الكود،
 	# وإلا اللاعب بيرجع للـRocketbox الجندي (ده اللي التجربة شافته في vc294).
-	if _cp == "" and ResourceLoader.exists("res://models/anim/UAL1_Standard.glb"):
-		_cp = "res://models/anim/UAL1_Standard.glb"
-	if _cp.contains("pharaoh") and ResourceLoader.exists("res://models/anim/UAL1_Standard.glb"):
+	if _cp == "" and ResourceLoader.exists("res://models/anim/UAL2_Standard.glb"):
+		_cp = "res://models/anim/retargeted.res"
+	if _cp.contains("pharaoh") and ResourceLoader.exists("res://models/anim/rifle_idle.res"):
 		_cp = "res://models/anim/UAL1_Standard.glb"
 	if _cp != "" and ResourceLoader.exists(_cp):
 		preload("res://scripts/rig.gd").model_path_override = _cp

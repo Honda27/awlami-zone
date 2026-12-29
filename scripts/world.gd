@@ -82,7 +82,7 @@ const LOOT_MODEL = {
 	"qbz95": "res://models/guns/SniperRifle.glb",
 	"ace32": "res://models/guns/Revolver.glb",
 	"beryl": "res://models/guns/Pistol.glb",
-	"mutant": "res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__AR_1.glb",
+	"mutant": "res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__Barrel_Sniper_1.glb",
 }
 # مقاس صندوق الذخيرة لكل عيار (متر) — العيارة الكبيرة أعرض وأتخن
 const LOOT_AMMO_SIZE = {

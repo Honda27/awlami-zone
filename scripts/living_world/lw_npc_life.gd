@@ -54,8 +54,8 @@ var civ_count := 0
 # طبقة الشخصيات الحقيقية: نماذج المشروع المرخّصة بأنيميشن مشي (أقرب للمراقب).
 var hero_nodes := []
 var hero_paths := [
-	"res://models/anim/UAL1_Standard.glb",
-	"res://models/anim/UAL1_Standard.glb",
+	"res://models/anim/UAL2_Standard.glb",
+	"res://models/anim/retargeted.res",
 ]
 # ١-١٢: كلips الحركة (Walk/Run) في الموديلين دول مشدودة لريج تاني — بتكسّر المجسم.
 # Idle سليم ١٠٠٪، فالحركة المكانية بكودنا والوضعية Idle لحد ما الريتارجت يتصلح.
@@ -236,7 +236,7 @@ func _clean_clip(ap: AnimationPlayer, clip: String) -> String:
 
 func rig_report() -> void:
 	var ours: Node3D = _load_gltf_fixed(hero_paths[1])
-	var ual: Node3D = _load_gltf_fixed("res://models/anim/UAL1_Standard.glb")
+	var ual: Node3D = _load_gltf_fixed("res://models/anim/rifle_idle.res")
 	for pair in [["OURS", ours], ["UAL1", ual]]:
 		var tag: String = pair[0]
 		var nd: Node3D = pair[1]

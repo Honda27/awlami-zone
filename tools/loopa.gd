@@ -13,7 +13,7 @@ func _run() -> void:
 	var paths: Array = []
 	for n in NAMES:
 		paths.append([n, "res://models/char/rocketbox/%s.glb" % n])
-	paths.append(["الفرعون", "res://models/anim/UAL1_Standard.glb"])
+	paths.append(["الفرعون", "res://models/anim/retargeted.res"])
 	for nn in ["rb-arab-man-keffiyeh-rifle", "rb-arab-woman-abaya-rifle", "rb-egyptian-man-galabeya-rifle",
 			"rb-egyptian-woman-galabeya-rifle", "rb-egyptian-male-01-rifle"]:
 		paths.append([nn, "res://models/char/new/%s.glb" % nn])

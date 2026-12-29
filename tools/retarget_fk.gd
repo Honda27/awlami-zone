@@ -2,8 +2,8 @@ extends SceneTree
 # إعادة استهداف حقيقية بالـFK: نحسب الدوران العالمي (armature space) للمصدر كل لحظة،
 # نطلع منه الفرق عن وضعه الساكن، ونطبّقه على وضع الهدف الساكن، ونحوّله لمحلي بسلسلة الآباء.
 const SRC := "res://models/char/Male_Casual.glb"
-const DST := "res://models/char/rocketbox/Male_Adult_01.glb"
-const OUT := "res://models/char/rocketbox/Male_Adult_01.glb"
+const DST := "res://models/char/rocketbox/Female_Adult_04.glb"
+const OUT := "res://models/char/rocketbox/Female_Adult_05.glb"
 const FPS := 30.0
 const YAW_CORR := Quaternion(Vector3.UP, PI)
 const MAP := {
