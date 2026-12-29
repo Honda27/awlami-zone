@@ -1,0 +1,21 @@
+{
+ "schema_version": 2,
+ "slot_count": 3,
+ "autosave_interval_ms": 60000,
+ "fields": {
+  "rank_points":    {"type": "int",   "default": 0},
+  "xp":             {"type": "int",   "default": 0},
+  "coins":          {"type": "int",   "default": 0},
+  "matches":        {"type": "int",   "default": 0},
+  "kills":          {"type": "int",   "default": 0},
+  "deaths":         {"type": "int",   "default": 0},
+  "unlocked_skins": {"type": "array", "default": []},
+  "settings":       {"type": "dict",  "default": {}}
+ },
+ "migrations": [
+  {"from": 1, "to": 2, "add": {
+    "coins":          {"type": "int",   "default": 0},
+    "unlocked_skins": {"type": "array", "default": []}
+  }}
+ ]
+}

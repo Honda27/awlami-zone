@@ -1,0 +1,25 @@
+{
+ "version": 1,
+ "note": "الفريق: تشكيل · دعوة · وحدات على الخريطة · ألوان. حجم الفريق مش هنا — بيتحسب من ملف الأنماط (players ÷ teams) عشان يفضل مصدر واحد.",
+ "squad": {
+  "size_from_modes": "players / teams",
+  "invite": {"expires_seconds": 60, "max_pending": 3, "requires_accept": true},
+  "formation": {
+   "spacing_m": 2.0,
+   "slots": [
+    {"i": 0, "role": "القائد", "offset": [0.0, 0.0]},
+    {"i": 1, "role": "يمين", "offset": [2.0, 2.0]},
+    {"i": 2, "role": "شمال", "offset": [-2.0, 2.0]},
+    {"i": 3, "role": "ورا", "offset": [0.0, -3.0]}
+   ],
+   "note": "الإزاحات بالمتر بالنسبة للقائد واتجاه نظره"
+  },
+  "colors": {
+   "squads": ["#3FA9F5", "#F5A623", "#7ED321", "#C86BF5", "#25C4B8", "#E05FA8"],
+   "enemy": "#D0021B",
+   "leader_ring": "#FFFFFF"
+  },
+  "map": {"marker_px": 10, "leader_marker_px": 14, "show_teammates_always": true, "label": "{role}"},
+  "added_numbers": "spacing_m · invite.expires_seconds · max_pending · marker_px · الألوان — مش في التصميم، قرار هندسي قابل للتغيير من الملف"
+ }
+}

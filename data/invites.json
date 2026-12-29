@@ -1,5 +1,5 @@
 {
- "invite_ttl_ms": 30000,
+ "invite_ttl_ms": 60000,
  "cooldown_ms": 5000,
  "max_pending_per_player": 3,
  "party_size": 4,
@@ -8,5 +8,6 @@
   "accepted": "{to} قبل الدعوة",
   "declined": "{to} رفض الدعوة",
   "expired": "الدعوة انتهت"
- }
+ },
+ "note": "مدة الدعوة ٦٠ ثانية من data/zone_squad.json → squad.invite.expires_seconds (مصدر واحد). max_pending ٣ زي هناك كمان."
 }
