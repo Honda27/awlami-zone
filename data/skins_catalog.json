@@ -1,0 +1,313 @@
+{
+  "_meta": {
+    "rev": "29271a1",
+    "version": 4,
+    "note": "كتالوج مقترح بعد قرار الصناديق (٣/يوم عبر CHEST_COOLDOWN ٨ ساعات). كل سعر proposed=true ما عدا الافتراضي المجاني. مهند لسه موافقش على ولا سعر.",
+    "count": 21,
+    "counts_by_category": {
+      "character": 4,
+      "plane": 1,
+      "weapon": 12,
+      "chute": 4
+    },
+    "ladder": {
+      "common": {
+        "days": 3,
+        "price": 2300
+      },
+      "rare": {
+        "days": 7,
+        "price": 5400
+      },
+      "epic": {
+        "days": 14,
+        "price": 10600
+      },
+      "legendary": {
+        "days": 21,
+        "price": 16000
+      }
+    },
+    "daily_income_reference": {
+      "rate": 757,
+      "profile": "مستقر: ٢ ماتش/يوم · ٣ قتلات للماتش · مركز ٦ · ٣ صناديق (CHEST_COOLDOWN ٨ ساعات) · من غير فوز",
+      "components": [
+        {
+          "source": "kills",
+          "value": 150,
+          "pct": 19.8,
+          "calc": "٢ ماتش × ٣ قتلات × ٢٥",
+          "code": "main.gd:3346"
+        },
+        {
+          "source": "placement",
+          "value": 60,
+          "pct": 7.9,
+          "calc": "٢ ماتش × ٣٠ (مركز ٦)",
+          "code": "main.gd:3540"
+        },
+        {
+          "source": "rp",
+          "value": 72,
+          "pct": 9.5,
+          "calc": "٢ ماتش × ٣ قتلات × ١٢",
+          "code": "mode_rules.gd:110"
+        },
+        {
+          "source": "daily_login",
+          "value": 50,
+          "pct": 6.6,
+          "calc": "٥٠ × أقل(streak،٧) — هنا streak=١",
+          "code": "lobby_design.gd:273"
+        },
+        {
+          "source": "chests",
+          "value": 269,
+          "pct": 35.6,
+          "calc": "٣ × متوسط ٨٩٫٨ (٥٨/١٤٠/٢٣٠ على ٧٠/٢٢/٨٪) — CHEST_COOLDOWN ٨ ساعات",
+          "code": "menu.gd:2285"
+        },
+        {
+          "source": "weekly_missions",
+          "value": 143,
+          "pct": 18.9,
+          "calc": "(٤٠٠+٦٠٠) ÷ ٧",
+          "code": "menu.gd:2467"
+        },
+        {
+          "source": "season_mission",
+          "value": 13,
+          "pct": 1.7,
+          "calc": "٨٠٠ ÷ ٦٠ يوم موسم",
+          "code": "menu.gd:2469"
+        },
+        {
+          "source": "daily_missions",
+          "value": 0,
+          "pct": 0.0,
+          "calc": "٠–٢٠٠ (٢٠٠ بس لو كسب ماتش)",
+          "code": "menu.gd:2461"
+        }
+      ],
+      "total": 757,
+      "total_with_win": 957,
+      "veteran": {
+        "matches_per_day": 4,
+        "rate": 1039,
+        "note": "+٢٨٢ عن المستقر لأن الماتشات ضعف"
+      },
+      "measured": false,
+      "caveat": "الرقم محسوب من الكود، مش مقروء من لوج. يتأكد من WALLET_ADD أول ما الباني يشغّل."
+    }
+  },
+  "items": [
+    {
+      "id": "char_color_soldier",
+      "category": "character",
+      "color": "#ffffff",
+      "price": 0,
+      "rarity": "starter",
+      "proposed": false,
+      "name": "عسكري",
+      "note": "افتراضي مجاني — ملك كل لاعب من أول يوم"
+    },
+    {
+      "id": "char_color_desert",
+      "category": "character",
+      "color": "#ffd999",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "صحراوي"
+    },
+    {
+      "id": "char_color_night",
+      "category": "character",
+      "color": "#738ccc",
+      "price": 5400,
+      "rarity": "rare",
+      "proposed": true,
+      "name": "ليلي"
+    },
+    {
+      "id": "char_color_gold",
+      "category": "character",
+      "color": "#ffcc33",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "ذهبي"
+    },
+    {
+      "id": "plane_mint",
+      "category": "plane",
+      "model": "res://models/plane/mintplane.glb",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "طيارة النعناع",
+      "tris": 19168
+    },
+    {
+      "id": "gun_akm_sand",
+      "category": "weapon",
+      "model": "gun:akm",
+      "color": "#d9b382",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "AKM رملي"
+    },
+    {
+      "id": "gun_pistol_matte",
+      "category": "weapon",
+      "model": "gun:pistol",
+      "color": "#2b2b2b",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "مسدس مطفي"
+    },
+    {
+      "id": "gun_smg_olive",
+      "category": "weapon",
+      "model": "gun:smg",
+      "color": "#4a5d23",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "رشاش زيتي"
+    },
+    {
+      "id": "gun_ar_steel",
+      "category": "weapon",
+      "model": "gun:ar",
+      "color": "#6e7b8b",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "هجومية فولاذي"
+    },
+    {
+      "id": "gun_m416_copper",
+      "category": "weapon",
+      "model": "gun:m416",
+      "color": "#b87333",
+      "price": 5400,
+      "rarity": "rare",
+      "proposed": true,
+      "name": "M416 نحاسي"
+    },
+    {
+      "id": "gun_scarl_night",
+      "category": "weapon",
+      "model": "gun:scarl",
+      "color": "#1f3a5f",
+      "price": 5400,
+      "rarity": "rare",
+      "proposed": true,
+      "name": "SCAR-L أزرق ليلي"
+    },
+    {
+      "id": "gun_g36c_cherry",
+      "category": "weapon",
+      "model": "gun:g36c",
+      "color": "#7a1f2b",
+      "price": 5400,
+      "rarity": "rare",
+      "proposed": true,
+      "name": "G36C كرزي"
+    },
+    {
+      "id": "gun_qbz95_dune",
+      "category": "weapon",
+      "model": "gun:qbz95",
+      "color": "#8b6b3d",
+      "price": 5400,
+      "rarity": "rare",
+      "proposed": true,
+      "name": "QBZ95 كثبان"
+    },
+    {
+      "id": "gun_ace32_gold",
+      "category": "weapon",
+      "model": "gun:ace32",
+      "color": "#ffcc33",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "ACE32 ذهبي"
+    },
+    {
+      "id": "gun_beryl_platinum",
+      "category": "weapon",
+      "model": "gun:beryl",
+      "color": "#cfd8dc",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "Beryl بلاتيني"
+    },
+    {
+      "id": "gun_mutant_ruby",
+      "category": "weapon",
+      "model": "gun:mutant",
+      "color": "#8e1b3a",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "Mutant ياقوت"
+    },
+    {
+      "id": "gun_sniper_indigo",
+      "category": "weapon",
+      "model": "gun:sniper",
+      "color": "#2a2f6b",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "قناصة نيلي"
+    },
+    {
+      "id": "chute_sand",
+      "category": "chute",
+      "color": "#d9b382",
+      "color2": "#f2e3c6",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "مظلة رملية",
+      "note": "لونان في _chute_canopy — صفر موديل جديد"
+    },
+    {
+      "id": "chute_night",
+      "category": "chute",
+      "color": "#2a3b5f",
+      "color2": "#8fa3c8",
+      "price": 2300,
+      "rarity": "common",
+      "proposed": true,
+      "name": "مظلة ليلية"
+    },
+    {
+      "id": "chute_olive",
+      "category": "chute",
+      "color": "#4a5d23",
+      "color2": "#c9d6a3",
+      "price": 5400,
+      "rarity": "rare",
+      "proposed": true,
+      "name": "مظلة زيتية"
+    },
+    {
+      "id": "chute_gold",
+      "category": "chute",
+      "color": "#ffcc33",
+      "color2": "#7a5c00",
+      "price": 10600,
+      "rarity": "epic",
+      "proposed": true,
+      "name": "مظلة ذهبية"
+    }
+  ]
+}
