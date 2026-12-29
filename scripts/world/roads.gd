@@ -427,6 +427,9 @@ func make_streets() -> void:
 		var ai := Image.load_from_file(ProjectSettings.globalize_path(_asph_path))
 		if ai != null:
 			asph_tex = ImageTexture.create_from_image(ai)
+	# ٢٩-١٢: الخامة الناقصة لازم تكون بصوت عالي — لون هادي بيبان شغل مقصود.
+	if asph_tex == null:
+		print("TEX_FLAT material=road path=", _asph_path, " reason=texture_null (السطح هيطلع لون فلات)")
 	if asph_tex != null:
 		m.albedo_texture = asph_tex
 		m.uv1_triplanar = true

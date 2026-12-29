@@ -38,7 +38,9 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary, opts := {}) -> No
 	var _ab_boxes := 0
 	# ٢٩-١٢ (main ٦:٠٨): مسار MultiMesh — نفس الصناديق بالحرف، بس التحويل لكل نسخة (٦٤ بايت)
 	# بدل دمج الرؤوس (٤٣٢ بايت للصندوق). صفر تغيير في الشكل. ورا فلاج لحد ما يتقاس.
-	var _use_mm: bool = OS.get_cmdline_user_args().has("--kitmm")
+	# ٢٩-١٢: مسار MultiMesh بقى الافتراضي (٧٥ ميجا أقل لنفس الصناديق).
+	# `--kitmerged` بترجّع الدمج القديم للمقارنة بس.
+	var _use_mm: bool = not OS.get_cmdline_user_args().has("--kitmerged")
 	for mat_name in b.boxes.keys():
 		if _use_mm:
 			var _bm := BoxMesh.new()
