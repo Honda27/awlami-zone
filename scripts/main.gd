@@ -3252,7 +3252,7 @@ var _rss_tick_n := 0
 func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
 	# شرط التشغيل: --lwshotnow بس. نداءين: الأول warming والتاني بيكتب الملف.
-	if OS.get_cmdline_user_args().has("--lwshotnow") and not _shotnow_done and Time.get_ticks_msec() > 55000 and _shotnow_try < 6 and player != null and player.air == "ground" and player.global_position.y < 20.0:
+	if OS.get_cmdline_user_args().has("--lwshotnow") and not _shotnow_done and Time.get_ticks_msec() > 80000 and _shotnow_try < 6 and player != null and player.global_position.y < 18.0:
 		var _lw = world.get_meta("lw") if world != null else null
 		if _lw == null:
 			print("LW_SHOT_NOLW world=", world != null, " meta=", (world.get_meta_list() if world != null else []), " try=", _shotnow_try)
