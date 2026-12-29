@@ -544,7 +544,8 @@ func _build_ui() -> void:
 	# عشان الكروت تفضل فوقه — بدل ما يقطع في نص الشاشة بحرف حاد.
 	var bar_w := ui_w
 	var bar_top := 604.0
-	var bar_bot := 844.0 - 12.0
+	# 29-12 (main): البار يلزق في قاع الشاشة — مفيش شريط فاضي تحته.
+	var bar_bot := 844.0
 	_panel(ui, Rect2(0, bar_top, bar_w, bar_bot - bar_top), Color(0.105, 0.115, 0.145, 0.97))
 	_line(ui, Vector2(0, bar_top), Vector2(bar_w, bar_top), Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 2)
 	_build_cards()
