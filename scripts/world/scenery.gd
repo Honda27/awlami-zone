@@ -2371,10 +2371,12 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 			var bh: float = float(row_h[j])
 			_ground_strip(sp, bx, bz, bx + bw, bz + bh, 0.012)
 			paving_m2 += bw * bh
-	var ma := _ground_mat("res://textures/terrain/Asphalt012_color.jpg", 0.95, Color(0.48, 0.41, 0.34),
-		"res://textures/terrain/Ground037_normal.jpg")
-	var mp := _ground_mat("res://textures/terrain/Gravel023_color.jpg", 0.72, Color(0.74, 0.66, 0.52),
-		"res://textures/terrain/Concrete034_normal.jpg")
+	# ٢٩-١٢ (main ٩:٥٠): الرصيف كان فاتح (مقيس (231,231,231) في الكادر) فبيبان ورق.
+	# بقى خامة الطين CC0 (assets/textures/ground) بصبغة أغمق، والأسفلت خامة الأسفلت CC0.
+	var ma := _ground_mat("res://assets/textures/ground/asphalt_albedo_1k.jpg", 1.6, Color(0.42, 0.40, 0.38),
+		"res://assets/textures/ground/asphalt_normal_1k.jpg")
+	var mp := _ground_mat("res://assets/textures/ground/mud_albedo_1k.jpg", 1.4, Color(0.50, 0.44, 0.36),
+		"res://assets/textures/ground/mud_normal_1k.jpg")
 	var _ra := _ground_rough("res://textures/mega/asphalt_road/Roughness.jpg")
 	if _ra != null:
 		ma.roughness_texture = _ra

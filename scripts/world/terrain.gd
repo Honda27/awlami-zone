@@ -197,12 +197,14 @@ func make_terrain():
 			var mi_near = MeshInstance3D.new()
 			mi_near.mesh = near
 			mi_near.material_override = H.mats["ground"]
+			mi_near.add_to_group("terrain_chunk")
 			mi_near.visibility_range_begin = 0.0
 			mi_near.visibility_range_end = 130.0
 			H.add_child(mi_near)
 			var mi_far = MeshInstance3D.new()
 			mi_far.mesh = far
 			mi_far.material_override = H.mats["ground"]
+			mi_far.add_to_group("terrain_chunk")
 			mi_far.visibility_range_begin = 130.0
 			# ٢٨-١٢ (main ٢٠:٣٨): الشوكة البعيدة كانت بتترسم لآخر المدى (0 = بلا حد)
 			# فكل الـ١٦ شوكة بتترسم دايمًا. الحد = مدى الرؤية + نصف قطر الشوكة.

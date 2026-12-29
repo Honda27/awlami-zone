@@ -4315,6 +4315,15 @@ func _make_materials():
 	var _tm3 = _terrain_material()
 	if _tm3 != null:
 		mats["ground"] = _tm3
+		# ٢٩-١٢ (main ٩:٥٣): الشانكات اللي اتبنت **قبل** ما mats["ground"] يبقى الشيدر بتفضل على
+		# المادة القديمة (فاتحة/بيضا) — وده اللي بيفسّر إن أرض البلدة بتبان بيضا وأرض الصحرا لأ.
+		var _fixed := 0
+		for _tn in get_tree().get_nodes_in_group("terrain_chunk"):
+			var _tmi := _tn as MeshInstance3D
+			if _tmi != null:
+				_tmi.material_override = _tm3
+				_fixed += 1
+		print("TERRAIN_REMAT chunks=", _fixed)
 	if OS.get_cmdline_user_args().has("--dayshot"):
 		_dayshot()
 	# ٢٩-١٢ (main ٩:٠٤): أداة --groundid — تسمّي السطح اللي اللاعب واقف عليه بمادته،
