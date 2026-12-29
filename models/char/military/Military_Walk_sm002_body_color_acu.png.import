@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de5ac2oyttfu1"
-path="res://.godot/imported/Military_Walk_sm002_body_color_acu.png-5c06123635a37a5d053fdac968442372.ctex"
+path="res://.godot/imported/Military_Walk_sm002_body_color_acu.png-5c06123635a37a5d053fdac968442372.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ded10cb7b8d89d803efde4e845903d42"

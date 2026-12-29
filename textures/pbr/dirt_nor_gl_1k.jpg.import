@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cinogmsqm2cix"
-path="res://.godot/imported/dirt_nor_gl_1k.jpg-dfcbcb0d29d9953c498a0fbb6a9de824.ctex"
+path="res://.godot/imported/dirt_nor_gl_1k.jpg-dfcbcb0d29d9953c498a0fbb6a9de824.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]

@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bssvlopf712yk"
-path="res://.godot/imported/Military_Rig_sm002_head_color.png-5149327ace33f6221fe28f5fd1827547.ctex"
+path="res://.godot/imported/Military_Rig_sm002_head_color.png-5149327ace33f6221fe28f5fd1827547.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]

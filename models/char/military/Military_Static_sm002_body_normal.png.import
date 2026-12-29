@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv35rdrxvh4ly"
-path="res://.godot/imported/Military_Static_sm002_body_normal.png-a6b60e10f56a7276f1e6a650373c9899.ctex"
+path="res://.godot/imported/Military_Static_sm002_body_normal.png-a6b60e10f56a7276f1e6a650373c9899.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec524e7349c49f1406992bd2a0c6f93a"

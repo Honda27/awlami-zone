@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwu4w6lgcbacn"
-path="res://.godot/imported/asphalt_01.jpg-b9ad2703fd03cf6b00eb68cbef2b556a.ctex"
+path="res://.godot/imported/asphalt_01.jpg-b9ad2703fd03cf6b00eb68cbef2b556a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]

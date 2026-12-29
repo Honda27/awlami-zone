@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cou2cm7rl50se"
-path="res://.godot/imported/Plaster001_normal.jpg-43fb6f24574929947cd4f4edc903814a.ctex"
+path="res://.godot/imported/Plaster001_normal.jpg-43fb6f24574929947cd4f4edc903814a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]

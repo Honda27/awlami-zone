@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq88cytvwt362"
-path="res://.godot/imported/Grass004_normal.jpg-fec2ea361842fd8e7cf03f3625098739.ctex"
+path="res://.godot/imported/Grass004_normal.jpg-fec2ea361842fd8e7cf03f3625098739.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]

@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://f0ceovi24d83"
-path="res://.godot/imported/belt_fed_light_machine_gun_1.png-87d1ab706d4fe42133c3fecd957c0621.ctex"
+path="res://.godot/imported/belt_fed_light_machine_gun_1.png-87d1ab706d4fe42133c3fecd957c0621.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1fff24e93cdd843128d917d50c92b309"

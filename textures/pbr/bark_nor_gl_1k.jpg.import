@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqdoubtpmp60d"
-path="res://.godot/imported/bark_nor_gl_1k.jpg-3493267da7782207e1fe68759824fe70.ctex"
+path="res://.godot/imported/bark_nor_gl_1k.jpg-3493267da7782207e1fe68759824fe70.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]

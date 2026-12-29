@@ -3,9 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqkg5cweh3y2w"
-path="res://.godot/imported/Military_Rig_sm002_body_normal.png-c89998fa1bb8fbaca3ffc559d8f8e8da.ctex"
+path="res://.godot/imported/Military_Rig_sm002_body_normal.png-c89998fa1bb8fbaca3ffc559d8f8e8da.s3tc.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec524e7349c49f1406992bd2a0c6f93a"
