@@ -203,6 +203,11 @@ func load_points():
 			total_kills = int(d.get("total_kills", 0))
 			best_place = int(d.get("best_place", 0))
 	print("SEASON max_level=", season_max_level(), " xp_need(L1)=", xp_need(1))
+	# ٢٩-١٠: المحفظة هي المصدر لو فيها تقدم — والملف القديم احتياطي/ترحيل.
+	if SaveSystem.xp() > 0 or SaveSystem.level_saved() > 0:
+		xp = SaveSystem.xp()
+		level = SaveSystem.level_saved()
+		print("PROGRESS source=SaveSystem xp=", xp, " level=", level)
 	print("PROGRESS loaded points=", points, " level=", level, " xp=", xp, " matches=", matches, " wins=", wins, " kills=", total_kills, " best_place=", best_place)
 
 
@@ -239,6 +244,8 @@ func add_xp(n: int) -> void:
 		xp = mini(xp, xp_need(level) - 1)
 		print("LEVEL_MAX ", level)
 	save_points()
+	# ٢٩-١٠ (main ١١:١٦): XP والمستوى كمان في المحفظة — مسح الملف القديم مايضيّعش المستوى.
+	SaveSystem.set_progress(xp, level, "add_xp")
 	print("PROGRESS xp+", n, " level=", level, " xp=", xp)
 
 
@@ -3747,6 +3754,16 @@ func _update_spectate(delta: float):
 	spec_cam.look_at(eye, Vector3.UP)
 
 
+func _season_match_reward() -> int:
+	# ٢٩-١٠: match_reward من data/zone_season.json — صفر يعني «مفيش إعداد» فنسيب القيمة القديمة.
+	if not FileAccess.file_exists("res://data/zone_season.json"):
+		return 0
+	var _d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_season.json"))
+	if _d is Dictionary:
+		return int((_d as Dictionary).get("match_reward", 0))
+	return 0
+
+
 func _finish(victory: bool, rank: int):
 	# 27-12 (main): ماركر قياس لنهاية الماتش — مكانش فيه أي سطر طباعة خالص.
 	print("MATCH_END victory=", victory, " rank=", rank, " t=", snappedf(float(match_time), 0.1),
@@ -3792,7 +3809,11 @@ func _finish(victory: bool, rank: int):
 		_chal_done = _done.duplicate()
 		print("CHAL match done=", _done.size(), " ids=", _done, " lvl=", chal_tracker.season_level())
 	if chal_rewards != null:
+		# ٢٩-١٠: مكافأة الماتش من ملف الموسم مش من الاقتصاد القديم.
 		var _mrw := int(chal_rewards.grant_match(not _done.is_empty(), victory))
+		var _cfg_reward := _season_match_reward()
+		if _cfg_reward > 0:
+			_mrw = _cfg_reward
 		print("REW match coins=", _mrw, " bal=", chal_rewards.balance())
 		# ٢٩-١٢: مكافأة الماتش بتتحول للمحفظة الواحدة.
 		if _mrw > 0:

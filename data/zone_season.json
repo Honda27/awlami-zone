@@ -272,5 +272,6 @@
     "week_value": "week = 1 افتراضي قبل الإطلاق — أول ما started_at يتحدد الأسبوع بيتحسب منه",
     "event_format": "من الحكاية weeks.json — النمط اللي يخدم معنى الحدث (ash · soiree · dugri من zone_modes.formats)"
   },
-  "id": "s01"
+  "id": "s01",
+  "match_reward": 20
 }

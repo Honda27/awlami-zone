@@ -220,6 +220,25 @@ func spend_coins(n: int, why: String = "") -> bool:
 	return true
 
 
+# ٢٩-١٠ (main ١١:١٥): XP والمستوى بقوا في المحفظة — كانوا في user://awlami_points.json
+# فمسح الملف كان بيضيّع مستوى اللاعب. الحقل xp موجود في save_schema.json من الأصل.
+func xp() -> int:
+	return int((_wallet() as Dictionary).get("xp", 0))
+
+
+func level_saved() -> int:
+	return int((_wallet() as Dictionary).get("level", 0))
+
+
+func set_progress(xp_v: int, level_v: int, why: String = "") -> void:
+	var w := _wallet()
+	w["xp"] = xp_v
+	w["level"] = level_v
+	_wallet_cache = w
+	_wallet_flush()
+	print("WALLET_PROGRESS src=", why, " xp=", xp_v, " level=", level_v)
+
+
 func add_rank_points(n: int, why: String = "") -> int:
 	var w := _wallet()
 	w["rank_points"] = int(w.get("rank_points", 0)) + n
@@ -240,12 +259,16 @@ func migrate_from_legacy() -> bool:
 	# (قبل كده كان نفس الرقم في الاتنين، وده بيلغي فصل «الرتبة درجة مش عملة».)
 	var rp_add := 0
 	var coins_add := 0
+	var _legacy_xp := 0
+	var _legacy_level := 0
 	var f1 := FileAccess.open("user://awlami_points.json", FileAccess.READ)
 	if f1 != null:
 		var d1 = JSON.parse_string(f1.get_as_text())
 		f1.close()
 		if d1 is Dictionary:
 			rp_add = int((d1 as Dictionary).get("points", 0))
+			_legacy_xp = int((d1 as Dictionary).get("xp", 0))
+			_legacy_level = int((d1 as Dictionary).get("level", 0))
 	var f2 := FileAccess.open("user://economy.json", FileAccess.READ)
 	if f2 != null:
 		var d2 = JSON.parse_string(f2.get_as_text())
@@ -255,6 +278,10 @@ func migrate_from_legacy() -> bool:
 	var sum := rp_add + coins_add
 	w["coins"] = int(w.get("coins", 0)) + coins_add
 	w["rank_points"] = int(w.get("rank_points", 0)) + rp_add
+	# ٢٩-١٠: XP والمستوى من نفس الملف القديم — بيتُرحّلوا مرة واحدة للمحفظة.
+	if _legacy_xp > 0 or _legacy_level > 0:
+		w["xp"] = int(w.get("xp", 0)) + _legacy_xp
+		w["level"] = maxi(int(w.get("level", 0)), _legacy_level)
 	w["legacy_migrated"] = true
 	w["legacy_migrated_at"] = Time.get_datetime_string_from_system()
 	w["legacy_source_sum"] = sum
