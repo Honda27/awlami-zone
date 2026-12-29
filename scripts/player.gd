@@ -937,6 +937,7 @@ func _feel_shake(amp_deg: float, ms: float) -> void:
 
 
 var _arm_excluded := false
+var _planecam_ms := 0
 var _cam_blocked_frames := 0
 
 
@@ -1066,6 +1067,14 @@ func _update_camera(delta):
 					" lift=", snappedf(cam_h, 0.01), " hits=", _cam_wall_hits)
 		length = _want
 		_cam_blocked_frames += 1
+	# ٢٩-١٢ (main): مرحلة الطيارة — الكاميرا كانت جوّه جسم الطيارة المصمت (أسطوانة ١٫٢٥×١٢ م)،
+	# فاللاعب بيشوف معدن بدل الخريطة. كاميرا مطاردة: ٢١ م ورا، ٨ م فوق، ميل لتحت ٢٤°.
+	if air == "plane":
+		length = 21.0
+		height = 8.0
+		shoulder = 0.0
+		cam_h = 0.0
+		pitch = -0.42
 	if cam_snap:
 		arm.position = Vector3(shoulder, height + cam_h, 0)
 		arm.spring_length = length
@@ -1085,6 +1094,17 @@ func _update_camera(delta):
 		tilt_down = clampf(atan2(maxf(height + cam_h - 1.1, 0.05), 3.8) * 3.7, 0.0, 0.85)
 	# 22-12 (القياس): الإشارة كانت معكوسة — الميل بالسالب كان بينزّل اللاعب مش بيرفعه.
 	arm.rotation.x = pitch - tilt_down
+	if air == "plane" and game != null and game.plane != null and cam != null:
+		var _now := Time.get_ticks_msec()
+		if _now - _planecam_ms > 1000:
+			_planecam_ms = _now
+			var _cp2: Vector3 = cam.global_position
+			var _rel: Vector3 = (game.plane as Node3D).global_transform.affine_inverse() * _cp2
+			var _radial: float = Vector2(_rel.x, _rel.y).length()
+			var _in_mesh: bool = absf(_rel.z) < 6.0 and _radial < 1.4
+			print("PLANECAM dist=", snappedf(_cp2.distance_to((game.plane as Node3D).global_position), 0.1),
+				" height=", snappedf(_cp2.y - (game.plane as Node3D).global_position.y, 0.1),
+				" pitch=", snappedf(rad_to_deg(pitch), 0.1), " in_mesh=", _in_mesh)
 	# 27-12 (main): قيد هندسي — الكاميرا عمرها ما تنزل تحت سطح الأرض عند موضعها.
 	# CAM_HIT كله كان TerrainBody: الكاميرا بتدخل جوه الأرض على المنحدرات،
 	# والرفع/التقصير بيغيّروا المسافة بس مش بيمنعوا النزول تحت السطح.
