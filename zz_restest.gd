@@ -3,16 +3,29 @@ extends Node
 func _ready() -> void:
 	if not OS.get_cmdline_user_args().has("--restest"):
 		return
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(9.0).timeout
+	# شاشة افتتاح الماتش (سبلاش) كانت بتغطي النتيجة — بنخفي أي عقدة اسمها فيه splash/intro/logo
+	var _hid := 0
+	for _n in get_tree().current_scene.find_children("*", "Node", true, false):
+		var _nm := str((_n as Node).name).to_lower()
+		if _nm.contains("splash") or _nm.contains("intro") or _nm.contains("logo"):
+			if _n is CanvasItem:
+				(_n as CanvasItem).visible = false
+				_hid += 1
+				print("RESTEST hid=", (_n as Node).name)
+	print("RESTEST splash_hidden=", _hid)
 	var rows := [
 		{"key": "place", "label": "الترتيب", "value": 3, "of": 32},
-		{"key": "kills", "label": "القتلات", "value": 4, "of": 0},
-		{"key": "damage", "label": "الضرر", "value": 812, "of": 0},
-		{"key": "distance", "label": "المسافة (م)", "value": 1450, "of": 0},
-		{"key": "survive", "label": "الزمن (ث)", "value": 412, "of": 0},
-		{"key": "loot", "label": "الغنيمة", "value": 7, "of": 0},
-		{"key": "revives", "label": "إحياء زمايل", "value": 1, "of": 0},
-		{"key": "coins", "label": "العملات", "value": 60, "of": 0},
+		{"key": "kills", "label": "قتلات", "value": 4, "of": 0},
+		{"key": "alive", "label": "فضلوا", "value": 12, "of": 32},
+		{"key": "seconds", "label": "المدة", "value": 412, "of": 0},
+		{"key": "damage", "label": "ضرر", "value": 812, "of": 0},
+		{"key": "distance", "label": "مسافة", "value": 1450, "of": 0},
+		{"key": "loot", "label": "غنيمة", "value": 7, "of": 0},
+		{"key": "rp", "label": "نقاط الرتبة في الماتش", "value": 120, "of": 0},
+		{"key": "rp_total", "label": "إجمالي نقاط الرتبة", "value": 970, "of": 0},
+		{"key": "challenges", "label": "تحديات خلصت", "value": 2, "of": 3},
+		{"key": "level", "label": "المستوى", "value": 4, "of": 0},
 	]
 	var f := FileAccess.open("user://match_summary.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"match": {"mode": "فردي"}, "display": rows}))

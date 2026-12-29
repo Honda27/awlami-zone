@@ -18,7 +18,9 @@ var _faces: Array = []
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
-var _events: Array = ["بدأ الموسم الجديد — الرتب بتتصفّر كل ٣٠ يوم", "الجولة الجاية بعد ٤ دقايق", "٣ من أصحابك أونلاين", "خصم ٢٠٪ على صندوق الأسلحة"]
+# ٢٩-١٢: اتشالوا لأنهم وعود مش موجودة: «٣ من أصحابك أونلاين» (مفيش حضور على السيرفر)
+# و«خصم ٢٠٪ على صندوق الأسلحة» (مفيش صندوق أسلحة في اللعبة).
+var _events: Array = ["بدأ الموسم الجديد — الرتب بتتصفّر كل ٣٠ يوم", "الجولة الجاية بعد ٤ دقايق"]
 
 
 func _ready() -> void:
@@ -319,7 +321,12 @@ func _load_progress() -> void:
 		if typeof(sd) == TYPE_DICTIONARY and sd.get("week") != null:
 			_season_week = int(sd.get("week", 0))
 			_season_days = int(sd.get("day", 0))
-	if FileAccess.file_exists("user://awlami_points.json"):
+	# ٢٩-١٢: مصدر واحد — SaveSystem.rank_points() (نفس اللي النتيجة بتقرا منه).
+	# قبل كده كان بيقرا user://awlami_points.json فطلع «تلميذ» في اللوبي و«أسطى» في النتيجة.
+	var _ss = get_node_or_null("/root/SaveSystem")
+	if _ss != null:
+		_rp = int(_ss.rank_points())
+	elif FileAccess.file_exists("user://awlami_points.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
 		if typeof(d) == TYPE_DICTIONARY:
 			_rp = int(d.get("points", 0))
@@ -599,17 +606,14 @@ func _draw() -> void:
 	# أصحاب شمال
 	var fx := 22.0
 	var fy := 108.0
-	_txt(Vector2(fx, fy - 8), "الأصحاب · 4/6", 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
-	for i in 4:
-		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
-		_box(r, Color(0.08, 0.08, 0.09, 0.88), 1)
-		var cc := Vector2(fx + 27, fy + 27 + float(i) * 62.0)
-		draw_circle(cc, 23, Color(0.34, 0.30, 0.23))
-		# ٢٩-١٢ (main ٠٠:٣٦): وشوش الأربع شخصيات في دواير الأصحاب
-		if i < _faces.size() and _faces[i] != null:
-			draw_texture_rect(_faces[i], Rect2(cc - Vector2(21, 21), Vector2(42, 42)), false)
-		_txt(Vector2(fx + 12, fy + 26 + float(i) * 62.0), ["سيف", "نور", "كريم", "مصطفى"][i], 17, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 200)
-		_txt(Vector2(fx + 12, fy + 45 + float(i) * 62.0), "أونلاين · جاهز", 13, Color(0.55, 0.75, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 200)
+	# ٢٩-١٢: كانت ٤ أسماء مخترعة («سيف/نور/كريم/مصطفى») مكتوب جنبها «أونلاين · جاهز» —
+	# ودي نفس أسماء الشخصيات القابلة للعب. مفيش حضور على السيرفر، فالقايمة فاضية بصدق.
+	var _online: int = 0  # مفيش مصدر حضور لحد دلوقتي — الرقم من السيرفر لما يتوصل
+	_txt(Vector2(fx, fy + 4), "الأصحاب · " + _ar(str(_online)) + "/" + _ar("6"), 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
+	_box(Rect2(fx, fy + 18, 236, 96), Color(0.08, 0.08, 0.09, 0.88), 1)
+	_txt(Vector2(fx + 118, fy + 58), "مفيش حد أونلاين", 16, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(fx + 118, fy + 82), "الأصحاب هيظهروا هنا لما يتوصلوا بالسيرفر", 11, Color(0.62, 0.58, 0.52), HORIZONTAL_ALIGNMENT_CENTER)
+	print("FRIENDS online=", _online, " source=none (مفيش حضور على السيرفر — مفيش أسماء مخترعة)")
 	# ٢٩-١٢: كروت العائلات من data/zone_modes.json — صفر نص مكتوب هنا.
 	var mx := w - 258.0
 	# ٢٩-١٢: العمود كان بمسافات ثابتة فكارت التحديات بيركب فوق كروت المودات على ٣٩٠ ارتفاع.
