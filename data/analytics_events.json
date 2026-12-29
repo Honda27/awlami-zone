@@ -1,14 +1,46 @@
 {
- "enabled_default": true,
- "local_only": true,
- "log_file": "user://analytics/events.jsonl",
- "max_bytes": 262144,
- "events": {
-  "match_start":     {"required": ["match_id", "mode"]},
-  "match_end":       {"required": ["match_id", "duration_s", "result"]},
-  "death":           {"required": ["match_id", "cause"]},
-  "kill":            {"required": ["match_id", "weapon"]},
-  "open_crate":      {"required": ["match_id", "crate_id"]},
-  "settings_change": {"required": ["key", "value"]}
- }
+  "enabled_default": false,
+  "local_only": true,
+  "log_file": "user://analytics/events.jsonl",
+  "max_bytes": 262144,
+  "events": {
+    "match_start": {
+      "required": [
+        "match_id",
+        "mode"
+      ]
+    },
+    "match_end": {
+      "required": [
+        "match_id",
+        "duration_s",
+        "result"
+      ]
+    },
+    "death": {
+      "required": [
+        "match_id",
+        "cause"
+      ]
+    },
+    "kill": {
+      "required": [
+        "match_id",
+        "weapon"
+      ]
+    },
+    "open_crate": {
+      "required": [
+        "match_id",
+        "crate_id"
+      ]
+    },
+    "settings_change": {
+      "required": [
+        "key",
+        "value"
+      ]
+    }
+  },
+  "enabled_note": "٢٩-١٢: مقفول افتراضيًا — مفيش كتابة على جهاز اللاعب من غير علمه. التفعيل من إعدادات اللاعب."
 }
