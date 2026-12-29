@@ -22,13 +22,13 @@ func _initialize() -> void:
 	env.background_color = Color(0.45, 0.62, 0.85)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.75, 0.78, 0.85)
-	env.ambient_light_energy = 1.6
+	env.ambient_light_energy = 0.55
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, 35, 0)
-	sun.light_energy = 1.8
+	sun.light_energy = 1.1
 	vp.add_child(sun)
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
