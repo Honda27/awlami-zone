@@ -81,8 +81,10 @@ jobs:
           "$G" --headless --path "$GITHUB_WORKSPACE" --import 2>&1 | tail -5 || true
           "$G" --headless --path "$GITHUB_WORKSPACE" --export-debug Android /tmp/out.apk 2>&1 | grep -aiE '^ERROR|failed' | grep -viE 'fusion|DPITexture' | head -5 || true
           ls -l /tmp/out.apk
-          unzip -l /tmp/out.apk | grep -c 'lib/x86_64/' | sed 's/^/ARCH x86_64_libs_in_apk=/'
-          unzip -l /tmp/out.apk | grep -c 'lib/arm64-v8a/' | sed 's/^/ARCH arm64_libs_in_apk=/'
+          NX=$(unzip -l /tmp/out.apk | grep -c 'lib/x86_64/' || true)
+          NA=$(unzip -l /tmp/out.apk | grep -c 'lib/arm64-v8a/' || true)
+          echo "ARCH x86_64_libs_in_apk=$NX arm64_libs_in_apk=$NA"
+          [ "$NX" -ge 1 ] || { echo "ARCH FAIL: no x86_64 libs in the test APK"; exit 1; }
 
       - name: enable KVM
         run: |
