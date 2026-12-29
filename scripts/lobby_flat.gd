@@ -529,6 +529,9 @@ func _font() -> Font:
 
 func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
 	# ٢٨-١٢: لازم عرض محدود — بـ-1 النص العربي بيتسحب بره الكادر (اتقيس في كادرين).
+	# ٢٩-١٢: الخلفية بقى فيها عالم 3D فاتح (سطوع ٧١) — الدهبي كان بيضيع.
+	# الحد: حدّ غامق حوالين كل حرف. النص نفسه ما اتغيرش.
+	draw_string_outline(_font(), pos, s, align, width, size, 5, Color(0.04, 0.03, 0.05, 0.92))
 	draw_string(_font(), pos, s, align, width, size, col)
 
 
@@ -578,7 +581,7 @@ func _draw() -> void:
 	draw_line(Vector2(0, 54), Vector2(w, 54), BORDER, 2.0)
 	# ٢٨-١٢: النص العربي بيتسحب لليسار من نقطة الرسم ⇒ كل ليبل بنقطة = حده اليمين.
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
-	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
+	_txt(Vector2(w - 286, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)  # ٢٩-١٢: كان تحت ☰
 	print("HERO_TIER name=\"", _tier_name(), "\" len=", _tier_name().length(), " rp=", _rp, " next=", _rp_next)
 	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	# ٢٩-١٢: «/» كانت بتتقري معكوسة في RTL — بقت «من».

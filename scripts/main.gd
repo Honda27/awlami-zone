@@ -2365,11 +2365,30 @@ func _make_menu():
 		_lf0.position = Vector2.ZERO
 		print("FLATLOBBY only=1")
 		# ٢٩-١٢: بطل menu.gd بيتبني بعد فريم ⇒ نشيله بعد فريم، مش في نفس اللحظة
-		await get_tree().process_frame
-		for _h in _mw.find_children("*", "", true, false):
-			if _h is Node3D and _h.has_meta("src_glb"):
-				_h.visible = false
-				print("FLATLOBBY hid_bg_hero=", _h.name)
+		for _i in 20:
+			await get_tree().process_frame
+		var _hid := 0
+		for _h in _mw.find_children("*", "Node", true, false):
+			if _h is Node3D:
+				var _sp := str((_h as Node3D).scene_file_path)
+				# ٢٩-١٢: أي عقدة فيها Skeleton3D = شخصية، مش ديكور عالم. العالم مباني بس.
+				var _is_char := (_h as Node).has_meta("src_glb") or _sp.contains("pharaoh")
+				if not _is_char and (_h as Node).find_children("*", "Skeleton3D", true, false).size() > 0:
+					_is_char = true
+				if _is_char:
+					(_h as Node3D).visible = false
+					_hid += 1
+					print("FLATLOBBY hid=", (_h as Node).name, " sp=", _sp)
+		print("FLATLOBBY hid_total=", _hid, " nodes=", _mw.find_children("*", "Node", true, false).size())
+		# شرط تشغيل: --nodeprobe فقط — بيطبع أي Node3D فيه ميش جوه عالم المنيو.
+		if OS.get_cmdline_user_args().has("--nodeprobe"):
+			for _h2 in _mw.find_children("*", "Node", true, false):
+				if _h2 is Node3D and (_h2 as Node3D).visible:
+					var _mi := 0
+					for _m in (_h2 as Node).find_children("*", "MeshInstance3D", true, false):
+						_mi += 1
+					if _mi > 0:
+						print("NODEPROBE name=", (_h2 as Node).name, " sp=", (_h2 as Node3D).scene_file_path, " mi=", _mi, " pos=", (_h2 as Node3D).global_position)
 		if OS.get_cmdline_user_args().has("--lobbyshot"):
 			_lobbyshot()
 		return
