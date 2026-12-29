@@ -21,6 +21,8 @@ config/icon="res://icon.png"
 
 [autoload]
 
+ZZDelAcct="*res://zz_delacct.gd"
+
 Settings="*res://scripts/settings.gd"
 SaveSystem="*res://scripts/save_system.gd"
 NetConfig="*res://scripts/net_config.gd"
