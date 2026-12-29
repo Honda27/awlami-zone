@@ -17,4 +17,9 @@ RC=$?
 T1=$(date +%s)
 echo "PERF_WALL seconds=$((T1-T0)) limit=$LIMIT rc=$RC timed_out=$([ $RC -eq 124 ] && echo true || echo false)"
 echo "PERF_LINES $(grep -ac 'PERF ' "$LOG" || true)"
-grep -aE 'PERF |WORLD_BUILD|WORLD |ZONE_CFG|PLAYER |tick=|MEM|mem_mb|nodes=' "$LOG" | tail -40
+grep -aE 'PERF |WORLD_BUILD|WORLD |ZONE_CFG|PLAYER |tick=|MEM|mem_mb|nodes=' "$LOG" | tail -25
+# ٢٩-١٢: خط زمني لعدد العقد — بيورّي البناء واقف فين بالظبط مش بس إنه ما خلصش.
+echo "== NODES_TIMELINE (first time each node count appears) =="
+awk '/PERF /{ if (match($0,/nodes=[0-9]+/)) { n=substr($0,RSTART+6,RLENGTH-6); if (!(n in seen)) { seen[n]=1; printf "NODES t_line=%d nodes=%s\n", NR, n } } }' "$LOG" | tail -25
+echo "NODES_FINAL $(grep -ao 'nodes=[0-9]*' "$LOG" | tail -1)"
+echo "BUILD_STALLED_AT $(grep -ao 'nodes=[0-9]*' "$LOG" | tail -1) after $(grep -ac 'PERF ' "$LOG") perf lines"
