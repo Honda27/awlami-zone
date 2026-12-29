@@ -33,6 +33,7 @@ Haptics="*res://scripts/haptics.gd"
 Analytics="*res://scripts/analytics.gd"
 Loading="*res://scripts/loading_screen.gd"
 Invites="*res://scripts/invite_manager.gd"
+Reconnect="*res://scripts/reconnect_manager.gd"
 
 [display]
 
