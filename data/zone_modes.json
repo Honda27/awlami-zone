@@ -957,7 +957,7 @@
     "first_circle_area_km2": 1.89,
     "first_circle_radius_m": 776.25
   },
-  "match_players": 30,
+  "match_players": 32,
   "physics": {
     "gravity": 22.0,
     "jump_velocity": 7.0,
@@ -973,5 +973,7 @@
   "progression": {
     "xp_per_level": 500,
     "note": "مستوى جديد كل ٥٠٠ XP (main.gd كان بيثبت الرقم في الكود)"
-  }
+  },
+  "teams": 8,
+  "team_size": 4
 }
