@@ -4370,10 +4370,49 @@ func _make_environment():
 
 func _dayshot() -> void:
 	# ٦ ثواني كانت بتصور شاشة التحميل (٣٠٪) — التحميل بياخد ~١٥ ثانية.
-	await get_tree().create_timer(22.0).timeout
+	# ٢٩-١٢ (main): --townshot بيحط اللاعب جوّه البلدة (مركزها من data/districts.json: cx=325 cz=0)
+	# بدل ما يقف في الصحرا، وبعدها بيصوّر. الشرط: الفلاج، وإلا السلوك القديم بالحرف.
+	var _town := OS.get_cmdline_user_args().has("--townshot")
+	if _town:
+		# ٢٩-١٢: محاولتين فشلوا — النقل في أول ١٤ ث بيتلغي لأن اللاعب لسه في الطيارة،
+		# واللعبة كمّلت النزلة ونزّلته على نقطة التوليد (٢٩٨, -١٠٦) الساعة ٥٩ ث.
+		# فالحل: نستنى لحد ما اللاعب يبقى على الأرض فعلًا (سقف ٩٠ ث) وبعدها ننقل.
+		var _tw0 := Time.get_ticks_msec()
+		# ٢٩-١٢: لازم نستنى وجود اللاعب الأول — الشرط القديم كان بيعدّي فورًا لو player=null.
+		while player == null and Time.get_ticks_msec() - _tw0 < 90000:
+			await get_tree().process_frame
+		while player != null and String(player.air) != "ground" and Time.get_ticks_msec() - _tw0 < 90000:
+			await get_tree().process_frame
+		print("TOWNSHOT waited_ms=", Time.get_ticks_msec() - _tw0, " air=", String(player.air) if player != null else "null")
+	else:
+		await get_tree().create_timer(22.0).timeout
+	if _town and player != null:
+		# ٢٩-١٢: أول محاولة فشلت — اللاعب كان لسه في الطيارة، والطيارة بتحرّكه كل فريم
+		# فالنقل اتلغى ووصل (٢٩٨, ٤٫٥, -١٠٦) بدل البلدة. الحل: ننزّله من الطيارة الأول
+		# (jump_from_plane بيحوّل air من plane لـfall، فمنطق الطيارة بيبطّل يمسك فيه) وبعدها ننقل.
+		if String(player.air) == "plane" and player.has_method("jump_from_plane"):
+			player.jump_from_plane()
+		var _tx := 325.0 - 55.0
+		var _tz := 0.0
+		player.global_position = Vector3(_tx, height_at(_tx, _tz) + 1.6, _tz)
+		player.velocity = Vector3.ZERO
+		player.air = "ground"
+		if "yaw" in player:
+			player.yaw = deg_to_rad(-90.0)   # forward = -basis.z ⇒ -90° بيبص ناحية +X (ناحية البلدة)
+		if "pitch" in player:
+			player.pitch = -0.04
+		print("TOWNSHOT put pos=", player.global_position, " air=", player.air, " yaw=", player.get("yaw"))
+		# ٢٩-١٢: محاولة تانية فشلت — اللعبة نفسها بتحط اللاعب على نقطة التوليد (٢٩٨, ٤٫٥, -١٠٦)
+		# بعد ما نزّلناه، فالنقل كان بيتلغي. الحل: النقل يبقى آخر حاجة قبل الكادر بالظبط،
+		# وبعد كام فريم بس (الكاميرا بتلحق بمعامل 1.0 عند فريم ١ ثانية ⇒ مش محتاجة ثواني).
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print("TOWNSHOT before_shot pos=", player.global_position, " air=", player.air)
 	var img := get_viewport().get_texture().get_image()
-	img.save_png("/workspace/shots/day.png")
-	print("DAYSHOT saved w=", img.get_width(), " h=", img.get_height())
+	var _out := "/workspace/shots/town.png" if _town else "/workspace/shots/day.png"
+	img.save_png(_out)
+	print("DAYSHOT saved path=", _out, " w=", img.get_width(), " h=", img.get_height())
 	get_tree().quit()
 
 
