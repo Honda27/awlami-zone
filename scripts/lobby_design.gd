@@ -270,7 +270,8 @@ func _daily_gift() -> void:
 	c.set_value("me", "streak", streak)
 	c.set_value("me", "gift_day", _day())
 	var _dl := _daily_login()
-	c.set_value("me", "coins", int(c.get_value("me", "coins", 0)) + int(_dl["coins_per_day"]) * mini(streak, int(_dl["max_streak_days"])))
+	# ٢٩-١٢: مكافأة الدخول في المحفظة الواحدة (SaveSystem) بدل عدّاد محلي.
+	SaveSystem.add_coins(int(_dl["coins_per_day"]) * mini(streak, int(_dl["max_streak_days"])), "daily")
 	c.save(SAVE)
 
 # ---------- مشهد 3D ----------

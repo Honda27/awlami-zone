@@ -224,3 +224,35 @@ func add_rank_points(n: int, why: String = "") -> int:
 	_wallet_cache = w
 	_wallet_flush()
 	return int(w["rank_points"])
+
+
+func migrate_from_legacy() -> bool:
+	# ٢٩-١٢: رصيد قديم في user://awlami_points.json (نقاط) — بنجمعه وندخله المحفظة مرة واحدة.
+	# بعدها points تفضل نقاط رتبة بس، والشراء بيخصم من coins.
+	var w := _wallet()
+	if bool(w.get("legacy_migrated", false)):
+		return false
+	var sum := 0
+	for pth in ["user://awlami_points.json", "user://economy.json"]:
+		var f := FileAccess.open(pth, FileAccess.READ)
+		if f == null:
+			continue
+		var d = JSON.parse_string(f.get_as_text())
+		f.close()
+		if d is Dictionary:
+			sum += int((d as Dictionary).get("points", (d as Dictionary).get("coins", 0)))
+	w["coins"] = int(w.get("coins", 0)) + sum
+	w["rank_points"] = int(w.get("rank_points", 0)) + sum
+	w["legacy_migrated"] = true
+	w["legacy_migrated_at"] = Time.get_datetime_string_from_system()
+	w["legacy_source_sum"] = sum
+	_wallet_cache = w
+	_wallet_flush()
+	print("WALLET_MIGRATE legacy_sum=", sum, " coins_after=", coins(), " rank_points_after=", rank_points())
+	return true
+
+
+func _ready() -> void:
+	# ٢٩-١٢: تحميل المخطط + ترحيل الرصيد القديم مرة واحدة عند الإقلاع.
+	load_schema()
+	migrate_from_legacy()

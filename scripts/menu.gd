@@ -2207,11 +2207,9 @@ func _claim_mission(mid: String, rew: int) -> void:
 	if f != null:
 		f.store_string(JSON.stringify({"day": _today_str(), "claimed": cl}))
 		f.close()
-	var pr := _read_progress()
-	var before := int(pr["points"])
-	pr["points"] = before + rew
-	_save_progress(pr)
-	print("MISSION claim id=", mid, " reward=", rew, " balance=", before, "->", before + rew, " claimed=", cl)
+	# ٢٩-١٢: المكافأة في المحفظة (coins) — نقاط الرتبة ما بتزيدش من المهام.
+	var _after := SaveSystem.add_coins(rew, "mission")
+	print("MISSION claim id=", mid, " reward=", rew, " coins_after=", _after, " claimed=", cl)
 	_open_panel("missions")
 
 
@@ -2292,10 +2290,11 @@ func _open_chest() -> void:
 		elif roll >= 70:
 			pts = 250
 			rar = "نادر"
-		pr["points"] = before + pts
+		# ٢٩-١٢: مكافأة الصندوق في المحفظة (coins) — مش نقاط رتبة.
+		var _ca := SaveSystem.add_coins(pts, "chest")
 		kind = "points"
-		reward_txt = str(pts) + " نقطة | " + rar
-		print("CHEST open reward=points:", pts, " rarity=", rar, " balance=", before, "->", before + pts)
+		reward_txt = str(pts) + " عملة | " + rar
+		print("CHEST open reward=coins:", pts, " rarity=", rar, " coins_after=", _ca)
 	_save_progress(pr)
 	var st2 := _chest_state()
 	var log_list: Array = st2.get("log", [])
@@ -2311,8 +2310,8 @@ func _open_chest() -> void:
 
 
 func _buy_char(cid: String, price: int) -> void:
-	var pr := _read_progress()
-	var before := int(pr["points"])
+	# ٢٩-١٢: الشراء بيخصم من المحفظة (coins) — مش من نقاط الرتبة.
+	var before := SaveSystem.coins()
 	var own := _owned_chars()
 	if cid in own:
 		print("BUY skip owned=", cid)
@@ -2320,8 +2319,9 @@ func _buy_char(cid: String, price: int) -> void:
 	if before < price:
 		print("BUY_FAIL cid=", cid, " price=", price, " balance=", before, " short=", price - before)
 		return
-	pr["points"] = before - price
-	_save_progress(pr)
+	# ٢٩-١٢: الخصم من المحفظة. rank_points (pr["points"]) ما بتتلمسش.
+	if not SaveSystem.spend_coins(price, "store:" + cid):
+		return
 	own.append(cid)
 	_save_owned(own)
 	print("BUY ok cid=", cid, " price=", price, " balance=", before, "->", before - price, " owned=", own.size())

@@ -3555,7 +3555,12 @@ func _finish(victory: bool, rank: int):
 		_chal_done = _done.duplicate()
 		print("CHAL match done=", _done.size(), " ids=", _done, " lvl=", chal_tracker.season_level())
 	if chal_rewards != null:
-		print("REW match coins=", chal_rewards.grant_match(not _done.is_empty(), victory), " bal=", chal_rewards.balance())
+		var _mrw := int(chal_rewards.grant_match(not _done.is_empty(), victory))
+		print("REW match coins=", _mrw, " bal=", chal_rewards.balance())
+		# ٢٩-١٢: مكافأة الماتش بتتحول للمحفظة الواحدة.
+		if _mrw > 0:
+			var _wc := SaveSystem.add_coins(_mrw, "match")
+			print("WALLET_MATCH coins_after=", _wc, " delta=", _mrw, " spent_from=save_system")
 	# 28-12: كاتب match_summary.json + شاشة النتائج — الملف كان بيتقرا ومفيش حد بيكتبه.
 	_write_match_summary(victory, rank)
 	_show_results()
