@@ -20,6 +20,11 @@ uniform float scale_dirt = 0.13;
 uniform float scale_rock = 0.085;
 uniform float scale_sand = 0.20;
 uniform float scale_detail = 1.35;
+// ٢٩-١٢ (main ٢:٥١): طبقة ماكرو — أكبر بلاطة عندنا كانت ١١٫٧٦ م (scale_rock 0.085)،
+// فالرمل بيبان مسطّح من ١٨ م. طبقة على ٨٣ م بتدّي تباين على المدى الطويل.
+uniform sampler2D macro_alb : source_color, filter_linear_mipmap, repeat_enable;
+uniform float scale_macro = 0.012;
+uniform float macro_blend = 0.95;
 uniform vec3 tint_grass : source_color = vec3(0.80, 0.90, 0.62);
 uniform vec3 tint_dirt : source_color = vec3(0.76, 0.72, 0.60);
 uniform vec3 tint_rock : source_color = vec3(0.78, 0.78, 0.74);
@@ -31,7 +36,9 @@ uniform float force_sand = 0.0;
 uniform sampler2D road_mask : filter_linear_mipmap, repeat_disable;
 uniform vec4 road_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float road_on = 0.0;
-uniform float road_strength = 0.85;
+uniform float road_strength = 1.0;
+uniform sampler2D road_alb : source_color, filter_linear_mipmap, repeat_enable;
+uniform float road_scale = 0.5;
 uniform float normal_strength = 1.0;
 uniform float detail_amount : hint_range(0.0, 1.0) = 0.16;
 uniform float macro_amount : hint_range(0.0, 1.0) = 0.55;
@@ -137,8 +144,15 @@ void fragment() {
 	float cam_d = distance(wpos.xz, CAMERA_POSITION_WORLD.xz);
 	// 27-12 (main): كانت مقلوبة — تحت ٢ م مفيش تفصيلة خالص، فالكادر القريب كان لون مسطح.
 	// دلوقتي التفصيلة أقوى حاجة قريب وبتخِف مع البعد.
-	float det_far = 1.0 - smoothstep(14.0, 45.0, cam_d);
-	albedo *= mix(1.0, det_mix, detail_amount * det_far * (0.35 + 0.65 * (1.0 - w_grass * 0.5)));
+	// ٢٩-١٢ (main ٣:٣٧): التلاشي بالمسافة من الكاميرا على مدى ١٤→٤٥ م بيرسم **حلقة
+	// متحدة المركز** حوالين الكاميرا — دي الحلقات اللي بتظهر على الأرض المستوية.
+	// المدى بقى ٢٥→١٧٠ م، والمسافة نفسها متموّجة بخامة منخفضة التردد ⇒ مفيش حلقة.
+	float cam_dn = cam_d * (0.75 + 0.5 * texture(detail_alb, wpos.xz * 0.012).r);
+	float det_far = 1.0 - smoothstep(25.0, 170.0, cam_dn);
+	// ٢٩-١٢ (main ٣:٥٧): التفصيلة كانت بتتشال بالكامل بعد ٤٥ م ⇒ الطريق البعيد لون فلات.
+	// دلوقتي ليها أرضية ٠٫٣٥: بتضعف مع البعد، مبتختفيش.
+	float det_amt = detail_amount * mix(0.35, 1.0, det_far) * (0.35 + 0.65 * (1.0 - w_grass * 0.5));
+	albedo *= mix(1.0, det_mix, det_amt);
 
 	vec3 nrm_grass = texture(grass_nrm, uv_xz * scale_grass).rgb;
 	vec3 nrm_dirt = texture(dirt_nrm, uv_xz * scale_dirt).rgb;
@@ -150,7 +164,8 @@ void fragment() {
 	albedo *= mix(0.94, 1.0, clamp(n.y, 0.0, 1.0));
 	// تشبع أقل ودرجة أفتح: أرض ترابية مش صحراوية حمرا
 	float lum = dot(albedo, vec3(0.299, 0.587, 0.114));
-	albedo = mix(vec3(lum), albedo, 0.55) * 1.18;
+	// ٢٩-١٢ (main ٣:٥٧): ×١٫١٨ كان بيرفع كل حاجة ١٨٪ ويخلي البعيد باهت.
+	albedo = mix(vec3(lum), albedo, 0.55);
 	// درجة ترابية دافية: نقلل الأزرق ونرجّح الأخضر-البني
 	albedo *= vec3(1.00, 0.995, 0.97);
 
@@ -159,12 +174,23 @@ void fragment() {
 		vec2 ruv = (wpos.xz - road_rect.xy) / road_rect.zw;
 		if (ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0) {
 			float rm = texture(road_mask, ruv).r;
-			float rk = smoothstep(0.30, 0.70, rm) * road_strength;
-			vec3 asph = mix(albedo, vec3(0.30, 0.28, 0.26), 0.72);
-			asph *= mix(0.85, 1.15, det2.g);
-			albedo = mix(albedo, asph, rk);
+			float road_k = smoothstep(0.18, 0.30, rm) * road_strength;
+			float curb_k = smoothstep(0.10, 0.17, rm) * (1.0 - road_k);
+			vec3 rtex = texture(road_alb, wpos.xz * road_scale).rgb;
+			// ٢٩-١٢ (main ٣:٤٥): «الطريق لوح رمادي فلات بلا خامة». السبب هنا بالحرف:
+			// كان mix(vec3(rlum), rtex, 0.12) — يعني ٨٨٪ من الخامة متمسوحة ومتبدلة
+			// بمتوسط رمادي، وبعدها ×١٫٤٥ وأرضية ٠٫٣٤ ⇒ أفتح من الرمل.
+			// دلوقتي: الخامة نفسها (٨٥٪) + تغميق ٢٢٪ + أرضية ٠٫٠٤٥ (أسود بلا تفصيلة بس).
+			vec3 road_c = rtex * 1.80;
+			road_c *= mix(0.90, 1.06, det2.g);
+			road_c = max(road_c, vec3(0.045));
+			albedo = mix(albedo, road_c, road_k);
+			albedo = mix(albedo, vec3(0.84, 0.80, 0.70), curb_k);
 		}
 	}
+	vec3 _mc = texture(macro_alb, wpos.xz * scale_macro).rgb;
+	float _ml = dot(_mc, vec3(0.299, 0.587, 0.114));
+	albedo *= mix(1.0, 0.72 + 0.62 * _ml, macro_blend);
 	ALBEDO = mix(albedo, vec3(1.0, 0.0, 1.0), debug_mag);
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_strength;

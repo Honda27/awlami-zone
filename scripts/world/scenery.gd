@@ -4,6 +4,14 @@ extends RefCounted
 # الحالة والدوال اللي بره الوحدة بتتقرأ من المضيف `H`.
 # ============================================================================
 var H = null
+# ٢٩-١٢ (main ٣:٥٧): شبابيك واجهات البلدة — ميشين مشتركين + MultiMesh.
+var _tw_glass: Array = []
+var _tw_frame: Array = []
+var _tw_b := 0
+var _tw_win := 0
+var _tw_door: Array = []
+var _tw_door_n := 0
+var _tw_door_open := 0
 var district_roads: Array = []
 
 
@@ -3519,6 +3527,57 @@ func make_egypt_town() -> void:
 				print("EGY_COLLISION_EXPLICIT model=", nm6, " file=", _explicit.get_file(), " shapes=", _nx, " instances=", arr6.size())
 				continue
 		var _bb: AABB = merged.get_aabb()
+		# ٢٩-١٢ (main ٣:٥٧): «واجهات البلدة EgyCol_* مفيش فيها شباك ولا باب واحد».
+		# بنضيف هنا شبابيك على الوشين (+Z و -Z) لكل نسخة: زجاج + إطار + عتب.
+		# كله بيتجمع في مصفوفتين وبعدين MultiMesh — صفر بناء فردي.
+		for tw_i in arr6.size():
+			var tw_xf: Transform3D = arr6[tw_i]
+			var tw_c: Vector3 = tw_xf * _bb.get_center()
+			var tw_s: Vector3 = _bb.size * tw_xf.basis.get_scale()
+			var tw_y0: float = tw_c.y - absf(tw_s.y) * 0.5
+			var tw_cols: int = clampi(int(absf(tw_s.x) / 2.8), 1, 4)
+			var tw_rows: int = clampi(int(absf(tw_s.y) / 3.0), 1, 3)
+			var tw_stepx: float = absf(tw_s.x) / float(tw_cols)
+			for tw_rz in 2:
+				var tw_zf: float = 1.0 if tw_rz == 0 else -1.0
+				var tw_zw: float = tw_c.z + tw_zf * (absf(tw_s.z) * 0.5 + 0.06)
+				for tw_cc in tw_cols:
+					var tw_xc: float = tw_c.x - absf(tw_s.x) * 0.5 + tw_stepx * (float(tw_cc) + 0.5)
+					for tw_rr in tw_rows:
+						var tw_yc: float = tw_y0 + 1.75 + float(tw_rr) * 3.0
+						if tw_yc > tw_y0 + absf(tw_s.y) - 0.6:
+							continue
+						_tw_glass.append([Vector3(1.1, 1.3, 0.05), Vector3(tw_xc, tw_yc, tw_zw)])
+						_tw_frame.append([Vector3(1.3, 0.09, 0.16), Vector3(tw_xc, tw_yc + 0.68, tw_zw)])
+						_tw_frame.append([Vector3(1.3, 0.09, 0.16), Vector3(tw_xc, tw_yc - 0.68, tw_zw)])
+						_tw_frame.append([Vector3(0.09, 1.3, 0.16), Vector3(tw_xc - 0.62, tw_yc, tw_zw)])
+						_tw_frame.append([Vector3(0.09, 1.3, 0.16), Vector3(tw_xc + 0.62, tw_yc, tw_zw)])
+						_tw_frame.append([Vector3(1.36, 0.07, 0.24), Vector3(tw_xc, tw_yc - 0.75, tw_zw)])
+						_tw_win += 1
+		# ٢٩-١٢ (main ٣:٥٩): باب بضلفة على مفصلة لكل مبنى بلدة — على وش الشارع (+Z).
+		for tw_di in arr6.size():
+			var tw_dxf: Transform3D = arr6[tw_di]
+			var tw_dc: Vector3 = tw_dxf * _bb.get_center()
+			var tw_ds: Vector3 = _bb.size * tw_dxf.basis.get_scale()
+			var tw_dy0: float = tw_dc.y - absf(tw_ds.y) * 0.5
+			var tw_dz: float = tw_dc.z + absf(tw_ds.z) * 0.5 + 0.07
+			var tw_dx: float = tw_dc.x - absf(tw_ds.x) * 0.30
+			# حلق الباب: قايمين + عتب
+			_tw_frame.append([Vector3(0.16, 2.3, 0.20), Vector3(tw_dx - 0.60, tw_dy0 + 1.15, tw_dz)])
+			_tw_frame.append([Vector3(0.16, 2.3, 0.20), Vector3(tw_dx + 0.60, tw_dy0 + 1.15, tw_dz)])
+			_tw_frame.append([Vector3(1.36, 0.18, 0.20), Vector3(tw_dx, tw_dy0 + 2.30, tw_dz)])
+			var tw_dopen: bool = (_tw_door_n % 5) < 2
+			var tw_ddeg: float = 88.0 if tw_dopen else 0.0
+			var tw_drad: float = deg_to_rad(tw_ddeg)
+			var tw_hinge: Vector3 = Vector3(tw_dx - 0.55, tw_dy0 + 1.05, tw_dz - 0.05)
+			var tw_half: float = 0.55
+			var tw_lc: Vector3 = tw_hinge + Vector3(tw_half * cos(tw_drad), 0.0, -tw_half * sin(tw_drad))
+			var tw_b3: Basis = Basis(Vector3.UP, -tw_drad).scaled(Vector3(1.1, 2.1, 0.06))
+			_tw_door.append([tw_b3, tw_lc])
+			_tw_door_n += 1
+			if tw_dopen:
+				_tw_door_open += 1
+		_tw_b += arr6.size()
 		var _body := StaticBody3D.new()
 		_body.name = "EgyCol_" + nm6
 		_body.collision_layer = 1
@@ -3928,6 +3987,50 @@ func make_egypt_town() -> void:
 	print("EGY_PROPS barrels=", _barrels.size(), " crates=", _crates.size(), " lowwalls=", _lowwalls.size(),
 		" carts=", _carts.size(), " total=", _barrels.size() + _crates.size() + _lowwalls.size() + _carts.size(),
 		" tries=", _ptries)
+	build_town_facades()
+
+
+func build_town_facades() -> void:
+	# ٢٩-١٢ (main ٣:٥٧): ميش واحد للزجاج وميش واحد للإطار، والمقاس في الـBasis.
+	if _tw_glass.is_empty():
+		print("FACADE_TOWN buildings=", _tw_b, " with_windows=0 windows_total=0 unique_meshes=0")
+		return
+	var t0 := Time.get_ticks_msec()
+	var gmat := StandardMaterial3D.new()
+	gmat.albedo_color = Color(0.10, 0.15, 0.19)
+	gmat.metallic = 0.55
+	gmat.roughness = 0.08
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.80, 0.76, 0.70)
+	fmat.roughness = 0.9
+	var made := 0
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.30, 0.19, 0.11)
+	wmat.roughness = 0.85
+	var parts := [["town_win_glass", _tw_glass, gmat], ["town_win_frame", _tw_frame, fmat], ["town_door", _tw_door, wmat]]
+	for pr in parts:
+		var arr: Array = pr[1]
+		if arr.is_empty():
+			continue
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.0, 1.0, 1.0)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = bm
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			var e: Array = arr[i]
+			if e[0] is Basis:
+				mm.set_instance_transform(i, Transform3D(e[0], e[1]))
+			else:
+				mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(e[0]), e[1]))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = str(pr[0])
+		mi.multimesh = mm
+		mi.material_override = pr[2]
+		H.add_child(mi)
+		made += 1
+	print("FACADE_TOWN buildings=", _tw_b, " with_windows=", _tw_b, " windows_total=", _tw_win, " unique_meshes=", made, " doors=", _tw_door_n, " open=", _tw_door_open, " glass_inst=", _tw_glass.size(), " frame_inst=", _tw_frame.size(), " total_ms=", Time.get_ticks_msec() - t0)
 
 
 func _merge_node_mesh(n: Node3D) -> ArrayMesh:
