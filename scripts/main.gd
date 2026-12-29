@@ -3236,7 +3236,20 @@ func _frame_time_tick(delta: float) -> void:
 		_ft_sum = 0.0
 
 
+var _rss_tick_last := 0
+var _rss_tick_n := 0
+
+
 func _process(delta):
+	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
+	if OS.get_cmdline_user_args().has("--rsspost"):
+		var _now := Time.get_ticks_msec()
+		if _now - _rss_tick_last >= 2000:
+			_rss_tick_last = _now
+			_rss_tick_n += 1
+			print("RSS_TICK n=", _rss_tick_n, " t=", snappedf(float(_now) / 1000.0, 0.01),
+				" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
+				" nodes=", get_tree().get_node_count() if get_tree() != null else -1)
 	# ٢٩-١٢: المسافة المقطوعة — فرق الموضع الأفقي كل فريم.
 	if player != null and not player.dead:
 		var _pp: Vector3 = player.global_position
@@ -4851,10 +4864,23 @@ func _do_nodecount(_sample: int) -> void:
 
 
 # شرط التشغيل: --rsspost بس. بيطبع الرام بعد كل مرحلة ما بعد بناء العالم.
+func _proc_kb(key: String) -> int:
+	# ٢٩-١٢: الرام من /proc مباشرة — world.rss_mb() مش موجودة على نود World.
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1
+	while not f.eof_reached():
+		var line := f.get_line()
+		if line.begins_with(key + ":"):
+			f.close()
+			return int(line.replace(key + ":", "").replace("kB", "").strip_edges()) / 1024
+	f.close()
+	return -1
+
+
 func _rssp(tag: String) -> void:
 	if OS.get_cmdline_user_args().has("--rsspost"):
-		var _r: int = world.rss_mb() if world != null and world.has_method("rss_mb") else -1
-		print("RSS_POST ", tag, " rss_mb=", _r, " at=", Time.get_ticks_msec())
+		print("RSS_POST ", tag, " rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"), " at=", Time.get_ticks_msec())
 
 
 func _xpneed_check() -> void:
