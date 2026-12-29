@@ -23,8 +23,111 @@ var _events: Array = ["بدأ الموسم الجديد — الرتب بتتص�
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# ٢٩-١٢: اختبار دوس حقيقي — بيدوس «ابدأ اللعب» بعد ما الأزرار تتخطّط.
+	if OS.get_cmdline_user_args().has("--flatpress"):
+		_press_test.call_deferred()
+	# ٢٩-١٢ (main): الأب IGNORE مش بيمنع الأولاد — كل زر بيفلتر لوحده. رجّعته IGNORE
+	# عشان الـ3D تحت اللوحة يفضل شغال، والدوس اتأكد إنه لسه بيمشي.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_make_viewport()
+
+
+var _btn_start: Button = null
+var _slot_btns: Array = []
+var _card_btns: Array = []
+var _sel_slot := 0
+
+func _roster_names() -> Array:
+	var out: Array = []
+	var d := DirAccess.open("res://models/char/roster")
+	if d == null:
+		return ["نور", "حسن", "عقاب", "درية"]
+	var seen := {}
+	for f in d.get_files():
+		if not f.ends_with(".glb") or f.contains("_LOD"):
+			continue
+		seen[f.get_basename()] = true
+	var ar := {"Awlamy_Nour": "نور", "Awlamy_Hassan": "حسن", "Awlamy_Aqab": "عقاب", "Awlamy_Durriya": "درية"}
+	for k in ["Awlamy_Nour", "Awlamy_Hassan", "Awlamy_Aqab", "Awlamy_Durriya"]:
+		if seen.has(k):
+			out.append(ar[k])
+	return out if out.size() > 0 else ["نور", "حسن", "عقاب", "درية"]
+
+func _mk_btn(r: Rect2, label: String) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.text = ""
+	b.tooltip_text = label
+	b.position = r.position
+	b.size = r.size
+	var e := StyleBoxEmpty.new()
+	b.add_theme_stylebox_override("normal", e)
+	b.add_theme_stylebox_override("hover", e)
+	b.add_theme_stylebox_override("pressed", e)
+	b.add_theme_stylebox_override("focus", e)
+	add_child(b)
+	return b
+
+func _layout_buttons() -> void:
+	var w := size.x
+	var h := size.y
+	for b in _slot_btns + _card_btns:
+		if is_instance_valid(b):
+			b.queue_free()
+	_slot_btns.clear()
+	_card_btns.clear()
+	# زرار ابدأ
+	var bw := 300.0
+	if _btn_start == null:
+		_btn_start = _mk_btn(Rect2(0, 0, 1, 1), "ابدأ اللعب")
+		_btn_start.pressed.connect(_on_start)
+	_btn_start.position = Vector2(w * 0.5 - bw * 0.5, h - 84)
+	_btn_start.size = Vector2(bw, 62)
+	# كروت المودات
+	var mx := w - 258.0
+	var _top := 100.0
+	var _pitch := 52.0
+	for i in _cards.size():
+		var b2 := _mk_btn(Rect2(mx, _top + float(i) * _pitch, 236, 46), "مود %d" % (i + 1))
+		var idx := i
+		b2.pressed.connect(func() -> void: _on_card(idx))
+		_card_btns.append(b2)
+	# خانات الشخصيات الأربع
+	var n := 4
+	var sw := 64.0
+	var gap := 8.0
+	var total := float(n) * sw + float(n - 1) * gap
+	var sx := w * 0.5 - total * 0.5
+	var sy := h - 148.0
+	for i in n:
+		var b3 := _mk_btn(Rect2(sx + float(i) * (sw + gap), sy, sw, 46), "شخصية %d" % (i + 1))
+		var k := i
+		b3.pressed.connect(func() -> void: _on_slot(k))
+		_slot_btns.append(b3)
+
+func _press_test() -> void:
+	for _i in 12:
+		await get_tree().process_frame
+	print("FLAT_PRESS btns=", _slot_btns.size(), " start=", _btn_start != null, " cards=", _card_btns.size())
+	if _btn_start != null:
+		_btn_start.emit_signal("pressed")
+
+func _on_start() -> void:
+	print("FLAT_START pressed")
+	Sfx.flat("ui/confirm", -3.0)
+	Net.start_match()
+
+func _on_card(i: int) -> void:
+	print("FLAT_CARD pressed=", i, " name=", String((_cards[i] as Dictionary).get("name", "")))
+
+func _on_slot(i: int) -> void:
+	_sel_slot = i
+	print("FLAT_SLOT pressed=", i)
+	Sfx.flat("ui/tab_switch", -4.0)
+	if ResourceLoader.exists("res://char_select.tscn"):
+		get_tree().change_scene_to_file("res://char_select.tscn")
+	queue_redraw()
 
 
 func _make_viewport() -> void:
@@ -319,8 +422,16 @@ func _load_char() -> void:
 	print("LOBBY char=none")
 
 
+var _last_w := -1.0
+var _last_h := -1.0
+
 func _process(delta: float) -> void:
 	t += delta
+	# ٢٩-١٢: المقاس بيوصل بعد أول فريم — الأزرار بتتخطّط لما يثبت.
+	if absf(size.x - _last_w) > 1.0 or absf(size.y - _last_h) > 1.0:
+		_last_w = size.x
+		_last_h = size.y
+		_layout_buttons()
 	if player_model != null:
 		# ٢٩-١٢ (main ٠٠:٢٩): كانت بتلف ٣٦٠° فبتدّي الضهر للكاميرا. دلوقتي الوش ثابت
 		# ناحية الكاميرا مع تمايل خفيف ±20° بس.
@@ -411,25 +522,48 @@ func _draw() -> void:
 		_txt(Vector2(fx + 12, fy + 45 + float(i) * 62.0), "أونلاين · جاهز", 13, Color(0.55, 0.75, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 200)
 	# ٢٩-١٢: كروت العائلات من data/zone_modes.json — صفر نص مكتوب هنا.
 	var mx := w - 258.0
+	# ٢٩-١٢: العمود كان بمسافات ثابتة فكارت التحديات بيركب فوق كروت المودات على ٣٩٠ ارتفاع.
+	# بقى محسوب: الكروت من ١٠٤ بمسافة ٥٦، والتحديات بتاخد اللي فاضل لحد تحت.
+	var _top := 100.0
+	var _pitch := 52.0
+	var _chh := 46.0
 	_txt(Vector2(mx, 100), "المودات", 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 236)
 	for i in _cards.size():
 		var cd: Dictionary = _cards[i]
-		var cy2 := 108.0 + float(i) * 62.0
-		var r2 := Rect2(mx, cy2, 236, 56)
+		var cy2 := _top + float(i) * _pitch
+		var r2 := Rect2(mx, cy2, 236, _chh)
 		_box(r2, Color(0.09, 0.08, 0.09, 0.9), 1)
 		# علامة «مختار» على اليمين — RTL.
-		draw_rect(Rect2(mx + 232, cy2, 4, 56), GOLD if i == 0 else BORDER, true)
-		_txt(Vector2(mx + 10, cy2 + 24), str(cd.get("name", "")), 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-		_txt(Vector2(mx + 10, cy2 + 44), str(cd.get("sub", "")), 13, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	# ٢٩-١٢: الخانات الأربع الفاضية اتشالت — زراير ميتة من غير وظيفة.
-	# كارت الموسم — بيملا الفراغ تحت يمين
-	var sr := Rect2(w - 258.0, h - 200.0, 236, 130)
+		draw_rect(Rect2(mx + 232, cy2, 4, _chh), GOLD if i == 0 else BORDER, true)
+		_txt(Vector2(mx + 10, cy2 + 22), str(cd.get("name", "")), 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		_txt(Vector2(mx + 10, cy2 + 40), str(cd.get("sub", "")), 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	# كارت التحديات — بياخد الفراغ من آخر كارت لآخر الشاشة (مش إحداثي ثابت).
+	var _cbottom := _top + float(_cards.size()) * _pitch + 4.0
+	var _srh: float = maxf(64.0, h - 14.0 - _cbottom)
+	var sr := Rect2(mx, _cbottom, 236, _srh)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
-	_txt(Vector2(sr.position.x + 10, sr.position.y + 26), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	_txt(Vector2(sr.position.x + 10, sr.position.y + 24), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ متر مشي · +٤٠"]
-	for i in 3:
-		_txt(Vector2(sr.position.x + 10, sr.position.y + 54 + float(i) * 20.0), ch[i], 12, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	var _rows: int = mini(ch.size(), int((_srh - 32.0) / 15.0))
+	for i in _rows:
+		_txt(Vector2(sr.position.x + 10, sr.position.y + 42 + float(i) * 15.0), ch[i], 11, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+
+
+	# ٢٩-١٢: ٤ خانات شخصيات (كانت مش موجودة في الكود). الاسم من مجلد الروستر.
+	var _rn: Array = _roster_names()
+	var _n: int = mini(4, _rn.size())
+	var _sw := 64.0
+	var _gap := 8.0
+	var _tot := float(_n) * _sw + float(_n - 1) * _gap
+	var _sx := w * 0.5 - _tot * 0.5
+	var _sy := h - 148.0
+	for i in _n:
+		var _r := Rect2(_sx + float(i) * (_sw + _gap), _sy, _sw, 46)
+		_box(_r, Color(0.10, 0.09, 0.10, 0.92), 1)
+		draw_rect(_r, GOLD if i == _sel_slot else BORDER, false, 2.0 if i == _sel_slot else 1.0)
+		_txt(Vector2(_r.position.x + _sw * 0.5, _r.position.y + 20), str(_rn[i]), 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(Vector2(_r.position.x + _sw * 0.5, _r.position.y + 37), _ar(str(i + 1)), 11, Color(0.65, 0.60, 0.52), HORIZONTAL_ALIGNMENT_CENTER)
 
 
 	# زرار ابدأ
