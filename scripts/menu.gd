@@ -768,7 +768,10 @@ func _make_hero():
 	# ومفيش _fit_hero_to_screen ولا dolly ولا scale — كل حساب كان محتاج قياس، وكل قياس
 	# على ميش مربوط بيرجّع bind pose وبيغلط. الكاميرا الثابتة بتشيل المشكلة من الجذر.
 	inst.scale = Vector3(1.0, 1.0, 1.0)
-	inst.position = Vector3(0.0, 0.0, 0.0)
+	# ٢٩-١٢ (main ٠٣:٠٥): الشاشة كانت مايلة شمال (تلتها اليمين فاضي) — البطل اتزح ٠٫٤٢ م
+	# يمين ⇒ cx من ٠٫٥٤ لـ٠٫٦٠. الأرقام: العرض المرئي عند ٣٫٣٨ م = ٦٫٩٥ م،
+	# و٠٫٠٦ من العرض = ٠٫٤١٧ م.
+	inst.position = Vector3(0.390, 0.0, 0.0)
 	inst.rotation.y = 0.0
 	print("HERO_LAND fixed scale=1.0 pos=", inst.position)
 	# 28-12 (مهند): الفرعون واقف على الأرض بظل — مش على بلوك عائم.
@@ -1265,11 +1268,13 @@ func _make_ui():
 	osm.text = "بيانات الخرائط من OpenStreetMap"
 	osm.add_theme_font_size_override("font_size", 10)
 	osm.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.55))
-	osm.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	# ٢٩-١٢ (main ٠٣:٠٥): كانت تحت شمال ومقطوعة — الدوك بيغطيها على ٣٩٠ (الدوك ٣١٤،
+	# والنص ٣٧٠..٣٨٦). بقت في الركن الشمال فوق، جنب «صناعة HONDA».
+	osm.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	osm.offset_left = 10
-	osm.offset_top = -20
-	osm.offset_right = 250
-	osm.offset_bottom = -4
+	osm.offset_top = 6
+	osm.offset_right = 270
+	osm.offset_bottom = 26
 	var _osmf: Font = load(FONT_PATH)
 	if _osmf != null:
 		osm.add_theme_font_override("font", _osmf)
@@ -1594,11 +1599,14 @@ func _make_ui():
 	advbtn.anchor_right = 1.0
 	advbtn.anchor_top = 0.0
 	advbtn.anchor_bottom = 0.0
-	advbtn.offset_left = -252.0
-	advbtn.offset_right = -60.0
+	advbtn.offset_left = -224.0
+	advbtn.offset_right = -64.0
+	# ٢٩-١٢: النص بيفرض عرض ١٨٩ مش ١٦٠، والزرار كان بيتمدّد لليمين فوق «☰» ١٣ بكسل.
+	# بقى بيتمدّد لليسار من حرفه اليمين ⇒ الفاصل ١٢ بكسل ثابت.
+	advbtn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	advbtn.offset_top = 8.0
 	advbtn.offset_bottom = 52.0
-	advbtn.custom_minimum_size = Vector2(192, 44)
+	advbtn.custom_minimum_size = Vector2(160, 44)
 
 	var fpsb = Button.new()
 	fpsb.custom_minimum_size = Vector2(240, 40)
