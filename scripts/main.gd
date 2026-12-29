@@ -2334,10 +2334,28 @@ func _ready():
 
 func _make_menu():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# ٢٩-١٢: فلاج اللوبي القديم — بيبني lobby_flat لوحده بدل menu (للمقارنة والكادر).
+	if OS.get_cmdline_user_args().has("--flatlobby"):
+		var _lf0 = load("res://scripts/lobby_flat.gd").new()
+		_lf0.name = "LobbyFlat"
+		add_child(_lf0)
+		# ٢٩-١٢: Control تحت Node مش بياخد مقاس — لازم يتحدد صريح.
+		_lf0.size = Vector2(get_viewport().get_visible_rect().size)
+		_lf0.position = Vector2.ZERO
+		print("FLATLOBBY only=1")
+		if OS.get_cmdline_user_args().has("--lobbyshot"):
+			_lobbyshot()
+		return
 	Input.emulate_mouse_from_touch = true
 	menu = Menu.new()
 	menu.name = "Menu"
 	add_child(menu)
+	# ٢٩-١٢: اللوبي القديم (lobby_flat.gd) — كود موجود في المشروع ومش موصول. بيرجع بفلاج لحد ما يتنقل.
+	if OS.get_cmdline_user_args().has("--flatlobby"):
+		var _lf = load("res://scripts/lobby_flat.gd").new()
+		_lf.name = "LobbyFlat"
+		add_child(_lf)
+		print("FLATLOBBY added=1")
 	# ٢٨-١٢ (main ٩:١٥): لقطة اللوبي — بعد ما المشهد يرندر، بنحفظ ونقفل.
 	if OS.get_cmdline_user_args().has("--lobbyshot"):
 		_lobbyshot()
