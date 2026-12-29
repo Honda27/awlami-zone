@@ -3207,6 +3207,30 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -
 		var frac_now: float = _hero_bone_frac(inst, cam)
 		var m_per_frac: float = body_m / maxf(frac_now, 0.01)
 		inst.position.y -= d * m_per_frac
+	# ٢٩-١٢ (main ٠٢:٥٢): تثبيت البطل في الإطار بحساب، مش بالتجربة:
+	# الحجم الظاهر = الارتفاع / (2·tan(fov/2)·المسافة) ⇒ المسافة من النسبة المطلوبة.
+	var _hm := 2.056
+	var _want := 0.60
+	var _half := tan(deg_to_rad(cam.fov * 0.5))
+	var _dist: float = _hm / (2.0 * _half * _want)
+	var _fwd: Vector3 = -cam.global_transform.basis.z
+	var _right: Vector3 = cam.global_transform.basis.x
+	inst.global_position = cam.global_position + _fwd * _dist - _right * (_dist * 0.22) - Vector3(0.0, 0.32, 0.0)
+	# HERO_BOX — حدود البطل على الشاشة (إسقاط زوايا AABB)
+	var _cam_u := cam
+	var _mn := Vector2(1e9, 1e9)
+	var _mx := Vector2(-1e9, -1e9)
+	for _mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var _m: Mesh = (_mi as MeshInstance3D).mesh
+		if _m == null:
+			continue
+		var _a: AABB = (_mi as MeshInstance3D).global_transform * _m.get_aabb()
+		for _c in 8:
+			var _pt: Vector3 = _a.position + Vector3(_a.size.x * float(_c & 1), _a.size.y * float((_c >> 1) & 1), _a.size.z * float((_c >> 2) & 1))
+			var _sp: Vector2 = _cam_u.unproject_position(_pt)
+			_mn = Vector2(minf(_mn.x, _sp.x), minf(_mn.y, _sp.y))
+			_mx = Vector2(maxf(_mx.x, _sp.x), maxf(_mx.y, _sp.y))
+	print("HERO_BOX left=", snappedf(_mn.x, 1.0), " right=", snappedf(_mx.x, 1.0), " top=", snappedf(_mn.y, 1.0), " bottom=", snappedf(_mx.y, 1.0), " frac_h=", snappedf((_mx.y - _mn.y) / maxf(get_viewport().get_visible_rect().size.y, 1.0), 0.001))
 	# ٢٩-١٢: تقرير الإصلاح — scale لازم يفضل ١٫٠
 	var _h_m: float = 2.056 * inst.scale.y  # ٢٫٠٥٦ م مقيسة من rb-pharaoh-rifle.glb عند scale=1
 	var _win: Vector2i = get_window().size if get_window() != null else Vector2i.ZERO
