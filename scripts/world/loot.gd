@@ -11,7 +11,9 @@ func _init(host) -> void:
 
 
 func make_loot_renderers():
-	var colors = {"ar": Color(0.350, 0.210, 0.035), "smg": Color(0.350, 0.297, 0.070), "sniper": Color(0.087, 0.262, 0.350),
+	# ٢٩-١٢: لون الصندوق دهبي وصندوق الذخيرة أخضر — بيبانوا من بعيد زي باقي الغنائم
+	var colors = {"chest": Color(0.900, 0.660, 0.120), "ammo_box": Color(0.180, 0.470, 0.200),
+		"ar": Color(0.350, 0.210, 0.035), "smg": Color(0.350, 0.297, 0.070), "sniper": Color(0.087, 0.262, 0.350),
 		"pistol": Color(0.280, 0.280, 0.280), "medkit": Color(0.350, 0.070, 0.070), "armor": Color(0.070, 0.193, 0.350), "ammo": Color(0.105, 0.315, 0.140)}
 	var box_mesh = BoxMesh.new()
 	box_mesh.size = Vector3(0.6, 0.18, 0.3)
@@ -94,6 +96,11 @@ func make_loot_renderers():
 			# مش سلاح ومش ذخيرة (شنطة/درع/دواء) ⇒ صندوق بحواف مش مكعب مسطّح
 			mesh = loot_crate_mesh(H.LOOT_CRATE_SIZE)
 			crate_detail = true
+		# ٢٩-١٢: الصندوق أكبر من الغنيمة العادية عشان يبان إنه صندوق
+		if kind == "chest":
+			sc = 1.45
+		elif kind == "ammo_box":
+			sc = 1.15
 		H.loot_scale[kind] = sc
 		H.loot_off[kind] = off
 		if H.LOOT_MODEL.has(kind):
