@@ -899,6 +899,17 @@ func make_houses():
 	print("HOUSES_SPAWN skipped=", skipped_spawn, " clear_m=", spawn_clear)
 	print("HOUSES_MODELS on_road_skipped=", houses_on_road)
 	print("HOUSES_MODELS placed=", house_models_placed, " of=", placed, " distinct=", house_model_used.size(), " used=", house_model_used)
+	# ٢٩-١٠ (main ١١:٠٦): توزيع البيوت حوالين نقاط اللعب — أساس قرار الـstreaming.
+	for _pt in [Vector2(0.0, 0.0), Vector2(325.0, 0.0), Vector2(990.0, 0.0)]:
+		var _n250 := 0
+		var _n500 := 0
+		for _sp in H.game.house_spots:
+			var _d := Vector2(_sp.x - _pt.x, _sp.z - _pt.y).length()
+			if _d <= 250.0:
+				_n250 += 1
+			if _d <= 500.0:
+				_n500 += 1
+		print("HOUSE_RANGE pt=", _pt, " within250=", _n250, " within500=", _n500, " total_spots=", H.game.house_spots.size())
 	print("HOUSES houses=", placed, " doors=", H.house_stats.get("doors", 0), " windows=", H.house_stats.get("windows", 0), " wall_boxes=", H.house_stats.get("walls", 0), " roofs=", roof_mix, " build_ms=", H.house_stats["build_ms"])
 
 
