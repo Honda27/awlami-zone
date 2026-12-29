@@ -1,13 +1,15 @@
 extends SceneTree
 # tools/compare_frame.gd — كادر مقارنة: شخصية كارتون جانب شخصية Rocketbox، نفس الكادر والإضاءة.
 # بيتشغل من tools/compare_frame.sh تحت xvfb (رندر فعلي، مش --headless).
+# ملاحظة: assets/library فيه .gdignore فـ load() بيفشل — بنقرا الـGLB بـGLTFDocument مباشرة.
 
-const LEFT := "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb"
-const RIGHT := "res://models/char/rocketbox/Male_Adult_01.glb"
+const LEFT_PATH := "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb"
+const RIGHT_PATH := "res://models/char/rocketbox/Male_Adult_01.glb"
 const OUT := "/tmp/run-out/compare.png"
 
 var _frames := 0
 var _done := false
+var _holders: Array[Node3D] = []
 
 func _initialize() -> void:
 	print("COMPARE start")
@@ -26,44 +28,85 @@ func _initialize() -> void:
 	sun.rotation_degrees = Vector3(-48, -35, 0)
 	sun.light_energy = 1.25
 	root.add_child(sun)
-	var cam := Camera3D.new()
-	cam.position = Vector3(0, 1.05, 4.2)
-	cam.rotation_degrees = Vector3(-4, 0, 0)
-	cam.fov = 42.0
-	root.add_child(cam)
-	cam.current = true
-	_place(LEFT, Vector3(-0.62, 0, 0), "cartoon")
-	_place(RIGHT, Vector3(0.62, 0, 0), "rocketbox")
+	_place(LEFT_PATH, Vector3(-0.70, 0, 0), "cartoon")
+	_place(RIGHT_PATH, Vector3(0.70, 0, 0), "rocketbox")
+	_frame_camera()
+
+func _load_glb(path: String) -> Node3D:
+	if ResourceLoader.exists(path):
+		var ps: PackedScene = load(path)
+		if ps != null:
+			return ps.instantiate() as Node3D
+	var abs_path := ProjectSettings.globalize_path(path)
+	if not FileAccess.file_exists(abs_path):
+		print("COMPARE FAIL missing ", abs_path)
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	var err := doc.append_from_file(abs_path, st)
+	if err != OK:
+		print("COMPARE FAIL gltf err=%d %s" % [err, path])
+		return null
+	var n := doc.generate_scene(st)
+	if n == null:
+		print("COMPARE FAIL scene ", path)
+		return null
+	return n as Node3D
 
 func _place(path: String, at: Vector3, tag: String) -> void:
-	var ps: PackedScene = load(path)
-	if ps == null:
-		print("COMPARE FAIL load ", path)
+	var n := _load_glb(path)
+	if n == null:
 		return
-	var n := ps.instantiate()
 	var holder := Node3D.new()
 	holder.position = at
 	holder.add_child(n)
 	root.add_child(holder)
-	# طبيعي الارتفاع لـ1.7 م عشان المقارنة تبقى عادلة
-	var h := _height(n)
+	holder.force_update_transform()
+	var box := _world_aabb(n)
+	var h := box.size.y
 	if h > 0.001:
 		var s := 1.7 / h
-		n.scale = Vector3(s, s, s)
-	print("COMPARE %s height=%.3f scale=%.3f" % [tag, h, (1.7 / h if h > 0.001 else 1.0)])
+		n.scale = n.scale * s
+		holder.force_update_transform()
+		print("COMPARE %s height=%.3f scale=%.3f" % [tag, h, s])
+	else:
+		print("COMPARE %s height=0 (no mesh)" % tag)
+	_holders.append(holder)
 
-func _height(n: Node) -> float:
-	var lo := 1e20
-	var hi := -1e20
+func _world_aabb(n: Node) -> AABB:
+	var out := AABB()
+	var first := true
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = m
 		if mi.mesh == null:
 			continue
-		var ab: AABB = mi.get_aabb()
-		var p: Vector3 = mi.global_transform.origin + ab.position
-		lo = minf(lo, p.y)
-		hi = maxf(hi, p.y + ab.size.y)
-	return (hi - lo) if hi > lo else 0.0
+		var b: AABB = mi.global_transform * mi.get_aabb()
+		if first:
+			out = b
+			first = false
+		else:
+			out = out.merge(b)
+	return out
+
+func _frame_camera() -> void:
+	var box := AABB()
+	var first := true
+	for h in _holders:
+		var b := _world_aabb(h)
+		if first:
+			box = b
+			first = false
+		else:
+			box = box.merge(b)
+	var center := box.get_center()
+	var dist := maxf(box.size.y, box.size.x) * 1.9 + 0.5
+	var cam := Camera3D.new()
+	cam.fov = 42.0
+	root.add_child(cam)
+	cam.position = center + Vector3(0, 0.05, dist)
+	cam.look_at(center, Vector3.UP)
+	cam.current = true
+	print("COMPARE cam center=%s size=%s dist=%.2f" % [str(center), str(box.size), dist])
 
 func _process(_d: float) -> bool:
 	_frames += 1
