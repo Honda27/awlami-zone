@@ -559,6 +559,19 @@ func tune_ground() -> void:
 		g.set_shader_parameter("detail_amount", 0.34)
 		g.set_shader_parameter("macro_amount", 0.10)
 		g.set_shader_parameter("sand_gain", 0.70)
+		# ٢٩-١٢ (main ١٠:٣٢): بوابة الكادر — لازم رقم تكستشرات الأرض قبل أي صورة.
+		# لو الرقم صفر، الكادر مش دليل على أي حاجة (البوكس مش بيحمّل تكستشرات).
+		var _tnames: Array = ["grass_alb", "grass_nrm", "dirt_alb", "dirt_nrm", "rock_alb",
+			"rock_nrm", "sand_alb", "sand_nrm", "detail_alb", "macro_alb", "road_mask", "road_alb"]
+		var _tok := 0
+		var _tmiss: Array = []
+		for _tn in _tnames:
+			var _tv = g.get_shader_parameter(str(_tn))
+			if _tv != null and _tv is Texture2D:
+				_tok += 1
+			else:
+				_tmiss.append(str(_tn))
+		print("TEX_LOADED ground=%d/%d missing=%s src=shader_param" % [_tok, _tnames.size(), str(_tmiss)])
 		print("GROUND_DESERT tint_sand=0.99,0.92,0.76 tile_sand_m=", snappedf(1.0 / 0.16, 0.01),
 			" tile_dirt_m=", snappedf(1.0 / 0.12, 0.01), " detail=", 0.34)
 	# ٣) المدينة كانت أبيض/رمادي. تلوين رمل مصري على خامات الحيطان والأسطح (نفس المراجع).

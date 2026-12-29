@@ -582,12 +582,19 @@ func shot_all() -> void:
 	# ٢٩-١٢ (main ١٠:٠٧): ربط تكستشر الأسفلت بيحصل متأخر في البناء، فالكادر البدري
 	# كان بيطلّع الطرق بيضا (road_alb مش مربوط). بنربطه هنا بنفس مسار اللعبة.
 	var _gm = H.mats.get("ground")
-	if _gm is ShaderMaterial and (_gm as ShaderMaterial).get_shader_parameter("road_alb") == null:
+	var _ra = null if not (_gm is ShaderMaterial) else (_gm as ShaderMaterial).get_shader_parameter("road_alb")
+	if _gm is ShaderMaterial and not (_ra is Texture2D):
 		for _tp in ["res://textures/terrain/Asphalt012_color.jpg", "res://textures/terrain/Asphalt012_clean.jpg"]:
 			if ResourceLoader.exists(_tp):
 				(_gm as ShaderMaterial).set_shader_parameter("road_alb", load(_tp))
 				(_gm as ShaderMaterial).set_shader_parameter("road_on", 1.0)
 				print("SHOTS road_alb_bound=", _tp.get_file())
+				break
+	if _gm is ShaderMaterial and not ((_gm as ShaderMaterial).get_shader_parameter("macro_alb") is Texture2D):
+		for _mp in ["res://textures/terrain/Ground037_color.jpg", "res://textures/terrain/ph_ground_diff.jpg"]:
+			if ResourceLoader.exists(_mp):
+				(_gm as ShaderMaterial).set_shader_parameter("macro_alb", load(_mp))
+				print("SHOTS macro_alb_bound=", _mp.get_file())
 				break
 	var cam := Camera3D.new()
 	cam.far = 1600.0
