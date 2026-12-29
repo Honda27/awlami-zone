@@ -1,6 +1,9 @@
 extends Node
 # قياس أول شاشة في مسار اللعب العادي — أداة مؤقتة.
 func _ready() -> void:
+	# ٢٩-١٢: كان بلا شرط — بيقفل اللعبة بعد ٢٤ فريم في أي رن. ده كان بيقتل كل كادر وكل رن رندر.
+	if not OS.get_cmdline_user_args().has("--bootprobe"):
+		return
 	_run.call_deferred()
 
 func _run() -> void:
