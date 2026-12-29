@@ -2342,6 +2342,20 @@ func _make_menu():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# ٢٩-١٢: فلاج اللوبي القديم — بيبني lobby_flat لوحده بدل menu (للمقارنة والكادر).
 	if OS.get_cmdline_user_args().has("--flatlobby"):
+		# ٢٩-١٢: اللوبي القديم كان أسود — منيوه بيبني عالم صحرا 3D. بنبني المنيو
+		# ونخفي واجهته بس (Control) ونسيب الـ3D، وبعدها نحط lobby_flat فوقه.
+		var _mw = load("res://scripts/menu.gd").new()
+		_mw.name = "MenuWorld"
+		add_child(_mw)
+		for _c in _mw.get_children():
+			if _c is Control or _c is CanvasLayer:
+				(_c as Node).visible = false
+		# ٢٩-١٢: بطل menu.gd (3D) كان بيظهر ورا بطل اللوبي ⇒ يتشال من الكادر
+		var _mh = _mw.get("hero")
+		if _mh != null and _mh is Node3D:
+			(_mh as Node3D).visible = false
+			print("FLATLOBBY menu_hero_hidden=", (_mh as Node).name)
+		print("FLATLOBBY world=menu.gd hidden_ui=", _mw.get_child_count())
 		var _lf0 = load("res://scripts/lobby_flat.gd").new()
 		_lf0.name = "LobbyFlat"
 		add_child(_lf0)
@@ -2349,6 +2363,12 @@ func _make_menu():
 		_lf0.size = Vector2(get_viewport().get_visible_rect().size)
 		_lf0.position = Vector2.ZERO
 		print("FLATLOBBY only=1")
+		# ٢٩-١٢: بطل menu.gd بيتبني بعد فريم ⇒ نشيله بعد فريم، مش في نفس اللحظة
+		await get_tree().process_frame
+		for _h in _mw.find_children("*", "", true, false):
+			if _h is Node3D and _h.has_meta("src_glb"):
+				_h.visible = false
+				print("FLATLOBBY hid_bg_hero=", _h.name)
 		if OS.get_cmdline_user_args().has("--lobbyshot"):
 			_lobbyshot()
 		return

@@ -513,10 +513,13 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	# خلفية متدرّجة
+	# ٢٩-١٢: كانت معتمة (١٦/٢٥٥) فالعالم ٣D مش بيبان. بقت شبه شفافة فوقه.
+	var _op := 0.34 if OS.get_cmdline_user_args().has("--flatlobby") else 1.0
 	var steps := 24
 	for i in steps:
 		var f := float(i) / float(steps)
 		var c := Color("#0d0c0f").lerp(Color("#141013"), f)
+		c.a = _op
 		draw_rect(Rect2(0, h * f, w, h / float(steps) + 1.0), c)
 	# هالة ذهبية خلف الشخصية
 	var cx := w * 0.5
@@ -531,9 +534,10 @@ func _draw() -> void:
 	if _vp != null and _vp.get_texture() != null:
 		# ٢٨-١٢: الكادر أعلى وأصغر — الرجلين كانت بتتقاطع مع خانات الفريق وزرار ابدأ.
 		# ٢٩-١٢: الجسم كامل — الرجلين كانت بتتقص عند ٠٫٧٢ من الطول.
-		var tw := 259.0
+		# ٢٩-١٢: كانت ٢٥٩ عرض ⇒ القدمان تحت صف الخانات. بقت ١٧٢ والبطل كامل فوقه.
+		var tw := 172.0
 		var th := tw * 640.0 / 560.0
-		var top := 56.0
+		var top := 62.0
 		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, top, tw, th), false)
 		# أرضية بظل تحت الرجلين — الشخصية كانت بتبان طايرة.
 		# ٢٩-١٢: ظل متدرّج (٧ حلقات بتذوب) بدل بيضاوي حاد الحواف.
