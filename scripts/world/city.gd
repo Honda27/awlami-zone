@@ -834,7 +834,24 @@ func make_houses():
 	var houses_on_road := 0
 	var house_stride: int = maxi(1, int(round(1.0 / maxf(H.world_density, 0.01))))
 	var house_i := 0
-	for spot in H.game.house_spots:
+	# ٢٩-١٠ (main ١١:١٢): تنضيف التكرار المؤكد — أي موضعين أقرب من ٠٫٥ م = نفس البيت.
+	# المتشال بيتسجل في _superseded_spots بالسبب (مفيش حذف صامت)، والقايمة على H كـmeta.
+	var _dedup: Array = []
+	var _superseded: Array = []
+	for _sp0 in H.game.house_spots:
+		var _dup := false
+		for _kept in _dedup:
+			if Vector2((_sp0 as Vector3).x - (_kept as Vector3).x, (_sp0 as Vector3).z - (_kept as Vector3).z).length() < 0.5:
+				_dup = true
+				break
+		if _dup:
+			_superseded.append({"pos": _sp0, "why": "duplicate_lt_0.5m"})
+		else:
+			_dedup.append(_sp0)
+	H.set_meta("superseded_spots", _superseded)
+	print("HOUSE_DEDUP spots_in=", H.game.house_spots.size(), " unique=", _dedup.size(),
+		" duplicates_removed=", _superseded.size(), " rule=lt_0.5m")
+	for spot in _dedup:
 		house_i += 1
 		if H.world_density < 1.0 and (house_i % house_stride) != 0:
 			continue
