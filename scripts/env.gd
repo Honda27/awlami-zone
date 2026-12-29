@@ -59,7 +59,8 @@ func _make_sky():
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	# ٢٨-١٢ (main ٤:٢٠): ضباب رمل فاتح — المدينة تبقى جوّه المشهد مش ملزوقة على السما.
-	env.fog_light_color = FOG_COLOR
+	# ٢٩-١٢ (قاعدة مهند: أقصى إعداد يعدّي البوابة): hd=0.05 + لون 0.60 ⇒ lum −0.3% بس.
+	env.fog_light_color = Color(0.60, 0.56, 0.48)
 	env.fog_light_energy = 1.0
 	# 27-12 (main، طلب وكيل الخريطة): الضباب كان كثافة ثابتة 0.0042 ⇒ نفاذية e^(-0.0042·d):
 	# ٥٠٠ م = 12.2% بس (الأرض نفسها كانت مغطّاة)، و٨٧٢٦ م = 1.1e-16 (الجبل مستحيل يبان).
@@ -73,8 +74,10 @@ func _make_sky():
 	env.fog_depth_curve = FOG_CURVE
 	env.fog_aerial_perspective = 0.0  # تجربة أداء
 	env.fog_sky_affect = 0.02
-	env.fog_height = 0.0
-	env.fog_height_density = 0.0
+	# ٢٩-١٢: ضباب بالارتفاع hd=0.05 (أقصى كثافة بتسيب الإضاءة زي ما هي).
+	env.fog_height = 4.0
+	env.fog_height_density = 0.05
+	# السطرين القديمين (fog_height=0 · fog_height_density=0) كانوا بيلغوا الإعداد — اتشالوا.
 	# على الموبايل: مفيش SSAO/SSIL/Glow — كلها بتكسر الـ٦٠ فريم على جهاز ٢ جيجا
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
