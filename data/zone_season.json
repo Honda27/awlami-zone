@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "note": "موسم زون الأول. متولّد من ملف الحكاية weeks.json — متعدّلش فيه لوحده. نفس اصطلاحات zone_modes.json وzone_challenges.json: id/name لكل عنصر · format بينادي على formats الموجودة · overrides بدمج عميق · الفلوس بالـcoins.",
+  "week": 1,
+  "started_at": null,
+  "ends_at": null,
+  "week_seconds": 604800,
+  "season": {
+    "id": "s01",
+    "name": "الترعة بتنشف",
+    "weeks": 8,
+    "split_weeks": 4,
+    "finale_week": 8
+  },
+  "current_week_event": null,
+  "weeks": [
+    {
+      "week": 1,
+      "id": "canal_drop_40",
+      "name": "المية بتنزل",
+      "event_format": "dugri",
+      "region": "حافة الترعة",
+      "coins": 100,
+      "rule_six_words": "القناة بقت طريق جاف",
+      "desc": "المية بتنزل ٤٠ سم، والقناة بتفضى ببطء. اللي كان غرقان بيبان: عربية، حديد، صناديق. الطوبجي بيقول للناس «صيانة».",
+      "overrides": {
+        "water_level_cm": -40
+      }
+    },
+    {
+      "week": 2,
+      "id": "canal_mud",
+      "name": "الحديد بيبان",
+      "event_format": "soiree",
+      "region": "حافة الترعة",
+      "coins": 100,
+      "rule_six_words": "الطرقعة بتجيب الناس عليك",
+      "desc": "صوت طرقعة حديد بالليل على القناة. اللي بيسمعه بيعرف إن فيه حد بيشتغل هناك، ومش لوحده.",
+      "overrides": {
+        "water_level_cm": -40,
+        "cover": "none"
+      }
+    },
+    {
+      "week": 3,
+      "id": "canal_cracked",
+      "name": "السد بيبان",
+      "event_format": "ash",
+      "region": "حافة الترعة",
+      "coins": 100,
+      "rule_six_words": "تفتح السد أو تسيبه",
+      "desc": "الطين نشف وشقّق، والطريق الجاف وصل للسد. سيد واقف هناك ومش هيسيب حد يقرب.",
+      "overrides": {
+        "route_speed_pct": 30
+      }
+    },
+    {
+      "week": 4,
+      "id": "canal_dry_route",
+      "name": "التانك",
+      "event_format": "ash",
+      "region": "حافة الترعة",
+      "coins": 100,
+      "rule_six_words": "تانك مية ولا مسار مية",
+      "desc": "تانك مية كبير واقف على الحرف، وخرطوم ممدود للبيوت. المية اللي نزلت دي فلوسه هو كمان.",
+      "overrides": {
+        "route_speed_pct": 30,
+        "cover": "none",
+        "loot_crates": 3
+      }
+    },
+    {
+      "week": 5,
+      "id": "well_ignites",
+      "name": "الحفّار",
+      "event_format": "soiree",
+      "region": "الأرض الصخرية",
+      "coins": 100,
+      "rule_six_words": "ضرر ٢ في الثانية حوالين البئر",
+      "desc": "الحفر فتح حاجة تحت الأرض. ريحة غاز في الهوا، والبئر ولّع.",
+      "overrides": {
+        "damage_per_s": 2,
+        "radius_m": 80,
+        "light": true
+      }
+    },
+    {
+      "week": 6,
+      "id": "well_burns",
+      "name": "المندوب",
+      "event_format": "dugri",
+      "region": "الأرض الصخرية",
+      "coins": 100,
+      "rule_six_words": "تبيع البئر ولا تفضحه",
+      "desc": "نادر واقف على حرف الفوهة بشنطة عقود. بيدفع كاش، وبيسأل مين شاف الغاز قبله.",
+      "overrides": {
+        "damage_per_s": 2,
+        "radius_m": 80,
+        "light": true,
+        "hazard": true
+      }
+    },
+    {
+      "week": 7,
+      "id": "finale_build",
+      "name": "اللودر",
+      "event_format": "ash",
+      "region": "حافة الترعة",
+      "coins": 100,
+      "rule_six_words": "الطريق الجاف بيغرق بالتدريج",
+      "desc": "لودر كبير واقف على الحرف، وسلسلة حديد ممدودة للسد. المية بتبدأ ترجع ١٢٠ سم.",
+      "overrides": {
+        "water_level_cm": 120
+      }
+    },
+    {
+      "week": 8,
+      "id": "finale_flood",
+      "name": "الترعة بترجع",
+      "event_format": "soiree",
+      "region": "حافة الترعة",
+      "coins": 100,
+      "rule_six_words": "الفيضان بطيء ولا سريع",
+      "desc": "الطوبجي واقف على السد بإيده على السلسلة. مش عايز يخسر المية، ومش عايز حد ياخدها قبله.",
+      "overrides": {
+        "water_level_cm": 200,
+        "canal_flooded": true
+      }
+    }
+  ],
+  "sources": {
+    "version_convention": "zone_modes.json version 2 · zone_challenges.json version 2 — الباني، ٢٩ ديسمبر ٢٠٢٦ ١٢:٣٤ ص",
+    "weeks_8_split_4_finale": "zone_modes.json season = {weeks 8, split_weeks 4, finale_days 1}",
+    "format_ids": "zone_modes.json formats: ash · soiree · dugri (عائلة event)",
+    "regions": "zone_modes.json map.regions: حافة الترعة · فوهة (فولكانو 0,0)",
+    "coins_100": "zone_challenges.json weekly.coins_per = 100",
+    "beat_numbers": "season_01.json (تصميم الأحداث) — ٢٨ ديسمبر ٢٠٢٦: ٤٠ سم · ٣٠٪ · ٢ ضرر/ث · ٨٠ م · ١٢٠/٢٠٠ سم",
+    "week_started_at_ends_at": "null — اللعبة ما نزلتش والتاريخ مش متقرر",
+    "story_source": "weeks.json (حكاية الموسم) — ٢٩ ديسمبر ٢٠٢٦",
+    "week_value": "week = 1 افتراضي قبل الإطلاق — أول ما started_at يتحدد الأسبوع بيتحسب منه",
+    "event_format": "من الحكاية weeks.json — النمط اللي يخدم معنى الحدث (ash · soiree · dugri من zone_modes.formats)"
+  }
+}

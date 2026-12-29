@@ -20,6 +20,7 @@ func _initialize() -> void:
 	print("ACCEPTANCE start game_players_arg=", game_players)
 	_step("zone", _check_zone)
 	_step("families", _check_families)
+	_step("season", _check_season)
 	_step("double_grant", _check_double_grant)
 	_exit_code = 1 if fails > 0 else 0
 	print("ACCEPTANCE fails=%d steps=%d" % [fails, steps])
@@ -117,6 +118,23 @@ func _check_families() -> void:
 	var open_: bool = rules.is_unlocked("solo", "ranked", {"matches_completed": 10})
 	print("RANKED locked_at_9=%s open_at_10=%s" % [str(locked), str(open_)])
 	_ok(locked == false and open_ == true, "ranked gate", "%s/%s" % [str(locked), str(open_)])
+
+
+func _check_season() -> void:
+	var rules = _rules()
+	if rules == null:
+		return
+	var sp: String = String(rules.data.get("season", {}).get("season_file", ""))
+	var exists: bool = FileAccess.file_exists(sp)
+	print("SEASON_FILE path=%s exists=%s" % [sp, str(exists)])
+	_ok(exists, "season file present", str(exists))
+	var ev: Dictionary = rules.current_week_event()
+	var wk: int = rules.season_week()
+	var fmt: String = rules.event_format_for_week()
+	print("EVENT_CODE week=%d format=%s name=%s region=%s" % [
+		wk, fmt, String(ev.get("name", "")), String(ev.get("region", ""))])
+	_ok(fmt != "", "event format", fmt)
+	_ok(String(ev.get("name", "")) != "", "event name", String(ev.get("name", "")))
 
 
 func _check_double_grant() -> void:

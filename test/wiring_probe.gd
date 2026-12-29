@@ -25,7 +25,7 @@ func _initialize() -> void:
 		print("EVENT total=", pool.size())
 	# نفس السطور من دوال الكود (اللي بيستخدمها اللوبي) — عشان يتأكد إنها موصولة
 	var ev: Dictionary = r.current_week_event()
-	print("EVENT_CODE week=", r.season_week(), " format=", r.event_format_for_week(), " name=", String(ev.get("text", "")), " metric=", String(ev.get("metric", "")))
+	print("EVENT_CODE week=", r.season_week(), " format=", r.event_format_for_week(), " name=", String(ev.get("name", ev.get("text", ""))), " region=", String(ev.get("region", "")))
 	# ٢) أرينا
 	var am: Dictionary = {}
 	for fam in r.list_families():
