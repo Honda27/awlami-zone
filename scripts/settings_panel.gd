@@ -152,6 +152,10 @@ func _build() -> void:
 	del.name = "del_btn"
 	del.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(del)
+	# ٢٩-١٢: شاشة المصادر والتراخيص — نسبة OSM/ODbL واجبة، والزر من هنا عشان يبقى في متناول اللاعب.
+	var cred := _btn("المصادر والتراخيص", Callable(self, "_open_credits"), 200.0)
+	cred.name = "credits_btn"
+	foot.add_child(cred)
 	var close := _btn("إلغاء", Callable(self, "_close"), 120.0)
 	foot.add_child(close)
 
@@ -190,7 +194,7 @@ func _ask_delete() -> void:
 	if _del_stage == 1:
 		print("ACCOUNT_DELETE stage=confirm1")
 		if b != null:
-			b.text = "متأكد؟ اضغط تاني"
+			b.text = "هل أنت متأكد؟ اضغط مرة أخرى"
 		return
 	print("ACCOUNT_DELETE stage=confirm2")
 	SaveSystem.delete_account()
@@ -232,3 +236,17 @@ func _v_touch() -> String: return "%d بالمئة" % int(Settings.touch_scale *
 
 func _close() -> void:
 	queue_free()
+
+
+func _open_credits() -> void:
+	var host: Node = get_tree().current_scene
+	if host == null:
+		host = self
+	var cs: Script = load("res://scripts/credits_screen.gd")
+	if cs == null:
+		push_error("CREDITS script missing")
+		return
+	var inst: Control = cs.new()
+	inst.name = "CreditsScreen"
+	host.add_child(inst)
+	print("CREDITS_OPEN from=settings")

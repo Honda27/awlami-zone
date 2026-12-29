@@ -36,7 +36,7 @@ func _ready() -> void:
 
 
 func _make_buttons() -> void:
-	_btn_again = _mk("ماتش تاني", true)
+	_btn_again = _mk("مباراة أخرى", true)
 	_btn_again.name = "btn_again"
 	_btn_again.pressed.connect(_on_again)
 	_btn_home = _mk("الرئيسية", false)
@@ -185,7 +185,7 @@ func _draw() -> void:
 		h = get_viewport_rect().size.y
 	draw_rect(Rect2(0, 0, w, h), Color(BG.r, BG.g, BG.b, 0.99), true)
 	# عنوان
-	var title := "نتيجة الماتش"
+	var title := "نتيجة المباراة"
 	var m = data.get("match", {})
 	if typeof(m) == TYPE_DICTIONARY and str(m.get("mode", "")) != "":
 		title = "نتيجة الماتش · " + str(m.get("mode"))

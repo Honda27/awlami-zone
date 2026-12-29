@@ -9,7 +9,12 @@ const GREY := Color(0.70, 0.72, 0.76)
 # 28-12 (main): الترتيب مهم — فيه سقف على عدد الكروت، واللي بيتاخد الأول هو اللي بيظهر.
 # الشخصيات المصرية (new/) بتيجي الأول، وبعدها العسكري والروستر والكواترنيوس.
 # 29-12 (main): القابل للاختيار = مجلد الروستر بس. الباقي مكتبة.
+# ٢٩-١٢ (main ٧:١٢): المصدر بقى models/characters/awlamy (نفس الهندسة + نرمال ماب + webp)
+# وroster بديل لو ملف ناقص. مفيش مجلد اتشال.
+const CHAR_PRIMARY := "res://models/characters/awlamy/"
+const CHAR_FALLBACK := "res://models/char/roster/"
 const SCAN_DIRS := [
+	"res://models/characters/awlamy/",
 	"res://models/char/roster/",
 ]
 const LIBRARY_DIRS := [
@@ -462,9 +467,11 @@ func _scan_roster() -> void:
 				if v3 != null and typeof(v3) == TYPE_STRING and str(v3).strip_edges() != "":
 					kd = str(v3)
 					break
-			if pth == "" or not FileAccess.file_exists(pth):
+			var _rp := _resolve_char(pth)
+			if _rp == "":
 				print("ROSTER_MISS ", pth)
 				continue
+			pth = _rp
 			roster.append({"name": nm if nm != "" else _pretty(pth.get_file().get_basename()),
 				"path": pth, "kind": kd, "locked": false, "tex": null,
 				"n": (int(e.get("n", roster.size() + 1)) if typeof(e.get("n")) == TYPE_FLOAT or typeof(e.get("n")) == TYPE_INT else roster.size() + 1),
@@ -473,6 +480,7 @@ func _scan_roster() -> void:
 		print("ROSTER_SRC data/roster.json n=", roster.size())
 	if roster.is_empty():
 		print("ROSTER_SRC dir scan (no data/roster.json)")
+		var _seen := {}
 		for d in SCAN_DIRS:
 			var da := DirAccess.open(d)
 			if da == null:
@@ -480,7 +488,7 @@ func _scan_roster() -> void:
 			da.list_dir_begin()
 			var f: String = da.get_next()
 			while f != "":
-				if f.ends_with(".glb") and not f.ends_with(".import") and not _skipped(f.get_basename()):
+				if f.ends_with(".glb") and not f.ends_with(".import") and not _skipped(f.get_basename()) and not _seen.has(f):
 					# ٢٩-١٢ (main ٠٧:١٧): استبعاد **LOD1 وLOD2 بالاسم الصريح** بس.
 					# الفلتر القديم كان بيستبعد أي حاجة فيها "lod" — يعني LOD0 كمان،
 					# والموديلات المرقّاة كانت هتختفي من الشاشة.
@@ -488,7 +496,8 @@ func _scan_roster() -> void:
 					if low.contains("lod1") or low.contains("lod2"):
 						_lod_skipped.append(f)
 					else:
-						roster.append({"name": _pretty(f.get_basename()), "path": d + f, "kind": "شخصية", "locked": false, "tex": null})
+						_seen[f] = true
+						roster.append({"name": _pretty(f.get_basename()), "path": _resolve_char(d + f), "kind": "شخصية", "locked": false, "tex": null})
 				f = da.get_next()
 	var _nm: Array = []
 	for _r in roster:
@@ -603,7 +612,9 @@ func _build_ui() -> void:
 	_line(ui, Vector2(0, by), Vector2(vw, by), Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 2)
 	var bsz := int(clampf(bh * 0.34, 16.0, 26.0))
 	var bw := clampf(vw * 0.20, 120.0, 220.0)
-	var bhh := clampf(bh * 0.62, 38.0, 64.0)
+	# ٢٩-١٢ (main ٦:٢٠): الزرار كان ٦٤ بكسل = ٣٤٫٧ نقطة (الحد ٤٨). بقى ٨٨ بكسل = ٤٧٫٧ نقطة على ٣٩٠.
+	var bhh := clampf(bh * 0.62, 90.0, 100.0)
+	print("CS_BTN h_px=", bhh, " h_pt=", snappedf(bhh * 390.0 / 720.0, 0.1), " prev_px=64 prev_pt=34.7")
 	var byy := by + (bh - bhh) * 0.5
 	_ok_rect = Rect2(vw - 16.0 - bw, byy, bw, bhh)
 	_panel(ui, _ok_rect, GOLD)
@@ -1005,7 +1016,7 @@ func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 	# الرقم + الحالة
 	# ٢٩-١٢ (main): «رقم ١ · متاحة» — رقم الخانة مش معلومة للاعب، و«متاحة» لكل الأربعة
 	# فمش بتميّز حاجة. اللي بيفيد اللاعب: الدور. و«مقفولة» بتظهر بس لما تكون مقفولة فعلًا.
-	var _sub := "مقفولة" if bool(it["locked"]) else str(it.get("role", it.get("kind", "")))
+	var _sub := "مغلقة" if bool(it["locked"]) else str(it.get("role", it.get("kind", "")))
 	if _sub == "":
 		_sub = "متاحة"
 	var sub_col := Color(1.0, 0.86, 0.45) if is_sel else Color(0.72, 0.76, 0.84)
@@ -1115,9 +1126,25 @@ func _select(i: int) -> void:
 # 28-12: جلد الفرعون نفسه أزرق في تكستشر الموديل (Image_0، البكسل (56,58,107)).
 # الشيدر ده بيعيد تلوين البكسلات الزرقاء بس لبرونز بنفس السطوع، والدهبي/الأبيض/الأحمر زي ما هما.
 # 29-12: اتجاه الوش مش واحد في كل الباكيتات — موديلاتنا بتتولد واجهتها +Z.
+# ٢٩-١٢ (main ٧:١٢): أي مسار شخصية يتحوّل للمصدر الأساسي لو الملف موجود، وإلا يرجع للبديل.
+func _resolve_char(p: String) -> String:
+	if p == "":
+		return ""
+	var alt := p
+	if p.begins_with(CHAR_FALLBACK):
+		alt = CHAR_PRIMARY + p.substr(CHAR_FALLBACK.length())
+	elif p.begins_with(CHAR_PRIMARY):
+		alt = p
+	if FileAccess.file_exists(alt):
+		return alt
+	if FileAccess.file_exists(p):
+		return p
+	return ""
+
+
 func _facing_for(path: String) -> float:
 	# 29-12: roster/ و new/ واجهتهم +Z؛ rocketbox/ و quaternius/ و military/ واجهتهم -Z.
-	if path.begins_with("res://models/char/roster/") or path.begins_with("res://models/char/new/"):
+	if path.begins_with("res://models/char/roster/") or path.begins_with("res://models/characters/awlamy/") or path.begins_with("res://models/char/new/"):
 		return 0.0
 	return 180.0
 

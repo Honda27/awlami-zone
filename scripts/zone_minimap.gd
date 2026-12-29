@@ -47,8 +47,8 @@ func setup(t, g) -> void:
 	btn_in = _btn("+")
 	btn_out = _btn("−")
 	btn_full = _btn("⛶")
-	btn_in.pressed.connect(func(): zoom = clampf(zoom * 1.35, 0.6, 4.0); _layout())
-	btn_out.pressed.connect(func(): zoom = clampf(zoom / 1.35, 0.6, 4.0); _layout())
+	btn_in.pressed.connect(func(): _zoom_step(1))
+	btn_out.pressed.connect(func(): _zoom_step(-1))
 	btn_full.pressed.connect(_toggle_full)
 	_layout()
 	capture_map.call_deferred()
@@ -112,6 +112,21 @@ func _town_extent() -> float:
 	return 500.0
 
 
+## ٢٩-١٢ (main ٣:١٧): الزوم بقى ٣ مستويات مقاسة بدل ضرب متصل
+const ZOOM_STEPS := [1.8, 2.6, 4.0]
+
+
+func _zoom_step(dir: int) -> void:
+	var i := 1
+	for k in ZOOM_STEPS.size():
+		if is_equal_approx(zoom, float(ZOOM_STEPS[k])):
+			i = k
+	i = clampi(i + dir, 0, ZOOM_STEPS.size() - 1)
+	zoom = float(ZOOM_STEPS[i])
+	print("MAP_ZOOM levels=", ZOOM_STEPS.size(), " current=", zoom, " step=", i)
+	_layout()
+
+
 func fit_zoom() -> float:
 	var half: float = 250.0
 	if game != null and "HALF" in game:
@@ -165,6 +180,7 @@ func _layout() -> void:
 		b.size = bs
 
 
+var _last_region_printed := ""
 var _loot_cache: Array = []
 var _loot_n: int = -1
 var _loot_t: int = 0
@@ -409,6 +425,15 @@ func draw_map(c: Control) -> void:
 			if not _clip.has_point(_fq):
 				continue
 			c.draw_circle(_fq, 3.0, Color(0.35, 1.0, 0.45, 0.95))
+	# ٢٩-١٢ (main ٣:٢٤): اسم المنطقة كان بيظهر في الخريطة الكاملة بس — بقى في الميني ماب كمان
+	var _rn := _map_name()
+	if _rn != "" and not full:
+		var _lp3 := Vector2(view.position.x + 6.0, view.position.y + 20.0)
+		c.draw_string(ar_font, _lp3 + Vector2(1, 1), _rn, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0, 0, 0, 0.9))
+		c.draw_string(ar_font, _lp3, _rn, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.92, 0.96, 1.0, 0.95))
+	if _rn != _last_region_printed:
+		_last_region_printed = _rn
+		print("MAP_REGION name=", _rn, " full=", full, " regions_loaded=", _regions_loaded)
 	# اللاعب
 	var me := Vector3.ZERO
 	var yaw := 0.0
@@ -598,6 +623,14 @@ func _load_regions() -> void:
 	var j = JSON.parse_string(f.get_as_text())
 	if j is Dictionary:
 		_regions = j
+		var names := 0
+		for k in _regions.keys():
+			var v = _regions[k]
+			if v is Array:
+				names += (v as Array).size()
+			elif v is Dictionary:
+				names += (v as Dictionary).size()
+		print("REGION_NAMES loaded=", names, " maps=", _regions.size())
 		print("MM_REGIONS maps=", _regions.size())
 
 

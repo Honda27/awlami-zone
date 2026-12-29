@@ -130,6 +130,13 @@ var hurt = 0.0
 var hit = 0.0
 var head_hit = false
 var stick_finger = -1
+const STICK_ANCHOR := Vector2(0.18, 0.80)
+# ٢٩-١٢ (main ٣:٣٧): الجري أوتوماتيك لما الجويستيك يوصل الحرف
+const SPRINT_ON := 0.92
+const SPRINT_OFF := 0.70
+const SPRINT_HOLD_S := 0.30
+var _stick_full_t := 0.0
+var _sprint_manual := false
 var stick_origin = Vector2.ZERO
 var stick_vec := Vector2.ZERO
 var look_finger = -1
@@ -176,7 +183,7 @@ func _ready():
 	# فالأزرار مش بتترسم خالص، والكادر يطلع من غير أزرار ونحكم غلط.
 	if OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--touch"):
 		touch = true
-	say("دوس مسافة عشان تنزل من الطيارة" if not touch else "دوس زر «انزل» عشان تنزل من الطيارة")
+	say("اضغط مسافة للهبوط من الطائرة" if not touch else "دوس زر «انزل» عشان تنزل من الطيارة")
 
 
 func feed_add(text: String):
@@ -325,6 +332,16 @@ var _mt_t := 0
 var _ticklog_next := 0
 var _mt_last := 0
 func _process(delta):
+	# ٢٩-١٢ (main ٣:٣٧): الجري بيتفعّل لما الجويستيك يوصل ٠٫٩٢ لمدة ٠٫٣ ث، وبيرجع مشي تحت ٠٫٧
+	if game != null and game.player != null and not _sprint_manual:
+		var _sm: float = stick_vec.length()
+		if stick_finger >= 0 and _sm >= SPRINT_ON:
+			_stick_full_t += delta
+			if _stick_full_t >= SPRINT_HOLD_S:
+				game.player.want_sprint = true
+		elif _sm < SPRINT_OFF:
+			_stick_full_t = 0.0
+			game.player.want_sprint = false
 	# 27-12: مؤقتات الواجهة (رسالة/سجل قتل/أرقام إصابة) بالزمن الحقيقي مش زمن المحاكاة.
 	var _now_wall := Time.get_ticks_msec()
 	var wdt := 0.0
@@ -394,7 +411,7 @@ func _process(delta):
 		message_left = 999.0
 	# 22-12: تلميح «اضغط مسافة عشان تنزل» مالوش لازمة بعد ما ينزل
 	if game != null and game.player != null and game.player.air != "plane":
-		if message.begins_with("دوس مسافة") or message.begins_with("دوس زر") or message.begins_with("اللاعب جاهز"):
+		if message.begins_with("اضغط مسافة") or message.begins_with("دوس زر") or message.begins_with("اللاعب جاهز"):
 			message_left = 0.0
 	message_left -= wdt
 	for e in feed:
@@ -412,8 +429,11 @@ func _process(delta):
 
 
 # 22-12 (طلب main ٥:٣٣): ١٢ زرار بيغطوا الشاشة. الظاهر ٤ + «المزيد»، والباقي جوه القايمة.
-const PRIMARY_BTNS = ["fire", "aim", "jump", "more", "revive"]
+const PRIMARY_BTNS = ["fire", "aim", "jump", "more", "revive", "reload", "switch", "grenade", "sprint", "heal", "pickup"]
 var more_open := false
+# ٢٩-١٢ (main ٣:١٧): عجلة الأسلحة
+var wheel_open := false
+var wheel_rows: Array = []
 var _circle_rect := Rect2()
 var _hudmeas_done := false
 var _msg_rect := Rect2()  # 26-12: مستطيل بانر الرسالة — بيتقاس في بوابة التراكب
@@ -461,60 +481,146 @@ func _btn_resolved() -> Dictionary:
 	var pl = game.player if game != null else null
 	var live := []
 	for b in BUTTONS:
-		if _btn_live(b[0], pl):
+		if _btn_live(String(b[0]), pl):
 			live.append(b)
-	# 25-12 (D-004): التوزيع بقى حتمي — كل زرار بيتحط في أول مكان فاضي تحت الميني-ماب
-	# ومش فوق أي زرار اتحدد قبله. الطريقة القديمة (حصر كل زرار لوحده) كانت بتزحزح
-	# الاتنين لنفس المكان على ٦٤٠/٧٢٠.
-	var order := []
-	for i in range(live.size()):
-		order.append(i)
-	order.sort_custom(func(a, b):
-		var ca: Vector2 = _btn_raw(live[a])
-		var cb: Vector2 = _btn_raw(live[b])
-		if absf(ca.y - cb.y) > 1.0:
-			return ca.y < cb.y
-		return ca.x > cb.x)
 	var vp: Vector2 = size / _hs()
-	var _ammo_top2: float = size.y - 92.0
-	var mrr: Rect2 = _map_rect()
-	var placed := []
-	var pos := []
-	pos.resize(live.size())
-	for idx in order:
-		var r: float = btn_r(live[idx])
-		var c: Vector2 = _btn_raw(live[idx])
-		var margin: float = maxf(10.0, 10.0 / maxf(_real_scale(), 0.01))
-		c.x = clampf(c.x, r + margin, vp.x - r - margin)
-		var ymax: float = minf(vp.y - r - margin, _ammo_top2 - r - 2.0 / maxf(_real_scale(), 0.01))
-		var ymin: float = r + margin
-		if c.y < ymin:
-			c.y = ymin
-		if c.y > ymax:
-			c.y = ymax
-		var guard := 0
-		while guard < 600:
-			var rect := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
-			var bad: bool = rect.intersects(mrr)
-			if not bad:
-				for pr in placed:
-					if rect.intersects(pr):
-						bad = true
-						break
-			if not bad:
-				break
-			c.y += 2.0
-			if c.y > ymax:
-				# مفيش مكان تحت — نرجّع لأعلى مكان متاح فوق الزحمة
-				c.y = ymin
-				break
-			guard += 1
-		pos[idx] = c
-		placed.append(Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0))
 	var out := {}
-	for i in range(pos.size()):
-		out[live[i][0]] = pos[i]
+	# ٢٩-١٢ (main ٣:٣٠): التوزيع بقى هندسي — التلاتة الثابتة في مكانهم، والباقي على
+	# قوس واحد حول محور الإبهام. المسافة بين أي مركزين ≥ r1+r2+4، والمناطق المحجوزة
+	# (الميني ماب · الصحة · الذخيرة · الجويستيك) ممنوعة على أي زرار.
+	var zones := _zone_rects(vp)
+	var placed_c: Array = []
+	var placed_r: Array = []
+	var by_id := {}
+	for b in live:
+		by_id[String(b[0])] = b
+	# ترتيب الأولوية: الباقي بترتيب القوس
+	var prio := ["fire", "aim", "jump", "reload", "heal", "pickup", "sprint", "crouch", "prone", "more", "revive", "switch", "grenade", "view", "bag", "lobby"]
+	var pivot := Vector2(vp.x - 64.0, vp.y - 64.0)
+	var radii := [160.0, 225.0, 290.0, 355.0, 420.0]
+	var angles := [205.0, 232.0, 180.0, 258.0, 155.0, 285.0, 130.0, 310.0, 105.0, 335.0, 80.0, 355.0]
+	for pid in prio:
+		if not by_id.has(pid) or out.has(pid):
+			continue
+		var b = by_id[pid]
+		var r: float = btn_r(b)
+		var got := false
+		# مكانه الأصلي الأول — لو نضيف بنسيبه
+		var c0: Vector2 = _clamp_center(_btn_raw(b), r, vp)
+		if not _slot_bad(c0, r, placed_c, placed_r, zones):
+			out[pid] = c0
+			placed_c.append(c0)
+			placed_r.append(r)
+			continue
+		for rad in radii:
+			for ang in angles:
+				var a: float = deg_to_rad(float(ang))
+				var c := pivot + Vector2(cos(a), sin(a)) * float(rad)
+				c = _clamp_center(c, r, vp)
+				if _slot_bad(c, r, placed_c, placed_r, zones):
+					continue
+				out[pid] = c
+				placed_c.append(c)
+				placed_r.append(r)
+				got = true
+				break
+			if got:
+				break
+		if not got:
+			# مفيش مكان على القوس: مسح شبكي على الشاشة كلها بنفس قواعد المسافة والمناطق
+			var c2 = _free_spot(r, vp, placed_c, placed_r, zones)
+			if c2 != null:
+				out[pid] = c2
+				placed_c.append(c2)
+				placed_r.append(r)
+	# ٢٩-١٢ (main ٣:٤٢): المستطيلات المحجوزة بتتكبر بعد ما الزرار اتحدد — فبنتحقق في الآخر
+	for _pass in 3:
+		var _moved := false
+		for _id in out.keys():
+			var _b = null
+			for _bb in live:
+				if String(_bb[0]) == _id:
+					_b = _bb
+					break
+			if _b == null:
+				continue
+			var _r: float = btn_r(_b)
+			var _c: Vector2 = out[_id]
+			var _rect := Rect2(_c - Vector2(_r, _r), Vector2(_r, _r) * 2.0)
+			var _hit := false
+			for _z in zones:
+				if _rect.intersects(_z):
+					_hit = true
+					break
+			if not _hit:
+				continue
+			var _pc: Array = []
+			var _pr: Array = []
+			for _o in out.keys():
+				if String(_o) == String(_id):
+					continue
+				_pc.append(out[_o])
+				_pr.append(btn_r(_b))
+			var _nc = _free_spot(_r, vp, _pc, _pr, zones)
+			if _nc != null:
+				out[_id] = _nc
+				_moved = true
+		if not _moved:
+			break
+	# أي زرار حي لسه مالوش مكان — بنفس القواعد
+	for b in live:
+		var id := String(b[0])
+		if out.has(id):
+			continue
+		var r: float = btn_r(b)
+		var c4 = _free_spot(r, vp, placed_c, placed_r, zones)
+		if c4 == null:
+			c4 = _clamp_center(_btn_raw(b), r, vp)
+		out[id] = c4
+		placed_c.append(c4)
+		placed_r.append(r)
 	return out
+
+
+## مناطق محجوزة: الميني ماب · شريط الصحة · شريط الذخيرة · منطقة الجويستيك الشمال
+func _zone_rects(vp: Vector2) -> Array:
+	# ٢٩-١٢ (main ٣:٤٢): المناطق بتتكبر ٨ وحدات — الزرار اللي بيلامس الحرف كان بيعدّي
+	var z: Array = []
+	z.append((_map_rect() as Rect2).grow(8.0))
+	z.append(Rect2(Vector2(8.0, vp.y - 64.0), Vector2(vp.x * 0.45, 28.0)).grow(8.0))
+	z.append((_ammo_rect() as Rect2).grow(8.0))
+	z.append(Rect2(Vector2(0.0, vp.y * 0.55), Vector2(vp.x * 0.38, vp.y * 0.45)).grow(8.0))
+	return z
+
+
+## أول مكان حر على شبكة الشاشة — نفس قواعد المسافة والمناطق المحجوزة
+func _free_spot(r: float, vp: Vector2, placed_c: Array, placed_r: Array, zones: Array):
+	for gy in range(4, 48):
+		for gx in range(1, 32):
+			var c := _clamp_center(Vector2(vp.x * float(gx) / 32.0, vp.y * float(gy) / 48.0), r, vp)
+			if not _slot_bad(c, r, placed_c, placed_r, zones):
+				return c
+	return null
+
+
+func _clamp_center(c: Vector2, r: float, vp: Vector2) -> Vector2:
+	# ٢٩-١٢ (main ٣:٣٤): حد أدنى ١٢ بكسل حقيقي من كل حرف — مش ١٠ وحدات كانفس
+	var _ps: float = float(DisplayServer.window_get_size().y) / maxf(vp.y, 1.0)
+	var margin: float = maxf(4.0, 14.0 / maxf(_ps, 0.01))
+	c.x = clampf(c.x, r + margin, vp.x - r - margin)
+	c.y = clampf(c.y, r + margin, vp.y - r - margin)
+	return c
+
+
+func _slot_bad(c: Vector2, r: float, placed_c: Array, placed_r: Array, zones: Array) -> bool:
+	var rect := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+	for z in zones:
+		if rect.intersects(z):
+			return true
+	for i in placed_c.size():
+		if c.distance_to(placed_c[i]) < r + float(placed_r[i]) + 4.0:
+			return true
+	return false
 
 
 func btn_pos(b) -> Vector2:
@@ -559,6 +665,19 @@ func _input(event):
 	if not touch:
 		return
 	var p = game.player
+	if wheel_open:
+		if event is InputEventScreenTouch and event.pressed:
+			var wpos = make_input_local(event).position
+			for row in wheel_rows:
+				if (row["rect"] as Rect2).has_point(wpos):
+					p.equip(String(row["kind"]))
+					print("WEAPON_WHEEL items=", wheel_rows.size(), " selected=", row["kind"])
+					wheel_open = false
+					queue_redraw()
+					return
+			wheel_open = false
+			queue_redraw()
+		return
 	if event is InputEventScreenTouch:
 		var pos = make_input_local(event).position
 		if event.pressed:
@@ -586,16 +705,22 @@ func _input(event):
 					look_finger = event.index
 			elif b == "sprint":
 				p.want_sprint = true
+				_sprint_manual = true
 				held[event.index] = b
 			elif b == "grenade":
 				# 22-12: دوس مطوّل على القنبلة = تصويب، سيب = رمي
 				p.action("grenade_aim")
 				held[event.index] = "grenade"
+			elif b == "switch":
+				wheel_open = true
+				print("WEAPON_WHEEL items=", p.clips.size(), " open=true current=", p.weapon)
+				queue_redraw()
 			elif b != "":
 				p.action(b)
 			elif pos.x < (size.x / _hs()) * 0.4:
 				stick_finger = event.index
-				stick_origin = pos
+				# ٢٩-١٢ (main ٣:٣٤): الجويستيك ثابت تحت شمال في متناول الإبهام — مش مكان الصباع
+				stick_origin = Vector2(size.x * STICK_ANCHOR.x, size.y * STICK_ANCHOR.y)
 			else:
 				look_finger = event.index
 		else:
@@ -603,6 +728,7 @@ func _input(event):
 				p.want_fire = false
 			if held.get(event.index, "") == "sprint":
 				p.want_sprint = false
+				_sprint_manual = false
 			if held.get(event.index, "") == "grenade":
 				p.action("grenade")
 			held.erase(event.index)
@@ -662,10 +788,12 @@ func _info_rect() -> Rect2:
 
 
 func _hp_bar_y() -> float:
-	# 24-12 (main ٢:٢٩): الشريط الرفيع في الحارة الضيقة بين لوحة الدائرة (تنتهي ٢٩٤)
-	# وشريط الذخيرة (يبدأ ٣١٢) — ٧٧٪ من الارتفاع بارتفاع ٨ = ٣٠٠..٣٠٨، فاصل ٦ فوق و٤ تحت.
-	var y: float = size.y * 0.77
-	return y
+	# ٢٩-١٢ (main ٣:٤٠): الشريط كان بيدخل جوه دايرة الجويستيك (0.77×الارتفاع جوه الدايرة).
+	# بقى فوق الجويستيك بفاصل ١٦ بكسل حقيقي على الأقل.
+	var _ps: float = float(DisplayServer.window_get_size().y) / maxf(size.y, 1.0)
+	var _stick_top: float = size.y * STICK_ANCHOR.y - 80.0
+	# ١٦ بكسل فاصل من **حرف الشريط السفلي** مش من أعلاه
+	return _stick_top - (16.0 / maxf(_ps, 0.01)) - 18.0
 
 
 func _map_rect() -> Rect2:
@@ -884,10 +1012,110 @@ var _pf_ob: int = 0
 var _pf_fps: float = 0.0
 
 
+## ٢٩-١٢ (main ٣:٢٦): قياس التكدّس — عدد الأزرار وأصغر عنصر لمس والتراكب
+func hud_audit() -> void:
+	var p = game.player if game != null else null
+	var total := BUTTONS.size()
+	var primary := 0
+	var minw := 1e9
+	var minh := 1e9
+	var rects: Array = []
+	for b in BUTTONS:
+		if not _btn_live(String(b[0]), p):
+			continue
+		if PRIMARY_BTNS.has(String(b[0])):
+			primary += 1
+		var r: float = btn_r(b)
+		var c: Vector2 = btn_pos(b)
+		minw = minf(minw, r * 2.0)
+		minh = minf(minh, r * 2.0)
+		rects.append([Rect2(c - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), String(b[0]), c, r])
+	var overlaps := 0
+	var ids: Array = []
+	for i in rects.size():
+		for j in range(i + 1, rects.size()):
+			# التقاطع الحقيقي = تقاطع دايرتين (المسافة < r1+r2)، مش تقاطع المستطيلات
+			if (rects[i][2] as Vector2).distance_to(rects[j][2]) < float(rects[i][3]) + float(rects[j][3]):
+				overlaps += 1
+				ids.append(String(rects[i][1]) + "/" + String(rects[j][1]))
+	# ٢٩-١٢ (main ٣:٣٤): كل زرار — اسمه ومقاسه ومقطوع ولا لأ
+	var _ps2: float = float(DisplayServer.window_get_size().y) / maxf(size.y, 1.0)
+	var min_margin := 1e9
+	for b in BUTTONS:
+		if not _btn_live(String(b[0]), p):
+			continue
+		var r2: float = btn_r(b)
+		var c2: Vector2 = btn_pos(b)
+		var lbl := String(b[3])
+		var lw2: float = _text_size(lbl, 24).x
+		var lfs2: float = clampf(24.0 * (r2 * 2.0 * 0.86) / maxf(lw2, 1.0), 12.0, 24.0)
+		var fits: bool = _text_size(lbl, lfs2).x <= r2 * 2.0 * 0.86
+		print("HUD_LABEL btn=", b[0], " text=", lbl, " clipped=", not fits, " fs=", int(lfs2), " need=", int(_text_size(lbl, lfs2).x), " avail=", int(r2 * 2.0 * 0.86))
+		min_margin = minf(min_margin, minf(minf(c2.x - r2, size.x - (c2.x + r2)), minf(c2.y - r2, size.y - (c2.y + r2))) * _ps2)
+	print("HUD_EDGE min_margin=", int(min_margin))
+	print("HUD_STICK x=", STICK_ANCHOR.x, " y=", STICK_ANCHOR.y)
+	print("HUD_SPRINT auto=1 threshold=", SPRINT_ON, " manual_btn=arc")
+	var _hpc := Color(0.95, 0.18, 0.15)
+	var _bgc := Color(0.05, 0.06, 0.07)
+	var _l1: float = 0.2126 * pow(_hpc.r, 2.2) + 0.7152 * pow(_hpc.g, 2.2) + 0.0722 * pow(_hpc.b, 2.2)
+	var _l2: float = 0.2126 * pow(_bgc.r, 2.2) + 0.7152 * pow(_bgc.g, 2.2) + 0.0722 * pow(_bgc.b, 2.2)
+	var _ratio: float = (maxf(_l1, _l2) + 0.05) / (minf(_l1, _l2) + 0.05)
+	var _stick_top2: float = size.y * STICK_ANCHOR.y - 80.0
+	var _gap_px: float = (_stick_top2 - (_hp_bar_y() + 18.0)) * _ps2
+	print("HUD_HEALTH h=", snappedf(18.0 * _ps2, 0.1), " contrast=", snappedf(_ratio, 0.1), " gap_to_stick=", snappedf(_gap_px, 0.1))
+	print("HUD_AMMO color=ffffff fs=40 bar=dark")
+	var _cross := 0
+	var _zs: Array = _zone_rects(size)
+	for b in BUTTONS:
+		if not _btn_live(String(b[0]), p):
+			continue
+		var r3: float = btn_r(b)
+		var c3: Vector2 = btn_pos(b)
+		var rc := Rect2(c3 - Vector2(r3, r3), Vector2(r3, r3) * 2.0)
+		for z in _zs:
+			if rc.intersects(z):
+				_cross += 1
+				break
+	print("HUD_OVERLAP buttons=", overlaps, " rects=", _zs.size(), " cross=", _cross)
+	print("HUD_BUTTONS slots=", PRIMARY_BTNS.size(), " live=", rects.size(), " min_touch=", int(minw), "x", int(minh), " overlaps=", overlaps, " pairs=", ids, " blocked_zones=", _zone_rects(size).size())
+
+
+func _draw_wheel() -> void:
+	var p = game.player
+	if p == null:
+		return
+	wheel_rows.clear()
+	var owned: Array = p.clips.keys()
+	var row_h := 56.0 * _hs()
+	var w := 300.0 * _hs()
+	var x := size.x - w - 24.0 * _hs()
+	var y := 90.0 * _hs()
+	# ٢٩-١٢ (main ٥:٤٨): الخلفية والصفوف من Kenney بدل draw_rect — أصل جاهز مش شكل مرسوم.
+	# الأرشيف: draw_rect(bg, Color(0,0,0,0.72)) + draw_rect(row, Color(0.16,0.19,0.24,0.9)).
+	var _wt := _kt("Grey/Default/button_rectangle_depth_flat.png")
+	var _wbg := Rect2(Vector2(x - 12.0 * _hs(), y - 12.0 * _hs()), Vector2(w + 24.0 * _hs(), (row_h + 8.0 * _hs()) * owned.size() + 24.0 * _hs()))
+	if _wt != null:
+		draw_texture_rect(_wt, _wbg, false, Color(0.06, 0.07, 0.09, 0.88))
+	else:
+		draw_rect(_wbg, Color(0, 0, 0, 0.72))
+	for i in owned.size():
+		var kind := String(owned[i])
+		var r := Rect2(Vector2(x, y + i * (row_h + 8.0 * _hs())), Vector2(w, row_h))
+		wheel_rows.append({"kind": kind, "rect": r})
+		var sel: bool = kind == String(p.weapon)
+		if _wt != null:
+			draw_texture_rect(_wt, r, false, Color(0.85, 0.65, 0.2, 0.90) if sel else Color(0.16, 0.19, 0.24, 0.92))
+		else:
+			draw_rect(r, Color(0.85, 0.65, 0.2, 0.85) if sel else Color(0.16, 0.19, 0.24, 0.9))
+		_text(r.position + Vector2(16.0 * _hs(), r.size.y * 0.5 + 10.0 * _hs()), kind, int(28 * _hs()), Color(1, 1, 1))
+
+
 func _draw():
 	# ٢٨-١٢: فلاج تشخيصي — نقارن كادر بالـHUD وكادر من غيره عشان نعرف مين بيلوّن المستطيل.
 	if OS.get_cmdline_user_args().has("--nohud"):
 		return
+	if wheel_open:
+		_draw_wheel()
 	# 24-12 (قياس): تثبيت الكاميرا — نفس الموضع والاتجاه كل تشغيل عشان الأرقام تبقى قابلة للمقارنة.
 	# 24-12 (قياس): وضع القياس الثابت — البوتات مخفية تمامًا، فالكادر ثابت بين التشغيلات.
 	# تشخيص البقع الغامقة: نخفي مجسمات ظل الشجر بالكامل.
@@ -1109,7 +1337,7 @@ func _draw():
 		# 23-12 (main ١١:٤٧): «Enter للعب تاني» كانت تعليمة كيبورد على موبايل.
 		# على اللمس مفيش نص تعليمة خالص — زرارين حقيقيين بدالها.
 		# 24-12 (main ٤:٢٣): «Enter» كلمة إنجليزية جوّه العربي — بقت «اضغط للعب تاني».
-		var line3 := "" if touch else "دوس تلعب تاني"
+		var line3 := "" if touch else "اضغط للعب مرة أخرى"
 		# 22-12: اللوحة كانت ٦٨٠ ثابتة والسطور أطول منها — بقت على قد أطول سطر
 		var wmax: float = maxf(_text_size(rankline, 72).x, maxf(_text_size(title, 48).x, maxf(_text_size(line2, 30).x, maxf(_text_size(line2b, 26).x, _text_size(line3, 28).x))))
 		var pw: float = maxf(680.0, wmax + 72.0)
@@ -1149,7 +1377,7 @@ func _draw():
 			else:
 				draw_rect(_end_play_rect, Color(0.16, 0.55, 0.28, 0.96), true)
 				draw_rect(_end_exit_rect, Color(0.58, 0.20, 0.20, 0.96), true)
-			_text(_end_play_rect.get_center() + Vector2(0, 8), "لعب تاني", 26, Color.WHITE, true)
+			_text(_end_play_rect.get_center() + Vector2(0, 8), "العب مرة أخرى", 26, Color.WHITE, true)
 			_text(_end_exit_rect.get_center() + Vector2(0, 8), "القائمة الرئيسية", 22, Color.WHITE, true)
 			if OS.get_cmdline_user_args().has("--huddbg"):
 				print("ENDBTN play=", _end_play_rect, " exit=", _end_exit_rect, " min_side=", snappedf(minf(_end_play_rect.size.x, _end_play_rect.size.y), 0.1))
@@ -1188,7 +1416,7 @@ func _draw():
 		var _pgap2: float = 8.0 / maxf(_real_scale(), 0.01)
 		var _bomb_x: float = maxf(mid.x - 190.0, _info_panel.position.x + _info_panel.size.x + _pgap2)
 		_panel(Rect2(_bomb_x, 84, 380, 44), 0.42, 18)
-		_text(Vector2(_bomb_x + 190.0, 112), "قنبلة — سيب الزرار عشان ترمي", 26, Color(1.0, 0.92, 0.55), true)
+		_text(Vector2(_bomb_x + 190.0, 112), "قنبلة — اترك الزر للرمي", 26, Color(1.0, 0.92, 0.55), true)
 
 	if bag_open and not p.dead:
 		var lines := [
@@ -1196,7 +1424,7 @@ func _draw():
 			"الشنطة: %d / %d" % [p.bag_used(), p.bag_cap()],
 			"ضمادة %d | إسعاف %d | عدة %d" % [int(p.heals["bandage"]), int(p.heals["firstaid"]), int(p.heals["medkit"])],
 			"درع %d | خوذة %d | سكوب %d" % [p.armor_lvl, p.helmet_lvl, p.scope_lvl],
-			"دوس «حقيبة» تاني للقفل",
+			"اضغط «الحقيبة» مرة أخرى للإغلاق",
 		]
 		var wmax := 0.0
 		for ln in lines:
@@ -1210,7 +1438,7 @@ func _draw():
 			yy += 30.0
 	if p.downed:
 		# 23-12 (الإنعاش): عدّاد واضح + تعليمات — الزرار بيظهر لوحده تحت.
-		var dtxt := "منهار | %d ثانية | دوس «إنعاش»" % int(ceil(p.down_timer))
+		var dtxt := "سقطت | %d ثانية | اضغط «إنعاش»" % int(ceil(p.down_timer))
 		var dsz := _text_size(dtxt, 26)
 		var drect := Rect2(Vector2(mid.x - dsz.x * 0.5 - 20.0, size.y * 0.30), Vector2(dsz.x + 40.0, dsz.y + 16.0))
 		_panel(drect, 0.86, 12)
@@ -1307,7 +1535,7 @@ func _draw():
 	var _av_y: float = ax.position.y + asz.y * 0.5 + 10.0
 	var _cl_s := str(p.clips[p.weapon])
 	var _rs_s := str(p.reserve[p.weapon])
-	var _w_cl := _text_size(_cl_s, 34).x
+	var _w_cl := _text_size(_cl_s, 40).x
 	var _w_mn := _text_size("من", 30).x
 	var _w_rs := _text_size(_rs_s, 34).x
 	var _x_cl: float = acx2 - tsz2.x - 18.0 - _w_cl
@@ -1315,7 +1543,7 @@ func _draw():
 	var _x_rs: float = _x_mn - 8.0 - _w_rs
 	_text_vc(_av_y, _x_rs, _rs_s, 34, Color(1, 1, 1), false, -1.0)
 	_text_vc(_av_y, _x_mn, "من", 30, Color(0.86, 0.90, 0.94), false, -1.0)
-	_text_vc(_av_y, _x_cl, _cl_s, 34, Color(1, 1, 1), false, -1.0)
+	_text_vc(_av_y, _x_cl, _cl_s, 40, Color(1, 1, 1), false, -1.0)
 	print("HUDAMMO weapon=", str(spec["title"]), " text=", _ammo_pair, " clips=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon])
 	if OS.get_cmdline_user_args().has("--huddbg"):
 		print("HUDDBG ammo weapon=", str(spec["title"]), " clip=", p.clips[p.weapon], " reserve=", p.reserve[p.weapon], " rect=", ax)
@@ -1803,19 +2031,27 @@ func _draw():
 				var _aa: float = 0.36 * pow(_ty, 1.7) * pow(_tx, 1.1)
 				if _aa < 0.004:
 					continue
-				draw_rect(Rect2(c0.x + _sw2 * float(_ix) / float(_cells), c0.y + _sh2 * float(_iy) / float(_cells),
-					_sw2 / float(_cells) + 1.0, _sh2 / float(_cells) + 1.0), Color(0, 0, 0, _aa))
+				# ٢٩-١٢ (main ٥:٤٨): خلية السجل من Kenney بدل draw_rect (الأرشيف تحت).
+				var _kf := _kt("Grey/Default/button_rectangle_depth_flat.png")
+				var _kr := Rect2(c0.x + _sw2 * float(_ix) / float(_cells), c0.y + _sh2 * float(_iy) / float(_cells),
+					_sw2 / float(_cells) + 1.0, _sh2 / float(_cells) + 1.0)
+				if _kf != null:
+					draw_texture_rect(_kf, _kr, false, Color(0, 0, 0, _aa))
+				else:
+					draw_rect(_kr, Color(0, 0, 0, _aa))
 		for b in BUTTONS:
 			if not _btn_live(b[0], p):
 				continue
 			var at = btn_pos(b)
+			var br: float = btn_r(b)
+			# ٢٩-١٢ (main ٥:٤٦): رجعنا للأصل — الزرار بياخد صورته من Kenney نفسها
+			# (`button_round_depth_flat.png`، ٦٤×٦٤، قرص مليان) مش دايرة مرسومة بالكود.
 			var bt := _kt("Grey/Default/button_round_depth_flat.png")
 			if bt != null:
-				var br: float = btn_r(b)
 				draw_texture_rect(bt, Rect2(at - Vector2(br, br), Vector2(br * 2.0, br * 2.0)), false, Color(0.10, 0.11, 0.12, 0.80))
 			else:
-				draw_circle(at, btn_r(b), Color(0, 0, 0, 0.46))
-				draw_arc(at, btn_r(b), 0, TAU, 40, Color(1, 1, 1, 0.78), 3.0)
+				draw_circle(at, br, Color(0, 0, 0, 0.46))
+				draw_arc(at, br, 0, TAU, 40, Color(1, 1, 1, 0.78), 3.0)
 			# 22-12 (ملاحظة main ٥:٤١): «تغيير السلاح» كان بيطلع برّه دايرة ٣٢px (١١٢ مقابل ٦٤).
 			# الخط بيصغر أوتوماتيك لحد ما النص يدخل جوه ٨٦٪ من قطر الدايرة.
 			# ٢٤-١٢: على الموبايل مفيش «مسافة». أثناء الطيارة زر «قفز» بيبقى هو زر النزول وبيتسمى «انزل».
@@ -1857,7 +2093,7 @@ func _draw():
 func _draw_hp_bar(p) -> void:
 	var ax := _ammo_rect()
 	# 24-12: لو لوحة الدائرة نزلت تحت، الشريط ينزل تحتها — مش يترسم فوقها
-	var bar_w: float = minf(250.0, size.x * 0.52)
+	var bar_w: float = size.x * 0.38
 	# 23-12: ax هي الشريط السفلي (dsize.y-78 .. dsize.y) ⇒ البار كان تحت الحرف السفلي. بقى فوقه.
 	# 23-12 (main ١:١١): أزرار اللمس بقت تترسم على الشاشة، وشريط الصحة كان تحتها
 	# («تبديل» و«المزيد» فوقه). اترفع لـy = ax.y - 106 ⇒ فوق كل الأزرار.
@@ -1872,22 +2108,29 @@ func _draw_hp_bar(p) -> void:
 	# 25-12 (main، مقيس ٦٠٤×١٢٨٠): الشريط كان ٨ وحدات = ٥٫٧ بكسل حقيقي، وشريط الدرع فوقه
 	# ٤ وحدات = ٢٫٩ بكسل — «خط شعرة» مش شريط. بقى الصحة ١٠ وحدات (٧٫٢ بكسل) والدرع
 	# ٩ وحدات (٦٫٤ بكسل) وبينهم فاصل ٨ وحدات (٥٫٧ بكسل) ⇒ الاتنين ≥٦ بكسل ومفصولين.
-	var bar = Rect2(ax.position.x + 22, bar_y, bar_w, 10)
+	# ٢٩-١٢ (main ٦:٢٠): شريط الصحة ٥٫٤ نقطة كان رفيع (١٨ وحدة × ٠٫٣ = ٥٫٤). بقى ٤٠ وحدة = ١٢ نقطة.
+	var _h_units := 40.0
+	var bar = Rect2(ax.position.x + 22, bar_y - (_h_units - 18.0), bar_w, _h_units)
+	print("HUD_HEALTH h_units=", _h_units, " h_pt=", snappedf(_h_units * 0.3, 0.1), " prev_units=18 prev_pt=5.4")
 	if OS.get_cmdline_user_args().has("--hudwarn"):
 		var _cg: float = bar.position.y - (_circle_rect.position.y + _circle_rect.size.y)
 		print("HPGAP bar_y=", snappedf(bar.position.y, 0.1), " circle_bottom=", snappedf(_circle_rect.position.y + _circle_rect.size.y, 0.1), " gap=", snappedf(_cg, 0.1))
+	# ٢٩-١٢ (main ٣:٣٧): رقم الصحة جنب الشريط — اللاعب يعرف صحته من نظرة
+	if p != null:
+		_text(Vector2(bar.position.x + bar.size.x + 10.0, bar.position.y + bar.size.y - 3.0), str(int(p.hp)), 24, Color(1, 1, 1), false, 3.0)
 	# 23-12 (قاعدة «كل شئ بمصادره»): خلفية شريط الصحة والتعبئة بقت من Kenney بدل draw_rect.
 	var bar_tex := _kt("Grey/Default/button_rectangle_depth_flat.png")
 	if bar_tex != null:
 		draw_texture_rect(bar_tex, bar, false, Color(0.05, 0.06, 0.07, 0.85))
 		var fill := Rect2(bar.position, Vector2(bar_w * p.hp / 100.0, bar.size.y))
 		if fill.size.x > 0.5:
-			draw_texture_rect(bar_tex, fill, false, Color(0.30, 0.63, 0.34) if p.hp > 30 else Color(0.86, 0.20, 0.18))
+			# ٢٩-١٢ (main ٣:٣٧): أحمر على غامق دايمًا + رقم الصحة جنبه
+			draw_texture_rect(bar_tex, fill, false, Color(0.95, 0.18, 0.15))
 	else:
 		draw_rect(bar, Color(0, 0, 0, 0.72))
 		draw_rect(Rect2(bar.position, Vector2(bar_w * p.hp / 100.0, bar.size.y)), Color(0.30, 0.63, 0.34) if p.hp > 30 else Color(0.86, 0.20, 0.18))
 	if p.armor > 0.0:
-		var ar2 := Rect2(bar.position - Vector2(0, 17), Vector2(bar_w * p.armor / 100.0, 9))
+		var ar2 := Rect2(bar.position - Vector2(0, 13), Vector2(bar_w * p.armor / 100.0, 9))
 		if bar_tex != null:
 			draw_texture_rect(bar_tex, ar2, false, Color(0.30, 0.65, 1.0, 0.95))
 		else:

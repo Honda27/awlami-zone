@@ -260,7 +260,7 @@ func build(width: float, height: float) -> void:
 			_kills = int(_pd2.get("total_kills", 0))
 			_best = int(_pd2.get("best_place", 0))
 	_label(p_home, Vector2(12, 10), "الموسم الأول · أسبوع — من " + _ar_num(_weeks), 14, C_TEXT)
-	_label(p_home, Vector2(12, 34), "أعلى مركز: " + ("—" if _best <= 0 else _ar_num(_best)) + " · ماتشات: " + _ar_num(_matches) + " · إصابات: " + _ar_num(_kills), 12, C_DIM)
+	_label(p_home, Vector2(12, 34), "أعلى مركز: " + ("—" if _best <= 0 else _ar_num(_best)) + " · المباريات: " + _ar_num(_matches) + " · إصابات: " + _ar_num(_kills), 12, C_DIM)
 	_label(p_home, Vector2(12, 60), "المكافأة اليومية جاهزة", 12, C_GOLD)
 
 	# المتجر — بطاقات حقيقية، الشراء محتاج موافقة (مش بيتم هنا)
@@ -273,7 +273,7 @@ func build(width: float, height: float) -> void:
 		_label(card, Vector2(6, 8), names[i], 11, C_TEXT, cw - 12.0)
 		_label(card, Vector2(6, 92), prices[i] + " 🪙", 12, C_GOLD)
 		var bb := _btn(card, Rect2(6, 76, cw - 12.0, 26), "", "shoppingCart", "button_rectangle_depth_gradient", Color(0.18, 0.24, 0.34))
-		bb.pressed.connect(_say.bind("الشراء محتاج موافقة مهند — مفيش خصم حصل"))
+		bb.pressed.connect(_say.bind("الشراء يتطلب موافقة مهند — لم يُنفَّذ أي خصم"))
 	_label(p_shop, Vector2(8, 140), "الأسعار بالعملة الذهبية · الشراء بيتم بموافقة", 10, C_DIM)
 
 	# العتاد — أربع خانات بتتسلّح وتتقفل
@@ -294,16 +294,16 @@ func build(width: float, height: float) -> void:
 		var sb2 := _btn(card2, Rect2(5, 86, cw2 - 10.0, 24), "", "plus", "button_rectangle_depth_gradient", Color(0.18, 0.24, 0.34))
 		slots[String(sd[0])] = {"btn": sb2, "icon": icn, "equipped": String(sd[0]) == "gun", "name": String(sd[1])}
 		sb2.pressed.connect(_on_slot.bind(String(sd[0])))
-	_label(p_gear, Vector2(8, 140), "دوس + على أي خانة تتسلّح أو تتقفل", 10, C_DIM)
+	_label(p_gear, Vector2(8, 140), "اضغط + على أي موضع لتسليحه أو إغلاقه", 10, C_DIM)
 
 	# الإعدادات — كل زر بيغيّر حاجة حقيقية
 	var p_set := _panel_box(body, Rect2(10, 122, W - 20.0, 190), Color(0.09, 0.11, 0.15, 0.88))
 	_label(p_set, Vector2(12, 10), "الرسم والصوت", 14, C_TEXT)
-	quality_btn = _btn(p_set, Rect2(12, 40, W - 44.0, 40), "الظل: مفتوح", "contrast", "button_rectangle_depth_flat", Color(0.16, 0.19, 0.25))
+	quality_btn = _btn(p_set, Rect2(12, 40, W - 44.0, 40), "الظل: مفعّل", "contrast", "button_rectangle_depth_flat", Color(0.16, 0.19, 0.25))
 	quality_btn.pressed.connect(_on_quality)
 	fps_btn = _btn(p_set, Rect2(12, 86, W - 44.0, 40), "سقف الفريمات: ٦٠", "fastForward", "button_rectangle_depth_flat", Color(0.16, 0.19, 0.25))
 	fps_btn.pressed.connect(_on_fps)
-	_label(p_set, Vector2(12, 136), "الظل هو أغلى حاجة في الكادر — قافله بيوفر ٣٢٪ من الفريم", 10, C_DIM)
+	_label(p_set, Vector2(12, 136), "الظل أغلى عنصر في الإطار — إيقافه يوفر ٣٢٪ من الإطار", 10, C_DIM)
 
 	panels = {"home": p_home, "shop": p_shop, "gear": p_gear, "set": p_set}
 
@@ -349,7 +349,7 @@ func _on_slot(key: String) -> void:
 	var ic: TextureRect = s["icon"]
 	ic.texture = _tex(IC + ("checkmark" if bool(s["equipped"]) else "locked") + ".png")
 	ic.modulate = Color(0.5, 1.0, 0.6) if bool(s["equipped"]) else Color(0.6, 0.62, 0.68)
-	_say(String(s["name"]) + (": متسلّح" if bool(s["equipped"]) else ": مقفول"))
+	_say(String(s["name"]) + (": متسلّح" if bool(s["equipped"]) else ": معطّل"))
 
 func _on_quality() -> void:
 	shadows_on = not shadows_on
@@ -365,7 +365,7 @@ func _on_fps() -> void:
 	_say("سقف الفريمات: %s" % fps_cap)
 
 func _on_start() -> void:
-	_say("ابدأ المباراة — الماتش جاهز")
+	_say("ابدأ المباراة — الغرفة جاهزة")
 	if Net != null:
 		print("LOBBY_UI start pressed mode=", Net.mode)
 

@@ -72,7 +72,7 @@ const HUMAN_MILITARY = "res://models/char/military/Military_Rig.glb"
 # 26-12 (قرار مهند، اختيار بالرقم): KayKit Knight — ٦٬٩٥٢ مثلث · ٧٦ كليب · ٤١ عظمة · ٣٫٦٦ ميجا
 # مقابل Rocketbox Military_Rig ١٥٬٣٨٧ مثلث · ١٥ كليب · ٨٠ عظمة · ١٣٫٦٢ ميجا.
 # الموبايل: ٢٫٢× أقل مثلثات · ٥× أكتر كليبات · ٣٫٧× أصغر ملف.
-const HUMAN_KAYKIT = "res://legacy/models/char/kaykit/Knight.glb"  # اتنقل تحت legacy/ ٢٦-١٢ (مفيش مسح)
+const HUMAN_KAYKIT = "res://models/char/kaykit/Knight.glb"  # اتنقل تحت legacy/ ٢٦-١٢ (مفيش مسح)
 
 # 26-12: روستر الشخصيات المتاح في الشجرة (مقاس: ٨ KayKit + ١٢ Rocketbox).
 const EGY_BOTS := ["res://models/characters/egyptian/egy-man-fellah-v2.glb",
