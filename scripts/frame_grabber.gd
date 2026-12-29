@@ -11,6 +11,7 @@ const OUT := "/tmp/run-out"
 var _t := 0.0
 var _done := {}
 var _player: Node = null
+var _last_tick := 0.0
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -31,8 +32,11 @@ func _process(delta: float) -> void:
 		_grab("plane", air)
 	if not _done.has("chute") and (air == "chute" or _t >= 30.0):
 		_grab("chute", air)
-	if not _done.has("ground") and ((air == "ground" and on_floor) or _t >= 90.0):
+	if not _done.has("ground") and ((air == "ground" and on_floor) or _t >= 600.0):
 		_grab("ground", air)
+	if _t - _last_tick >= 60.0:
+		_last_tick = _t
+		print("FRAME_TICK t=", snappedf(_t, 0.1), " air=", air, " floor=", on_floor, " done=", _done.size())
 	if _done.size() >= 4:
 		set_process(false)
 		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1))
