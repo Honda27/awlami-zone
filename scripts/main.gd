@@ -2349,6 +2349,7 @@ func _ready():
 	_bootlog.boot()
 	_boot_ms = Time.get_ticks_msec()
 	_setup_modes()
+	print("USER_ARGS ", OS.get_cmdline_user_args())
 	if OS.get_cmdline_user_args().has("--dmgdbg"):
 		_dmgdbg.call_deferred()
 		return
@@ -2366,6 +2367,18 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
+		# ٢٩-١٢: --mode=solo (وأي --mode=) لازم يبدأ الماتش على طول.
+		var _automode := ""
+		for _a in OS.get_cmdline_user_args():
+			var _s := str(_a)
+			if _s.begins_with("--mode="):
+				_automode = _s.substr(7)
+		if _automode != "":
+			print("AUTO_START mode=", _automode, " frames4=", OS.get_cmdline_user_args().has("--frames4"))
+			Net.start_match()
+			if OS.get_cmdline_user_args().has("--frames4"):
+				_frames4.call_deferred()
+			return
 		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
@@ -4066,6 +4079,31 @@ func _finish(victory: bool, rank: int):
 	# 28-12: كاتب match_summary.json + شاشة النتائج — الملف كان بيتقرا ومفيش حد بيكتبه.
 	_write_match_summary(victory, rank)
 	_show_results()
+
+
+func _frames4() -> void:
+	# ٢٩-١٢: أربع كوادر من رندر حقيقي عبر get_viewport، بحجم كدليل.
+	await get_tree().create_timer(2.0).timeout
+	_save_frame("lobby")
+	await get_tree().create_timer(4.0).timeout
+	_save_frame("plane")
+	await get_tree().create_timer(8.0).timeout
+	_save_frame("chute")
+	await get_tree().create_timer(16.0).timeout
+	_save_frame("ground")
+
+
+func _save_frame(nm: String) -> void:
+	var img := get_viewport().get_texture().get_image()
+	if img == null:
+		print("FRAME_SAVED name=", nm, " bytes=-1 err=no_image")
+		return
+	var p := "/tmp/run-out/frame_%s.png" % nm
+	var err := img.save_png(p)
+	var sz := -1
+	if err == OK and FileAccess.file_exists(p):
+		sz = FileAccess.get_file_as_bytes(p).size()
+	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err)
 
 
 func _write_match_summary(victory: bool, rank: int) -> void:
