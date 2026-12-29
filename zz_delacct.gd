@@ -5,6 +5,9 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--csshot"):
 		call_deferred("_do_csshot")
 		return
+	if OS.get_cmdline_user_args().has("--maketexres"):
+		call_deferred("_do_maketexres")
+		return
 	if OS.get_cmdline_user_args().has("--csparse"):
 		await get_tree().process_frame
 		var cs = load("res://scripts/char_select.gd")
@@ -56,4 +59,40 @@ func _do_csshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/charselect.png")
 	print("CSSHOT saved w=", img.get_width(), " h=", img.get_height())
+	get_tree().quit()
+
+
+func _do_maketexres() -> void:
+	# شرط تشغيل: --maketexres فقط. بيحوّل خامات الأرض من jpg لـ.res مرة واحدة
+	# عشان load() يشتغل من الحزمة (res:// جوه الـAPK مش ملفات عادية).
+	await get_tree().process_frame
+	var dir := "res://assets/textures/ground/"
+	var names := ["sand_albedo_1k", "sand_normal_1k", "sand_roughness_1k",
+		"mud_albedo_1k", "mud_normal_1k", "mud_roughness_1k",
+		"asphalt_albedo_1k", "asphalt_normal_1k", "asphalt_roughness_1k",
+		"rock_albedo_1k", "rock_normal_1k", "rock_roughness_1k"]
+	var ok := 0
+	var fail := 0
+	for n in names:
+		var src: String = dir + str(n) + ".jpg"
+		var dst: String = dir + str(n) + ".res"
+		var abs := ProjectSettings.globalize_path(src)
+		if not FileAccess.file_exists(abs):
+			print("TEXRES missing=", src)
+			fail += 1
+			continue
+		var im := Image.load_from_file(abs)
+		if im == null:
+			print("TEXRES load_fail=", src)
+			fail += 1
+			continue
+		var tx := ImageTexture.create_from_image(im)
+		var e := ResourceSaver.save(tx, dst)
+		if e == OK:
+			ok += 1
+			print("TEXRES saved=", dst, " px=", im.get_width(), "x", im.get_height())
+		else:
+			print("TEXRES save_fail=", dst, " err=", e)
+			fail += 1
+	print("TEXRES total ok=", ok, " fail=", fail, " of=", names.size())
 	get_tree().quit()

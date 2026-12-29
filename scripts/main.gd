@@ -4227,23 +4227,27 @@ func _terrain_material():
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	# الشيدر بيسمي الخانة الرابعة «grass» — خامتنا الرابعة أسفلت (الخريطة صحراء بشوارع).
+	# ٢٩-١٢: .res الأول (بيشتغل من الحزمة) و.jpg احتياطي وقت التطوير بس.
 	var pairs := {
-		"sand_alb": "sand_albedo_1k.jpg", "sand_nrm": "sand_normal_1k.jpg",
-		"dirt_alb": "mud_albedo_1k.jpg", "dirt_nrm": "mud_normal_1k.jpg",
-		"rock_alb": "rock_albedo_1k.jpg", "rock_nrm": "rock_normal_1k.jpg",
-		"grass_alb": "asphalt_albedo_1k.jpg", "grass_nrm": "asphalt_normal_1k.jpg",
+		"sand_alb": "sand_albedo_1k", "sand_nrm": "sand_normal_1k",
+		"dirt_alb": "mud_albedo_1k", "dirt_nrm": "mud_normal_1k",
+		"rock_alb": "rock_albedo_1k", "rock_nrm": "rock_normal_1k",
+		"grass_alb": "asphalt_albedo_1k", "grass_nrm": "asphalt_normal_1k",
 	}
 	var set_n := 0
 	for k in pairs:
-		var pth := "res://assets/textures/ground/" + str(pairs[k])
-		var tx = _ground_tex(pth)
+		var base := str(pairs[k])
+		var tx = _ground_tex("res://assets/textures/ground/" + base + ".res")
 		if tx == null:
-			print("TERRAIN_MAT missing=", pth)
+			tx = _ground_tex("res://assets/textures/ground/" + base + ".jpg")
+		if tx == null:
+			print("TERRAIN_MAT missing=", base)
 			continue
 		m.set_shader_parameter(k, tx)
 		set_n += 1
-	var det := "res://assets/textures/ground/rock_albedo_1k.jpg"
-	var dt = _ground_tex(det)
+	var dt = _ground_tex("res://assets/textures/ground/rock_albedo_1k.res")
+	if dt == null:
+		dt = _ground_tex("res://assets/textures/ground/rock_albedo_1k.jpg")
 	if dt != null:
 		m.set_shader_parameter("detail_alb", dt)
 	# مفيش أوزان رؤوس على الميش ⇒ كل الأوزان صفر ⇒ «الباقي رمل» في الشيدر. بنثبّتها صريح.
@@ -4365,7 +4369,8 @@ func _make_environment():
 
 
 func _dayshot() -> void:
-	await get_tree().create_timer(6.0).timeout
+	# ٦ ثواني كانت بتصور شاشة التحميل (٣٠٪) — التحميل بياخد ~١٥ ثانية.
+	await get_tree().create_timer(22.0).timeout
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("/workspace/shots/day.png")
 	print("DAYSHOT saved w=", img.get_width(), " h=", img.get_height())
