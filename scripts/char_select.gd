@@ -311,7 +311,7 @@ func _build_world() -> void:
 	# 29-12 (main): ربع الشاشة كان سما فاضية — الكاميرا بقت مايلة لتحت شوية.
 	# 29-12 (main): كاميرا أعلى وبميل ١٥٫٥° لتحت — الأفق بيطلع فوق الهيدر فالسما تختفي.
 	# 29-12 (main): الهيرو في نص المساحة الفاضية (شمال الكروت)، مش نص الشاشة.
-	cam.position = Vector3(1.43, 2.50, 6.0)
+	cam.position = Vector3(1.43, 2.25, 5.23)
 	cam.look_at_from_position(cam.position, Vector3(1.43, 0.84, 0), Vector3.UP)
 	cam.current = true
 	add_child(cam)
@@ -841,16 +841,19 @@ func _skin_band(img: Image) -> int:
 
 
 func _build_cards() -> void:
+	var lowest := 0.0
 	for c in cards:
 		if is_instance_valid(c):
 			c.queue_free()
 	cards.clear()
 	# 29-12 (main): شبكة ٢×٢ على اليمين، كروت كبيرة.
-	var cw := 240.0
-	var ch := 250.0
-	var gap := 22.0
+	# 29-12 (main): الكروت كانت بتنزل على البار السفلي (bottom 732 مقابل bar_top 604).
+	# صغّرناها وحطّيناها أعلى عشان تخلص فوق البار بفراغ موجب.
+	var cw := 205.0
+	var ch := 190.0
+	var gap := 20.0
 	var gx := ui_w - 48.0 - (cw * 2.0 + gap)
-	var gy := 210.0
+	var gy := 180.0
 	for i in roster.size():
 		var col := i % 2
 		var row := int(i / 2)
@@ -859,6 +862,8 @@ func _build_cards() -> void:
 		if y + ch > 844.0 - 20.0:
 			continue
 		cards.append(_make_card(x, y, i, cw, ch))
+		lowest = maxf(lowest, y + ch)
+	print("CARD_BOTTOM lowest=%d bar_top=%d gap_px=%d" % [int(lowest * ui_scale), int(604.0 * ui_scale), int((604.0 - lowest) * ui_scale)])
 
 
 func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
