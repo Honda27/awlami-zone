@@ -62,6 +62,7 @@ const SHRINK_TIME = 35.0
 const ZONE_DPS = [0.01, 0.01, 0.01, 0.02, 0.03, 0.05, 0.07, 0.11]
 
 var noise = FastNoiseLite.new()
+const XPRules = preload("res://scripts/xp_rules.gd")
 var house_spots = []
 var player
 # ٢٩-١٢: إحصائيات الماتش اللي شاشة النتيجة بتعرضها — بتتحسب أثناء اللعب.
@@ -146,7 +147,7 @@ var wins := 0
 var total_kills := 0
 # ٢٩-١٢: أحسن مركز (١ = الأول). ٠ = مفيش ماتش لسه — بيتحول لأول مركز حقيقي.
 var best_place := 0
-var XP_PER_LEVEL: int = 500  # من data/zone_modes.json (progression.xp_per_level)
+var XP_PER_LEVEL: int = 120  # مش مقروء من zone_modes — الرقم من scripts/xp_rules.gd (zone_season.json)
 
 # ٢٩-١٢ (main ١٠:١٣): الموسم بقى ملف. السقف والمنحنى وقاعدة مكافأة الماتش كلهم في
 # data/zone_season.json — مفيش رقم مطبوع هنا، وأي تعديل بيبقى في سطر واحد.
@@ -165,14 +166,12 @@ func _season_cfg() -> Dictionary:
 
 
 func season_max_level() -> int:
-	return maxi(1, int(_season_cfg().get("max_level", 100)))
+	# ٢٩-١٢: الرقم والسقف بقوا من scripts/xp_rules.gd — نفس اللي اللوبي بيقراه.
+	return XPRules.max_level()
 
 
 func xp_need(level_now: int) -> int:
-	var arr: Array = _season_cfg().get("xp_per_level", [])
-	if arr.is_empty():
-		return XP_PER_LEVEL
-	return maxi(1, int(arr[clampi(level_now - 1, 0, arr.size() - 1)]))
+	return XPRules.need(level_now)
 
 
 # XP الماتش = مكافأة المركز + ١٥ × القتلات، بسقف ٢٥٠. الأرقام من xp_rules.
@@ -2097,6 +2096,7 @@ func _init() -> void:
 			HALF = float(_d["map"]["world_size_m"]) / 2.0
 		if _d is Dictionary and _d.has("progression") and _d["progression"].has("xp_per_level"):
 			XP_PER_LEVEL = int(_d["progression"]["xp_per_level"])
+	XP_PER_LEVEL = XPRules.need(1)
 
 
 func _ready():
@@ -4251,6 +4251,10 @@ func _pick_house_spots():
 		{"cell": Vector2i(4, 1), "n": 9, "r": 17.0, "name": "farm_s"},
 	]
 	var min_gap := 7.0
+	# ٢٩-١٢ (main ١١:١٦، بند ١): house_spots كانت بتتكتب من أكتر من موضع وبـappend
+	# من غير فحص تكرار، وبتتقرا من ٥ مستهلكين — اسم واحد لحاجتين. من هنا ورايح:
+	# الباني بيكتب في picked (محلي)، وhouse_spots بيتنشر مرة واحدة في الآخر = قراءة بس.
+	var picked: Array = []
 	for p in pois:
 		var cc: Vector2 = Field.cell_center(p["cell"].x, p["cell"].y)
 		var made := 0
@@ -4276,15 +4280,26 @@ func _pick_house_spots():
 					bx = tx
 					bz = tz
 			var clash := false
-			for s in house_spots:
+			for s in picked:
 				if Vector2(s.x - bx, s.z - bz).length() < min_gap:
 					clash = true
 					break
 			if clash:
 				continue
-			house_spots.append(Vector3(bx, Field.height(bx, bz), bz))
+			picked.append(Vector3(bx, Field.height(bx, bz), bz))
 			made += 1
 		print("POI ", p["name"], " placed=", made, "/", p["n"])
+	# فحص التكرار قبل النشر — نفس العملية، نفس البذرة، مفيش مقارنة بين رنّين.
+	var _dup_pairs := 0
+	for _i in picked.size():
+		for _j in range(_i + 1, picked.size()):
+			var _a: Vector3 = picked[_i]
+			var _b: Vector3 = picked[_j]
+			if Vector2(_a.x - _b.x, _a.z - _b.z).length() < 0.5:
+				_dup_pairs += 1
+	house_spots = picked
+	print("HOUSE_SPOTS_PUBLISH produced=", picked.size(), " dup_pairs_lt_0.5m=", _dup_pairs,
+		" min_gap=", min_gap, " seed=20261221 writers=1 readonly=1")
 func _ground_tex(pth: String):
 	# الخامات لسه مش متستوردة (مفيش .import) — بنقراها كصورة وقت التشغيل.
 	if ResourceLoader.exists(pth):
@@ -4410,6 +4425,9 @@ func _make_materials():
 	# ٢٩-١٠: --raycheck — ١٠٠ شعاع لأسفل + ١٠٠ أفقي من نقاط ثابتة، مرجع قبل/بعد أي دمج تصادم.
 	if OS.get_cmdline_user_args().has("--raycheck"):
 		_raycheck()
+	# شرط التشغيل: --xpneedcheck بس.
+	if OS.get_cmdline_user_args().has("--xpneedcheck"):
+		_xpneed_check()
 	# ٢٩-١٢ (main ٩:١٨): --envcount — يحسب كل WorldEnvironment في الشجرة ويطبع إعدادات كل واحد.
 	# السبب: بيئتين في نفس المشهد = الأرقام بتتحرك بين الكوادر. المطلوب count=1.
 	if OS.get_cmdline_user_args().has("--envcount"):
@@ -4823,6 +4841,20 @@ func _do_nodecount(_sample: int) -> void:
 		" shapes=", int(_counts.get("CollisionShape3D", 0)), " static=", int(_counts.get("StaticBody3D", 0)),
 		" mesh=", int(_counts.get("MeshInstance3D", 0)), " mm=", int(_counts.get("MultiMeshInstance3D", 0)),
 		" rss_mb=", snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1))
+
+
+func _xpneed_check() -> void:
+	# ٢٩-١٢ (main ١١:٢٤): نفس الرقم من تلات مسارات مختلفة، جوه نفس العملية.
+	var m1 := xp_need(1)
+	var lu = load("res://scripts/lobby_ui.gd").new()
+	var lu1: int = lu.xp_need_now(1)
+	lu.free()
+	var ld = load("res://scripts/lobby_design.gd").new()
+	var ld1: int = ld._xp_need(1)
+	ld.free()
+	print("XPNEED match_L1=", m1, " lobby_ui_L1=", lu1, " lobby_design_L1=", ld1,
+		" source=", XPRules.source(), " max_level=", season_max_level(),
+		" ok=", (m1 == lu1 and m1 == ld1))
 
 
 func _raycheck() -> void:

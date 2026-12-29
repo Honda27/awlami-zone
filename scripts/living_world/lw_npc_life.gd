@@ -17,6 +17,7 @@ var civ_mm: MultiMeshInstance3D = null
 var car_mm: MultiMeshInstance3D = null
 var bird_mm: MultiMeshInstance3D = null
 
+var _feetneg_done := false
 var civ := []      # {pos, dir, speed, target, phase}
 var cars := []     # {pos, dir, speed, target}
 var birds := []    # {ang, radius, alt, speed, phase}
@@ -631,10 +632,46 @@ func place_residents() -> void:
 		holder.scale = Vector3(sc, sc, sc)
 		holder.position = Vector3(gx, gy - box.position.y * sc, gz)
 		_res_root.add_child(holder)
+		# ٢٩-١٢ (main ١١:٢٤): القياس القديم كان (gy - box.position.y*sc) + box.position.y*sc
+		# = بيلغي نفسه وبيرجع ground_y — فحص مستحيل يفشل. القياس بقى أدنى نقطة فعلية
+		# في الفضاء العالمي من AABB كل شبكة تحت الـholder.
+		var feet := _world_min_y(holder)
 		residents.append({"node": holder, "street": String(e["street"]), "pos": Vector3(gx, gy, gz)})
 		print("RESIDENT name=", holder.name, " street=", String(e["street"]),
 			" x=", snappedf(gx, 0.1), " y=", snappedf(gy, 0.1), " z=", snappedf(gz, 0.1),
 			" scale=", snappedf(sc, 0.001), " h_m=", snappedf(box.size.y * sc, 0.01),
 			" ground_y=", snappedf(gy, 0.01), " holder_y=", snappedf(gy - box.position.y * sc, 0.01),
-			" world_feet_y=", snappedf((gy - box.position.y * sc) + box.position.y * sc, 0.01))
+			" world_feet_y=", snappedf(feet, 0.01), " feet_err=", snappedf(feet - gy, 0.01),
+			" feet_ok=", (absf(feet - gy) <= 0.05))
+		# اختبار سلبي (شرط التشغيل: --feetneg): نرفع الـholder ٥ م ونعيد القياس.
+		# الفحص لازم يقول FAIL — ولو قال OK يبقى الفحص نفسه مكسور.
+		if not _feetneg_done and OS.get_cmdline_user_args().has("--feetneg"):
+			_feetneg_done = true
+			var lift := 5.0
+			holder.position.y += lift
+			var feet_up := _world_min_y(holder)
+			var old_expr := (gy - box.position.y * sc) + box.position.y * sc
+			print("FEET_NEG lift_m=", snappedf(lift, 0.01),
+				" feet_before=", snappedf(feet, 0.01), " feet_after=", snappedf(feet_up, 0.01),
+				" delta=", snappedf(feet_up - feet, 0.01),
+				" new_check=", ("FAIL" if absf(feet_up - gy) > 0.05 else "OK"),
+				" old_check=", ("FAIL" if absf(old_expr - gy) > 0.05 else "OK"),
+				" expected=new:FAIL old:OK")
+			holder.position.y -= lift
 	print("RESIDENTS placed=", residents.size(), " of=", RESIDENT_PLAN.size())
+
+
+# أدنى نقطة في الفضاء العالمي لكل الشبكات تحت الجذر — القياس اللي بيشهد على وقوف الشخصية.
+func _world_min_y(root: Node3D) -> float:
+	var lo := INF
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var mm := mi as MeshInstance3D
+		if mm == null or mm.mesh == null:
+			continue
+		var gt := mm.global_transform
+		var b: AABB = mm.get_aabb()
+		for i in 8:
+			var corner := b.position + Vector3(
+				b.size.x * float(i & 1), b.size.y * float((i >> 1) & 1), b.size.z * float((i >> 2) & 1))
+			lo = minf(lo, (gt * corner).y)
+	return lo if lo != INF else NAN

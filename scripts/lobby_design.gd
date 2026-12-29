@@ -2,6 +2,13 @@ extends Control
 
 # 28-12 (مهند): مفيش رقم لاتيني في أي جملة عربية — نفس قاعدة hud.ar_digits.
 const AR_DIGITS := "٠١٢٣٤٥٦٧٨٩"
+# ٢٩-١٢ (main ١١:٢٤): رقم الخبرة وسقف المستوى من مصدر واحد — scripts/xp_rules.gd.
+const XPRules = preload("res://scripts/xp_rules.gd")
+
+
+# ٢٩-١٢ (main ١١:٣٠): الملف كان بيستخدم _ar_num ومش معرّفة فيه — الملف مكانش بيتحلل أصلًا.
+func _ar_num(n: int) -> String:
+	return _ar(str(n))
 
 
 func _ar(src: String) -> String:
@@ -22,7 +29,7 @@ signal play_online(ip: String)
 
 const SAVE := "user://profile.cfg"
 # ٢٩-١٢: XP كان {"kills":10,"matches":25,"wins":100} — وzone_modes.rank_points بيقول ١٢ · ٦٠.
-func _xp_points() -> Dictionary:
+static func _xp_points() -> Dictionary:
 	var out := {"kills": 12, "matches": 25, "wins": 60}
 	if FileAccess.file_exists("res://data/zone_modes.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
@@ -67,7 +74,7 @@ func _weekly_rows() -> Array:
 	return out
 
 
-func _skins() -> Array:
+static func _skins() -> Array:
 	var out := []
 	if not FileAccess.file_exists(SKINS_PATH):
 		return out
@@ -116,14 +123,7 @@ var _season_cache: Dictionary = {}
 
 
 func _xp_need(level_now: int) -> int:
-	if _season_cache.is_empty() and FileAccess.file_exists("res://data/zone_season.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_season.json"))
-		if typeof(d) == TYPE_DICTIONARY:
-			_season_cache = d
-	var arr: Array = _season_cache.get("xp_per_level", [])
-	if arr.is_empty():
-		return _xp_per_level()
-	return maxi(1, int(arr[clampi(level_now - 1, 0, arr.size() - 1)]))
+	return XPRules.need(level_now)
 
 
 func _level_from_xp(total: int) -> Dictionary:
@@ -141,12 +141,9 @@ func _level_from_xp(total: int) -> Dictionary:
 
 
 func _xp_per_level() -> int:
-	# ٢٩-١٢: كان ١٠٠٠ هنا و٥٠٠ في main.gd — الرقم بقى من progression.xp_per_level.
-	if FileAccess.file_exists("res://data/zone_modes.json"):
-		var _d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
-		if typeof(_d) == TYPE_DICTIONARY and _d.has("progression"):
-			return maxi(1, int(_d["progression"].get("xp_per_level", 500)))
-	return 500
+	# ٢٩-١٢ (main ١١:٢٤): الـ٥٠٠ من zone_modes.progression كان بيخالف ١٢٠ بتاع الماتش.
+	# الرقم دلوقتي من نفس مصدر الماتش عن طريق XPRules.
+	return XPRules.need(1)
 # ٢٩-١٢ (main ١٠:١٣): كان SEASON_TIERS := 200 — بقى سقف الموسم من data/zone_season.json.
 func _season_max_level() -> int:
 	if FileAccess.file_exists("res://data/zone_season.json"):

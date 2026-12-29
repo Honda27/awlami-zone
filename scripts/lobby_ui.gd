@@ -12,6 +12,12 @@ const IC := "res://addons-unused/ui_lib/ui_library/icons/kenney_game_icons/white
 
 const C_TEXT := Color("e8eef8")
 const C_DIM := Color("9aa6bb")
+# ٢٩-١٢ (main ١١:٢٤): رقم الخبرة بقى من مصدر واحد — نفس اللي الماتش بيقراه.
+const XPRules = preload("res://scripts/xp_rules.gd")
+
+
+func xp_need_now(lvl: int) -> int:
+	return XPRules.need(lvl)
 const C_GOLD := Color("f2c14e")
 const C_BG := Color("0d1017")
 const C_PANEL := Color("161b24")
@@ -164,10 +170,10 @@ func build(width: float, height: float) -> void:
 		iv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		av.add_child(iv)
 	# ٢٩-١٢: أرقام الكارت كانت ثابتة (مستوى ١٢ · شريط ٣٤٪ · ١٢٬٤٥٠ عملة · ٣٤٠ جوهرة).
-	# بقت من ملف التقدم وملف الاقتصاد، وسقف الخبرة من data/zone_modes.json.
+	# بقت من ملف التقدم وملف الاقتصاد، وسقف الخبرة من scripts/xp_rules.gd (zone_season.json).
 	var _lvl := 1
 	var _xp := 0
-	var _xp_need := 500
+	var _xp_need := xp_need_now(1)
 	var _coins := 0
 	var _gems := 0
 	if FileAccess.file_exists("user://awlami_points.json"):
@@ -180,10 +186,8 @@ func build(width: float, height: float) -> void:
 		if typeof(_ed) == TYPE_DICTIONARY:
 			_coins = int(_ed.get("balance", _ed.get("coins", 0)))
 			_gems = int(_ed.get("gems", 0))
-	if FileAccess.file_exists("res://data/zone_modes.json"):
-		var _md = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
-		if typeof(_md) == TYPE_DICTIONARY and _md.has("progression"):
-			_xp_need = maxi(1, int(_md["progression"].get("xp_per_level", 500)))
+	# ٢٩-١٢ (main ١١:٢٤): كان بيقرا progression.xp_per_level = ٥٠٠ والماتش بيحسب ١٢٠ — رقمين للاعب.
+	_xp_need = xp_need_now(_lvl)
 	_label(prof, Vector2(56, 6), "مهند", 15, C_TEXT)
 	_label(prof, Vector2(56, 26), "المستوى " + _ar_num(_lvl), 11, C_DIM)
 	var xp := ProgressBar.new()
