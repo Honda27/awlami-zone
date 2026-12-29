@@ -46,8 +46,8 @@ for c in cats:
             pending.append(c["id"])
     else:
         state = "OK"
-    print("CATEGORY %-16s available=%-6s connected=%-4s source=%-24s %s"
-          % (c["id"], c.get("available"), conn, (c.get("best_source") or "-")[:24], state))
+    print("CATEGORY %-16s available=%-6s in_apk=%-6s connected=%-4s source=%-24s %s"
+          % (c["id"], c.get("available"), c.get("in_apk"), conn, (c.get("best_source") or "-")[:24], state))
 print("GATE mode=warn categories=%d required=%d missing_ids=%d pending=%d regressions=%d"
       % (len(cats), len(REQUIRED), len(missing), len(pending), len(regressions)))
 if missing:

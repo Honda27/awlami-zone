@@ -3,7 +3,8 @@
   {
    "id": "characters",
    "name": "شخصيات",
-   "available": 124,
+   "available": 197,
+   "in_apk": 146,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -11,7 +12,8 @@
   {
    "id": "buildings",
    "name": "مبانٍ",
-   "available": 162,
+   "available": 986,
+   "in_apk": 986,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -19,7 +21,8 @@
   {
    "id": "vehicles",
    "name": "مركبات",
-   "available": 1,
+   "available": 106,
+   "in_apk": 105,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -27,7 +30,8 @@
   {
    "id": "weapons",
    "name": "أسلحة",
-   "available": 279,
+   "available": 288,
+   "in_apk": 286,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -36,6 +40,7 @@
    "id": "props",
    "name": "أثاث/عناصر",
    "available": 93,
+   "in_apk": 93,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -43,7 +48,8 @@
   {
    "id": "nature",
    "name": "طبيعة",
-   "available": 21,
+   "available": 378,
+   "in_apk": 377,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -51,7 +57,8 @@
   {
    "id": "textures",
    "name": "خامات",
-   "available": 586,
+   "available": 1184,
+   "in_apk": 1105,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -59,7 +66,8 @@
   {
    "id": "hdri",
    "name": "HDRI",
-   "available": 4,
+   "available": 5,
+   "in_apk": 5,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -68,6 +76,7 @@
    "id": "audio_ambience",
    "name": "صوت بيئة",
    "available": 0,
+   "in_apk": 0,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -76,6 +85,7 @@
    "id": "audio_sfx",
    "name": "مؤثرات صوتية",
    "available": 0,
+   "in_apk": 0,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -83,7 +93,8 @@
   {
    "id": "ui",
    "name": "واجهة",
-   "available": 332,
+   "available": 333,
+   "in_apk": 333,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -91,7 +102,8 @@
   {
    "id": "animations",
    "name": "حركات",
-   "available": 2,
+   "available": 3,
+   "in_apk": 2,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -100,6 +112,7 @@
    "id": "vfx",
    "name": "مؤثرات بصرية",
    "available": 0,
+   "in_apk": 0,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -107,7 +120,8 @@
   {
    "id": "terrain",
    "name": "تضاريس",
-   "available": 0,
+   "available": 29,
+   "in_apk": 29,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -116,6 +130,7 @@
    "id": "decals",
    "name": "ديكال",
    "available": 0,
+   "in_apk": 0,
    "connected": 0,
    "best_source": "",
    "status": "pending"
