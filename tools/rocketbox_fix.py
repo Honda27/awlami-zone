@@ -133,6 +133,27 @@ def inject_textures(glb_path, png_by_material):
             continue
         imgs[src] = {"uri": "data:image/png;base64," + base64.b64encode(hit).decode(), "mimeType": "image/png"}
         patched += 1
+    if not js.get("materials"):
+        body = None
+        for key in sorted(png_by_material):
+            if "body" in key.lower() and "color" in key.lower():
+                body = png_by_material[key]
+                break
+        if body is None and png_by_material:
+            body = png_by_material[sorted(png_by_material)[0]]
+        if body is not None:
+            imgs.append({"uri": "data:image/png;base64," + base64.b64encode(body).decode(), "mimeType": "image/png"})
+            texs.append({"source": len(imgs) - 1, "sampler": 0})
+            js["images"] = imgs
+            js["textures"] = texs
+            js.setdefault("samplers", [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}])
+            js["materials"] = [{"name": "body", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": len(texs) - 1},
+                "metallicFactor": 0.0, "roughnessFactor": 0.9}}]
+            for mesh in js.get("meshes", []):
+                for prim in mesh.get("primitives", []):
+                    prim["material"] = 0
+            patched += 1
     if patched:
         write_glb(glb_path, js, binc)
     return patched
@@ -215,6 +236,12 @@ def main():
             tp = os.path.join(wd, fn)
             try:
                 fetch(RAW + p, tp)
+                td = os.path.join(wd, "Textures")
+                os.makedirs(td, exist_ok=True)
+                try:
+                    shutil.copy2(tp, os.path.join(td, fn))
+                except Exception:
+                    pass
                 pngs[fn.rsplit(".", 1)[0]] = tga_to_png(tp, args.size)
             except Exception as e:
                 pass
