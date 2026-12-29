@@ -16,6 +16,9 @@ timeout "$LIMIT" "$G" --headless --path "$PROJ" -- --mode=solo --perf 2>&1 | tee
 RC=$?
 T1=$(date +%s)
 echo "PERF_WALL seconds=$((T1-T0)) limit=$LIMIT rc=$RC timed_out=$([ $RC -eq 124 ] && echo true || echo false)"
+echo "IMPORTED_OGG n=$(ls "$PROJ/.godot/imported" 2>/dev/null | grep -c oggvorbisstr || echo 0)"
+echo "SOURCE_OGG n=$(find "$PROJ/sfx" -name '*.ogg' 2>/dev/null | wc -l)"
+echo "IMPORT_STALE n=$(find "$PROJ/.godot/imported" -name '*.oggvorbisstr' -newer "$PROJ/sfx" 2>/dev/null | wc -l)"
 echo "PERF_LINES $(grep -ac 'PERF ' "$LOG" || true)"
 grep -aE 'PERF |WORLD_BUILD|WORLD |ZONE_CFG|PLAYER |tick=|MEM|mem_mb|nodes=' "$LOG" | tail -25
 # ٢٩-١٢: خط زمني لعدد العقد — بيورّي البناء واقف فين بالظبط مش بس إنه ما خلصش.
