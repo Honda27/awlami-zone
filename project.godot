@@ -35,6 +35,7 @@ Loading="*res://scripts/loading_screen.gd"
 Invites="*res://scripts/invite_manager.gd"
 Reconnect="*res://scripts/reconnect_manager.gd"
 ZZOvl="*res://zz_ovl.gd"
+ZZCoin="*res://zz_cointest.gd"
 
 [display]
 

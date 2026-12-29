@@ -42,6 +42,8 @@ var bot_count := 29  # ٢٩-١٢: من data/zone_modes.json (match_players - 1)�
 const RADII_DEFAULT = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
 var RADII: Array = RADII_DEFAULT.duplicate()
 var ZONE_TABLE: Array = []
+# ٢٩-١٢ (main): ضرر كل مرحلة صحة/ث — من جدول الداتا. مصدر واحد، وZONE_DPS بقى legacy.
+var ZONE_DMG: Array = []
 var ZONE_TOTAL_S := 0
 var ZONE_DMG_MIN := 0.0
 var ZONE_DMG_MAX := 0.0
@@ -53,6 +55,7 @@ const SHRINK_TIME = 35.0
 # 27-12 (main): ضرر الزون — نسبة من الصحة القصوى (١٠٠) كل ثانية، لكل مرحلة.
 # 28-12 (main): كانت [0.5, 1, 2, 4, 7, 12] = ٥٠ صحة/ث في أول مرحلة — اللي بره الدايرة
 # بيموت في ثانيتين. بقت منحنى باتل رويال: ١ · ٢ · ٥ · ١٠ · ٢٠ · ٤٠ صحة/ث.
+# ٢٩-١٢ (main): LEGACY — مش مستخدم. المصدر الوحيد بقى data/zone_modes.json → ZONE_DMG.
 const ZONE_DPS = [0.01, 0.02, 0.05, 0.10, 0.20, 0.40]
 
 var noise = FastNoiseLite.new()
@@ -5436,6 +5439,15 @@ func _load_zone_cfg() -> void:
 	ZONE_TOTAL_S = int(circ.get("total_seconds", 0))
 	ZONE_DMG_MIN = float(circ.get("damage_min", 0.0))
 	ZONE_DMG_MAX = float(circ.get("damage_max", 0.0))
+	# ٢٩-١٢ (main): الضرر بيتقرا من الجدول مرة واحدة هنا — ده المصدر الوحيد.
+	ZONE_DMG = []
+	for _i in tbl.size():
+		var _row: Dictionary = tbl[_i]
+		var _dv: float = float(_row.get("damage", -1.0))
+		if _dv < 0.0:
+			_dv = ZONE_DMG_MIN + float(_i) * (ZONE_DMG_MAX - ZONE_DMG_MIN) / maxf(1.0, float(tbl.size() - 1))
+		ZONE_DMG.append(_dv)
+		print("ZONE_DMG i=", _i, " dmg=", snappedf(_dv, 0.1), " src=", ("table" if _row.has("damage") else "linear"))
 	print("ZONE_CFG stages=", RADII.size(), " total_s=", ZONE_TOTAL_S,
 		" first_m=", snappedf(float(RADII[0]), 0.1), " last_m=", snappedf(float(RADII[RADII.size() - 1]), 0.1),
 		" dmg_min=", snappedf(ZONE_DMG_MIN, 0.1), " dmg_max=", snappedf(ZONE_DMG_MAX, 0.1))
@@ -5447,12 +5459,9 @@ func _print_zone_stage() -> void:
 	var _dmg := 0.0
 	if zone_stage < ZONE_TABLE.size():
 		_at = int((ZONE_TABLE[zone_stage] as Dictionary).get("at_seconds", 0))
-		if (ZONE_TABLE[zone_stage] as Dictionary).has("damage"):
-			_dmg = float((ZONE_TABLE[zone_stage] as Dictionary).get("damage"))
-		elif ZONE_TABLE.size() > 1:
-			# ٢٩-١٢: الجدول فيه radius/at فقط — الضرر خطي من damage_min لـdamage_max
-			# على عدد المراحل (١ → ٤٠ على ٨ مراحل = ١ · ٦٫٦ · ١٢٫١ … ٤٠).
-			_dmg = ZONE_DMG_MIN + float(zone_stage) * (ZONE_DMG_MAX - ZONE_DMG_MIN) / float(ZONE_TABLE.size() - 1)
+	# ٢٩-١٢ (main): نفس المصفوفة اللي بتطبّق — مصدر واحد للطبع والضرر.
+	if zone_stage < ZONE_DMG.size():
+		_dmg = float(ZONE_DMG[zone_stage])
 	print("ZONE_STAGE i=", zone_stage, " radius_m=", snappedf(_r, 0.1), " at_s=", _at, " dmg=", snappedf(_dmg, 0.1))
 
 
@@ -5507,7 +5516,9 @@ func _update_zone(delta):
 		zone_wall.scale = Vector3(zone_radius, 1, zone_radius)
 	# 27-12 (main): الضرر بره الزون بقى نسبة من الصحة القصوى لكل مرحلة (ZONE_DPS)
 	# بدل 1 + zone_stage*2 المسطّحة. نفس المكان ونفس الشرط — الرقم بس هو اللي اتغير.
-	var burn = 100.0 * float(ZONE_DPS[clampi(zone_stage, 0, ZONE_DPS.size() - 1)]) * delta
+	# ٢٩-١٢ (main): الضرر من ZONE_DMG (الداتا) — مش من ZONE_DPS. ZONE_DPS بقى legacy بلا استخدام.
+	var _dmg_s: float = float(ZONE_DMG[clampi(zone_stage, 0, ZONE_DMG.size() - 1)]) if ZONE_DMG.size() > 0 else 100.0 * float(ZONE_DPS[clampi(zone_stage, 0, ZONE_DPS.size() - 1)])
+	var burn = _dmg_s * delta
 	for f in fighters:
 		if not f.dead and f.air == "ground" and not over:
 			if Vector2(f.position.x, f.position.z).distance_to(zone_center) > zone_radius:

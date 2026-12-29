@@ -128,7 +128,7 @@
     "total_seconds": 960,
     "seconds_per_stage": 137,
     "damage_min": 1.0,
-    "damage_max": 40.0,
+    "damage_max": 11.0,
     "damage_unit": "hp_per_second",
     "shrink_ratio": 0.6423,
     "table": [
@@ -142,43 +142,43 @@
       "i": 1,
       "radius_m": 498.59,
       "at_seconds": 137,
-      "damage": 6.6
+      "damage": 1.0
      },
      {
       "i": 2,
       "radius_m": 320.24,
       "at_seconds": 274,
-      "damage": 12.1
+      "damage": 1.0
      },
      {
       "i": 3,
       "radius_m": 205.69,
       "at_seconds": 411,
-      "damage": 17.7
+      "damage": 2.0
      },
      {
       "i": 4,
       "radius_m": 132.12,
       "at_seconds": 549,
-      "damage": 23.3
+      "damage": 3.0
      },
      {
       "i": 5,
       "radius_m": 84.86,
       "at_seconds": 686,
-      "damage": 28.9
+      "damage": 5.0
      },
      {
       "i": 6,
       "radius_m": 54.5,
       "at_seconds": 823,
-      "damage": 34.4
+      "damage": 7.0
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage": 40.0
+      "damage": 11.0
      }
     ],
     "table_keys": {
@@ -217,7 +217,7 @@
     "total_seconds": 960,
     "seconds_per_stage": 137,
     "damage_min": 1.0,
-    "damage_max": 40.0,
+    "damage_max": 11.0,
     "damage_unit": "hp_per_second",
     "shrink_ratio": 0.6423,
     "table": [
@@ -231,43 +231,43 @@
       "i": 1,
       "radius_m": 498.59,
       "at_seconds": 137,
-      "damage": 6.6
+      "damage": 1.0
      },
      {
       "i": 2,
       "radius_m": 320.24,
       "at_seconds": 274,
-      "damage": 12.1
+      "damage": 1.0
      },
      {
       "i": 3,
       "radius_m": 205.69,
       "at_seconds": 411,
-      "damage": 17.7
+      "damage": 2.0
      },
      {
       "i": 4,
       "radius_m": 132.12,
       "at_seconds": 549,
-      "damage": 23.3
+      "damage": 3.0
      },
      {
       "i": 5,
       "radius_m": 84.86,
       "at_seconds": 686,
-      "damage": 28.9
+      "damage": 5.0
      },
      {
       "i": 6,
       "radius_m": 54.5,
       "at_seconds": 823,
-      "damage": 34.4
+      "damage": 7.0
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage": 40.0
+      "damage": 11.0
      }
     ],
     "table_keys": {
@@ -306,7 +306,7 @@
     "total_seconds": 960,
     "seconds_per_stage": 137,
     "damage_min": 1.0,
-    "damage_max": 40.0,
+    "damage_max": 11.0,
     "damage_unit": "hp_per_second",
     "shrink_ratio": 0.6423,
     "table": [
@@ -320,43 +320,43 @@
       "i": 1,
       "radius_m": 498.59,
       "at_seconds": 137,
-      "damage": 6.6
+      "damage": 1.0
      },
      {
       "i": 2,
       "radius_m": 320.24,
       "at_seconds": 274,
-      "damage": 12.1
+      "damage": 1.0
      },
      {
       "i": 3,
       "radius_m": 205.69,
       "at_seconds": 411,
-      "damage": 17.7
+      "damage": 2.0
      },
      {
       "i": 4,
       "radius_m": 132.12,
       "at_seconds": 549,
-      "damage": 23.3
+      "damage": 3.0
      },
      {
       "i": 5,
       "radius_m": 84.86,
       "at_seconds": 686,
-      "damage": 28.9
+      "damage": 5.0
      },
      {
       "i": 6,
       "radius_m": 54.5,
       "at_seconds": 823,
-      "damage": 34.4
+      "damage": 7.0
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage": 40.0
+      "damage": 11.0
      }
     ],
     "table_keys": {
@@ -415,7 +415,7 @@
     "total_seconds": 960,
     "seconds_per_stage": 137,
     "damage_min": 1.0,
-    "damage_max": 40.0,
+    "damage_max": 11.0,
     "damage_unit": "hp_per_second",
     "shrink_ratio": 0.6423,
     "table": [
@@ -429,43 +429,43 @@
       "i": 1,
       "radius_m": 498.59,
       "at_seconds": 137,
-      "damage": 6.6
+      "damage": 1.0
      },
      {
       "i": 2,
       "radius_m": 320.24,
       "at_seconds": 274,
-      "damage": 12.1
+      "damage": 1.0
      },
      {
       "i": 3,
       "radius_m": 205.69,
       "at_seconds": 411,
-      "damage": 17.7
+      "damage": 2.0
      },
      {
       "i": 4,
       "radius_m": 132.12,
       "at_seconds": 549,
-      "damage": 23.3
+      "damage": 3.0
      },
      {
       "i": 5,
       "radius_m": 84.86,
       "at_seconds": 686,
-      "damage": 28.9
+      "damage": 5.0
      },
      {
       "i": 6,
       "radius_m": 54.5,
       "at_seconds": 823,
-      "damage": 34.4
+      "damage": 7.0
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage": 40.0
+      "damage": 11.0
      }
     ],
     "table_keys": {
@@ -512,7 +512,7 @@
     "total_seconds": 960,
     "seconds_per_stage": 137,
     "damage_min": 1.0,
-    "damage_max": 40.0,
+    "damage_max": 11.0,
     "damage_unit": "hp_per_second",
     "shrink_ratio": 0.6423,
     "table": [
@@ -526,43 +526,43 @@
       "i": 1,
       "radius_m": 498.59,
       "at_seconds": 137,
-      "damage": 6.6
+      "damage": 1.0
      },
      {
       "i": 2,
       "radius_m": 320.24,
       "at_seconds": 274,
-      "damage": 12.1
+      "damage": 1.0
      },
      {
       "i": 3,
       "radius_m": 205.69,
       "at_seconds": 411,
-      "damage": 17.7
+      "damage": 2.0
      },
      {
       "i": 4,
       "radius_m": 132.12,
       "at_seconds": 549,
-      "damage": 23.3
+      "damage": 3.0
      },
      {
       "i": 5,
       "radius_m": 84.86,
       "at_seconds": 686,
-      "damage": 28.9
+      "damage": 5.0
      },
      {
       "i": 6,
       "radius_m": 54.5,
       "at_seconds": 823,
-      "damage": 34.4
+      "damage": 7.0
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 960,
-      "damage": 40.0
+      "damage": 11.0
      }
     ],
     "table_keys": {
@@ -608,7 +608,7 @@
     "total_seconds": 480,
     "seconds_per_stage": 69,
     "damage_min": 1.0,
-    "damage_max": 40.0,
+    "damage_max": 11.0,
     "damage_unit": "hp_per_second",
     "shrink_ratio": 0.6423,
     "table": [
@@ -622,43 +622,43 @@
       "i": 1,
       "radius_m": 498.59,
       "at_seconds": 69,
-      "damage": 6.6
+      "damage": 1.0
      },
      {
       "i": 2,
       "radius_m": 320.24,
       "at_seconds": 137,
-      "damage": 12.1
+      "damage": 1.0
      },
      {
       "i": 3,
       "radius_m": 205.69,
       "at_seconds": 206,
-      "damage": 17.7
+      "damage": 2.0
      },
      {
       "i": 4,
       "radius_m": 132.12,
       "at_seconds": 274,
-      "damage": 23.3
+      "damage": 3.0
      },
      {
       "i": 5,
       "radius_m": 84.86,
       "at_seconds": 343,
-      "damage": 28.9
+      "damage": 5.0
      },
      {
       "i": 6,
       "radius_m": 54.5,
       "at_seconds": 411,
-      "damage": 34.4
+      "damage": 7.0
      },
      {
       "i": 7,
       "radius_m": 35.0,
       "at_seconds": 480,
-      "damage": 40.0
+      "damage": 11.0
      }
     ],
     "table_keys": {
@@ -716,7 +716,7 @@
      "total_seconds": 960,
      "seconds_per_stage": 137,
      "damage_min": 1.0,
-     "damage_max": 40.0,
+     "damage_max": 11.0,
      "damage_unit": "hp_per_second",
      "shrink_ratio": 0.6555,
      "table": [
@@ -730,43 +730,43 @@
        "i": 1,
        "radius_m": 440.99,
        "at_seconds": 137,
-       "damage": 6.6
+       "damage": 1.0
       },
       {
        "i": 2,
        "radius_m": 289.07,
        "at_seconds": 274,
-       "damage": 12.1
+       "damage": 1.0
       },
       {
        "i": 3,
        "radius_m": 189.48,
        "at_seconds": 411,
-       "damage": 17.7
+       "damage": 2.0
       },
       {
        "i": 4,
        "radius_m": 124.21,
        "at_seconds": 549,
-       "damage": 23.3
+       "damage": 3.0
       },
       {
        "i": 5,
        "radius_m": 81.42,
        "at_seconds": 686,
-       "damage": 28.9
+       "damage": 5.0
       },
       {
        "i": 6,
        "radius_m": 53.37,
        "at_seconds": 823,
-       "damage": 34.4
+       "damage": 7.0
       },
       {
        "i": 7,
        "radius_m": 35.0,
        "at_seconds": 960,
-       "damage": 40.0
+       "damage": 11.0
       }
      ],
      "table_keys": {
