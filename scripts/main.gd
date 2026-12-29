@@ -1520,7 +1520,8 @@ func _sdcap() -> void:
 		return
 	player.global_position = Vector3(_pos.x, height_at(_pos.x, _pos.y) + 1.2, _pos.y)
 	player.velocity = Vector3.ZERO
-	for _i in 10:
+	# ٢٩-١٢: كان ١٠ فريم — الكاميرا ما كانتش استقرت والجسم كان في الكادر.
+	for _i in 30:
 		await get_tree().process_frame
 	for _l in get_tree().get_nodes_in_group("sun"):
 		if _l is DirectionalLight3D:
