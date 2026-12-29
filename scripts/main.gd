@@ -2955,6 +2955,9 @@ func _setup_modes() -> void:
 		" cap=", director.player_cap(), " secs=", director.match_seconds(), " ranked=", director.is_ranked(),
 		" chosen=", (fam != "" or str(Engine.get_meta("awlamy_mode", "")) != ""))
 	Net.max_players = director.player_cap()
+	# ٢٩-١٢ (main): مصدر سقف اللاعبين لازم ينطق — fallback في اللوج = إنذار مش حالة عادية.
+	var _cap_src := "data" if Net.max_players > 0 else "fallback"
+	print("PLAYERS_CAP source=", _cap_src, " value=", Net.max_players)
 	chal_tracker = load("res://scripts/challenges/challenge_tracker.gd").new()
 	print("CHAL ready=", chal_tracker.setup(), " lvl=", chal_tracker.season_level())
 	chal_rewards = load("res://scripts/challenges/challenge_rewards.gd").new()

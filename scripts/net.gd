@@ -2,9 +2,11 @@ extends Node
 # الشبكة: السيرفر هو الحكم في الدم واللوت والدايرة والبوتات
 
 var PORT: int = 24545  # من data/zone_modes.json (net.enet_port)
-const MAX_PLAYERS = 100
-# 29-12: السقف بييجي من data/zone_modes.json (MatchDirector) — الثابت ده fallback بس.
+const MAX_PLAYERS = 30
+# ٢٩-١٢ (main): الـfallback كان ١٠٠ — رقم من عالم تاني. لو الداتا ما اتقرتش اللعبة
+# كانت بتفتح ١٠٠ لاعب. بقى ٣٠ مطابق للشغال، وبيطبع نفسه في أول التشغيل.
 var max_players := MAX_PLAYERS
+var _cap_printed := false
 # 27-12: كل أسماء الأسلحة اللي اللعبة بتستخدمها — find() مايرجعش -1 فيكسر البتات.
 const WEAPON_IDS = ["pistol", "ar", "smg", "sniper", "shotgun", "lmg"]
 const AIRS = ["ground", "plane", "fall", "chute"]
