@@ -2123,7 +2123,9 @@ func _ready():
 	zone_radius = float(RADII[0])
 	from_radius = zone_radius
 	_print_zone_stage()
-	_perf_on = DiagLog.query_param("perf") == "1"
+	# ٢٩-١٢ (مهند): ?perf=1 بيشتغل على الويب بس لأن query_param بيرجّع "" على الديسكتوب/الموبايل
+	# (diag_log.gd:34). عشان السطر يطلع على الجهاز: --perf كـuser arg.
+	_perf_on = DiagLog.query_param("perf") == "1" or OS.get_cmdline_user_args().has("--perf")
 	# 27-12 (main): تشخيص — ?time_scale=8 في رابط الويب. مفيش باراميتر ⇒ اللعبة زي ما هي.
 	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
 		var _ts := str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('time_scale')", true))
