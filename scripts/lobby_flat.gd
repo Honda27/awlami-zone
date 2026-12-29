@@ -675,7 +675,7 @@ func _draw() -> void:
 	_txt(Vector2(fx, fy - 10), _c1, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
 	_txt(Vector2(fx + 21, fy - 10), "/", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	_txt(Vector2(fx + 33, fy - 10), _c2, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
-	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
+	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — مش شغال", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
 	print("FRIENDS drawn=", _fr, " cap=", _cap, " left=", _c1, " right=", _c2, " text=", _c1, "/", _c2, " cp_left=", _c1.unicode_at(0), " cp_right=", _c2.unicode_at(0), " x_left=", fx, " x_right=", fx + 33)
 	for i in _fr:
 		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
@@ -688,7 +688,10 @@ func _draw() -> void:
 		else:
 			draw_circle(Vector2(fx + 27, fy + 27 + float(i) * 62.0), 18, Color(0.22, 0.20, 0.17))
 		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), str(_rn0[i]), 17, TEXT)
-		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), "أونلاين · جاهز", 12, Color(0.55, 0.75, 0.5))
+		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), "مش شغال", 12, Color(0.62, 0.45, 0.35))
+	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
+	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "الأصحاب مش شغال — مفيش حسابات لسه", 12, Color(0.62, 0.45, 0.35), HORIZONTAL_ALIGNMENT_LEFT, 236)
+	print("FRIENDS_PANEL state=disabled label=\"مش شغال\"")
 	print("LOBBY_GEOM friends_row0=", Rect2(fx, fy, 236, 54), " face_tex=", (_faces[0] != null if _faces.size() > 0 else false))
 	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
