@@ -78,3 +78,9 @@ Open Database License (ODbL) v1.0 — https://www.openstreetmap.org/copyright
 - المصدر: `https://opengameart.org/sites/default/files/Buildings%20pack%20by%20%40Quaternius_0.zip`
 - المحتوى: ١٠ مبانٍ (House · House2-5 · Flat · Flat2 · Shop · Bank · Hospital) بصيغ OBJ/FBX/Blend + ٦ تكستشرات.
 - التحويل: `tools/obj2glb.py` (بايثون قياسي، مفيش بلندر على البوكس) → `models/buildings/quaternius/*.glb` + `Textures/`.
+
+## Audio — The Essential Retro Video Game Sound Effects Collection (512 sounds)
+- License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+- Author: Juhani Junkala (SubspaceAudio) · source: https://opengameart.org/content/512-sound-effects-8-bit-style
+- Ambience files: CC0 · syncopika et al. (each row in data/audio_catalog.json names its source_page and author)
+- Fetched by tools/fetch_audio.sh into assets/audio/<category>/ (521 files, 49,279,360 bytes).
