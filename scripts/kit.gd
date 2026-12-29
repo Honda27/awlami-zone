@@ -26,7 +26,7 @@ class Batch:
 			colliders.append([Transform3D(basis, center), size])
 
 
-static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
+static func commit(b: Batch, parent: Node3D, mats: Dictionary, opts := {}) -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = "KitBody"
 	var _kit_meshes := 0
@@ -54,23 +54,32 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
 	# بنتقاسم المورد بالمقاس: نفس النودز، نفس الأشكال، نفس التصادم بالحرف.
 	# (كل مقارنة هنا ببذرة ثابتة --seed=12345 — من غيرها الأرقام باطلة.)
 	var _shape_by_size := {}
-	for c in b.colliders:
-		var _sz: Vector3 = c[1]
-		var _key := Vector3(snappedf(_sz.x, 0.001), snappedf(_sz.y, 0.001), snappedf(_sz.z, 0.001))
-		var _shape: BoxShape3D
-		if _shape_by_size.has(_key):
-			_shape = _shape_by_size[_key]
-		else:
-			_shape = BoxShape3D.new()
-			_shape.size = _key
-			_shape_by_size[_key] = _shape
-		var cs := CollisionShape3D.new()
-		cs.shape = _shape
-		cs.transform = c[0]
-		body.add_child(cs)
+	var _stream: bool = bool(opts.get("stream", false))
+	if _stream:
+		# ٢٩-١٢: نفس البيانات، بس الأشكال بتتولد حول اللاعب بدل مرة واحدة.
+		var st := Streamer.new()
+		st.name = "KitColliders"
+		body.add_child(st)
+		st.setup(b.colliders, float(opts.get("radius", STREAM_RADIUS)), int(opts.get("budget", STREAM_BUDGET)), opts.get("game", null))
+		_shape_by_size = st.shapes
+	else:
+		for c in b.colliders:
+			var _sz: Vector3 = c[1]
+			var _key := Vector3(snappedf(_sz.x, 0.001), snappedf(_sz.y, 0.001), snappedf(_sz.z, 0.001))
+			var _shape: BoxShape3D
+			if _shape_by_size.has(_key):
+				_shape = _shape_by_size[_key]
+			else:
+				_shape = BoxShape3D.new()
+				_shape.size = _key
+				_shape_by_size[_key] = _shape
+			var cs := CollisionShape3D.new()
+			cs.shape = _shape
+			cs.transform = c[0]
+			body.add_child(cs)
 	print("KIT_SHARE boxes=", b.colliders.size(), " unique_shapes=", _shape_by_size.size(),
 		" unique_meshes=", _kit_meshes, " unique_materials=", b.boxes.size(), " verts=", _kit_verts,
-		" mesh_bytes=", _kit_bytes)
+		" mesh_bytes=", _kit_bytes, " mode=", ("stream" if _stream else "all"))
 	parent.add_child(body)
 	return body
 
@@ -233,3 +242,225 @@ static func house(b: Batch, origin: Vector3, w: int, d: int, floors: int, rng: R
 		"door_h": DOOR_H,
 		"door_w": DOOR_W,
 	}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ٢٩-١٢ (main ١١:٣٧): الكولایدر كان بيتولد كله مرة واحدة ⇒ OOM في scene=full.
+# الميش بيفضل زي ما هو (العرض رخيص)، والكولایدر بيتولد حول اللاعب جوه ٨٠ م بس،
+# بميزانية ٥٠ شكل/فريم. البيانات (Transform + المقاس) بتتبني مرة واحدة.
+# ═══════════════════════════════════════════════════════════════════════════
+const STREAM_RADIUS := 80.0
+const STREAM_DROP := 100.0
+const STREAM_BUDGET := 50
+const STREAM_CELL := 20.0
+
+
+class Streamer extends Node3D:
+	var boxes: Array = []          # [[Transform3D, Vector3], ...]
+	var shapes := {}               # Vector3(مقاس مقرّب) -> BoxShape3D
+	var keys: Array = []           # مقاس مقرّب لكل صندوق (نفس ترتيب boxes)
+	var grid := {}                 # Vector2i -> Array[int]
+	var active := {}               # int -> CollisionShape3D
+	var radius := 80.0
+	var drop_radius := 100.0
+	var budget := 50
+	var game: Node = null
+	var player: Node3D = null
+	var max_frame_added := 0
+	var total_added := 0
+	var total_removed := 0
+	var _add_q: Array = []
+	var _rem_q: Array = []
+	var _last_pos := Vector3(1e9, 1e9, 1e9)
+	var _reports := 0
+
+	func setup(list: Array, r: float, bud: int, g: Node) -> void:
+		boxes = list
+		radius = r
+		budget = bud
+		game = g
+		for i in boxes.size():
+			var sz: Vector3 = boxes[i][1]
+			var key := Vector3(snappedf(sz.x, 0.001), snappedf(sz.y, 0.001), snappedf(sz.z, 0.001))
+			if not shapes.has(key):
+				var s := BoxShape3D.new()
+				s.size = key
+				shapes[key] = s
+			keys.append(key)
+			var xf: Transform3D = boxes[i][0]
+			var cell := Vector2i(floori(xf.origin.x / STREAM_CELL), floori(xf.origin.z / STREAM_CELL))
+			if not grid.has(cell):
+				grid[cell] = []
+			(grid[cell] as Array).append(i)
+		print("KIT_STREAM_SETUP boxes=", boxes.size(), " cells=", grid.size(),
+			" unique_shapes=", shapes.size(), " radius_m=", radius, " drop_m=", drop_radius,
+			" budget_per_frame=", budget, " cell_m=", STREAM_CELL)
+
+	func _plan(pp: Vector3) -> void:
+		var want := {}
+		var r2 := radius * radius
+		var x0 := floori((pp.x - radius) / STREAM_CELL)
+		var x1 := floori((pp.x + radius) / STREAM_CELL)
+		var z0 := floori((pp.z - radius) / STREAM_CELL)
+		var z1 := floori((pp.z + radius) / STREAM_CELL)
+		for cx in range(x0, x1 + 1):
+			for cz in range(z0, z1 + 1):
+				var cell := Vector2i(cx, cz)
+				if not grid.has(cell):
+					continue
+				for i in (grid[cell] as Array):
+					var o: Vector3 = (boxes[i][0] as Transform3D).origin
+					if Vector2(o.x - pp.x, o.z - pp.z).length_squared() <= r2:
+						want[i] = true
+		_add_q.clear()
+		_rem_q.clear()
+		for i in want.keys():
+			if not active.has(i):
+				_add_q.append(i)
+		var d2 := drop_radius * drop_radius
+		for j in active.keys():
+			if want.has(j):
+				continue
+			var oj: Vector3 = (boxes[j][0] as Transform3D).origin
+			if Vector2(oj.x - pp.x, oj.z - pp.z).length_squared() > d2:
+				_rem_q.append(j)
+
+	func _add_one(i: int) -> void:
+		var cs := CollisionShape3D.new()
+		cs.shape = shapes[keys[i]]
+		cs.transform = boxes[i][0]
+		add_child(cs)
+		active[i] = cs
+
+	func settle(pp: Vector3) -> int:
+		# بيستقر فورًا من غير ميزانية — للقياس بس.
+		_plan(pp)
+		for i in _add_q:
+			if not active.has(i):
+				_add_one(i)
+		_add_q.clear()
+		for j in _rem_q:
+			if active.has(j):
+				(active[j] as CollisionShape3D).queue_free()
+				active.erase(j)
+		_rem_q.clear()
+		return active.size()
+
+	func _process(_dt: float) -> void:
+		if player == null or not is_instance_valid(player):
+			if game != null and game.get("player") != null:
+				player = game.get("player")
+			if player == null:
+				return
+		var pp := player.global_position
+		if _add_q.is_empty() and _rem_q.is_empty():
+			if Vector2(pp.x - _last_pos.x, pp.z - _last_pos.z).length() < 8.0:
+				return
+			_plan(pp)
+			_last_pos = pp
+		var added := 0
+		while added < budget and not _add_q.is_empty():
+			var i: int = _add_q.pop_back()
+			if active.has(i):
+				continue
+			_add_one(i)
+			added += 1
+			total_added += 1
+		var removed := 0
+		while removed < budget and not _rem_q.is_empty():
+			var j: int = _rem_q.pop_back()
+			if active.has(j):
+				(active[j] as CollisionShape3D).queue_free()
+				active.erase(j)
+				removed += 1
+				total_removed += 1
+		if added > max_frame_added:
+			max_frame_added = added
+		if _add_q.is_empty() and _rem_q.is_empty() and _reports < 40:
+			_reports += 1
+			print("KIT_STREAM settled active=", active.size(), " total_added=", total_added,
+				" total_removed=", total_removed, " max_frame_added=", max_frame_added,
+				" budget=", budget, " nodes=", get_child_count())
+
+
+# ٢٩-١٢: مقارنة شعاع-بشعاع بين الكولایدر الكامل والمتدفق — جوه نفس العملية، بذرة 12345.
+# شرط التشغيل: --kitstream بس (من city.gd).
+static func stream_ray_check(tree: SceneTree, parent: Node3D, boxes: Array, from: Vector3) -> void:
+	var rays: Array = []
+	for i in 100:
+		var gx := from.x + (float(i % 10) - 4.5) * 12.0
+		var gz := from.z + (float(int(i / 10)) - 4.5) * 12.0
+		rays.append([Vector3(gx, from.y + 40.0, gz), Vector3(gx, from.y - 60.0, gz)])
+	for i in 100:
+		var a := TAU * float(i) / 100.0
+		var o := Vector3(from.x, from.y + 1.5, from.z)
+		rays.append([o, o + Vector3(cos(a) * 80.0, 0.0, sin(a) * 80.0)])
+	var ref := StaticBody3D.new()
+	ref.name = "KitRef"
+	var sh := {}
+	for c in boxes:
+		var sz: Vector3 = c[1]
+		var key := Vector3(snappedf(sz.x, 0.001), snappedf(sz.y, 0.001), snappedf(sz.z, 0.001))
+		var s2: BoxShape3D
+		if sh.has(key):
+			s2 = sh[key]
+		else:
+			s2 = BoxShape3D.new()
+			s2.size = key
+			sh[key] = s2
+		var cs := CollisionShape3D.new()
+		cs.shape = s2
+		cs.transform = c[0]
+		ref.add_child(cs)
+	parent.add_child(ref)
+	await tree.physics_frame
+	await tree.physics_frame
+	var a_hits := _cast_all(parent, rays)
+	ref.queue_free()
+	await tree.physics_frame
+	var st := Streamer.new()
+	st.setup(boxes, STREAM_RADIUS, 100000, null)
+	parent.add_child(st)
+	var n_active := st.settle(from)
+	await tree.physics_frame
+	await tree.physics_frame
+	var b_hits := _cast_all(parent, rays)
+	var matched := 0
+	var mismatch := 0
+	var beyond := 0
+	var first_bad := ""
+	for i in rays.size():
+		var ha: bool = a_hits[i][0]
+		var hb: bool = b_hits[i][0]
+		var da: float = a_hits[i][1]
+		var db: float = b_hits[i][1]
+		if ha and da > STREAM_RADIUS:
+			beyond += 1
+			continue
+		if ha == hb and (not ha or absf(da - db) <= 0.05):
+			matched += 1
+		else:
+			mismatch += 1
+			if first_bad == "":
+				var _rp: Vector3 = a_hits[i][2]
+				var _sp: Vector3 = b_hits[i][2]
+				first_bad = "ray=%d ref_hit=%s ref_d=%.2f ref_hdist=%.1f stream_hit=%s stream_d=%.2f stream_hdist=%.1f" % [i, str(ha), da, Vector2(_rp.x - from.x, _rp.z - from.z).length(), str(hb), db, Vector2(_sp.x - from.x, _sp.z - from.z).length()]
+	print("KIT_STREAM_RAYS n=", rays.size(), " matched=", matched, " mismatch=", mismatch,
+		" beyond80=", beyond, " active=", n_active, " radius_m=", STREAM_RADIUS,
+		" seed=12345 ok=", (mismatch == 0))
+	if mismatch > 0:
+		print("KIT_STREAM_RAYS first_mismatch ", first_bad)
+	st.queue_free()
+
+
+static func _cast_all(parent: Node3D, rays: Array) -> Array:
+	var ss := parent.get_world_3d().direct_space_state
+	var out: Array = []
+	for r in rays:
+		var q := PhysicsRayQueryParameters3D.create(r[0], r[1])
+		var hit := ss.intersect_ray(q)
+		if hit.is_empty():
+			out.append([false, 0.0, Vector3.ZERO])
+		else:
+			out.append([true, (hit["position"] as Vector3).distance_to(r[0]), hit["position"]])
+	return out
