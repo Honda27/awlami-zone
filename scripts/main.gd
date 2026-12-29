@@ -4082,18 +4082,20 @@ func _finish(victory: bool, rank: int):
 
 
 func _frames4() -> void:
-	# ٢٩-١٢: أربع كوادر من رندر حقيقي عبر get_viewport.
-	# النسخة الأولى كانت coroutine بتتنادى بـcall_deferred — الكوروتين ما اشتغلش
-	# (AUTO_START طبع frames4=true ومفيش FRAME_SAVED). المؤقتات المربوطة مباشرة أضمن.
+	# ٣٠-١٢: الجذر هو اللي يعيش. main.gd بيتحرّر جوه Net.start_match()
+	# (reload_current_scene)، فمؤقتات مربوطة بـself كانت بتضيع. العقدة بتتحط تحت root.
 	var tr := get_tree()
 	if tr == null:
 		print("FRAME_PLAN armed=0 why=no_tree")
 		return
-	tr.create_timer(2.0).timeout.connect(_save_frame.bind("lobby"))
-	tr.create_timer(6.0).timeout.connect(_save_frame.bind("plane"))
-	tr.create_timer(14.0).timeout.connect(_save_frame.bind("chute"))
-	tr.create_timer(30.0).timeout.connect(_save_frame.bind("ground"))
-	print("FRAME_PLAN armed=4 at_ms=", Time.get_ticks_msec())
+	if Engine.get_meta("awlamy_frames4_armed", false):
+		print("FRAME_PLAN armed=0 why=already")
+		return
+	Engine.set_meta("awlamy_frames4_armed", true)
+	var fg: Node = load("res://scripts/frame_grabber.gd").new()
+	fg.name = "FrameGrabber"
+	tr.root.add_child.call_deferred(fg)
+	print("FRAME_PLAN armed=4 node=root at_ms=", Time.get_ticks_msec())
 
 
 func _save_frame(nm: String) -> void:
