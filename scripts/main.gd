@@ -1521,7 +1521,7 @@ func _sdcap() -> void:
 	player.global_position = Vector3(_pos.x, height_at(_pos.x, _pos.y) + 1.2, _pos.y)
 	player.velocity = Vector3.ZERO
 	# ٢٩-١٢: كان ١٠ فريم — الكاميرا ما كانتش استقرت والجسم كان في الكادر.
-	for _i in 30:
+	for _i in 16:
 		await get_tree().process_frame
 	for _l in get_tree().get_nodes_in_group("sun"):
 		if _l is DirectionalLight3D:
@@ -2100,7 +2100,7 @@ func _ready():
 		# 23-12: كادر الـHUD على ٣٩٠×٨٤٤ — بيدخل الماتش لوحده ويصوّر ويخرج.
 		# 23-12: --endshot كان ناقص من القايمة، فالتشغيل بيه كان بيفضل واقف في المنيو
 		# ومش بيدخل الماتش أصلًا (اتأكدت من لوج فاضي: 53 سطر ومفيش LOADING hidden).
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
