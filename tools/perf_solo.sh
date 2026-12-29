@@ -8,6 +8,14 @@ PROJ=${ZONE_PROJ:-$(pwd)}
 LIMIT=${PERF_LIMIT:-420}
 LOG=${PERF_LOG:-/tmp/perf_solo.log}
 mkdir -p /tmp/run-out
+# ٢٩-١٢: بوابة صحة القياس — أي رقم على شجرة مش مستوردة مرفوض.
+OGG=$(ls "$PROJ/.godot/imported" 2>/dev/null | grep -c oggvorbisstr || true)
+SCN=$(ls "$PROJ/.godot/imported" 2>/dev/null | grep -c '\.scn$' || true)
+echo "IMPORT_CHECK oggvorbisstr=$OGG scenes=$SCN"
+if [ "${OGG:-0}" -eq 0 ] || [ "${SCN:-0}" -eq 0 ]; then
+  echo "IMPORT_CHECK FAIL: الشجرة مش مستوردة (oggvorbisstr=$OGG scenes=$SCN) — مفيش قياس على شجرة مكسورة"
+  exit 1
+fi
 echo "PERF_BIN $G"
 echo "PERF_PROJ $PROJ"
 echo "PERF_HEAD $(cd "$PROJ" && git rev-parse --short HEAD 2>/dev/null || echo unknown)"
