@@ -4541,10 +4541,12 @@ func _make_environment():
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_density = 1.0
 	env.fog_depth_begin = 250.0
-	env.fog_depth_end = 14000.0
+	# ٢٩-١٢ (main ١:٣٤): الأفق كان انتقاله في ٣ بكسل (مقيس بالبكسل) والسماء بتشبع لـ231.
+	# الضباب بقى يمس السما بالكامل ويتقفل على ٢٦٠٠ م — نفس اللون، بس التدرّج يبان.
+	env.fog_depth_end = 2600.0
 	env.fog_depth_curve = 1.6
-	env.fog_aerial_perspective = 0.40
-	env.fog_sky_affect = 0.35
+	env.fog_aerial_perspective = 0.55
+	env.fog_sky_affect = 1.0
 	env.glow_enabled = true
 	var we = WorldEnvironment.new()
 	we.environment = env
