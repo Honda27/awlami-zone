@@ -136,8 +136,9 @@ func _layout_buttons() -> void:
 		_menutest()
 
 func _touch_test() -> void:
-	# headless بيدي ٦٤×٦٤ — بنفرض مقاس الشاشة قبل ما نحسب إحداثيات اللمس.
-	get_window().size = Vector2i(844, 390)
+	# ٢٩-١٢: التثبيت على ٨٤٤×٣٩٠ اتشال — كان اللمس محسوب لمقاس واحد بس.
+	# الحساب بقى من مقاس النافذة الحقيقي وقت اللمس.
+	print("TOUCH_WIN size=", get_window().size, " viewport=", get_viewport().get_visible_rect().size)
 	for _i in 18:
 		await get_tree().process_frame
 	if _btn_start == null:
@@ -607,14 +608,15 @@ func _draw() -> void:
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
 	_txt(Vector2(w - 286, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)  # ٢٩-١٢: كان تحت ☰
 	print("HERO_TIER name=\"", _tier_name(), "\" len=", _tier_name().length(), " rp=", _rp, " next=", _rp_next)
-	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
+	# ٢٩-١٢: الرتبة والعملات في سطر لوحدهم تحت الشريط (٦٢–٩٢) — مش مدسوسين مع الاسم والموسم.
+	_txt(Vector2(w - 22, 62), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	# ٢٩-١٢: «/» كانت بتتقري معكوسة في RTL — بقت «من».
-	_txt(Vector2(w - 470, 48), _ar(str(_rp)) + " من " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 230)
+	_txt(Vector2(w - 22, 78), _ar(str(_rp)) + " من " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	_txt(Vector2(w * 0.5 - 250, 34), _season_line(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
-	_txt(Vector2(18, 34), _ar(str(_coins)), 24, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)
+	_txt(Vector2(18, 62), _ar(str(_coins)), 24, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)
 	# ٢٩-١٢: الأيقونة كانت جلايف ناقص في الخط (مربع فاضي) — بقت دايرة مرسومة.
-	draw_circle(Vector2(132, 26), 10.0, Color(0.85, 0.70, 0.32))
-	draw_circle(Vector2(132, 26), 7.0, Color(0.62, 0.48, 0.18))
+	draw_circle(Vector2(132, 54), 10.0, Color(0.85, 0.70, 0.32))
+	draw_circle(Vector2(132, 54), 7.0, Color(0.62, 0.48, 0.18))
 	# شريط الأحداث
 	var eb := Rect2(0, 58, w, 30)
 	_box(eb, Color(0.09, 0.07, 0.06, 0.95))
@@ -691,7 +693,8 @@ func _draw() -> void:
 	draw_rect(br, FIRE, true)
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(w * 0.5, h - 4), "v0.9.14 · HPI by HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)  # ٢٩-١٢: كان لازق في الزرار
+	# ٢٩-١٢: كان على h-4 فآخره ١٢ بكسل بره الشاشة على المقاسين. بقى h-20 (آخره h-4).
+	_txt(Vector2(w * 0.5, h - 20), "v0.9.14 · HPI by HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)  # ٢٩-١٢: كان لازق في الزرار
 
 
 var _btn_menu: Button = null
