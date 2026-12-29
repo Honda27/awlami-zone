@@ -1111,6 +1111,53 @@ func make_sidewalks() -> void:
 	print("SIDEWALK roads=", district_roads.size(), " pieces=", xf.size(), " width_m=1.2 height_m=0.15 draws=1")
 
 
+func scan_streetlights() -> void:
+	# ٢٩-١٢ (main ٦:٢١): القياس من الشجرة — عدد النسخ من كل MultiMesh، والمسافة
+	# الفعلية بين كل رأس وطرف أقرب ذراع. مفيش رقم مكتوب هنا.
+	var cnt := {}
+	var nodes := {}
+	for nm in ["LightPoles", "LightBases", "LightArms", "LightHeads"]:
+		cnt[nm] = 0
+		nodes[nm] = 0
+	for nd in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var mmi := nd as MultiMeshInstance3D
+		var nm2 := str(mmi.name)
+		if not cnt.has(nm2):
+			continue
+		nodes[nm2] = int(nodes[nm2]) + 1
+		if mmi.multimesh != null:
+			cnt[nm2] = int(cnt[nm2]) + mmi.multimesh.instance_count
+	var heads: Array = []
+	var arms: Array = []
+	for nd2 in H.find_children("*", "MultiMeshInstance3D", true, false):
+		var m2 := (nd2 as MultiMeshInstance3D)
+		if m2.multimesh == null:
+			continue
+		var nm3 := str(m2.name)
+		if nm3 == "LightHeads":
+			for i in m2.multimesh.instance_count:
+				heads.append(m2.multimesh.get_instance_transform(i).origin)
+		elif nm3 == "LightArms":
+			for i in m2.multimesh.instance_count:
+				var xf: Transform3D = m2.multimesh.get_instance_transform(i)
+				arms.append(xf.origin + xf.basis.z.normalized() * (xf.basis.get_scale().z * 0.5))
+	var max_gap := 0.0
+	var sum_gap := 0.0
+	var paired := 0
+	for hp in heads:
+		var best := 1e9
+		for ap in arms:
+			var dd: float = (hp as Vector3).distance_to(ap as Vector3)
+			if dd < best:
+				best = dd
+		if best < 1e8:
+			paired += 1
+			sum_gap += best
+			max_gap = maxf(max_gap, best)
+	var draws := int(nodes["LightPoles"]) + int(nodes["LightBases"]) + int(nodes["LightArms"]) + int(nodes["LightHeads"])
+	print("STREETLAMP poles=", cnt["LightPoles"], " bases=", cnt["LightBases"], " arms=", cnt["LightArms"], " heads=", cnt["LightHeads"], " paired_heads=", paired, " max_gap_m=", snappedf(max_gap, 0.01), " mean_gap_m=", snappedf(sum_gap / float(maxi(paired, 1)), 0.01), " draws=", draws, " src=tree_scan")
+
+
 func make_streetlights() -> void:
 	# ٢٨-١٢ (main ١٨:٣٧): أعمدة نور على الأرصفة كل ٢٨ م — عمود + رأس مضيء، نداءين.
 	if district_roads.is_empty():
@@ -1131,8 +1178,19 @@ func make_streetlights() -> void:
 	hm.emission_enabled = true
 	hm.emission = Color(1.0, 0.88, 0.62)
 	hm.emission_energy_multiplier = 1.4
+	# ٢٩-١٢ (main ٦:٢١): العمود كان شرطة واقفة بلا قاعدة ولا ذراع — الرأس طاير جنبه.
+	# دلوقتي: قاعدة (بلينث) على الأرض + ذراع أفقي من قمة العمود للرأس.
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 0.26
+	base_mesh.bottom_radius = 0.34
+	base_mesh.height = 0.60
+	base_mesh.radial_segments = 8
+	var arm_mesh := BoxMesh.new()
+	arm_mesh.size = Vector3(0.09, 0.09, 1.0)
 	var pxf: Array = []
 	var hxf: Array = []
+	var bxf: Array = []
+	var axf: Array = []
 	for r in district_roads:
 		var rf: Transform3D = r as Transform3D
 		var fwd: Vector3 = rf.basis.z.normalized()
@@ -1147,7 +1205,12 @@ func make_streetlights() -> void:
 			if gy < float(H.game.LAKE_WATER_Y) + 0.5:
 				continue
 			pxf.append(Transform3D(Basis.IDENTITY, Vector3(c.x, gy + 3.0, c.z)))
-			hxf.append(Transform3D(Basis(Vector3.UP, atan2(fwd.x, fwd.z)), Vector3(c.x - side.x * 0.5, gy + 6.05, c.z - side.z * 0.5)))
+			bxf.append(Transform3D(Basis.IDENTITY, Vector3(c.x, gy + 0.30, c.z)))
+			var _hp := Vector3(c.x - side.x * 0.5, gy + 6.05, c.z - side.z * 0.5)
+			hxf.append(Transform3D(Basis(Vector3.UP, atan2(fwd.x, fwd.z)), _hp))
+			var _top := Vector3(c.x, gy + 5.95, c.z)
+			var _dir: Vector3 = _hp - _top
+			axf.append(Transform3D(Basis(Vector3.UP, atan2(_dir.x, _dir.z)).scaled(Vector3(1.0, 1.0, maxf(_dir.length(), 0.1))), (_hp + _top) * 0.5))
 	if pxf.is_empty():
 		print("LIGHTS roads=", district_roads.size(), " poles=0")
 		return
@@ -1163,6 +1226,22 @@ func make_streetlights() -> void:
 	pmi.material_override = pm
 	pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(pmi)
+	for _be in [["LightBases", base_mesh, pm, bxf], ["LightArms", arm_mesh, pm, axf]]:
+		var _ba: Array = _be[3]
+		if _ba.is_empty():
+			continue
+		var _bm := MultiMesh.new()
+		_bm.transform_format = MultiMesh.TRANSFORM_3D
+		_bm.mesh = _be[1]
+		_bm.instance_count = _ba.size()
+		for _bi in _ba.size():
+			_bm.set_instance_transform(_bi, _ba[_bi] as Transform3D)
+		var _bmi := MultiMeshInstance3D.new()
+		_bmi.name = str(_be[0])
+		_bmi.multimesh = _bm
+		_bmi.material_override = _be[2]
+		_bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(_bmi)
 	var hmm := MultiMesh.new()
 	hmm.transform_format = MultiMesh.TRANSFORM_3D
 	hmm.mesh = head
@@ -1175,7 +1254,8 @@ func make_streetlights() -> void:
 	hmi.material_override = hm
 	hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(hmi)
-	print("LIGHTS roads=", district_roads.size(), " poles=", pxf.size(), " spacing_m=28 height_m=6 draws=2")
+	print("LIGHTS roads=", district_roads.size(), " poles_built=", pxf.size(), " spacing_m=28 height_m=6")
+	scan_streetlights()
 	# ٢٨-١٢ (main ١٨:٤٥): أسلاك كهربا بين الأعمدة — شرايط رقيقة، MultiMesh واحد.
 	var wire := BoxMesh.new()
 	wire.size = Vector3(0.05, 0.05, 1.0)
@@ -4116,6 +4196,14 @@ func make_boulders() -> void:
 	_bd_near = _bd_mm("Boulders_Near", full)
 	_bd_mid = _bd_mm("Boulders_Mid", midm)
 	_bd_far = _bd_mm("Boulders_Far", farm)
+	# ٢٩-١٢ (main ٧:٣٤): «صخور طايرة بلا ظل تلامس» — كل صخرة بتسجّل مسقطها،
+	# وبناء الظل بيتم مرة واحدة بعد ما كل الصخور تتوزع.
+	if H.get("_interior") != null:
+		for _bxf in _boulder_xfs:
+			var _bt: Transform3D = _bxf as Transform3D
+			var _bsc: float = _bt.basis.get_scale().x
+			H._interior.cs_add(_bt.origin.x, _bt.origin.z, 1.83 * _bsc, 1.83 * _bsc, _bt.origin.y)
+		H._interior.rebuild_contact_shadows()
 	print("BOULDERS placed=", _boulder_xfs.size(), " scale=0.55-2.2 (mesh 1.83m => 1.0-4.0m)",
 		" tiers=full/mid/far 66122/9606/1957")
 	_bd_refresh(true)
@@ -4210,14 +4298,29 @@ func make_vegetation() -> void:
 		oasis.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(4.5, 7.5)),
 			Vector3(px4, gy4, pz4)))
 	_zone_mm("Palms_Oasis", palm_c, oasis)
+	# ٢٩-١٢ (main ٧:٣٩): ظل تلامس للنخل والصبّار — نفس نظام البيوت والصخور.
+	# مسقط الجذع مش مسقط التاج: النخل رفيع، فالكواد ١٫١×المقاس.
+	var _veg_n := 0
+	if H.get("_interior") != null:
+		for _va in [[belt, 1.1], [bank, 1.1], [des, 0.9], [oasis, 1.1]]:
+			var _arr: Array = _va[0]
+			var _kf: float = float(_va[1])
+			for _tv in _arr:
+				var _t2: Transform3D = _tv as Transform3D
+				var _sc2: float = _t2.basis.get_scale().x
+				H._interior.cs_add(_t2.origin.x, _t2.origin.z, _kf * _sc2, _kf * _sc2, _t2.origin.y)
+				_veg_n += 1
+		H._interior.rebuild_contact_shadows()
 	print("VEG palms_belt=", belt.size(), " palms_canal=", bank.size(), " cactus_sand=", des.size(),
-		" palms_oasis=", oasis.size(), " ms=", Time.get_ticks_msec() - t0)
+		" palms_oasis=", oasis.size(), " shadows=", _veg_n, " ms=", Time.get_ticks_msec() - t0)
 
 # ٢٩-١٢ (main ١:٠٦): قناع الشوارع والمسارات على كامل الخريطة — شوارع البلدة من شبكتها
 # + ممرات ترابية بين أحياء كل منطقة (من data/districts.json). بيتحط كـsplat على شيدر
 # التضاريس: صفر draw calls، صفر z-fighting.
 func make_road_mask() -> void:
-	var n := 1024
+	# ٢٩-١٢ (main ٧:٣٨): ١٠٢٤ على ±١٠٠٠ = ١٫٩٥ م/بكسل ⇒ طريق ٧ م = ٣٫٦ بكسل (حافة ضبابية).
+	# ٤٠٩٦ = ٠٫٤٩ م/بكسل ⇒ الطريق ١٤ بكسل، والحافة بكسل واحد. (١٦ ميجا L8)
+	var n := 4096
 	var lim := 1000.0
 	var img := Image.create(n, n, false, Image.FORMAT_L8)
 	img.fill(Color(0, 0, 0))
@@ -4240,14 +4343,15 @@ func make_road_mask() -> void:
 		(by_zone[zid] as Array).append(xd)
 	var w_m := 7.0
 	var px_per_m: float = float(n) / (lim * 2.0)
-	var half_px: int = maxi(2, int(w_m * 0.5 * px_per_m))
+	var half_px: int = maxi(3, int(w_m * 0.5 * px_per_m))
+	var curb_px: int = maxi(1, int(1.2 * px_per_m))
 	var paths := 0
 	for zid in by_zone.keys():
 		var arr: Array = by_zone[zid]
 		for i in range(1, arr.size()):
 			var a: Dictionary = arr[i - 1] as Dictionary
 			var b: Dictionary = arr[i] as Dictionary
-			_draw_line(img, n, lim, float(a["cx"]), float(a["cz"]), float(b["cx"]), float(b["cz"]), half_px)
+			_draw_line(img, n, lim, float(a["cx"]), float(a["cz"]), float(b["cx"]), float(b["cz"]), half_px, curb_px)
 			paths += 1
 	# وصل كل منطقة بأقرب حي في البلدة (عشان الخريطة متبقاش جزر)
 	var town: Array = by_zone.get("town", [])
@@ -4260,17 +4364,17 @@ func make_road_mask() -> void:
 			if arr2.is_empty():
 				continue
 			var a2: Dictionary = arr2[0] as Dictionary
-			_draw_line(img, n, lim, float(a2["cx"]), float(a2["cz"]), float(t0["cx"]), float(t0["cz"]), half_px)
+			_draw_line(img, n, lim, float(a2["cx"]), float(a2["cz"]), float(t0["cx"]), float(t0["cz"]), half_px, curb_px)
 			paths += 1
 	var gm: ShaderMaterial = H.mats["ground"] as ShaderMaterial
 	if gm != null:
 		gm.set_shader_parameter("road_mask", ImageTexture.create_from_image(img))
 		gm.set_shader_parameter("road_rect", Vector4(-lim, -lim, lim * 2.0, lim * 2.0))
 		gm.set_shader_parameter("road_on", 1.0)
-	print("ROADMASK paths=", paths, " zones=", by_zone.size(), " width_m=", w_m, " res=", n, " covers=+-", lim)
+	print("ROADMASK paths=", paths, " zones=", by_zone.size(), " width_m=", w_m, " res=", n, " covers=+-", lim, " m_per_px=", snappedf(lim * 2.0 / float(n), 0.01), " road_px=", half_px * 2, " curb_px=", curb_px)
 
 
-func _draw_line(img: Image, n: int, lim: float, x0: float, z0: float, x1: float, z1: float, half_px: int) -> void:
+func _draw_line(img: Image, n: int, lim: float, x0: float, z0: float, x1: float, z1: float, half_px: int, curb_px: int = 0) -> void:
 	var steps: int = maxi(int(Vector2(x1 - x0, z1 - z0).length() * float(n) / (lim * 2.0)), 2)
 	for s in steps + 1:
 		var t: float = float(s) / float(steps)
@@ -4278,12 +4382,25 @@ func _draw_line(img: Image, n: int, lim: float, x0: float, z0: float, x1: float,
 		var wz: float = lerpf(z0, z1, t)
 		var px: int = int((wx + lim) / (lim * 2.0) * float(n))
 		var pz: int = int((wz + lim) / (lim * 2.0) * float(n))
-		for dy in range(-half_px, half_px + 1):
-			for dx in range(-half_px, half_px + 1):
+		# ٢٩-١٢ (main ٧:٣٨): تلات درجات — رصيف ٠٫٥٥ · حرف فاتح ٠٫٨٠ · أسفلت ١٫٠.
+		# الشيدر بيقرا ٠٫١٨–٠٫٣٠ للأسفلت، فالحرف بيرسم خط رفيع مقروء على الحافة.
+		var outer: int = half_px + curb_px
+		for dy in range(-outer, outer + 1):
+			for dx in range(-outer, outer + 1):
 				var qx: int = px + dx
 				var qz: int = pz + dy
-				if qx >= 0 and qx < n and qz >= 0 and qz < n:
-					img.set_pixel(qx, qz, Color(1, 1, 1))
+				if qx < 0 or qx >= n or qz < 0 or qz >= n:
+					continue
+				var ad: int = maxi(absi(dx), absi(dy))
+				var val := 0.0
+				if ad <= half_px:
+					val = 1.0
+				elif ad == half_px + 1:
+					val = 0.80
+				elif ad <= outer:
+					val = 0.55
+				if val > 0.0:
+					img.set_pixel(qx, qz, Color(val, val, val))
 
 
 # ٢٩-١٢: مسار كوليدر صريح للأصل لو موجود — data/colliders_<asset>.json

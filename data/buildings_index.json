@@ -1,0 +1,3826 @@
+{
+ "folder": "addons-unused/models-buildings",
+ "count": 477,
+ "clean": 477,
+ "missing_refs": 0,
+ "broken": 0,
+ "total_tris": 355645,
+ "items": [
+  {
+   "path": "res://addons-unused/models-buildings/balcony_u_a.glb",
+   "tris": 300,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/balcony_u_stone_a.glb",
+   "tris": 540,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/barn_buttress_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/barn_doors_a.glb",
+   "tris": 96,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/barn_doors_open_a.glb",
+   "tris": 96,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bellcote_a.glb",
+   "tris": 184,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bracken_coastal_a.glb",
+   "tris": 8096,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.93
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bracken_coastal_b.glb",
+   "tris": 2944,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.34
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bramble_a.glb",
+   "tris": 3084,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.44
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bramble_b.glb",
+   "tris": 2830,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.4
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_hedge_a.glb",
+   "tris": 256,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_hedge_a_autumn.glb",
+   "tris": 256,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_hedge_a_winter.glb",
+   "tris": 256,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_round_a.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_round_a_autumn.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_round_a_spring.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_round_a_winter.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_round_b.glb",
+   "tris": 704,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/bush_round_c.glb",
+   "tris": 288,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cairn_a.glb",
+   "tris": 1094,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.16
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cairn_b.glb",
+   "tris": 474,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chapel_door_a.glb",
+   "tris": 92,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chapel_gable_back_rubble_a.glb",
+   "tris": 1248,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chapel_gable_front_rubble_a.glb",
+   "tris": 1864,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chimney_gable_s50_a.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chimney_gable_s75_a.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chimney_gable_s84_a.glb",
+   "tris": 168,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/chimney_stone_ridge_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cottage_ruin_a.glb",
+   "tris": 2752,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.33
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cottage_ruin_b.glb",
+   "tris": 2122,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.26
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cottage_ruin_c.glb",
+   "tris": 1796,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cottage_ruin_gable_a.glb",
+   "tris": 2282,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.29
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cottage_ruin_gable_b.glb",
+   "tris": 1244,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cottage_ruin_gable_c.glb",
+   "tris": 1908,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.24
+  },
+  {
+   "path": "res://addons-unused/models-buildings/crane_derrick_a.glb",
+   "tris": 2168,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.22
+  },
+  {
+   "path": "res://addons-unused/models-buildings/crane_derrick_b.glb",
+   "tris": 2168,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.22
+  },
+  {
+   "path": "res://addons-unused/models-buildings/cross_ridge_a.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_hall_double_a.glb",
+   "tris": 1036,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.11
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_hall_double_tall_a.glb",
+   "tris": 1120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.12
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_plank_l.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_plank_r.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_slice_l.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_slice_m.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_slice_r.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/door_upper_a.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/dormer_eyebrow_s50_a.glb",
+   "tris": 440,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/dormer_gable_a.glb",
+   "tris": 252,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/dormer_gable_s100_a.glb",
+   "tris": 252,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/dormer_gable_s75_a.glb",
+   "tris": 252,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/dormer_hoist_a.glb",
+   "tris": 360,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fern_a.glb",
+   "tris": 2096,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.25
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fern_b.glb",
+   "tris": 1580,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.19
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fern_c.glb",
+   "tris": 2440,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.29
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fern_d.glb",
+   "tris": 1732,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_basin_octagon_a.glb",
+   "tris": 388,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_basin_round_a.glb",
+   "tris": 1344,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_centre_figures_a.glb",
+   "tris": 1182,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_centre_tiered_a.glb",
+   "tris": 2218,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_spout_fish_a.glb",
+   "tris": 218,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_trough_a.glb",
+   "tris": 718,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_wall_a.glb",
+   "tris": 722,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/fountain_wall_b.glb",
+   "tris": 1226,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_board_s50_a.glb",
+   "tris": 258,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_board_thatch_s50_a.glb",
+   "tris": 175,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_cob_s50_a.glb",
+   "tris": 55,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_cob_s75_a.glb",
+   "tris": 55,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_cruck_s50_a.glb",
+   "tris": 228,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_rubble_s50_a.glb",
+   "tris": 234,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_rubble_s75_a.glb",
+   "tris": 234,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_rubble_thatch_s50_a.glb",
+   "tris": 175,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_ruin_a.glb",
+   "tris": 820,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_stepped_s100_a.glb",
+   "tris": 872,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_stepped_s100_b.glb",
+   "tris": 880,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.11
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_stepped_s100_c.glb",
+   "tris": 3072,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.32
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gable_stepped_s75_a.glb",
+   "tris": 824,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gorse_a.glb",
+   "tris": 1888,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.27
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gorse_b.glb",
+   "tris": 1120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gorse_drift_a.glb",
+   "tris": 5632,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.81
+  },
+  {
+   "path": "res://addons-unused/models-buildings/gorse_drift_b.glb",
+   "tris": 3840,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.55
+  },
+  {
+   "path": "res://addons-unused/models-buildings/granary_staddles_a.glb",
+   "tris": 600,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/granary_steps_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/grass_tall_a.glb",
+   "tris": 746,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.11
+  },
+  {
+   "path": "res://addons-unused/models-buildings/grave_variety_a.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/grave_variety_b.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/grave_variety_c.glb",
+   "tris": 424,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/grave_variety_d.glb",
+   "tris": 1226,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/models-buildings/guardbox_a.glb",
+   "tris": 284,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/guardbox_b.glb",
+   "tris": 368,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_bay_a.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_l.glb",
+   "tris": 804,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_mid_a.glb",
+   "tris": 384,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_mid_b.glb",
+   "tris": 576,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_mid_c.glb",
+   "tris": 420,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_r.glb",
+   "tris": 804,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_stone_l.glb",
+   "tris": 1284,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_stone_mid_a.glb",
+   "tris": 600,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_stone_mid_b.glb",
+   "tris": 624,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_stone_mid_c.glb",
+   "tris": 792,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_market_stone_r.glb",
+   "tris": 1284,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_post_a.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_tie_a.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hall_turret_a.glb",
+   "tris": 564,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_a.glb",
+   "tris": 44,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_b.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_c.glb",
+   "tris": 12,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.0
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_granite_a.glb",
+   "tris": 274,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_granite_b.glb",
+   "tris": 246,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_granite_c.glb",
+   "tris": 206,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/headstone_granite_d.glb",
+   "tris": 210,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heap_hay_a.glb",
+   "tris": 132,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heap_logs_a.glb",
+   "tris": 672,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heap_sacks_a.glb",
+   "tris": 560,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heap_stooks_a.glb",
+   "tris": 320,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heather_a.glb",
+   "tris": 786,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.12
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heather_b.glb",
+   "tris": 788,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.12
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heather_drift_a.glb",
+   "tris": 2016,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.3
+  },
+  {
+   "path": "res://addons-unused/models-buildings/heather_drift_b.glb",
+   "tris": 1824,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.27
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hole_window.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hole_window_u.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hull_beached_a.glb",
+   "tris": 2602,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.28
+  },
+  {
+   "path": "res://addons-unused/models-buildings/hull_small_beached_a.glb",
+   "tris": 1404,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.16
+  },
+  {
+   "path": "res://addons-unused/models-buildings/infill_plaster_u__hole_window.glb",
+   "tris": 32,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/infill_plaster_u__solid.glb",
+   "tris": 12,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.0
+  },
+  {
+   "path": "res://addons-unused/models-buildings/infill_rubble_plaster__hole_window.glb",
+   "tris": 40,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/infill_rubble_plaster__solid.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/inn_gallery_a.glb",
+   "tris": 140,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/jetty_corner_a.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/jetty_joists_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/larkspur_a.glb",
+   "tris": 1988,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.29
+  },
+  {
+   "path": "res://addons-unused/models-buildings/larkspur_b.glb",
+   "tris": 1444,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/models-buildings/larkspur_c.glb",
+   "tris": 900,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/leanto_bay_a.glb",
+   "tris": 76,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/leanto_bay_door_a.glb",
+   "tris": 112,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/leanto_end_a.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/lighthouse_a.glb",
+   "tris": 2328,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.26
+  },
+  {
+   "path": "res://addons-unused/models-buildings/lily_pad_a.glb",
+   "tris": 560,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/lily_pad_b.glb",
+   "tris": 636,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/lily_pad_c.glb",
+   "tris": 112,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/log_fallen_a.glb",
+   "tris": 492,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/log_fallen_b.glb",
+   "tris": 196,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/log_fallen_c.glb",
+   "tris": 756,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/lychgate_a.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/millstone_a.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/mine_adit_a.glb",
+   "tris": 698,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/mushrooms_a.glb",
+   "tris": 848,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.1
+  },
+  {
+   "path": "res://addons-unused/models-buildings/mushrooms_b.glb",
+   "tris": 152,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/net_loft_ruin_a.glb",
+   "tris": 1108,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/oriel_u_a.glb",
+   "tris": 408,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/oven_bread_a.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h12_a.glb",
+   "tris": 492,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h12_b.glb",
+   "tris": 564,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h12_corner_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h12_half_a.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h24_a.glb",
+   "tris": 492,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h24_corner_a.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h24_half_a.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h24_window_a.glb",
+   "tris": 732,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h36_a.glb",
+   "tris": 552,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h36_arch_a.glb",
+   "tris": 540,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h36_corner_a.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h36_door_a.glb",
+   "tris": 724,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h36_half_a.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_found_h36_window_a.glb",
+   "tris": 732,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_overhang_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_overhang_corner_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/plinth_rubble_a.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/porch_bench_a.glb",
+   "tris": 284,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/porch_gable_a.glb",
+   "tris": 176,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/porch_rubble_a.glb",
+   "tris": 1436,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.16
+  },
+  {
+   "path": "res://addons-unused/models-buildings/porch_stone_a.glb",
+   "tris": 1272,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/privy_a.glb",
+   "tris": 180,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/privy_b.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/reeds_water_a.glb",
+   "tris": 528,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/reeds_water_a_winter.glb",
+   "tris": 528,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/reeds_water_b.glb",
+   "tris": 296,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_b.glb",
+   "tris": 122,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_d.glb",
+   "tris": 138,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_halfburied_a.glb",
+   "tris": 1900,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.27
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_halfburied_b.glb",
+   "tris": 930,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_halfburied_c.glb",
+   "tris": 2510,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.36
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_reef_a.glb",
+   "tris": 1614,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_reef_b.glb",
+   "tris": 588,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_reef_c.glb",
+   "tris": 372,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_shore_a.glb",
+   "tris": 938,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_shore_b.glb",
+   "tris": 346,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_shore_c.glb",
+   "tris": 356,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_tor_a.glb",
+   "tris": 5434,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.78
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_tor_b.glb",
+   "tris": 4296,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.62
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_tor_c.glb",
+   "tris": 2976,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.44
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_water_a.glb",
+   "tris": 134,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_water_b.glb",
+   "tris": 92,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/rock_water_c.glb",
+   "tris": 380,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_flat_parapet_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_flat_parapet_both_a.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_flat_parapet_corner_a.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_flat_parapet_end_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_flat_stairhead_a.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_corner_l.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_corner_r.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_end.glb",
+   "tris": 186,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s100_strip_c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s84_end.glb",
+   "tris": 210,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s84_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s84_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s84_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s84_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable32_s84_strip_c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_corner_l.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_corner_r.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_end.glb",
+   "tris": 186,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s100_strip_c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_end.glb",
+   "tris": 150,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_strip_c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s25_strip_noeave.glb",
+   "tris": 92,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s43_hip_skew30_a.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s43_hip_skew30_b.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s43_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s43_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_catslide_end_l.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_catslide_end_r.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_catslide_strip.glb",
+   "tris": 100,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_corner_l.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_corner_r.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_strip_b.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s50_strip_c.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_corner_l.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_corner_r.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_end.glb",
+   "tris": 186,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_strip_c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s75_strip_noeave.glb",
+   "tris": 92,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s84_end.glb",
+   "tris": 210,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s84_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s84_strip.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s84_strip_b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_gable40_s84_strip_c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_pent40_s25_end_l.glb",
+   "tris": 170,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_pent40_s25_end_r.glb",
+   "tris": 170,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_pent40_s25_strip.glb",
+   "tris": 164,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_pent40_s50_end_l.glb",
+   "tris": 206,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_pent40_s50_end_r.glb",
+   "tris": 206,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_pent40_s50_strip.glb",
+   "tris": 176,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_ridge_stone_a.glb",
+   "tris": 240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_ridge_stone_b.glb",
+   "tris": 240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_ridge_stone_end_a.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_corner_l.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_corner_r.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_end.glb",
+   "tris": 103,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_strip.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_strip_b.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s100_strip_c.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_catslide_end_l.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_catslide_end_r.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_catslide_strip.glb",
+   "tris": 38,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_corner_l.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_corner_r.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_end.glb",
+   "tris": 103,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_strip.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_strip_b.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_strip_c.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_strip_sag_l.glb",
+   "tris": 300,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s50_strip_sag_r.glb",
+   "tris": 300,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_corner_l.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_corner_r.glb",
+   "tris": 110,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_end.glb",
+   "tris": 103,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_firewall.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_strip.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_strip_b.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_strip_c.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s75_strip_noeave.glb",
+   "tris": 28,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s84_end.glb",
+   "tris": 103,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s84_hip.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s84_strip.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s84_strip_b.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/roof_thatch40_s84_strip_c.glb",
+   "tris": 30,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ropewalk_l.glb",
+   "tris": 1009,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.12
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ropewalk_mid_a.glb",
+   "tris": 458,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ropewalk_mid_b.glb",
+   "tris": 1202,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ropewalk_r.glb",
+   "tris": 1645,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.19
+  },
+  {
+   "path": "res://addons-unused/models-buildings/sea_arch_a.glb",
+   "tris": 1964,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.28
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shed_open_bay_a.glb",
+   "tris": 290,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shed_open_bay_b.glb",
+   "tris": 1434,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.16
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shed_open_end_a.glb",
+   "tris": 349,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_cargo_a.glb",
+   "tris": 8772,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.88
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_cog_a.glb",
+   "tris": 5588,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.58
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_deck_a.glb",
+   "tris": 16708,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 1.65
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_deck_cargo_a.glb",
+   "tris": 8448,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.83
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_deck_hull_a.glb",
+   "tris": 5932,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.62
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_deck_rig_a.glb",
+   "tris": 2328,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.22
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_hull_stripped_a.glb",
+   "tris": 4844,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.51
+  },
+  {
+   "path": "res://addons-unused/models-buildings/ship_wreck_reef_a.glb",
+   "tris": 11352,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 1.18
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shopfront_bay_a.glb",
+   "tris": 240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shopfront_shutter_b.glb",
+   "tris": 504,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shopfront_shutter_closed_a.glb",
+   "tris": 372,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shutters_closed_plank_b.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/shutters_open_plank_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/smokehouse_a.glb",
+   "tris": 3128,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.33
+  },
+  {
+   "path": "res://addons-unused/models-buildings/spire_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stable_door_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_eave_a.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_eave_b.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_eave_c.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_eave_u_a.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_eave_u_b.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_eave_u_c.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_foot_a.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_foot_b.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_foot_c.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_foot_u_a.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_foot_u_b.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_foot_u_c.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_sill_u_a.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_sill_u_b.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stain_sill_u_c.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stair_bridge_stone_a.glb",
+   "tris": 96,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stair_bridge_wood_a.glb",
+   "tris": 144,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stair_ext_stone_a.glb",
+   "tris": 508,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/stair_ext_wood_a.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/standing_stone_a.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/standing_stone_b.glb",
+   "tris": 236,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/standing_stone_race_a.glb",
+   "tris": 346,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/thrift_a.glb",
+   "tris": 416,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/thrift_b.glb",
+   "tris": 894,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_bell_slender_a.glb",
+   "tris": 2948,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.31
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_bell_slender_b.glb",
+   "tris": 3236,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.34
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_bell_slender_base_a.glb",
+   "tris": 836,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_bell_slender_shaft_a.glb",
+   "tris": 824,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_bell_slender_shaft_b.glb",
+   "tris": 1112,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.12
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_bell_slender_top_a.glb",
+   "tris": 1288,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_cap_a.glb",
+   "tris": 18,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_church_a.glb",
+   "tris": 1216,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_mage_base_a.glb",
+   "tris": 500,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_mage_shaft_a.glb",
+   "tris": 424,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tower_mage_top_a.glb",
+   "tris": 998,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.11
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_apple_a.glb",
+   "tris": 2604,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.31
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_apple_a_autumn.glb",
+   "tris": 2388,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.29
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_apple_a_spring.glb",
+   "tris": 2674,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.32
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_apple_a_winter.glb",
+   "tris": 1464,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_birch_a.glb",
+   "tris": 2982,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.36
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_birch_a_autumn.glb",
+   "tris": 2540,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.3
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_birch_a_spring.glb",
+   "tris": 2900,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.35
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_birch_a_winter.glb",
+   "tris": 1748,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_dead_struck_a.glb",
+   "tris": 1108,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.11
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_oak_a.glb",
+   "tris": 3606,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.42
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_oak_a_autumn.glb",
+   "tris": 3392,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.4
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_oak_a_spring.glb",
+   "tris": 3576,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.42
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_oak_a_winter.glb",
+   "tris": 2196,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.22
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_pine_scots_tall_a.glb",
+   "tris": 1190,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_pine_scots_tall_b.glb",
+   "tris": 1240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_pine_scots_tall_c.glb",
+   "tris": 2006,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.28
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_stump_axe_a.glb",
+   "tris": 280,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_stump_cut_a.glb",
+   "tris": 228,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_stump_mossy_a.glb",
+   "tris": 710,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_tub_clipped_a.glb",
+   "tris": 500,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_tub_clipped_b.glb",
+   "tris": 520,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_willow_a.glb",
+   "tris": 3812,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.44
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_willow_a_autumn.glb",
+   "tris": 3478,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.4
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_willow_a_spring.glb",
+   "tris": 3724,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.43
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tree_willow_a_winter.glb",
+   "tris": 2656,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.27
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_grass_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_grass_a_autumn.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_grass_a_winter.glb",
+   "tris": 124,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_squill_a.glb",
+   "tris": 3056,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.41
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_squill_b.glb",
+   "tris": 1212,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_verge_heath_a.glb",
+   "tris": 4728,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.67
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_verge_heath_b.glb",
+   "tris": 1764,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.27
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_verge_heath_clump_a.glb",
+   "tris": 1426,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.22
+  },
+  {
+   "path": "res://addons-unused/models-buildings/tuft_verge_heath_short_a.glb",
+   "tris": 2118,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.32
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_arcade_a.glb",
+   "tris": 1248,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_arcade_b.glb",
+   "tris": 1248,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_arcade_end_l.glb",
+   "tris": 132,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_arcade_end_r.glb",
+   "tris": 132,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_ashlar_door_l.glb",
+   "tris": 108,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_ashlar_door_r.glb",
+   "tris": 108,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_ashlar_end_l.glb",
+   "tris": 96,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_ashlar_end_r.glb",
+   "tris": 96,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_ashlar_u_a.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_ashlar_u_window_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_bank_front_a.glb",
+   "tris": 1580,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.19
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_bank_front_b.glb",
+   "tris": 928,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_barn_doorway_a.glb",
+   "tris": 240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_board_door_l.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_board_door_r.glb",
+   "tris": 264,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_board_half_a.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_board_window_a.glb",
+   "tris": 624,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.07
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_cob_b.glb",
+   "tris": 56,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_cob_blocked_a.glb",
+   "tris": 172,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_cob_door_l.glb",
+   "tris": 80,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_cob_door_r.glb",
+   "tris": 80,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_cob_half_a.glb",
+   "tris": 44,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_cob_window_b.glb",
+   "tris": 216,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_in_a.glb",
+   "tris": 204,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_120_a.glb",
+   "tris": 200,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_120_u_a.glb",
+   "tris": 140,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_60_a.glb",
+   "tris": 232,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_60_u_a.glb",
+   "tris": 164,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_a.glb",
+   "tris": 228,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_ashlar_a.glb",
+   "tris": 240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_ashlar_u_a.glb",
+   "tris": 168,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_board_a.glb",
+   "tris": 420,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_cob_a.glb",
+   "tris": 182,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_low_cob_a.glb",
+   "tris": 182,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_rubble_a.glb",
+   "tris": 456,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_stone_a.glb",
+   "tris": 216,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_stone_ruin_a.glb",
+   "tris": 204,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_u_a.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_corner_out_u_j45.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_door_arched_a.glb",
+   "tris": 408,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_end_l.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_end_r.glb",
+   "tris": 24,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_brace_a.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_brace_b.glb",
+   "tris": 60,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_brace_c.glb",
+   "tris": 84,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_brace_u.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_plates_a.glb",
+   "tris": 12,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.0
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_post_a.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_post_b.glb",
+   "tris": 128,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_post_c.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_frame_post_u.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_lancet_a.glb",
+   "tris": 252,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_low_cob_a.glb",
+   "tris": 56,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_low_cob_door_a.glb",
+   "tris": 172,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_low_cob_half_a.glb",
+   "tris": 44,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_low_cob_window_a.glb",
+   "tris": 204,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_passage_a.glb",
+   "tris": 228,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_a.glb",
+   "tris": 216,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_b.glb",
+   "tris": 240,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_blocked_a.glb",
+   "tris": 276,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_door_l.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_door_m.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_door_r.glb",
+   "tris": 192,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_end_l.glb",
+   "tris": 168,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_end_r.glb",
+   "tris": 168,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_half_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_rubble_window_a.glb",
+   "tris": 408,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_stone_ruin_a.glb",
+   "tris": 492,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_stone_ruin_b.glb",
+   "tris": 348,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_stone_ruin_c.glb",
+   "tris": 300,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_turret_corner_cap_a.glb",
+   "tris": 448,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_turret_corner_u_a.glb",
+   "tris": 920,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/models-buildings/wall_turret_corner_u_tall_a.glb",
+   "tris": 1388,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.13
+  },
+  {
+   "path": "res://addons-unused/models-buildings/water_tower_a.glb",
+   "tris": 1378,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.14
+  },
+  {
+   "path": "res://addons-unused/models-buildings/waterwheel_a.glb",
+   "tris": 804,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.08
+  },
+  {
+   "path": "res://addons-unused/models-buildings/weighhouse_a.glb",
+   "tris": 2250,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.25
+  },
+  {
+   "path": "res://addons-unused/models-buildings/windmill_cap_a.glb",
+   "tris": 166,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/windmill_gallery_a.glb",
+   "tris": 456,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/windmill_sails_a.glb",
+   "tris": 364,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/models-buildings/windmill_tower_a.glb",
+   "tris": 388,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_grid_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_grid_curtain_a.glb",
+   "tris": 132,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_grid_lit_a.glb",
+   "tris": 96,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_grid_shutter_in_a.glb",
+   "tris": 120,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_lancet_a.glb",
+   "tris": 72,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_low_lit_a.glb",
+   "tris": 12,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.0
+  },
+  {
+   "path": "res://addons-unused/models-buildings/window_small_lit_a.glb",
+   "tris": 12,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.0
+  }
+ ]
+}

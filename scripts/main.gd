@@ -3994,9 +3994,14 @@ func _feat_h(x: float, z: float) -> float:
 	if z > -200.0 and z < 200.0:
 		var bx: float = (x - 580.0) / 26.0
 		add += 3.0 * exp(-bx * bx)
+	# ٢٩-١٢ (main ٧:٢٧): البركان كان ١٢ م ثابتين ومفيش فوهة. المواصفة في data/zones.json:
+	# crater{r:125, rim_h_m:55, crater_depth_m:28} ⇒ الحرف ٥٥ م والقاع ٢٧ م.
 	var vr: float = Vector2(x, z).length()
-	if vr < 300.0:
-		add += 12.0 * smoothstep(300.0, 125.0, vr)
+	if vr < 320.0:
+		if vr >= 125.0:
+			add += 55.0 * smoothstep(320.0, 125.0, vr)
+		else:
+			add += 27.0 + 28.0 * smoothstep(0.0, 125.0, vr)
 	return add * _town_mask(x, z)
 
 
@@ -4008,6 +4013,11 @@ func height_at(x: float, z: float) -> float:
 	if _ld < LAKE_R * 1.6:
 		var _lt: float = clampf(1.0 - _ld / (LAKE_R * 1.6), 0.0, 1.0)
 		h -= LAKE_DEPTH * _lt * _lt
+	# ٢٩-١٢ (main ٧:٣٠): الفوهة متتسوّاش — مفيش تسوية جوه r=160 من مركز البركان،
+	# وإلا بقعة بيت واحدة بتسحب قاع الفوهة (٢٧ م) لـspot_y.
+	var _vr0: float = Vector2(x, z).length()
+	if _vr0 <= 160.0:
+		return h
 	# تسوية أرض البيوت: بالشبكة مش بلف على كل بيوت الخريطة
 	if _house_grid.is_empty():
 		for spot in house_spots:
@@ -4296,7 +4306,9 @@ func _pick_house_spots():
 	# 23-12 (main ١٢:١٨): ٣١ مبنى على خريطة كاملة = فراغ. الكثافة بقت ٧٠ مبنى ومسافة أقل بينهم.
 	var pois := [
 		{"cell": hi, "n": 12, "r": 20.0, "name": "high"},
-		{"cell": Vector2i(2, 2), "n": 40, "r": 38.0, "name": "village"},
+		# ٢٩-١٢ (main ٧:٣١): القرية كانت على cell (2,2) = المركز (0,0) بالظبط = جوّه الفوهة.
+		# أقرب خلية برّه r=160 هي (2,1) بمركز (0,-414) — على سهل الرملة الشمالي.
+		{"cell": Vector2i(2, 0), "n": 40, "r": 38.0, "name": "village"},
 		{"cell": Vector2i(0, 3), "n": 9, "r": 17.0, "name": "farm_n"},
 		{"cell": Vector2i(4, 1), "n": 9, "r": 17.0, "name": "farm_s"},
 	]
@@ -4329,6 +4341,9 @@ func _pick_house_spots():
 					bs = ts
 					bx = tx
 					bz = tz
+			# ٢٩-١٢ (main ٧:٣٠): مفيش بيت جوه الفوهة — r=160 من المركز.
+			if Vector2(bx, bz).length() < 160.0:
+				continue
 			var clash := false
 			for s in picked:
 				if Vector2(s.x - bx, s.z - bz).length() < min_gap:
@@ -4338,7 +4353,7 @@ func _pick_house_spots():
 				continue
 			picked.append(Vector3(bx, Field.height(bx, bz), bz))
 			made += 1
-		print("POI ", p["name"], " placed=", made, "/", p["n"])
+		print("POI ", p["name"], " placed=", made, "/", p["n"], " cell=", p["cell"], " center=", cc, " r=", p["r"], " guard=", guard)
 	# فحص التكرار قبل النشر — نفس العملية، نفس البذرة، مفيش مقارنة بين رنّين.
 	var _dup_pairs := 0
 	for _i in picked.size():

@@ -1,0 +1,842 @@
+{
+ "folder": "addons-unused/vehicles",
+ "count": 104,
+ "clean": 104,
+ "missing_refs": 0,
+ "broken": 0,
+ "total_tris": 104435,
+ "items": [
+  {
+   "path": "res://addons-unused/vehicles/ambulance.glb",
+   "tris": 2804,
+   "meshes": 7,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/vehicles/arrow-standing.glb",
+   "tris": 40,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/arrow.glb",
+   "tris": 62,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-fan.glb",
+   "tris": 310,
+   "meshes": 2,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-fishing-small.glb",
+   "tris": 237,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-house-a.glb",
+   "tris": 408,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-house-b.glb",
+   "tris": 380,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-house-c.glb",
+   "tris": 452,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-house-d.glb",
+   "tris": 550,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-row-large.glb",
+   "tris": 174,
+   "meshes": 2,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-row-small.glb",
+   "tris": 168,
+   "meshes": 2,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-sail-a.glb",
+   "tris": 386,
+   "meshes": 2,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-sail-b.glb",
+   "tris": 426,
+   "meshes": 2,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-a.glb",
+   "tris": 156,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-b.glb",
+   "tris": 148,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-c.glb",
+   "tris": 154,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-d.glb",
+   "tris": 250,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-e.glb",
+   "tris": 265,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-f.glb",
+   "tris": 234,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-g.glb",
+   "tris": 136,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-h.glb",
+   "tris": 180,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-i.glb",
+   "tris": 136,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-speed-j.glb",
+   "tris": 178,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-tow-a.glb",
+   "tris": 576,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-tow-b.glb",
+   "tris": 588,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.06
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-tug-a.glb",
+   "tris": 471,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-tug-b.glb",
+   "tris": 371,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/boat-tug-c.glb",
+   "tris": 197,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/box.glb",
+   "tris": 124,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/buoy-flag.glb",
+   "tris": 218,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/buoy.glb",
+   "tris": 118,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/cargo-container-a.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/cargo-container-b.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/cargo-container-c.glb",
+   "tris": 160,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/cargo-pile-a.glb",
+   "tris": 176,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/cargo-pile-b.glb",
+   "tris": 352,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.05
+  },
+  {
+   "path": "res://addons-unused/vehicles/cone-flat.glb",
+   "tris": 172,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/cone.glb",
+   "tris": 172,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-bolt.glb",
+   "tris": 36,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-bumper.glb",
+   "tris": 116,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-door-window.glb",
+   "tris": 74,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-door.glb",
+   "tris": 68,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-drivetrain-axle.glb",
+   "tris": 200,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-drivetrain.glb",
+   "tris": 412,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-nut.glb",
+   "tris": 40,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-plate-a.glb",
+   "tris": 40,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-plate-b.glb",
+   "tris": 44,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-plate-small-a.glb",
+   "tris": 28,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-plate-small-b.glb",
+   "tris": 44,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-spoiler-a.glb",
+   "tris": 48,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-spoiler-b.glb",
+   "tris": 88,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/debris-tire.glb",
+   "tris": 288,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/delivery-flat.glb",
+   "tris": 2574,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/delivery.glb",
+   "tris": 2476,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/firetruck.glb",
+   "tris": 2767,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/vehicles/garbage-truck.glb",
+   "tris": 3124,
+   "meshes": 7,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.26
+  },
+  {
+   "path": "res://addons-unused/vehicles/gate-finish.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/gate.glb",
+   "tris": 104,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.02
+  },
+  {
+   "path": "res://addons-unused/vehicles/hatchback-sports.glb",
+   "tris": 2088,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/helicopter_light.glb",
+   "tris": 934,
+   "meshes": 3,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/helicopter_military_body.glb",
+   "tris": 592,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/helicopter_military_rotor.glb",
+   "tris": 4316,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.3
+  },
+  {
+   "path": "res://addons-unused/vehicles/kart-oobi.glb",
+   "tris": 2884,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.25
+  },
+  {
+   "path": "res://addons-unused/vehicles/kart-oodi.glb",
+   "tris": 2726,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/vehicles/kart-ooli.glb",
+   "tris": 2706,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/vehicles/kart-oopi.glb",
+   "tris": 2726,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/vehicles/kart-oozi.glb",
+   "tris": 2726,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.24
+  },
+  {
+   "path": "res://addons-unused/vehicles/police.glb",
+   "tris": 2304,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.2
+  },
+  {
+   "path": "res://addons-unused/vehicles/police_tactical_olive.glb",
+   "tris": 2304,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.19
+  },
+  {
+   "path": "res://addons-unused/vehicles/race-future.glb",
+   "tris": 2068,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/vehicles/race.glb",
+   "tris": 1952,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/vehicles/ramp-wide.glb",
+   "tris": 128,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/ramp.glb",
+   "tris": 128,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/sedan-sports.glb",
+   "tris": 2088,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/sedan.glb",
+   "tris": 2032,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.17
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-cargo-a.glb",
+   "tris": 1060,
+   "meshes": 4,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.11
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-cargo-b.glb",
+   "tris": 850,
+   "meshes": 3,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.09
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-cargo-c.glb",
+   "tris": 362,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-large.glb",
+   "tris": 1849,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.16
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-ocean-liner-small.glb",
+   "tris": 1750,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-ocean-liner.glb",
+   "tris": 2796,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.23
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-small-ghost.glb",
+   "tris": 1703,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.16
+  },
+  {
+   "path": "res://addons-unused/vehicles/ship-small.glb",
+   "tris": 1723,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.15
+  },
+  {
+   "path": "res://addons-unused/vehicles/suv-luxury.glb",
+   "tris": 2086,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/suv.glb",
+   "tris": 2474,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/suv_tactical_olive.glb",
+   "tris": 2474,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/taxi.glb",
+   "tris": 2072,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/tractor-police.glb",
+   "tris": 2278,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.2
+  },
+  {
+   "path": "res://addons-unused/vehicles/tractor-shovel.glb",
+   "tris": 2646,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.22
+  },
+  {
+   "path": "res://addons-unused/vehicles/tractor.glb",
+   "tris": 2044,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/truck-flat.glb",
+   "tris": 2488,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/truck.glb",
+   "tris": 2082,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/truck_flat_tactical_black.glb",
+   "tris": 2488,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/truck_tactical_tan.glb",
+   "tris": 2082,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/van.glb",
+   "tris": 2082,
+   "meshes": 5,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.18
+  },
+  {
+   "path": "res://addons-unused/vehicles/van_tactical_tan.glb",
+   "tris": 2476,
+   "meshes": 6,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.21
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-dark.glb",
+   "tris": 332,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-default.glb",
+   "tris": 332,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-racing.glb",
+   "tris": 332,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-tractor-back.glb",
+   "tris": 428,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-tractor-dark-back.glb",
+   "tris": 428,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-tractor-dark-front.glb",
+   "tris": 332,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-tractor-front.glb",
+   "tris": 332,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  },
+  {
+   "path": "res://addons-unused/vehicles/wheel-truck.glb",
+   "tris": 428,
+   "meshes": 1,
+   "ext_refs": 0,
+   "missing": 0,
+   "mb": 0.04
+  }
+ ]
+}
