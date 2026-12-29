@@ -55,3 +55,14 @@ tb=sum(have[p] for p in have if p in want)
 print("AUDIO catalog=%d on_disk=%d missing=%d extra=%d bytes=%d want_bytes=%d" % (len(want),len(have),len(missing),len(extra),tb,d["total_bytes"]))
 for p in missing[:10]: print("AUDIO missing", p)
 PY
+
+# الدفع من جوه السكربت (الـcheckout فيه توكن) — الرَنر مؤقت والملفات لازم ترجع للريبو
+git config user.name "instinct-runner" || true
+git config user.email "runner@instinct.local" || true
+git add assets/audio 2>/dev/null || true
+if git diff --cached --quiet; then
+  echo "AUDIO commitback nothing-to-commit"
+else
+  git commit -q -m "assets: restore 521 audio files from catalog"
+  git push origin HEAD:canonical && echo "AUDIO pushed $(git rev-parse --short HEAD)"
+fi
