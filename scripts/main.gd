@@ -58,6 +58,7 @@ const SHRINK_TIME = 35.0
 # ٢٩-١٢ (main): LEGACY — مش مستخدم. المصدر الوحيد بقى data/zone_modes.json → ZONE_DMG.
 # ٢٩-١٢ (main ٩:١٥): الاحتياطي لازم يطابق الجدول المتفق عليه ٨ مراحل: ١·١·١·٢·٣·٥·٧·١١ صحة/ث.
 # (القديم كان ٦ قيم ١·٢·٥·١٠·٢٠·٤٠ — سلم تاني خالص.) القيمة نسبة من ١٠٠ صحة، والكود بيضربها ×١٠٠.
+# ×100 في main.gd:5790 (100.0 * ZONE_DPS[...]) — متشيلهاش. الرقم لوحده بيقرا أضعف ١٠٠ مرة.
 const ZONE_DPS = [0.01, 0.01, 0.01, 0.02, 0.03, 0.05, 0.07, 0.11]
 
 var noise = FastNoiseLite.new()
@@ -3919,20 +3920,24 @@ func snap_to_road(p: Vector3) -> Vector3:
 	# ٢٨-١٢ (main ٩:٠٧): مفيش ميش أرضي من كيت المدينة القديمة مع --egypt. الأرض = الترين = رمل.
 	if not OS.get_cmdline_user_args().has("--caravanserai") and not has_meta("egy_ground_skipped"):
 		set_meta("egy_ground_skipped", true)
-		var _skip_names := ["streets", "streetbase", "sidewalks", "curbs", "ground", "road", "roads",
-			"street", "curb", "sidewalk", "asphalt", "pavement", "plaza", "tiles"]
+		# ٢٩-١٢ (main ٩:٢١): المطابقة بالاسم بادئةً كانت خطر — أي ميش اسمه Ground_* أو kitground*
+		# بيتمسح في صمت. بقت **أسماء صريحة كاملة** (أو نفس الاسم برقم في الآخر)، وكل ميش بيتشال
+		# بيطلع في اللوج باسمه. حذف صامت أسوأ من حذف.
+		var _skip_names := ["streets", "streetbase", "sidewalks", "curbs"]
 		var _killed: Array = []
 		var _nkill := 0
 		for _mi2 in world.find_children("*", "MeshInstance3D", true, false):
 			var _nm: String = String((_mi2 as Node).name).to_lower()
 			var _hit2 := false
 			for _sn in _skip_names:
-				if _nm == String(_sn) or _nm.begins_with(String(_sn) + "_") or _nm.begins_with("kit" + String(_sn)):
+				var _sn2 := String(_sn)
+				if _nm == _sn2 or _nm.begins_with(_sn2 + "_") and _nm.trim_prefix(_sn2 + "_").is_valid_int():
 					_hit2 = true
 					break
 			if not _hit2:
 				continue
 			_killed.append(String((_mi2 as Node).name))
+			print("EGY_SKIPONE mesh=", String((_mi2 as Node).name), " parent=", (_mi2 as Node).get_parent().name, " why=explicit_name")
 			_nkill += 1
 			(_mi2 as Node).get_parent().remove_child(_mi2)
 			_mi2.queue_free()
@@ -4316,6 +4321,14 @@ func _make_materials():
 	# وتطبع الأرصفة/أرض البلدة بخامة ولا لون فلات، ومعاها نداءات الرسم.
 	if OS.get_cmdline_user_args().has("--groundid"):
 		_groundid()
+	# ٢٩-١٢ (main ٩:١٨): --envcount — يحسب كل WorldEnvironment في الشجرة ويطبع إعدادات كل واحد.
+	# السبب: بيئتين في نفس المشهد = الأرقام بتتحرك بين الكوادر. المطلوب count=1.
+	if OS.get_cmdline_user_args().has("--envcount"):
+		_envcount()
+	# ٢٩-١٢ (main ٩:١٩): --heights — ارتفاع التيرين مقابل ارتفاع أرض البلدة في ٥ نقاط،
+	# ومعاها raycast من فوق: مين أول سطح بيتلمس. ده اللي بيقول الأرض مدفونة ولا التيرين فوقها.
+	if OS.get_cmdline_user_args().has("--heights"):
+		_heights()
 
 
 # 26-12 (main ٥:٥٠): الشريط الرفيع سببه إن الشاشة كانت بتتقفل على الاتجاه من السكربت
@@ -4480,6 +4493,75 @@ func _groundid() -> void:
 		" vid_mb=", snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
 		" coins=", SaveSystem.coins())
 	get_tree().quit()
+
+
+func _envcount() -> void:
+	# شرط التشغيل: --envcount بس.
+	for _pass in 3:
+		await get_tree().create_timer(10.0).timeout
+		var _envs := find_children("*", "WorldEnvironment", true, false)
+		var _live := 0
+		for _e in _envs:
+			var _we := _e as WorldEnvironment
+			var _env = _we.environment
+			# ٢٩-١٢: WorldEnvironment مش Node3D — مفيش is_visible_in_tree. بنقرا الخاصية لو موجودة.
+			var _vis = _we.get("visible")
+			var _vis_s := "n/a"
+			if _vis != null:
+				_vis_s = str(_vis)
+				if bool(_vis):
+					_live += 1
+			else:
+				_live += 1
+			var _bg := -1
+			var _amb := -1.0
+			var _sky := -1.0
+			var _exp := -1.0
+			if _env != null:
+				_bg = int(_env.background_mode)
+				_amb = _env.ambient_light_energy
+				_sky = _env.ambient_light_sky_contribution
+				_exp = _env.tonemap_exposure
+			print("ENVDET pass=", _pass, " node=", _we.name, " path=", _we.get_path(), " visible=", _vis_s,
+				" bg=", _bg, " amb=", snappedf(_amb, 0.01), " sky_contrib=", snappedf(_sky, 0.01), " exposure=", snappedf(_exp, 0.01))
+		print("ENVS count=", _envs.size(), " live=", _live, " pass=", _pass)
+	get_tree().quit()
+
+
+func _heights() -> void:
+	# شرط التشغيل: --heights بس.
+	var _t0 := Time.get_ticks_msec()
+	while player == null and Time.get_ticks_msec() - _t0 < 90000:
+		await get_tree().process_frame
+	await get_tree().create_timer(3.0).timeout
+	# حدود ميشات أرض البلدة
+	var _tg := {}
+	for _mi in find_children("*", "MeshInstance3D", true, false):
+		var _m := _mi as MeshInstance3D
+		var _nm := String(_m.name)
+		if _nm.contains("TownGround"):
+			var _aabb: AABB = _m.global_transform * _m.get_aabb()
+			_tg[_nm] = [_aabb.position.y, _aabb.position.y + _aabb.size.y]
+			print("TOWN_GROUND mesh=", _nm, " y_min=", snappedf(_aabb.position.y, 0.01), " y_max=", snappedf(_aabb.position.y + _aabb.size.y, 0.01),
+				" x=", snappedf(_aabb.position.x, 0.1), "..", snappedf(_aabb.position.x + _aabb.size.x, 0.1),
+				" z=", snappedf(_aabb.position.z, 0.1), "..", snappedf(_aabb.position.z + _aabb.size.z, 0.1))
+	var _pts := [[325.0, 0.0, "center"], [405.0, 0.0, "edge"], [270.0, 0.0, "player_spot"], [325.0, 40.0, "in_town"], [600.0, 0.0, "far"]]
+	for _p in _pts:
+		var _x: float = float(_p[0])
+		var _z: float = float(_p[1])
+		var _th: float = height_at(_x, _z)
+		var _q := PhysicsRayQueryParameters3D.create(Vector3(_x, _th + 60.0, _z), Vector3(_x, _th - 40.0, _z))
+		var _hit := get_world_3d().direct_space_state.intersect_ray(_q)
+		var _hn := "miss"
+		var _hy := -999.0
+		if not _hit.is_empty():
+			_hn = String((_hit["collider"] as Node).name)
+			_hy = float((_hit["position"] as Vector3).y)
+		var _gap := _hy - _th
+		print("HEIGHTS pt=", _p[2], " x=", _x, " z=", _z, " terrain_y=", snappedf(_th, 0.01),
+			" hit=", _hn, " hit_y=", snappedf(_hy, 0.01), " gap_m=", snappedf(_gap, 0.01))
+	if not OS.get_cmdline_user_args().has("--envcount"):
+		get_tree().quit()
 
 
 func _make_terrain():
