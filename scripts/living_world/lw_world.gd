@@ -351,17 +351,27 @@ func _maybe_shot() -> void:
 				" wind_stream=", (wp != null and (wp as AudioStreamPlayer).stream != null),
 				" rain_stream=", (rp != null and (rp as AudioStreamPlayer).stream != null))
 		if dn != null:
-			# ٢٩-١٢: الباتش كان بينادي dn.get_hour()/is_day() وهم مش موجودين في lw_daynight.gd.
-			# بنطبع المصدر الحقيقي: current_time من sky3d.tod + طاقة الشمس من _main_sun().
-			var sk = dn.get("sky3d")
+			# ٢٩-١٢ (main): في وضع البانوراما sky3d=null ⇒ القراءة من sky3d كانت -1.
+			# الساعة ملك lw_daynight (get_hour/is_day — موجودتين في lw_daynight.gd:891/897)،
+			# والشمس هي _main_sun. والقراءة الغلط بتتكتب unread مش -1.0.
 			var _h := -1.0
-			if sk != null and sk.get("tod") != null:
-				_h = float(sk.get("tod").get("current_time"))
-			var sunx := _main_sun()
-			var _se := sunx.light_energy if sunx != null else -1.0
-			print("DAYNIGHT hour=", snappedf(_h, 0.01), " is_day=", (_se > 0.05),
-				" sun_energy=", snappedf(_se, 0.01),
-				" panorama=", dn.get("panorama_mode"), " hdri=", String(dn.get("hdri_file")))
+			var _d := false
+			var _sun := -1.0
+			var _read := "unread"
+			if dn.has_method("get_hour"):
+				_h = float(dn.get_hour())
+				_d = bool(dn.is_day())
+				_read = "ok"
+			var _sx := _main_sun()
+			if _sx != null:
+				_sun = _sx.light_energy
+				_read = "ok" if _read == "ok" else "sun_only"
+			print("DAYNIGHT hour=", ("%.2f" % _h) if _read == "ok" else "unread",
+				" is_day=", _d if _read == "ok" else "unread",
+				" sun=", ("%.2f" % _sun) if _sun >= 0.0 else "none",
+				" panorama=", (dn.panorama_mode if "panorama_mode" in dn else "?"),
+				" hdri=", (dn.hdri_file if "hdri_file" in dn else "?"),
+				" read=", _read)
 	if OS.get_cmdline_user_args().has("--lwenvs") and _shot_stage == 0:
 		for ev in get_tree().root.find_children("*", "WorldEnvironment", true, false):
 			var we3 := ev as WorldEnvironment
