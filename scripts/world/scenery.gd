@@ -550,7 +550,7 @@ func tune_ground() -> void:
 		g.set_shader_parameter("scale_dirt", 0.12)
 		g.set_shader_parameter("detail_amount", 0.34)
 		g.set_shader_parameter("macro_amount", 0.10)
-		g.set_shader_parameter("sand_gain", 1.45)
+		g.set_shader_parameter("sand_gain", 0.70)
 		print("GROUND_DESERT tint_sand=0.99,0.92,0.76 tile_sand_m=", snappedf(1.0 / 0.16, 0.01),
 			" tile_dirt_m=", snappedf(1.0 / 0.12, 0.01), " detail=", 0.34)
 	# ٣) المدينة كانت أبيض/رمادي. تلوين رمل مصري على خامات الحيطان والأسطح (نفس المراجع).

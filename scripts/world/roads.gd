@@ -420,7 +420,8 @@ func make_streets() -> void:
 	# وvariant=1 (القرية) بياخد Ground037 الزيتوني (152,147,88) → الشارع بيبقى أخضر.
 	# تكسترة الحجر الرملي (متوسط 146,133,104) × (1.25,1.29,1.33) = (183,172,138).
 	if not OS.get_cmdline_user_args().has("--caravanserai"):
-		_asph_path = "res://textures/desert/large_sandstone_blocks_01.jpg"
+		# ٢٩-١٢ (main ٣:٥٣): الافتراضي أسفلت مش حجر رملي فاتح. الحجر الرملي للخان (--caravanserai) بس.
+		_asph_path = "res://textures/terrain/Asphalt012_color.jpg"
 	var asph_tex: Texture2D = load(_asph_path)
 	if asph_tex == null:
 		var ai := Image.load_from_file(ProjectSettings.globalize_path(_asph_path))
@@ -434,10 +435,10 @@ func make_streets() -> void:
 		m.uv1_scale = Vector3(0.22, 0.22, 0.22)
 		# ٢٨-١٢ (main ٦:٥٩): خريطة الصحرا كانت أسفلت أسود بيبلع نص الكادر.
 		# تنت رملي غامق على نفس التكسترة = تراب مدكوك، مش أسفلت.
-		m.albedo_color = Color(1.0, 0.86, 0.66)
+		m.albedo_color = Color(0.35, 0.34, 0.33)
 		if int(H.map_variant) == 0:
-			# ٢٩-١٢ (main ٣:٤٧): ١٫٨٠ مضاعف HDR بيرفع حجر ١٤٦ لـ٢٦٣ ويقصّه أبيض. الطريق أغمق ٣٠٪ من الرمل.
-			m.albedo_color = Color(0.55, 0.50, 0.44)
+			# ٢٩-١٢ (main ٣:٥٣): أسفلت يبان أسفلت — بين ٠٫٣٠ و٠٫٤٥ sRGB.
+			m.albedo_color = Color(0.35, 0.34, 0.33)
 		if int(H.map_variant) == 1:
 			# 27-12 (main ٣:٣٤): Ground037 لونه زيتي (152,147,88) — التنت كان بيغمّقه
 			# ويسيبه أخضر. تنت بني بيحوّله تراب (≈152,106,48).
