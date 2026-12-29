@@ -27,6 +27,24 @@ const WEEKLY := [["kills", "اقتل %d عدو", 60, 700], ["matches", "العب
 const SKINS := [["عسكري", Color.WHITE, 0], ["صحراوي", Color(1.0, 0.85, 0.6), 500], ["ليلي", Color(0.45, 0.55, 0.8), 1200], ["ذهبي", Color(1.0, 0.8, 0.2), 3000]]
 const QUALITY := [[30, 0.65, false], [30, 0.8, false], [60, 1.0, true]]
 const SEASON := 1
+
+
+func _players_cap() -> int:
+	# ٢٩-١٢: «٥٠ لاعب» كانت مكتوبة في كارت الوضع، والملف بيقول players_cap.
+	if FileAccess.file_exists("res://data/zone_modes.json"):
+		var _d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+		if typeof(_d) == TYPE_DICTIONARY and _d.has("players_cap"):
+			return int(_d["players_cap"])
+	return 100
+
+
+func _xp_per_level() -> int:
+	# ٢٩-١٢: كان ١٠٠٠ هنا و٥٠٠ في main.gd — الرقم بقى من progression.xp_per_level.
+	if FileAccess.file_exists("res://data/zone_modes.json"):
+		var _d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+		if typeof(_d) == TYPE_DICTIONARY and _d.has("progression"):
+			return maxi(1, int(_d["progression"].get("xp_per_level", 500)))
+	return 500
 const SEASON_TIERS := 200
 
 const GOLD := Color("c9a227")
@@ -1106,8 +1124,9 @@ func _build_ui() -> void:
 	var coins := int(c.get_value("me", "coins", 0))
 	var uc := int(c.get_value("me", "uc", 0))
 	var xp := int(c.get_value("me", "xp", 0))
-	var lvl := 1 + int(xp / 1000)
-	var into := xp % 1000
+	var _xpl := _xp_per_level()
+	var lvl := 1 + int(xp / _xpl)
+	var into := xp % _xpl
 	var name_s := str(c.get_value("me", "name", "مهند"))
 
 	# ١) كارت اللاعب (PUBG ١-٢٢٪ × ١-١٣٪)
@@ -1168,7 +1187,7 @@ func _build_ui() -> void:
 	_press(root, [48.5, 9.4, 98, 15.0], func(): _open_season())
 
 	# ٥) أوضاع اللعب — صف فوق زر البدء
-	var modes := [["سريعة", "٤×٤"], ["بقاء", "٥٠ لاعب"], ["تدريب", "بوتات"]]
+	var modes := [["سريعة", "٤×٤"], ["بقاء", _ar_num(_players_cap()) + " لاعب"], ["تدريب", "بوتات"]]
 	var mx := 2.0
 	for m in modes:
 		_box(root, [mx, 75.6, mx + 31.0, 82.6], Color(0.08, 0.08, 0.11, 0.92), Color("2a3348"), 12, 2)
@@ -1393,8 +1412,9 @@ func _open_mail() -> void:
 
 func _open_season() -> void:
 	var c := load_profile()
-	var into := int(c.get_value("me", "xp", 0)) % 1000
-	var rows := [_ar("الموسم %d" % SEASON), _ar("المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / 1000)))]
+	var _xpl := _xp_per_level()
+	var into := int(c.get_value("me", "xp", 0)) % _xpl
+	var rows := [_ar("الموسم %d" % SEASON), _ar("المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / _xpl)))]
 	rows.append(_ar("التقدم: %d / %d" % [into, SEASON_TIERS]))
 	rows.append("")
 	rows.append("مكافأة المستوى: ١٠٠ عملة + لون زي.")

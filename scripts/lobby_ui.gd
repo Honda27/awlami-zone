@@ -163,19 +163,41 @@ func build(width: float, height: float) -> void:
 		iv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		iv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		av.add_child(iv)
+	# ٢٩-١٢: أرقام الكارت كانت ثابتة (مستوى ١٢ · شريط ٣٤٪ · ١٢٬٤٥٠ عملة · ٣٤٠ جوهرة).
+	# بقت من ملف التقدم وملف الاقتصاد، وسقف الخبرة من data/zone_modes.json.
+	var _lvl := 1
+	var _xp := 0
+	var _xp_need := 500
+	var _coins := 0
+	var _gems := 0
+	if FileAccess.file_exists("user://awlami_points.json"):
+		var _pd = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
+		if typeof(_pd) == TYPE_DICTIONARY:
+			_lvl = maxi(1, int(_pd.get("level", 1)))
+			_xp = maxi(0, int(_pd.get("xp", 0)))
+	if FileAccess.file_exists("user://economy.json"):
+		var _ed = JSON.parse_string(FileAccess.get_file_as_string("user://economy.json"))
+		if typeof(_ed) == TYPE_DICTIONARY:
+			_coins = int(_ed.get("balance", _ed.get("coins", 0)))
+			_gems = int(_ed.get("gems", 0))
+	if FileAccess.file_exists("res://data/zone_modes.json"):
+		var _md = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+		if typeof(_md) == TYPE_DICTIONARY and _md.has("progression"):
+			_xp_need = maxi(1, int(_md["progression"].get("xp_per_level", 500)))
 	_label(prof, Vector2(56, 6), "مهند", 15, C_TEXT)
-	_label(prof, Vector2(56, 26), "المستوى ١٢", 11, C_DIM)
+	_label(prof, Vector2(56, 26), "المستوى " + _ar_num(_lvl), 11, C_DIM)
 	var xp := ProgressBar.new()
 	xp.position = Vector2(56, 42)
 	xp.size = Vector2(92, 6)
-	xp.value = 34
+	xp.max_value = _xp_need
+	xp.value = clampi(_xp, 0, _xp_need)
 	xp.show_percentage = false
 	xp.add_theme_stylebox_override("background", _sb("button_rectangle_flat", 6, Color(0.16, 0.19, 0.25)))
 	xp.add_theme_stylebox_override("fill", _sb("button_rectangle_flat", 6, C_GOLD))
 	prof.add_child(xp)
 
 	# عملة: عملات + جواهر + زر زيادة
-	var chips := [[IC + "medal1.png", "١٢٬٤٥٠"], [IC + "star.png", "٣٤٠"]]
+	var chips := [[IC + "medal1.png", _ar_num(_coins)], [IC + "star.png", _ar_num(_gems)]]
 	var cx := W - 12.0
 	for i in range(chips.size() - 1, -1, -1):
 		var w := 88.0
@@ -218,8 +240,21 @@ func build(width: float, height: float) -> void:
 
 	# الرئيسية
 	var p_home := _panel_box(body, Rect2(10, 122, W - 20.0, 96), Color(0.09, 0.11, 0.15, 0.88))
-	_label(p_home, Vector2(12, 10), "الموسم الأول · أسبوع ٣", 14, C_TEXT)
-	_label(p_home, Vector2(12, 34), "أعلى مركز: ٤٧ · ماتشات: ٢٨ · إصابات: ٩١", 12, C_DIM)
+	# ٢٩-١٢: كان «أسبوع ٣» و«٤٧ / ٢٨ / ٩١» أرقام ثابتة.
+	var _weeks := 8
+	if FileAccess.file_exists("res://data/zone_modes.json"):
+		var _sd = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+		if typeof(_sd) == TYPE_DICTIONARY and _sd.has("season") and _sd["season"].has("weeks"):
+			_weeks = int(_sd["season"]["weeks"])
+	var _matches := 0
+	var _kills := 0
+	if FileAccess.file_exists("user://awlami_points.json"):
+		var _pd2 = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
+		if typeof(_pd2) == TYPE_DICTIONARY:
+			_matches = int(_pd2.get("matches", 0))
+			_kills = int(_pd2.get("total_kills", 0))
+	_label(p_home, Vector2(12, 10), "الموسم الأول · أسبوع — من " + _ar_num(_weeks), 14, C_TEXT)
+	_label(p_home, Vector2(12, 34), "أعلى مركز: — · ماتشات: " + _ar_num(_matches) + " · إصابات: " + _ar_num(_kills), 12, C_DIM)
 	_label(p_home, Vector2(12, 60), "المكافأة اليومية جاهزة", 12, C_GOLD)
 
 	# المتجر — بطاقات حقيقية، الشراء محتاج موافقة (مش بيتم هنا)
@@ -327,3 +362,10 @@ func _on_start() -> void:
 	_say("ابدأ المباراة — الماتش جاهز")
 	if Net != null:
 		print("LOBBY_UI start pressed mode=", Net.mode)
+
+func _ar_num(n: int) -> String:
+	var out := ""
+	for ch in str(n):
+		var i := "0123456789".find(ch)
+		out += ("٠١٢٣٤٥٦٧٨٩"[i] if i >= 0 else ch)
+	return out

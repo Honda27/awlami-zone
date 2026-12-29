@@ -3553,9 +3553,9 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 	var al := alive_count()
 	var secs := int(match_time)
 	var rows := [
-		{"key": "place", "label": "الترتيب", "value": rank + 1, "of": 0},
+		{"key": "place", "label": "الترتيب", "value": rank + 1, "of": Net.MAX_PLAYERS},
 		{"key": "kills", "label": "قتلات", "value": k, "of": 0},
-		{"key": "alive", "label": "فضلوا", "value": al, "of": 0},
+		{"key": "alive", "label": "فضلوا", "value": al, "of": Net.MAX_PLAYERS},
 		{"key": "seconds", "label": "المدة", "value": secs, "of": 0},
 		{"key": "rp", "label": "RP الماتش", "value": rp_delta, "of": 0},
 		{"key": "rp_total", "label": "إجمالي RP", "value": points, "of": 0},
