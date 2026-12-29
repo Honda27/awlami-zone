@@ -2280,6 +2280,9 @@ func _ready():
 	env_node.name = "Env"
 	add_child(env_node)
 	env_node.build(self)
+	# ٢٩-١٢ (main ١٢:٤٤): مفاتيح قياس الرام لـllvmpipe — كل واحد لوحده، والرقم من /proc.
+	# شرط التشغيل: --lownomsaa / --lownoshadow / --lownopost بس.
+	_apply_mem_toggles()
 	_rssp("after_env")
 	# 29-12: قياس الضباب والكاميرا الفعليين — الكادر بيقارن قبل/بعد من السطر ده.
 	var _we0 = env_node.get("world_env")
@@ -4864,6 +4867,34 @@ func _do_nodecount(_sample: int) -> void:
 
 
 # شرط التشغيل: --rsspost بس. بيطبع الرام بعد كل مرحلة ما بعد بناء العالم.
+func _apply_mem_toggles() -> void:
+	var a := OS.get_cmdline_user_args()
+	var vp := get_viewport()
+	if vp != null and a.has("--lownomsaa"):
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.msaa_2d = Viewport.MSAA_DISABLED
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		print("MEM_TOGGLE msaa=off rss_mb=", _proc_kb("VmRSS"))
+	if a.has("--lownoshadow"):
+		var n := 0
+		for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+			(l as DirectionalLight3D).shadow_enabled = false
+			n += 1
+		print("MEM_TOGGLE shadow=off lights=", n, " rss_mb=", _proc_kb("VmRSS"))
+	if a.has("--lownopost"):
+		var m := 0
+		for e in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+			var we := e as WorldEnvironment
+			if we == null or we.environment == null:
+				continue
+			we.environment.ssao_enabled = false
+			we.environment.glow_enabled = false
+			we.environment.ssil_enabled = false if "ssil_enabled" in we.environment else we.environment.ssil_enabled
+			we.environment.sdfgi_enabled = false
+			m += 1
+		print("MEM_TOGGLE post=off envs=", m, " rss_mb=", _proc_kb("VmRSS"))
+
+
 func _proc_kb(key: String) -> int:
 	# ٢٩-١٢: الرام من /proc مباشرة — world.rss_mb() مش موجودة على نود World.
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
