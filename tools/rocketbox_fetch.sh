@@ -30,10 +30,12 @@ for a in $AVS; do
   for f in $(find "$SRC/Assets/Avatars/Adults/$a" -name '*.fbx' 2>/dev/null); do
     base=$(basename "$f" .fbx)
     case "$base" in *_facial) continue;; esac
-    if "$BIN" --binary --input "$f" --output "$OUT/$a" >/dev/null 2>&1 && [ -f "$OUT/$a.glb" ]; then
+    if "$BIN" --binary --input "$f" --output "$OUT/$a" >/tmp/conv.log 2>&1 && [ -f "$OUT/$a.glb" ]; then
+      n=$((n+1))
+    elif "$BIN" --input "$f" --output "$OUT/$a" >/tmp/conv.log 2>&1 && [ -f "$OUT/$a.glb" ]; then
       n=$((n+1))
     else
-      fail=$((fail+1)); echo "FAIL $a/$base"
+      fail=$((fail+1)); echo "FAIL $a/$base: $(tail -3 /tmp/conv.log | tr '\n' ' ' | cut -c1-300)"
     fi
   done
   # الخامات لو موجودة
