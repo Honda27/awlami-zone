@@ -384,11 +384,17 @@ func tick_revive(_delta: float) -> bool:
 
 func give_weapon(kind: String):
 	var spec = WEAPONS[kind]
+	# ٢٩-١٢: السلاح كان بياخد ذخيرته من غير ما يسأل الشنطة — عشان كده شفنا
+	# used=532 على cap=120. السعة بقت تتحكم في كل زيادة، مش الالتقاط بس.
 	if not clips.has(kind):
 		clips[kind] = spec["mag"]
-		reserve[kind] = spec["mag"] * 3
+		reserve[kind] = mini(spec["mag"] * 3, _bag_room())
 	else:
-		reserve[kind] += spec["mag"] * 2
+		reserve[kind] = int(reserve.get(kind, 0)) + mini(spec["mag"] * 2, _bag_room())
+
+
+func _bag_room() -> int:
+	return maxi(0, bag_cap() - bag_used())
 
 
 func equip(kind: String):
