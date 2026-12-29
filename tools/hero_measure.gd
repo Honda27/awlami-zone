@@ -1,6 +1,6 @@
 extends SceneTree
 func _initialize() -> void:
-	for p in ["res://models/char/new/rb-pharaoh-rifle.glb", "res://models/char/new/pharaoh_fixed.glb"]:
+	for p in ["res://models/anim/UAL1_Standard.glb", "res://models/anim/UAL1_Standard.glb"]:
 		if not FileAccess.file_exists(p):
 			print("HERO_MEASURE missing=", p)
 			continue

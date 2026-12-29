@@ -54,8 +54,8 @@ var civ_count := 0
 # طبقة الشخصيات الحقيقية: نماذج المشروع المرخّصة بأنيميشن مشي (أقرب للمراقب).
 var hero_nodes := []
 var hero_paths := [
-	"res://models/char/new/rb-arab-man-keffiyeh-rifle.glb",
-	"res://models/char/new/rb-egyptian-woman-galabeya-rifle.glb",
+	"res://models/anim/UAL1_Standard.glb",
+	"res://models/anim/UAL1_Standard.glb",
 ]
 # ١-١٢: كلips الحركة (Walk/Run) في الموديلين دول مشدودة لريج تاني — بتكسّر المجسم.
 # Idle سليم ١٠٠٪، فالحركة المكانية بكودنا والوضعية Idle لحد ما الريتارجت يتصلح.

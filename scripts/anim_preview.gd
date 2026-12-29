@@ -1,8 +1,8 @@
 extends Node3D
 # 27-12 (main): مشهد معاينة للجندي — أرض + مشي + سطر الحركة الحالية. من غير ماتش.
 
-const MODEL := "res://models/char/military/Military_Rig.glb"
-const UAL := "res://models/char/military/ual_anims.res"
+const MODEL := "res://models/char/rocketbox/Male_Adult_01.glb"
+const UAL := "res://models/char/rocketbox/Male_Adult_01.glb"
 
 var model: Node3D = null
 var skel: Skeleton3D = null

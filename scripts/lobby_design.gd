@@ -554,7 +554,7 @@ func _build_world() -> void:
 	if soldier != null:
 		_hero_is_army = true
 	else:
-		var ps: PackedScene = load("res://models/char/military/Military_Rig.glb")
+		var ps: PackedScene = load("res://models/char/rocketbox/Male_Adult_01.glb")
 		if ps == null:
 			print("LOBBY_DESIGN no_model")
 			return
@@ -602,8 +602,8 @@ func _build_world() -> void:
 		anim = AnimationPlayer.new()
 		anim.name = "AnimPlayer"
 		soldier.add_child(anim)
-	if not _hero_is_army and skel0 != null and ResourceLoader.exists("res://models/char/military/ual_anims.res"):
-		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/military/ual_anims.res")
+	if not _hero_is_army and skel0 != null and ResourceLoader.exists("res://models/char/rocketbox/Male_Adult_01.glb"):
+		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/rocketbox/Male_Adult_01.glb")
 		if ulib != null and not anim.has_animation_library("ual"):
 			var rel0 := String(soldier.get_path_to(skel0))
 			# 27-12: الكليبات اتعملت على هيكل soldier_animated_v1 — لازم فرق الـrest
@@ -613,8 +613,8 @@ func _build_world() -> void:
 			var sst := GLTFState.new()
 			# ٢٩-١٢ (main ١:٠٤): الملف مش موجود في الريبو — بنحمي التحميل عشان مايتطبعش
 			# خطأ محرك. مش بنغيّر المسار لـsoldier.glb لأن ده هيكل تاني وممكن يخرّب الريتارجت.
-			var _src_ok: bool = FileAccess.file_exists("res://models/char/military/soldier_animated_v1.glb")
-			if _src_ok and sdoc.append_from_file(ProjectSettings.globalize_path("res://models/char/military/soldier_animated_v1.glb"), sst) == OK:
+			var _src_ok: bool = FileAccess.file_exists("res://models/char/rocketbox/Male_Adult_01.glb")
+			if _src_ok and sdoc.append_from_file(ProjectSettings.globalize_path("res://models/char/rocketbox/Male_Adult_01.glb"), sst) == OK:
 				var sscn = sdoc.generate_scene(sst)
 				for sk2 in sscn.find_children("*", "Skeleton3D", true, false):
 					var s3: Skeleton3D = sk2
@@ -933,7 +933,7 @@ func _load_army_hero() -> Node3D:
 	# صح (لحد ٣٤ عظمة للرأس) فبنستخدمه هو، والكليبات بتتركّب عليه بـretarget.
 	# 28-12 (مهند): الفرعون المصحّح بقى البطل — أوزانه صح (٥٢ عظمة، لحد ٤ أوزان
 	# للرأس) والـ١١ كليب جوّاه. الجندي بيفضل بديل جاهز في نفس الدالة.
-	var gp := "res://models/char/new/pharaoh_fixed.glb"
+	var gp := "res://models/anim/UAL1_Standard.glb"
 	var internal_clips := true
 	var imported := false
 	if internal_clips and ResourceLoader.exists(gp):
@@ -994,7 +994,7 @@ func _load_army_hero() -> Node3D:
 					return inode
 				print("LOBBY_DESIGN hero_imported_fail skel=", isk != null, " ap=", iap != null)
 	if not FileAccess.file_exists(gp):
-		gp = "res://models/char/new/army_soldier.glb"
+		gp = "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb"
 		internal_clips = false
 	if not FileAccess.file_exists(gp):
 		print("LOBBY_DESIGN army_missing")

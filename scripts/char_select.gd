@@ -33,8 +33,8 @@ var hero: Node3D = null
 var hero_ap: AnimationPlayer = null
 const SKIN_SHADER := preload("res://shaders/skin_bronze.gdshader")
 const THUMB_YAW := 30.0
-const SKIN_BASE := "res://models/char/new/pharaoh_fixed_Image_0.png"
-const SKIN_NORM := "res://models/char/new/pharaoh_fixed_Image_2.png"
+const SKIN_BASE := "res://models/anim/UAL1_Standard.glb"
+const SKIN_NORM := "res://models/anim/UAL1_Standard.glb"
 
 var cam: Camera3D = null
 var ui: Control = null
@@ -1097,7 +1097,7 @@ func _select(i: int) -> void:
 		(mi0 as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if blob != null:
 		blob.position = Vector3(hero.position.x, 0.095, hero.position.z)
-	if String(it["path"]).findn("pharaoh") >= 0 and not String(it["path"]).begins_with("res://models/char/new/rb-"):
+	if String(it["path"]).findn("pharaoh") >= 0 and not String(it["path"]).begins_with("res://models/anim/UAL1_Standard.glb"):
 		_apply_bronze_skin(hero)
 	# 29-12: السطر ده كان بيصفّر اللفة الـ١٨٠ ويرجّع ضهر الشخصية للكاميرا.
 	# 28-12 (main): كل مقطع في الموديل بيتلف — مش اللي بنشغّله بس.

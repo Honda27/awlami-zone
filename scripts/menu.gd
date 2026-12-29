@@ -688,13 +688,13 @@ func _make_hero():
 	# وده اللي كان بيظهر في وضع A — مش اللوبي. الفرعون المصحّح هو اللي أوزانه سليمة
 	# (٥٢ عظمة، ١١ كليب جوّاه). البدائل بالترتيب لو الملف مش موجود.
 	# 28-12 (مهند): اللي واقف في اللوبي لازم يكون نفس اللي بيلعب — rb-pharaoh-rifle.
-	var path := "res://models/char/new/rb-pharaoh-rifle.glb"
+	var path := "res://models/anim/UAL1_Standard.glb"
 	if not ResourceLoader.exists(path):
-		path = "res://models/char/new/pharaoh_fixed.glb"
+		path = "res://models/anim/UAL1_Standard.glb"
 	if not ResourceLoader.exists(path):
-		path = "res://models/char/new/army_soldier.glb"
+		path = "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb"
 	if not ResourceLoader.exists(path):
-		path = "res://models/char/military/Military_Rig.glb"
+		path = "res://models/char/rocketbox/Male_Adult_01.glb"
 	print("HERO_MENU_SRC path=", path)
 	var ps: PackedScene = load(path)
 	if ps == null:
@@ -816,8 +816,8 @@ func _make_hero():
 				ap = nap
 				print("HERO lib_clips=", lib.get_animation_list().size())
 	# 27-12: مكتبة UAL الكاملة (٦١ كليب) — Military_Rig جواه ١٥ بس، والـ.res مش بيتحمّل خالص.
-	if ap != null and ResourceLoader.exists("res://models/char/military/ual_anims.res"):
-		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/military/ual_anims.res")
+	if ap != null and ResourceLoader.exists("res://models/char/rocketbox/Male_Adult_01.glb"):
+		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/rocketbox/Male_Adult_01.glb")
 		if ulib != null and not ap.has_animation_library("ual"):
 			ap.add_animation_library("ual", ulib)
 			print("HERO_UAL bound clips=", ap.get_animation_list().size())
@@ -3263,11 +3263,11 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 	# عمره ما يختفي مهما كان محتوى البيلد.
 	var gun: Node3D = null
 	var gk := 1.0
-	for _gp in ["res://models/weapons/modern_tactical_carbine.glb",
+	for _gp in ["res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__AR_1.glb",
 			"res://addons-unused/weapons/modern_tactical_carbine.glb",
 			"res://addons-unused/weapons/compact_submachine_gun.glb",
 			"res://addons-unused/weapons/pump_action_shotgun.glb",
-			"res://models/weapons/modern_tactical_carbine.glb"]:
+			"res://assets/library/quaternius-guns/models__guns__quaternius__SciFiModularGuns__AR_1.glb"]:
 		# 28-12: في الحزمة المصدّرة الملف الخام مش موجود، بس remap الـ.import موجود —
 		# فبنفحص ResourceLoader كمان، مش FileAccess لوحده.
 		if not (ResourceLoader.exists(_gp) or FileAccess.file_exists(_gp)):

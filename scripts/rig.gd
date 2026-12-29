@@ -68,7 +68,7 @@ var blocky_clips: Array[String] = []
 const HUMAN_CASUAL = "res://models/char/Male_Casual.glb"
 const HUMAN_LONG = "res://models/char/Male_LongSleeve.glb"
 # 23-12 (قرار main): جندي حقيقي بدل المدني — ٨٠ عظمة · ٥ أسطح (body/head/helmet/equipment/knife) · أنيميشن idle/walk/run
-const HUMAN_MILITARY = "res://models/char/military/Military_Rig.glb"
+const HUMAN_MILITARY = "res://models/char/rocketbox/Male_Adult_01.glb"
 # 26-12 (قرار مهند، اختيار بالرقم): KayKit Knight — ٦٬٩٥٢ مثلث · ٧٦ كليب · ٤١ عظمة · ٣٫٦٦ ميجا
 # مقابل Rocketbox Military_Rig ١٥٬٣٨٧ مثلث · ١٥ كليب · ٨٠ عظمة · ١٣٫٦٢ ميجا.
 # الموبايل: ٢٫٢× أقل مثلثات · ٥× أكتر كليبات · ٣٫٧× أصغر ملف.
@@ -123,9 +123,9 @@ var human_anim: AnimationPlayer
 var human_cur := ""
 var _dbg_play_n := 0
 var human_prefix := ""
-const MIL_ANIMS := "res://models/char/military/mil_anims.res"
+const MIL_ANIMS := "res://models/char/rocketbox/Male_Adult_01.glb"
 # 27-12 (main): كليبات UAL على هيكل Bip01 (٦١ كليب) — من soldier_animated_v1.glb.
-const UAL_ANIMS := "res://models/char/military/ual_anims.res"
+const UAL_ANIMS := "res://models/char/rocketbox/Male_Adult_01.glb"
 var human_clips: Array[String] = []
 var hand_skel: Skeleton3D
 var hand_bone := -1
@@ -213,7 +213,7 @@ func _build_from_override(p: String) -> void:
 	print("OVERRIDE_OK path=", p, " meshes=", meshes.size())
 	# 28-12 (main): الموديلات الجديدة (rb-*) جلودها صح في الأطلس — شيدر البرونز كان
 	# بيصبغ فوقها ويشوّه اللون. بيتطبق على الموديلات القديمة بس.
-	if not p.begins_with("res://models/char/new/rb-"):
+	if not p.begins_with("res://models/anim/UAL1_Standard.glb"):
 		_apply_bronze(meshes)
 	else:
 		print("BRONZE skipped path=", p)
@@ -2968,7 +2968,7 @@ func _build_human():
 			print("HUMAN_SKIN mesh=", m3b.name, " skel=", m3b.skeleton, " skin=", m3b.skin != null, " surf=", m3b.mesh.get_surface_count() if m3b.mesh != null else -1)
 		# 24-12: glb اللاعب مفيهوش أي صورة (صفر png/jpeg جواه) ⇒ الجسم رمادي.
 		# بنركّب تكستشر جسم sm002 اللي عندنا (نفس الـUV) على كل أسطح الموديل.
-		var _bt = load("res://models/char/military/Military_Rig_sm002_body_color_acu.png")
+		var _bt = load("res://models/char/rocketbox/Male_Adult_01.glb")
 		if _bt != null:
 			var _bm := StandardMaterial3D.new()
 			_bm.albedo_texture = _bt
@@ -2976,7 +2976,7 @@ func _build_human():
 			_bm.roughness = 0.85
 			_bm.metallic = 0.0
 			var _n_tex := 0
-			var _head_tex = load("res://models/char/military/Military_Rig_sm002_head_color.png")
+			var _head_tex = load("res://models/char/rocketbox/Male_Adult_01.glb")
 			var _hm := StandardMaterial3D.new()
 			if _head_tex != null:
 				_hm.albedo_texture = _head_tex
@@ -4144,7 +4144,7 @@ func _update_gear() -> void:
 
 # 23-12: تكستشرات الجندي (ACU) — الموديل بييجي أبيض لأن الـGLB مرجّع مسارات صور خارجية
 func _apply_military_textures(model: Node3D) -> void:
-	var dir := "res://models/char/military/Military_Rig_"
+	var dir := "res://models/char/rocketbox/Male_Adult_01.glb"
 	var n := 0
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
