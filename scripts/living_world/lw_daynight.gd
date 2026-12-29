@@ -20,6 +20,7 @@ const UTC_OFFSET := 2.0
 var W = null          # منسّق طبقة الحياة
 var sky3d = null      # عقدة Sky3D
 var env = null        # Environment بتاع اللعبة (نفس اللي main.gd عمله)
+var _own_env = null    # البيئة اللي طبقتنا عملتها لو ملقيتش بيئة اللعبة (_unused بعد ما اللعبة تبني بتاعتها)
 var old_sun = null    # شمس اللعبة القديمة — بتتقفل مش بتتشال
 var old_sky_mat = null  # سما اللعبة القديمة — محفوظة كمرجع (قاعدة ١: مفيش حذف)
 var old_sky_path := ""
@@ -28,6 +29,21 @@ var start_hour := 17.25
 var frames_synced := 0
 var _reported := false
 var _last_report_ms := 0
+# الليل بيزوّد الضباب شويّة (نسبة على أساس env.gd)، مش بيستبدله.
+const NIGHT_FOG_BEGIN_MUL := 1.0
+const NIGHT_FOG_END_MUL := 1.0
+
+# ── HDRI (Poly Haven, CC0) — سما حقيقية بدل الإجرائية ────────────────
+const ENVCFG = preload("res://scripts/env.gd")
+const HDRI_DAY := "res://assets/sky/sky_day_kloofendal_48d_partly_cloudy_2k.hdr"
+const HDRI_SUNSET := "res://assets/sky/sky_sunset_belfast_puresky_2k.hdr"
+const HDRI_NIGHT := "res://assets/sky/sky_night_dikhololo_2k.hdr"
+var hdri_active := false
+var hdri_file := ""
+# شمس واحدة بس — قايمة مقفولة مرة واحدة وبنتظبط كل تِك.
+var _sun_list := []
+var _sun_keep: DirectionalLight3D = null
+var _sun_finalized := false
 
 
 func _init(host) -> void:
@@ -58,11 +74,12 @@ func build() -> void:
 		e.tonemap_white = 4.0
 		e.fog_enabled = true
 		e.fog_mode = Environment.FOG_MODE_DEPTH
-		e.fog_light_color = Color(0.86, 0.78, 0.62)
+		e.fog_light_color = ENVCFG.FOG_COLOR
 		e.fog_light_energy = 1.0
-		e.fog_depth_begin = 250.0
-		e.fog_depth_end = 14000.0
-		e.fog_depth_curve = 1.6
+		# ٢٩-١٢ (main): الضباب مصدره scripts/env.gd — الليل بيعدّل نسبة بس، مش بيستبدل الرقم.
+		e.fog_depth_begin = ENVCFG.FOG_BEGIN * NIGHT_FOG_BEGIN_MUL
+		e.fog_depth_end = ENVCFG.FOG_END * NIGHT_FOG_END_MUL
+		e.fog_depth_curve = ENVCFG.FOG_CURVE
 		e.fog_aerial_perspective = 0.40
 		e.fog_sky_affect = 0.35
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -74,6 +91,7 @@ func build() -> void:
 		we.environment = e
 		W.add_child(we)
 		env_created = true
+		_own_env = we
 		print("LW_DAYNIGHT env_created=true (مفيش WorldEnvironment في المشهد)")
 	env = we.environment
 	# Sky3D مابيستبدلش سما موجودة (شرطه: sky == null). عشان كده بنشيل سما اللعبة من
@@ -107,6 +125,14 @@ func build() -> void:
 	sky3d.stars_enabled = true
 	sky3d.clouds_enabled = true
 	sky3d.fog_enabled = false
+	# ٢٩-١٢ (main): الشمس مالكها Sky3D — فبنضبط إعدادها هي، مش بنكتب فوق طاقتها كل تِك.
+	# 1.45 = نفس طاقة شمس env.gd في اللعبة.
+	sky3d.sun_energy = _arg_num("--lwsun", 1.45)
+	# ٢٩-١٢ (main): Sky3D مالك ambient_light_sky_contribution وبترجّعها بـtween كل تِك.
+	# بنكتب على المالك مش على النتيجة — وإلا الأمبيَنت المقفول بيتحرك تحت إيدنا.
+	sky3d.sky_contribution = 0.0
+	print("LW_ENVOWNER sky3d.sky_contribution=", snappedf(sky3d.sky_contribution, 0.01))
+	print("LW_SUNENERGY sky3d.sun_energy=", snappedf(sky3d.sun_energy, 0.01))
 	W.add_child(sky3d)
 
 	# SkyDome بيبني مشاهده في _ready، وSky3D بيحط environment عليه بعد add_child —
@@ -137,7 +163,20 @@ func build() -> void:
 	print("LW_DAYNIGHT dome_scene_built=", (sky3d.sky != null and sky3d.sky.is_scene_built))
 	_configure_shadows()
 	_enforce_sky_lights()
+	_apply_hdri(sky3d.tod.current_time if sky3d.tod != null else start_hour)
+	_finalize_sun()
 	_make_star_dome()
+	if hdri_active and star_dome != null:
+		star_dome.visible = false
+		print("LW_STARDOME hidden_for_hdri=true")
+	if hdri_active and sky3d != null:
+		var hid := 0
+		for nn in sky3d.find_children("*", "MeshInstance3D", true, false):
+			var mi9b := nn as MeshInstance3D
+			if mi9b != null and mi9b.is_visible_in_tree():
+				mi9b.visible = false
+				hid += 1
+		print("LW_SKYDOME_HIDE meshes_hidden=", hid)
 
 	# إعدادات الوقت والموقع — بعد الدخول للشجرة عشان TimeOfDay يكون اتعمل.
 	if sky3d.tod != null:
@@ -146,7 +185,8 @@ func build() -> void:
 		sky3d.tod.longitude = deg_to_rad(LON_DEG)
 		sky3d.tod.utc = UTC_OFFSET
 		var _args := OS.get_cmdline_user_args()
-		sky3d.tod.current_time = 22.0 if _args.has("--lwnight") else (12.0 if _args.has("--lwday") else start_hour)
+		var _h := _arg_num("--lwhour", -1.0)
+		sky3d.tod.current_time = _h if _h >= 0.0 else (22.0 if _args.has("--lwnight") else (12.0 if _args.has("--lwday") else start_hour))
 		sky3d.tod.resume()
 	# Godot بيرسم بـgl_compatibility هنا، وشيدر Sky3D الرئيسي بيطلب quarter_res subpass
 	# (Forward+/Mobile بس). SkyDome بيختار نسخة Compat لما مشهد السما يتبني؛ بنضمنها هنا
@@ -190,6 +230,12 @@ func _enforce_sky_lights() -> void:
 	# نسختنا من شيدر السما: نفس الأصل بمعامل ليل مصحّح (النجوم ما كانتش بتظهر بالليل).
 	var want := load("res://scripts/living_world/shaders/lw_sky_compat.gdshader") as Shader
 	if want == null:
+		return
+	if hdri_active:
+		if sky3d.sun != null and sky3d.sun is DirectionalLight3D:
+			(sky3d.sun as DirectionalLight3D).sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		if sky3d.moon != null and sky3d.moon is DirectionalLight3D:
+			(sky3d.moon as DirectionalLight3D).sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		return
 	if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var em := env.sky.sky_material as ShaderMaterial
@@ -254,7 +300,9 @@ func _enforce_sky_lights() -> void:
 func tick(_delta: float) -> void:
 	if sky3d == null:
 		return
+	_adopt_game_env()
 	_enforce_sky_lights()
+	_finalize_sun()
 	_update_star_dome()
 	if not _reported:
 		_reported = true
@@ -263,6 +311,203 @@ func tick(_delta: float) -> void:
 	if now - _last_report_ms >= 5000:
 		_last_report_ms = now
 		_report("tick")
+
+
+func _adopt_game_env() -> void:
+	# ٢٩-١٢ (main): بيئة واحدة بس. لو اللعبة بنت WorldEnvironment بعدنا، بنسيب بيئتها
+	# هي اللي شغالة وبنقفل بتاعتنا — متقفلة، مش متمسوحة (زي hud.gd).
+	if _own_env == null or not is_instance_valid(_own_env) or _own_env.environment == null:
+		return
+	var tree: SceneTree = W.get_tree()
+	if tree == null:
+		return
+	for n in tree.root.find_children("*", "WorldEnvironment", true, false):
+		var we2 := n as WorldEnvironment
+		if we2 == null or we2 == _own_env or we2.environment == null:
+			continue
+		env = we2.environment
+		_own_env.environment = null   # _unused — متقفل، مش متمسوح (WorldEnvironment مش Node3D، مفيش visible)
+		print("LW_ENVOWNER adopted=", String(we2.get_path()), " own_env_hidden=true")
+		break
+
+
+func _arg_num(key: String, dflt: float) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(key + "="):
+			return float(a.substr(key.length() + 1))
+	return dflt
+
+
+func _hdri_for_hour(h: float) -> String:
+	var args := OS.get_cmdline_user_args()
+	if args.has("--lwhdri-night"):
+		return HDRI_NIGHT
+	if args.has("--lwhdri-sunset"):
+		return HDRI_SUNSET
+	if args.has("--lwhdri-day"):
+		return HDRI_DAY
+	if h >= 5.5 and h < 17.0:
+		return HDRI_DAY
+	if h >= 17.0 and h < 19.5:
+		return HDRI_SUNSET
+	return HDRI_NIGHT
+
+
+# سما HDRI حقيقية: بتدي الإضاءة المحيطة والانعكاسات. مابتديش ظل — الظل على الشمس الوحيدة.
+func _apply_hdri(hour: float) -> void:
+	if not OS.get_cmdline_user_args().has("--lwhdri"):
+		return
+	var path := _hdri_for_hour(hour)
+	var abs_path := ProjectSettings.globalize_path(path)
+	var img := Image.new()
+	var err := img.load(abs_path)
+	if err != OK or img.is_empty():
+		print("LW_HDRI FAIL path=", path, " err=", err)
+		return
+	if img.get_format() != Image.FORMAT_RGBF and img.get_format() != Image.FORMAT_RGBAF:
+		img.convert(Image.FORMAT_RGBF)
+	var tex := ImageTexture.create_from_image(img)
+	if tex == null:
+		img.convert(Image.FORMAT_RGBAH)
+		tex = ImageTexture.create_from_image(img)
+	var sky := Sky.new()
+	var pm := PanoramaSkyMaterial.new()
+	pm.panorama = tex
+	pm.filter = true
+	sky.sky_material = pm
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.background_energy_multiplier = 1.0
+	# gl_compatibility مابيقراش الأمبيَنت من السما (بيرجع صفر) — كل سطح في ظل يبقى أسود.
+	# فالأمبيَنت لون سما ثابت، والـHDRI فاضلة للخلفية والانعكاسات.
+	if OS.get_cmdline_user_args().has("--lwambsky"):
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_sky_contribution = 1.0
+		env.ambient_light_energy = _arg_num("--lwamb", 1.4)
+	else:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.62, 0.68, 0.78)
+		env.ambient_light_sky_contribution = 0.0
+		env.ambient_light_energy = _arg_num("--lwamb", 0.26)
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = _arg_num("--lwexp", 0.76)
+	env.ssao_enabled = false
+	print("LW_AMBCFG src=", env.ambient_light_source, " sky_contrib=", env.ambient_light_sky_contribution,
+		" energy=", env.ambient_light_energy, " refl=", env.reflected_light_source,
+		" tonemap=", env.tonemap_mode, " exp=", env.tonemap_exposure, " ssao=", env.ssao_enabled)
+	env.tonemap_white = 6.0
+	if OS.get_cmdline_user_args().has("--lwambcolor"):
+		# في gl_compatibility الأمبيَنت من السما مش بيشتغل، فأي سطح في ظل بيطلع أسود.
+		# بنجرّب أمبيَنت لون ثابت بلون سما.
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.62, 0.68, 0.78)
+		env.ambient_light_energy = _arg_num("--lwamb", 0.55)
+		env.ambient_light_sky_contribution = 0.0
+		print("LW_AMBTEST source=COLOR color=", env.ambient_light_color, " energy=", env.ambient_light_energy)
+	hdri_active = true
+	hdri_file = path.get_file()
+	# السما بقت HDRI — لازم نشيل سحاب/قبة Sky3D الهندسية وإلا بتترسم كشرايح جوّه الكادر.
+	if sky3d != null:
+		sky3d.clouds_enabled = false
+		sky3d.stars_enabled = false
+		if sky3d.sky != null and sky3d.sky is Node3D:
+			(sky3d.sky as Node3D).visible = false
+		if sky3d.has_method("set") :
+			sky3d.set("sky_enabled", false)
+		if star_dome != null:
+			star_dome.visible = false
+		print("LW_HDRI sky3d_dome_hidden=true clouds=false stars=false")
+	print("LW_HDRI file=", hdri_file, " w=", img.get_width(), " h=", img.get_height(),
+		" fmt=", img.get_format(), " exp=", env.tonemap_exposure, " amb=", env.ambient_light_energy)
+
+
+# شمس واحدة بس: Sky3D بيعمل شمس، وenv.gd بيعمل شمس تانية — الاتنين كانوا شغالين،
+# فالظل كان بيتكتب على واحدة والإضاءة جاية من التانية، والأرض كانت محروقة من الضوء المضاعف.
+func _finalize_sun() -> void:
+	var tree: SceneTree = W.get_tree()
+	if tree == null:
+		return
+	if not _sun_finalized:
+		_sun_finalized = true
+		_sun_list = tree.root.find_children("*", "DirectionalLight3D", true, false)
+		_sun_keep = null
+		# ٢٩-١٢: شمس اللعبة هي scripts/env.gd ("Sun" في مجموعة "sun"، دوران ثابت -38/42
+		# اللي مهند طلبه). شمس Sky3D بتتحرك مع الوقت وإعدادات ظلها مختلفة — فبنفضّلها.
+		for n0 in _sun_list:
+			if (n0 as Node).is_in_group("sun"):
+				_sun_keep = n0 as DirectionalLight3D
+				break
+		if _sun_keep == null and sky3d != null and sky3d.sun is DirectionalLight3D:
+			_sun_keep = sky3d.sun as DirectionalLight3D
+		if _sun_keep == null and _sun_list.size() > 0:
+			_sun_keep = _sun_list[0] as DirectionalLight3D
+		if sky3d != null and _sun_keep != null and sky3d.sun == _sun_keep:
+			pass
+		elif sky3d != null:
+			sky3d.sun_enabled = false
+		var off := 0
+		for n in _sun_list:
+			var dl := n as DirectionalLight3D
+			if dl == null or dl == _sun_keep:
+				continue
+			dl.light_energy = 0.0
+			dl.shadow_enabled = false
+			dl.visible = false
+			off += 1
+		print("LW_SUNLIST total=", _sun_list.size(), " kept=", (_sun_keep.name if _sun_keep != null else "NONE"), " off=", off)
+	if _sun_keep == null:
+		return
+	var day := true
+	if sky3d != null:
+		day = sky3d.is_day()
+	# ٢٩-١٢ (main): الشمس لها مالك واحد — Sky3D. الطبقة مش بتكتب energy خالص.
+	# الخناقة على الرقم هي اللي كانت بتخلي الشمس صفر؛ بنسيبها لصاحبها ونصلّح إعداداته.
+	pass
+	if OS.get_cmdline_user_args().has("--lwshadow"):
+		# للقياس بس: زاوية شمس env.gd بالظبط (-38, 42, 0) بدل ما Sky3D تحرّكها لـ٢°.
+		# في اللعب العادي دورة النهار والليل بتفضل حية — مفيش تثبيت من غير الفلاج.
+		_sun_keep.rotation_degrees = Vector3(-38.0, 42.0, 0.0)
+		_sun_keep.light_energy = _arg_num("--lwsun", 1.35)
+		_sun_keep.shadow_enabled = true
+		print("SUNSET pinned energy=", snappedf(_sun_keep.light_energy, 0.01), " rot=", _sun_keep.rotation_degrees.snapped(Vector3(0.1, 0.1, 0.1)), " shadow=", _sun_keep.shadow_enabled, " visible=", _sun_keep.visible, " day=", day)
+	# ٢٩-١٢: إعدادات الظل ملك scripts/env.gd (2 splits, 90 m, split 0.35, bias 0.04).
+	# طبقة الحياة كانت بتستبدلها بـ4 splits/140 m/bias 0.08 — وده كان بيقتل الظل. مش بنلمسها.
+	_sun_keep.shadow_enabled = not OS.get_cmdline_user_args().has("--noshadow")
+	# ١-١٢: الخط الأسود المسنن على حروف الأسطح = shadow acne. bias أعلى + normal_bias أعلى.
+	# شمس اللعبة (env.gd) مش موجودة في مسار --miniworld، فبنطبق إعدادات ظلها هنا حرفيًا:
+	# 2 splits · 90 m · split1 0.35 · blend · bias 0.04 · normal_bias 1.0
+	_sun_keep.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun_keep.directional_shadow_max_distance = 90.0
+	_sun_keep.directional_shadow_split_1 = 0.35
+	_sun_keep.directional_shadow_blend_splits = true
+	_sun_keep.shadow_bias = 0.04
+	_sun_keep.shadow_normal_bias = 1.0
+	if OS.get_cmdline_user_args().has("--lwshadowtune"):
+		_sun_keep.shadow_bias = _arg_num("--lwbias", _sun_keep.shadow_bias)
+		_sun_keep.shadow_normal_bias = _arg_num("--lwnbias", _sun_keep.shadow_normal_bias)
+		_sun_keep.directional_shadow_mode = int(_arg_num("--lwshadowmode", float(_sun_keep.directional_shadow_mode)))
+		_sun_keep.directional_shadow_max_distance = _arg_num("--lwshdist", _sun_keep.directional_shadow_max_distance)
+		print("LW_SHADOWTUNE mode=", _sun_keep.directional_shadow_mode, " max_distance=", snappedf(_sun_keep.directional_shadow_max_distance, 1.0), " bias=", snappedf(_sun_keep.shadow_bias, 0.001), " nbias=", snappedf(_sun_keep.shadow_normal_bias, 0.01))
+	else:
+		print("LW_SHADOWTUNE untouched mode=", _sun_keep.directional_shadow_mode, " max_distance=", snappedf(_sun_keep.directional_shadow_max_distance, 1.0), " bias=", snappedf(_sun_keep.shadow_bias, 0.001), " nbias=", snappedf(_sun_keep.shadow_normal_bias, 0.01))
+	_sun_keep.shadow_blur = 2.0
+	_sun_keep.shadow_opacity = 1.0
+	_sun_keep.directional_shadow_fade_start = 0.85
+
+
+func sun_report() -> String:
+	if _sun_keep == null:
+		return "SUN count=0"
+	var on := 0
+	for n in _sun_list:
+		var dl := n as DirectionalLight3D
+		if dl != null and dl.light_energy > 0.001 and dl.visible:
+			on += 1
+	return "SUN count=%d name=%s shadow_enabled=%s max_distance=%.1f mode=%d energy=%.2f" % [
+		on, _sun_keep.name, str(_sun_keep.shadow_enabled), _sun_keep.directional_shadow_max_distance,
+		_sun_keep.directional_shadow_mode, _sun_keep.light_energy]
 
 
 func _report(tag: String) -> void:
@@ -383,6 +628,8 @@ func _make_star_dome() -> void:
 
 
 func _update_star_dome() -> void:
+	if hdri_active and star_dome != null and star_dome.visible:
+		star_dome.visible = false
 	if star_dome == null:
 		return
 	var is_day_now: bool = sky3d.is_day() if sky3d != null else true

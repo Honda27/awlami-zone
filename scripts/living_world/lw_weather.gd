@@ -8,14 +8,15 @@ extends RefCounted
 const RAIN_SCRIPT := "res://addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd"
 
 # مدة كل حالة بالثواني (أقل/أكثر) + الأرقام اللي بتتحكم في الجو
+const ENVCFG = preload("res://scripts/env.gd")
 const STATES := {
-	"clear": {"min_s": 90.0, "max_s": 200.0, "drops": 0, "fog_begin": 250.0, "fog_end": 14000.0,
+	"clear": {"min_s": 90.0, "max_s": 200.0, "drops": 0, "fog_begin_mul": 1.00, "fog_end_mul": 1.00,
 		"fog_color": Color(0.86, 0.78, 0.62), "light_mul": 1.0, "wind": 0.15, "ambient_mul": 1.0},
-	"dust": {"min_s": 40.0, "max_s": 90.0, "drops": 0, "fog_begin": 60.0, "fog_end": 900.0,
+	"dust": {"min_s": 40.0, "max_s": 90.0, "drops": 0, "fog_begin_mul": 0.45, "fog_end_mul": 0.90,
 		"fog_color": Color(0.78, 0.62, 0.36), "light_mul": 0.75, "wind": 0.9, "ambient_mul": 0.85},
-	"rain": {"min_s": 60.0, "max_s": 150.0, "drops": 9000, "fog_begin": 120.0, "fog_end": 2200.0,
+	"rain": {"min_s": 60.0, "max_s": 150.0, "drops": 9000, "fog_begin_mul": 0.80, "fog_end_mul": 1.40,
 		"fog_color": Color(0.62, 0.66, 0.70), "light_mul": 0.55, "wind": 0.5, "ambient_mul": 0.7},
-	"storm": {"min_s": 40.0, "max_s": 90.0, "drops": 22000, "fog_begin": 40.0, "fog_end": 900.0,
+	"storm": {"min_s": 40.0, "max_s": 90.0, "drops": 22000, "fog_begin_mul": 0.35, "fog_end_mul": 0.80,
 		"fog_color": Color(0.44, 0.47, 0.52), "light_mul": 0.32, "wind": 1.0, "ambient_mul": 0.55},
 }
 const ORDER := ["clear", "dust", "rain", "storm"]
@@ -86,8 +87,9 @@ func _apply(new_state: String, silent: bool) -> void:
 		rain.fall_speed = 26.0 if state == "storm" else 13.0
 	if env != null:
 		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_depth_begin = float(s["fog_begin"])
-		env.fog_depth_end = float(s["fog_end"])
+		# ٢٩-١٢ (main): الطقس بيعدّل نسبة على أساس env.gd، مش بيستبدل الرقم.
+		env.fog_depth_begin = ENVCFG.FOG_BEGIN * float(s["fog_begin_mul"])
+		env.fog_depth_end = ENVCFG.FOG_END * float(s["fog_end_mul"])
 		env.fog_light_color = s["fog_color"]
 		env.ambient_light_energy = 0.55 * float(s["ambient_mul"])
 	if not silent:

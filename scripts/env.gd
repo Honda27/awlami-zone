@@ -3,6 +3,12 @@ extends Node3D
 const SkyShade = preload("res://scripts/sky.gd")
 # الإضاءة والجو — سما إجرائية، شمس بظل مضبوط، ضباب عمقي، وملء خلفي يفصل الشخصيات عن الخلفية.
 
+# مصدر واحد للضباب — أي طبقة تانية تقرا من هنا وتعدّل نسبة، مش تكتب رقمها.
+const FOG_BEGIN := 45.0
+const FOG_END := 280.0
+const FOG_COLOR := Color(0.72, 0.76, 0.80)
+const FOG_CURVE := 1.2
+
 var world_env
 var sun
 var fill
@@ -53,7 +59,7 @@ func _make_sky():
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	# ٢٨-١٢ (main ٤:٢٠): ضباب رمل فاتح — المدينة تبقى جوّه المشهد مش ملزوقة على السما.
-	env.fog_light_color = Color(0.88, 0.82, 0.70)
+	env.fog_light_color = FOG_COLOR
 	env.fog_light_energy = 1.0
 	# 27-12 (main، طلب وكيل الخريطة): الضباب كان كثافة ثابتة 0.0042 ⇒ نفاذية e^(-0.0042·d):
 	# ٥٠٠ م = 12.2% بس (الأرض نفسها كانت مغطّاة)، و٨٧٢٦ م = 1.1e-16 (الجبل مستحيل يبان).
@@ -62,9 +68,9 @@ func _make_sky():
 	#   ٨٧٠٠ م: t=(8700-250)/13750=0.6145 ⇒ t^1.6=0.4586 ⇒ ضباب 45.9% (نفاذية 54.1%) = هالة مش حجب.
 	# ٢٨-١٢ (مهند): ضباب صحراوي قريب — ٤٥ م بداية و٢٨٠ نهاية، ده اللي بيعمل عمق.
 	env.fog_density = 0.0
-	env.fog_depth_begin = 45.0
-	env.fog_depth_end = 280.0
-	env.fog_depth_curve = 1.2
+	env.fog_depth_begin = FOG_BEGIN
+	env.fog_depth_end = FOG_END
+	env.fog_depth_curve = FOG_CURVE
 	env.fog_aerial_perspective = 0.0  # تجربة أداء
 	env.fog_sky_affect = 0.20
 	env.fog_height = 0.0

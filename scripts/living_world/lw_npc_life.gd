@@ -25,9 +25,11 @@ var civ_count := 0
 var hero_nodes := []
 var hero_paths := [
 	"res://models/char/new/rb-arab-man-keffiyeh-rifle.glb",
-	"res://models/char/new/rb-arab-woman-abaya-rifle.glb",
+	"res://models/char/new/rb-egyptian-woman-galabeya-rifle.glb",
 ]
-var hero_walk_clips := ["Rifle_Walk", "Walk", "walk"]
+# ١-١٢: كلips الحركة (Walk/Run) في الموديلين دول مشدودة لريج تاني — بتكسّر المجسم.
+# Idle سليم ١٠٠٪، فالحركة المكانية بكودنا والوضعية Idle لحد ما الريتارجت يتصلح.
+var hero_walk_clips := ["Idle"]
 var hero_count := 0
 var animals := []
 var animal_count := 0
@@ -99,14 +101,40 @@ func _spawn_heroes(n: int) -> void:
 			hero_fail += 1
 			continue
 		root.add_child(node)
+		if OS.get_cmdline_user_args().has("--lwdump"):
+			_dump_mats(node, path.get_file())
 		var p := _pick_point(10.0, 45.0, true)
 		node.global_position = p
 		var ap := _find_anim(node)
-		if ap != null:
+		if OS.get_cmdline_user_args().has("--lwdump") and ap != null:
+			var names := []
+			for a in ap.get_animation_list():
+				names.append(a)
+			print("LW_HERO_ANIMS path=", path.get_file(), " clips=", names)
+			var tr := 0
+			for ch in node.find_children("*", "", true, false):
+				if tr < 8:
+					print("LW_HERO_TREE ", node.get_path_to(ch), " class=", ch.get_class())
+				tr += 1
+			print("LW_HERO_TREE total=", tr, " has_Bip01=", node.has_node("Bip01"), " has_Bip01_Skel=", node.has_node("Bip01/Skeleton3D"), " has_Skel=", node.has_node("Skeleton3D"))
+			print("LW_ANIM_ROOT ap=", ap.name, " root_node=", ap.root_node, " path_to_ap=", node.get_path_to(ap))
+			if ap.has_animation("Walk"):
+				var wa: Animation = ap.get_animation("Walk")
+				print("LW_ANIM_ROOT tracks=", wa.get_track_count(), " t0=", (wa.track_get_path(0) if wa.get_track_count() > 0 else "none"), " t1=", (wa.track_get_path(1) if wa.get_track_count() > 1 else "none"))
+		if ap != null and OS.get_cmdline_user_args().has("--lwnoanim"):
+			ap.stop()
+		elif ap != null:
+			var forced := ""
+			for a6 in OS.get_cmdline_user_args():
+				if a6.begins_with("--lwclip="):
+					forced = a6.substr(9)
+			if forced != "":
+				hero_walk_clips = [forced]
 			for clip in hero_walk_clips:
 				if ap.has_animation(clip):
-					ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-					ap.play(clip)
+					var cn := _clean_clip(ap, clip)
+					ap.get_animation(cn).loop_mode = Animation.LOOP_LINEAR
+					ap.play(cn)
 					ap.speed_scale = _rng.randf_range(0.9, 1.2)
 					break
 		hero_nodes.append({"node": node, "target": _pick_point(10.0, 60.0, true),
@@ -146,6 +174,88 @@ func _fix_skin_paths(root_node: Node3D) -> void:
 			mi.skeleton = mi.get_path_to(sk)
 			fixed += 1
 	print("LW_SKINFIX meshes_fixed=", fixed, " bones=", sk.get_bone_count())
+
+
+# أنيميشن المشي/الجري في الموديلات دي فيه تراكات position/scale على عضم غير الجذر
+# بقيم مقياس مختلف، فبتشد رأس الكتف/الإيد لبره والمجسم بيطلع مسنّن. بنشيل التراكات دي
+# ونسيب الدوران (rotation) بس — المشي بيبقى دوران عضم والحركة المكانية كودنا.
+func _clean_clip(ap: AnimationPlayer, clip: String) -> String:
+	if ap == null or not ap.has_animation(clip):
+		return clip
+	var src: Animation = ap.get_animation(clip)
+	var a2: Animation = src.duplicate(true) as Animation
+	var removed := 0
+	for i in range(a2.get_track_count() - 1, -1, -1):
+		var tp := a2.track_get_type(i)
+		var pth := String(a2.track_get_path(i))
+		if tp == Animation.TYPE_POSITION_3D or tp == Animation.TYPE_SCALE_3D:
+			var is_root := pth.to_lower().contains("hips") or pth.to_lower().contains("root")
+			if not is_root:
+				a2.remove_track(i)
+				removed += 1
+	var nm2 := clip + "_LW"
+	a2.resource_name = nm2
+	var lib: AnimationLibrary = ap.get_animation_library("")
+	if lib == null:
+		lib = AnimationLibrary.new()
+		ap.add_animation_library("", lib)
+	lib.add_animation(nm2, a2)
+	print("LW_CLIP_FIX clip=", clip, " removed=", removed, " left=", a2.get_track_count())
+	return nm2
+
+
+func rig_report() -> void:
+	var ours: Node3D = _load_gltf_fixed(hero_paths[1])
+	var ual: Node3D = _load_gltf_fixed("res://models/anim/UAL1_Standard.glb")
+	for pair in [["OURS", ours], ["UAL1", ual]]:
+		var tag: String = pair[0]
+		var nd: Node3D = pair[1]
+		if nd == null:
+			print("LW_RIG ", tag, " load=FAIL")
+			continue
+		var skels: Array = nd.find_children("*", "Skeleton3D", true, false)
+		if skels.size() == 0:
+			print("LW_RIG ", tag, " skeleton=NONE")
+			continue
+		var sk: Skeleton3D = skels[0]
+		var nm: Array = []
+		for bi in mini(8, sk.get_bone_count()):
+			nm.append(sk.get_bone_name(bi))
+		print("LW_RIG ", tag, " bones=", sk.get_bone_count(), " first8=", nm, " skel_path=", nd.get_path_to(sk))
+		var aps: Array = nd.find_children("*", "AnimationPlayer", true, false)
+		if aps.size() > 0:
+			var ap: AnimationPlayer = aps[0]
+			var cl: Array = []
+			for a in ap.get_animation_list():
+				cl.append(a)
+			print("LW_RIG ", tag, " clips=", cl.size(), " names=", cl.slice(0, 8), " root_node=", ap.root_node)
+			if ap.get_animation_list().size() > 0:
+				var a0: Animation = ap.get_animation(ap.get_animation_list()[0])
+				if a0.get_track_count() > 0:
+					print("LW_RIG ", tag, " track0=", a0.track_get_path(0))
+
+
+func _dump_mats(root_node: Node3D, tag: String) -> void:
+	for m in root_node.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var mat = mi.mesh.surface_get_material(si)
+			if mi.get_surface_override_material(si) != null:
+				mat = mi.get_surface_override_material(si)
+			if mi.material_override != null:
+				mat = mi.material_override
+			if mat is BaseMaterial3D:
+				var bm := mat as BaseMaterial3D
+				var at = bm.albedo_texture
+				var nt = bm.normal_texture
+				print("LW_MATDUMP ", tag, " node=", mi.name, " surf=", si,
+					" mat=", bm.resource_name, " albedo=", (at.resource_path if at != null else "NULL"),
+					" normal=", (nt.resource_path if nt != null else "NULL"),
+					" color=", bm.albedo_color)
+			else:
+				print("LW_MATDUMP ", tag, " node=", mi.name, " surf=", si, " mat_type=", (mat.get_class() if mat != null else "NULL"))
 
 
 func _spawn_animals(n: int) -> void:
@@ -305,27 +415,54 @@ func _pick_point(rmin: float, rmax: float, want_road: bool) -> Vector3:
 	return center
 
 
-func _spawn_civilians(n: int) -> void:
+# ٢٩-١٢ (main): البلدة فاضية حوالين اللاعب — ٠ ساكن في ٥٠ م. الأغلبية بقت حوالين
+# نقطة التركيز (شارع/ساحة اللعب)، والباقي موزّع زي الأول عشان البلد ما تفضاش برّه.
+func _spawn_civilians(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 	civ.clear()
-	for i in n:
-		var p := _pick_point(8.0, 120.0, true)
-		var t := _pick_point(8.0, 120.0, true)
+	var saved := center
+	var near_n := int(round(float(n) * 0.65))
+	center = focal
+	for i in near_n:
+		var p := _pick_point(10.0, 48.0, true)
+		var t := _pick_point(10.0, 48.0, true)
 		civ.append({
 			"pos": p, "target": t, "speed": _rng.randf_range(0.9, 1.7),
 			"phase": _rng.randf() * TAU,
 		})
 		civ_count += 1
+	center = saved
+	for i in n - near_n:
+		var p2 := _pick_point(8.0, 120.0, true)
+		var t2 := _pick_point(8.0, 120.0, true)
+		civ.append({
+			"pos": p2, "target": t2, "speed": _rng.randf_range(0.9, 1.7),
+			"phase": _rng.randf() * TAU,
+		})
+		civ_count += 1
 
 
-func _spawn_cars(n: int) -> void:
+# ٢٩-١٢ (main): نفس مشكلة السكان — ١ عربية في ٥٠ م من ١٠. الأغلبية بقت حوالين الشارع.
+func _spawn_cars(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 	cars.clear()
-	for i in n:
-		var p := _pick_point(20.0, 140.0, true)
-		var t := _pick_point(20.0, 140.0, true)
+	var saved := center
+	var near_n := int(round(float(n) * 0.7))
+	center = focal
+	for i in near_n:
+		var p := _pick_point(15.0, 55.0, true)
+		var t := _pick_point(15.0, 55.0, true)
 		cars.append({"pos": p, "target": t, "speed": _rng.randf_range(6.0, 12.0)})
+		car_count += 1
+	center = saved
+	for i in n - near_n:
+		var p2 := _pick_point(20.0, 140.0, true)
+		var t2 := _pick_point(20.0, 140.0, true)
+		cars.append({"pos": p2, "target": t2, "speed": _rng.randf_range(6.0, 12.0)})
 		car_count += 1
 
 
+# ٢٩-١٢: طبقة الحياة = طيور قريبة (١٤–٣٤ م) قدام اللاعب.
+# scripts/world/scenery.gd:1338 = طيور بعيدة (٤٦–٧٤ م) للخلفية — ملك الخريطة.
+# الاتنين مقصودين (عمق)، والأسماء مختلفة عشان محدش يقرا رقم واحد ويحسبه الاتنين.
 func _spawn_birds(n: int) -> void:
 	birds.clear()
 	for i in n:
