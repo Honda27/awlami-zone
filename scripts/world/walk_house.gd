@@ -95,6 +95,9 @@ func _mat(tex_path: String, nrm_path: String, sc: float) -> StandardMaterial3D:
 	return m
 
 
+var _skin_reported := false
+
+
 func _skin(holder: Node, kind: int) -> int:
 	# ٢٨-١٢ (main ٢٢:٥٩): «المباني رمادية فاضية» — الخامة بتتختار من **اسم المادة**
 	# اللي جوه الـglb (brick/plaster/concrete/wood/roof/sand/rock/metal)، مش من رقم ولا نورمال.
@@ -104,7 +107,7 @@ func _skin(holder: Node, kind: int) -> int:
 		"concrete": ["res://textures/terrain/Concrete034_color.jpg", "res://textures/terrain/Concrete034_normal.jpg", 0.45],
 		"wood": ["res://textures/desert/dark_wooden_planks.jpg", "", 0.90],
 		"roof": ["res://textures/terrain/Concrete034_color.jpg", "res://textures/terrain/Concrete034_normal.jpg", 0.50],
-		"sand": ["res://textures/terrain/Sand_desert_fine_diff.jpg", "res://textures/terrain/Sand_desert_fine_nor_gl.jpg", 0.60],
+		"sand": ["res://textures/mega/bright_desert_sand/BaseColor.jpg", "res://textures/mega/bright_desert_sand/Normal.jpg", 0.60],
 		"rock": ["res://textures/terrain/Rock030_color.jpg", "res://textures/terrain/Rock030_normal.jpg", 0.45],
 		"sheetmetal": ["res://textures/metal_sheet.png", "", 0.80],
 		"metal": ["res://textures/metal_sheet.png", "", 0.80],
@@ -114,6 +117,31 @@ func _skin(holder: Node, kind: int) -> int:
 		["res://textures/Plaster001_color.jpg", "res://textures/Plaster001_normal.jpg", 0.50],
 		["res://textures/terrain/Concrete034_color.jpg", "res://textures/terrain/Concrete034_normal.jpg", 0.45],
 	]
+	# ٢٩-١٢ (main ٠٢:٢٦): تقرير كل خريطة في الجدول — ملف موجود؟ بيتحمّل؟ (مش محتاج استيراد)
+	if not _skin_reported:
+		_skin_reported = true
+		var _missing := 0
+		var _mc := 0
+		for _k in spec.keys():
+			var _e: Array = spec[_k]
+			var _p := String(_e[0])
+			var _pn := String(_e[1])
+			var _ex := FileAccess.file_exists(_p)
+			var _ld := false
+			if _ex:
+				var _r = load(_p)
+				_ld = _r != null
+			if not _ex:
+				_missing += 1
+			_mc += 1
+			print("SKIN_MAP material=", _k, " path=", _p, " exists=", ("yes" if _ex else "no"), " loaded=", ("yes" if _ld else "no"))
+			if _pn != "":
+				var _exn := FileAccess.file_exists(_pn)
+				if not _exn:
+					_missing += 1
+				_mc += 1
+				print("SKIN_MAP material=", _k, "_normal path=", _pn, " exists=", ("yes" if _exn else "no"))
+		print("SKIN_TOTAL materials=", _mc, " missing_files=", _missing)
 	var cache: Dictionary = {}
 	var n := 0
 	var by_name := 0
