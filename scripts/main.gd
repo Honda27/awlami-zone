@@ -4383,6 +4383,9 @@ func _make_materials():
 	# وتطبع الأرصفة/أرض البلدة بخامة ولا لون فلات، ومعاها نداءات الرسم.
 	if OS.get_cmdline_user_args().has("--groundid"):
 		_groundid()
+	# ٢٩-١٠ (main ١٠:٢٩): --nodecount — توزيع النودز بالكلاس من تشغيل، مش من grep.
+	if OS.get_cmdline_user_args().has("--nodecount"):
+		_nodecount()
 	# ٢٩-١٢ (main ٩:١٨): --envcount — يحسب كل WorldEnvironment في الشجرة ويطبع إعدادات كل واحد.
 	# السبب: بيئتين في نفس المشهد = الأرقام بتتحرك بين الكوادر. المطلوب count=1.
 	if OS.get_cmdline_user_args().has("--envcount"):
@@ -4759,6 +4762,36 @@ func _redrape_town_ground() -> void:
 		print("REDRAPE mesh=", String(_m.name), " verts=", _n, " delta_min_m=", snappedf(_dmin, 0.01),
 			" delta_max_m=", snappedf(_dmax, 0.01), " delta_mean_m=", snappedf(_dsum / maxf(1.0, float(_n)), 0.01))
 	print("REDRAPE meshes=", _n_mesh)
+
+
+func _nodecount() -> void:
+	# شرط التشغيل: --nodecount بس.
+	# ٢٩-١٠: أول محاولة طلعت total=73 — البلوك بيشتغل قبل ما العالم يتبني. بنستنى town_ready.
+	var _tw := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - _tw < 120000:
+		if world != null and world.has_meta("town_ready"):
+			break
+		await get_tree().process_frame
+	await get_tree().create_timer(2.0).timeout
+	var _counts := {}
+	var _total := 0
+	var _stack: Array = [get_tree().root]
+	while not _stack.is_empty():
+		var _n: Node = _stack.pop_back()
+		_total += 1
+		var _c := _n.get_class()
+		_counts[_c] = int(_counts.get(_c, 0)) + 1
+		for _ch in _n.get_children():
+			_stack.append(_ch)
+	var _keys := _counts.keys()
+	_keys.sort_custom(func(a, b): return int(_counts[a]) > int(_counts[b]))
+	var _scene := "miniworld" if OS.get_cmdline_user_args().has("--miniworld") else "full"
+	print("NODES scene=", _scene, " total=", _total, " distinct=", _keys.size())
+	for _i in mini(12, _keys.size()):
+		print("NODES class=", _keys[_i], " n=", _counts[_keys[_i]])
+	print("NODES rss_mb=", snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1))
+	if not OS.get_cmdline_user_args().has("--envcount") and not OS.get_cmdline_user_args().has("--dayshot"):
+		get_tree().quit()
 
 
 func _make_terrain():

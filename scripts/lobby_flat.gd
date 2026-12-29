@@ -228,6 +228,17 @@ func _make_viewport() -> void:
 			_cam.position = Vector3(0, 1.58, 1.05)
 	_cam.fov = 42.0
 	_vp.add_child(_cam)
+	# ٢٩-١٢: مفيش أرض جوّه الـSubViewport — البطل كان بيبان طاير (رجليه y=0 والرمل
+	# اللي وراه في عالم menu.gd مش في عالم الـvp). أرضية SHADOW_ONLY بتستقبل الظل
+	# ومش بتترسم، فالظل هو اللي بيثبّت الرجلين على الأرض.
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.name = "ShadowFloor"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(6, 6)
+	floor_mi.mesh = pm
+	floor_mi.position = Vector3(0, 0, 0)
+	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOW_ONLY
+	_vp.add_child(floor_mi)
 	_cam.current = true
 	if "--lobbyhead" in OS.get_cmdline_user_args():
 		_cam.look_at(Vector3(0, 1.56, 0))
@@ -601,9 +612,10 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, rr2, Color(0.0, 0.0, 0.0, 0.0035 + f * f * 0.010))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# الشريط العلوي
-	var tb := Rect2(0, 0, w, 54)
+	# ٢٩-١٢: الشريط كان ٥٤ وسطر الرتبة (٦٢–٩٢) واقع تحته بره الخلفية. بقى ٩٦ والفاصل تحته.
+	var tb := Rect2(0, 0, w, 96)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
-	draw_line(Vector2(0, 54), Vector2(w, 54), BORDER, 2.0)
+	draw_line(Vector2(0, 96), Vector2(w, 96), BORDER, 2.0)
 	# ٢٨-١٢: النص العربي بيتسحب لليسار من نقطة الرسم ⇒ كل ليبل بنقطة = حده اليمين.
 	# ٢٨-١٢: أربع خانات بأعراض محددة — «الموسم» كان بيركب على «الرتبة».
 	_txt(Vector2(w - 286, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)  # ٢٩-١٢: كان تحت ☰
@@ -694,7 +706,9 @@ func _draw() -> void:
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	# ٢٩-١٢: كان على h-4 فآخره ١٢ بكسل بره الشاشة على المقاسين. بقى h-20 (آخره h-4).
-	_txt(Vector2(w * 0.5, h - 20), "v0.9.14 · HPI by HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)  # ٢٩-١٢: كان لازق في الزرار
+	# ٢٩-١٢: الفراغ بين "HPI" و"by" كان بيتلغي في تشكيل RTL فبيقرا "HPIby".
+	# فاصل مرئي بين الكلمتين بدل الفراغ، والسطر على h-24 (آخره h-8).
+	_txt(Vector2(w * 0.5, h - 24), "v0.9.14 · HPI · HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)  # ٢٩-١٢: كان لازق في الزرار
 
 
 var _btn_menu: Button = null
