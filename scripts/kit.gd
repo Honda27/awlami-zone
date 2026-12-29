@@ -41,13 +41,25 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
 		mi.mesh = st.commit()
 		mi.material_override = mats.get(mat_name, mats.get("wall"))
 		parent.add_child(mi)
+	# ٢٩-١٠ (main ١٠:٥٥): كل صندوق كان بيعمل BoxShape3D جديد — ٩٨٬٦٩٧ مورد بدل ٢١.
+	# بنتقاسم المورد بالمقاس: نفس النودز، نفس الأشكال، نفس التصادم بالحرف.
+	# (كل مقارنة هنا ببذرة ثابتة --seed=12345 — من غيرها الأرقام باطلة.)
+	var _shape_by_size := {}
 	for c in b.colliders:
-		var shape := BoxShape3D.new()
-		shape.size = c[1]
+		var _sz: Vector3 = c[1]
+		var _key := Vector3(snappedf(_sz.x, 0.001), snappedf(_sz.y, 0.001), snappedf(_sz.z, 0.001))
+		var _shape: BoxShape3D
+		if _shape_by_size.has(_key):
+			_shape = _shape_by_size[_key]
+		else:
+			_shape = BoxShape3D.new()
+			_shape.size = _key
+			_shape_by_size[_key] = _shape
 		var cs := CollisionShape3D.new()
-		cs.shape = shape
+		cs.shape = _shape
 		cs.transform = c[0]
 		body.add_child(cs)
+	print("KIT_SHARE boxes=", b.colliders.size(), " unique_shapes=", _shape_by_size.size())
 	parent.add_child(body)
 	return body
 
