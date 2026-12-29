@@ -34,6 +34,8 @@ func _cyl(r: float, h: float, pos: Vector3, c: Color, nm: String, parent: Node3D
 	parent.add_child(mi)
 
 func make_town_props() -> void:
+	# ٢٩-١٢ (main ١٠:٤٦): ٢٠١ عقدة لـ٢٠٠ بروب كانت بتوقف البناء (nodes=26336).
+	# بقوا MultiMeshInstance3D واحد لكل (شكل + لون) — نفس العدد المرسوم، عقد بالعشرات.
 	var t0 := Time.get_ticks_msec()
 	var root := Node3D.new()
 	root.name = "TownProps"
@@ -43,6 +45,7 @@ func make_town_props() -> void:
 	var spots: Array = []
 	if H.game != null:
 		spots = H.game.house_spots
+	var groups := {}
 	var placed := 0
 	var tries := 0
 	var cols := [Color(0.36, 0.24, 0.13), Color(0.42, 0.31, 0.19), Color(0.30, 0.20, 0.11), Color(0.48, 0.38, 0.26)]
@@ -65,17 +68,66 @@ func make_town_props() -> void:
 			continue
 		var kind: int = placed % 5
 		var col: Color = cols[placed % cols.size()]
-		var nm := "Prop_%d" % placed
+		if kind == 2:
+			col = Color(0.50, 0.41, 0.30)
+		var key: String = str(kind) + "|" + col.to_html(false)
+		if not groups.has(key):
+			groups[key] = {"kind": kind, "col": col, "xf": []}
+		var xf := Transform3D(Basis.IDENTITY, Vector3(px, y, pz))
 		match kind:
 			0:
-				_cyl(0.32, 0.95, Vector3(px, y + 0.48, pz), col, nm, root)
+				xf = Transform3D(Basis.IDENTITY, Vector3(px, y + 0.48, pz))
 			1:
-				_box(Vector3(0.85, 0.85, 0.85), Vector3(px, y + 0.43, pz), col, nm, root)
+				xf = Transform3D(Basis.IDENTITY, Vector3(px, y + 0.43, pz))
 			2:
-				_box(Vector3(2.4, 1.05, 0.35), Vector3(px, y + 0.53, pz), Color(0.50, 0.41, 0.30), nm, root)
+				xf = Transform3D(Basis.IDENTITY, Vector3(px, y + 0.53, pz))
 			3:
-				_box(Vector3(1.9, 0.55, 1.1), Vector3(px, y + 0.35, pz), Color(0.33, 0.22, 0.12), nm, root)
+				xf = Transform3D(Basis.IDENTITY, Vector3(px, y + 0.35, pz))
 			4:
-				_box(Vector3(0.9, 0.45, 0.7), Vector3(px, y + 0.22, pz), Color(0.45, 0.40, 0.33), nm, root)
+				xf = Transform3D(Basis.IDENTITY, Vector3(px, y + 0.22, pz))
+		(groups[key]["xf"] as Array).append(xf)
 		placed += 1
-	print("PROPS n=", placed, " tries=", tries, " ms=", Time.get_ticks_msec() - t0)
+	var mm_nodes := 0
+	var mm_instances := 0
+	for key in groups.keys():
+		var g: Dictionary = groups[key]
+		var kind: int = g["kind"]
+		var mesh: Mesh
+		match kind:
+			0:
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.32
+				cm.bottom_radius = 0.32
+				cm.height = 0.95
+				mesh = cm
+			1:
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.85, 0.85, 0.85)
+				mesh = bm
+			2:
+				var bm2 := BoxMesh.new()
+				bm2.size = Vector3(2.4, 1.05, 0.35)
+				mesh = bm2
+			3:
+				var bm3 := BoxMesh.new()
+				bm3.size = Vector3(1.9, 0.55, 1.1)
+				mesh = bm3
+			_:
+				var bm4 := BoxMesh.new()
+				bm4.size = Vector3(0.9, 0.45, 0.7)
+				mesh = bm4
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		var xfs: Array = g["xf"]
+		mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Props_" + str(key).replace("|", "_")
+		mmi.multimesh = mm
+		mmi.material_override = _mat(g["col"])
+		root.add_child(mmi)
+		mm_nodes += 1
+		mm_instances += xfs.size()
+	print("TOWNPROPS placed=", placed, " multimesh_nodes=", mm_nodes, " instances=", mm_instances, " ms=", Time.get_ticks_msec() - t0)
