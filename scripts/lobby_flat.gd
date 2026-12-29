@@ -258,7 +258,8 @@ func _make_viewport() -> void:
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(560, 640)
 	_vp.transparent_bg = true
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# ٢٩-١٢: كان UPDATE_ALWAYS — الـviewport بيرندر ٦٠/ث طول الوقت حتى في الماتش.
+	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_vp.own_world_3d = true
 	add_child(_vp)
 	var we := WorldEnvironment.new()
