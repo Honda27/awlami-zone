@@ -204,11 +204,65 @@ func make_demo_house() -> void:
 		faces += int(lc.get_faces().size() / 3)
 	# 28-12 (main): البيت كان ٢٠ صندوق = ٢٠ draw call. بندمجهم في ميش واحد لكل مادة.
 	_merge_boxes(root)
+	_merge_all_static(root)
 	print("HOUSE center=", snappedf(wx, 0.1), ",", snappedf(gy, 0.1), ",", snappedf(wz, 0.1), " size=", W, "x", D, "x", Hh, " door_w=", door_w, " faces=", faces, " loot=", lc != null)
 
 
 # 28-12 (main): دمج بوكسات البيت في ArrayMesh واحد لكل مادة. الكوليزن بيفضل
 # (StaticBody3D جوّه الـMeshInstance)، بنشيل الميش بس.
+func _merge_all_static(root: Node3D) -> void:
+	# ٢٩-١٢ (main ١١:٥٤): البيت القالب كان ١٧٧ عقدة × ٣٣٢ بيت = ~٢٢ ألف عقدة.
+	# كل ميش البيت بيتدمج في ArrayMesh واحد (سطح لكل مادة) = عقدة واحدة للبيت.
+	var groups: Dictionary = {}
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.name == "LootSpot":
+			continue
+		var xf := Transform3D.IDENTITY
+		var nd2: Node = mi
+		while nd2 != null and nd2 != root:
+			if nd2 is Node3D:
+				xf = (nd2 as Node3D).transform * xf
+			nd2 = nd2.get_parent()
+		for s2 in mi.mesh.get_surface_count():
+			var mat: Material = mi.material_override
+			if mat == null:
+				mat = mi.mesh.surface_get_material(s2)
+			var key := -1 if mat == null else mat.get_instance_id()
+			if not groups.has(key):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				groups[key] = {"mat": mat, "st": st}
+			(groups[key]["st"] as SurfaceTool).append_from(mi.mesh, s2, xf)
+	for n2 in root.find_children("*", "MeshInstance3D", true, false):
+		if (n2 as MeshInstance3D).name == "LootSpot":
+			continue
+		var par := (n2 as Node).get_parent()
+		if par != null:
+			par.remove_child(n2)
+		n2.queue_free()
+	var merged := ArrayMesh.new()
+	var surfs := 0
+	for key2 in groups:
+		var g: Dictionary = groups[key2]
+		var one: ArrayMesh = (g["st"] as SurfaceTool).commit()
+		if one == null:
+			continue
+		for s3 in one.get_surface_count():
+			merged.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, one.surface_get_arrays(s3))
+			if g["mat"] != null:
+				merged.surface_set_material(merged.get_surface_count() - 1, g["mat"] as Material)
+			surfs += 1
+	if surfs == 0:
+		return
+	var mroot := MeshInstance3D.new()
+	mroot.name = "HouseMerged"
+	mroot.mesh = merged
+	root.add_child(mroot)
+
+
 func _merge_boxes(root: Node3D) -> void:
 	var by_mat := {}
 	for n in root.find_children("*", "MeshInstance3D", true, false):
@@ -1110,6 +1164,7 @@ func make_type(kind: String, origin: Vector3, tag: String = "", name_override: S
 			_fac_mat = str(wall.albedo_texture.resource_path).get_file()
 			_fac_tex = true
 	_merge_boxes(root)
+	_merge_all_static(root)
 	var walk := sqrt(W * W + D * D) * float(floors)
 	var out := {"kind": kind, "W": W, "D": D, "floors": floors, "rooms": rooms * floors, "doors": doors,
 		"stairs": stairs, "furn": furn_n, "tris": faces, "walk_m": walk, "ceil": ceil_h}

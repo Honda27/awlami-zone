@@ -1089,6 +1089,10 @@ func run(g):
 		H.add_child(_lw)
 		H.set_meta("lw", _lw)
 		await _step("living_world", _lw.build.bind(H))
+	if OS.get_cmdline_user_args().has("--ncount2"):
+		await _step("nodecount2", _kit_mod.nodecount)
+		H.game.get_tree().quit()
+		return
 	print("WORLD_BUILD ms=", Time.get_ticks_msec() - _bt0, " density=", H.world_density, " trees=", H.tree_spots.size(), " houses_spots=", H.game.house_spots.size(), " grass_far=", H.grass_count, " grass_near=", H.near_grass_count)
 	H.map_report()
 	H.terrain_report()
