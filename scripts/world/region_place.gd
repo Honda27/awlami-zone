@@ -70,7 +70,7 @@ func _skin(root: Node) -> int:
 		"concrete": ["res://textures/terrain/Concrete034_color.jpg", "res://textures/terrain/Concrete034_normal.jpg", 0.45],
 		"wood": ["res://textures/desert/dark_wooden_planks.jpg", "", 0.90],
 		"roof": ["res://textures/terrain/Concrete034_color.jpg", "res://textures/terrain/Concrete034_normal.jpg", 0.50],
-		"sand": ["res://textures/terrain/Sand_desert_fine_diff.jpg", "res://textures/terrain/Sand_desert_fine_nor_gl.jpg", 0.60],
+		"sand": ["res://textures/mega/bright_desert_sand/BaseColor.jpg", "res://textures/mega/bright_desert_sand/Normal.jpg", 0.60],
 		"rock": ["res://textures/terrain/Rock030_color.jpg", "res://textures/terrain/Rock030_normal.jpg", 0.45],
 	}
 	var cache := {}

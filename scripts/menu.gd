@@ -2215,6 +2215,47 @@ func _season_str() -> String:
 	return "S1"
 
 
+func _mission_defs_from_data(kills: int, matches_n: int, wins_n: int) -> Array:
+	# بيرجّع [id, label, progress, target, reward] من data/zone_challenges.json
+	var out: Array = []
+	var f := FileAccess.open("res://data/zone_challenges.json", FileAccess.READ)
+	if f == null:
+		print("CHAL source=missing")
+		return out
+	var d = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (d is Dictionary):
+		print("CHAL source=parse_fail")
+		return out
+	var vals := {"kills": kills, "matches": matches_n, "wins": wins_n,
+		"placement": 0, "survive_seconds": 0, "distance_m": 0, "top5": 0}
+	var daily: Dictionary = (d as Dictionary).get("daily", {})
+	var coins_per: int = int(daily.get("coins", 40))
+	var pool: Array = daily.get("pool", [])
+	var take: int = mini(int(daily.get("count", 3)), pool.size())
+	for i in take:
+		var mrow: Dictionary = pool[i]
+		var metric := str(mrow.get("metric", ""))
+		var target := int(mrow.get("target", 1))
+		var have: int = int(vals.get(metric, 0))
+		out.append([str(mrow.get("id", "d%d" % i)), str(mrow.get("text", metric)), mini(have, target), target, coins_per])
+	var weekly: Dictionary = (d as Dictionary).get("weekly", {})
+	var wcoins: int = int(weekly.get("coins_per", 100))
+	for wrow in (weekly.get("pool", []) as Array):
+		var wm := str((wrow as Dictionary).get("metric", ""))
+		var wt := int((wrow as Dictionary).get("target", 1))
+		out.append([str((wrow as Dictionary).get("id", "w")), str((wrow as Dictionary).get("text", wm)),
+			mini(int(vals.get(wm, 0)), wt), wt, int((wrow as Dictionary).get("coins", wcoins))])
+	var wm2: Dictionary = weekly.get("mission", {})
+	if not wm2.is_empty():
+		var mm := str(wm2.get("metric", "matches"))
+		var mt := int(wm2.get("target", 1))
+		out.append([str(wm2.get("id", "weekly_mission")), str(wm2.get("text", mm)),
+			mini(int(vals.get(mm, 0)), mt), mt, int(wm2.get("coins", 400))])
+	print("CHAL source=data count=", out.size(), " ids=", out.map(func(x): return x[0]))
+	return out
+
+
 func _missions_base() -> Dictionary:
 	# ٢٩-١٢: خط أساس للعدّادات — التقدّم من أول الفترة مش مدى الحياة.
 	var pr := _read_progress()
@@ -2516,15 +2557,9 @@ func _panel_rows(kind: String) -> Array:
 			var m: int = maxi(0, int(pr["matches"]) - int(_b.get("matches", 0)))
 			var w: int = maxi(0, int(pr["wins"]) - int(_b.get("wins", 0)))
 			var cl: Array = _st_d["claimed"]
-			var defs := [["kills25", "اقتل ٢٥", mini(kills, 25), 25, 150],
-				["matches5", "العب ٥ ماتشات", mini(m, 5), 5, 100],
-				["win1", "اكسب ماتش", mini(w, 1), 1, 200]]
-			# بند ٩٣ + ٩٩: أسبوعية وموسمية — نفس مسار الاستلام بمفتاح مختلف
-			var wk := _week_str()
-			var wcl: Array = _missions_state_key("week").get("claimed", [])
-			defs.append(["wk_matches20", "العب ٢٠ ماتش (أسبوعي)", mini(m, 20), 20, 400])
-			defs.append(["wk_kills100", "اقتل ١٠٠ (أسبوعي)", mini(kills, 100), 100, 600])
-			defs.append(["season_50", "مهام الموسم: ٥٠ قتل", mini(kills, 50), 50, 800])
+			# ٢٩-١٢: المهام من data/zone_challenges.json — مش ٦ مكتوبين في الكود.
+			# قبل كده كان فيه نسختين (كود + داتا) بمعرّفات مختلفة، والشاشة بتقرا الكود بس.
+			var defs: Array = _mission_defs_from_data(kills, m, w)
 			var _done_n := 0
 			var _rew_sum := 0
 			for _d0 in defs:

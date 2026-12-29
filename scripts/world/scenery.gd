@@ -2253,6 +2253,7 @@ func _ground_mat(tex_path: String, tile_m: float, col: Color, nrm_path := "") ->
 
 func _ground_rough(tex_path: String) -> Texture2D:
 	if not FileAccess.file_exists(tex_path):
+		print("TEX_MISSING want=", tex_path, " used=none")
 		return null
 	var img := Image.new()
 	if img.load(ProjectSettings.globalize_path(tex_path)) != OK:
@@ -2263,6 +2264,7 @@ func _ground_rough(tex_path: String) -> Texture2D:
 
 func _ground_normal(tex_path: String) -> Texture2D:
 	if not FileAccess.file_exists(tex_path):
+		print("TEX_MISSING want=", tex_path, " used=none")
 		return null
 	var img := Image.new()
 	if img.load(ProjectSettings.globalize_path(tex_path)) != OK:
@@ -2365,7 +2367,7 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 	if _ra != null:
 		ma.roughness_texture = _ra
 		ma.roughness = 1.0
-	var _rp := _ground_rough("res://textures/mega/concrete_wall/Roughness.jpg")
+	var _rp := _ground_rough("res://textures/mega/concrete_wall_vhjldck/Roughness.jpg")
 	if _rp != null:
 		mp.roughness_texture = _rp
 		mp.roughness = 1.0
@@ -2374,7 +2376,7 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 		ma.normal_enabled = true
 		ma.normal_texture = _na
 		ma.normal_scale = 0.8
-	var _np := _ground_normal("res://textures/mega/concrete_wall/Normal.jpg")
+	var _np := _ground_normal("res://textures/mega/concrete_wall_vhjldck/Normal.jpg")
 	if _np != null:
 		mp.normal_enabled = true
 		mp.normal_texture = _np
