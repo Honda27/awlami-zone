@@ -54,7 +54,22 @@ func build(host) -> void:
 	life._spawn_cars(_lcar, Vector3(0.0, 0.0, 110.0))
 	# ٢٩-١٢ (main): ٩ سكان حقيقيين على ٩ شوارع مقاسة — التفاصيل في lw_npc_life.gd
 	life.place_residents()
+	# ٢٩-١٢ (main): اتجاه كل شارع من الخريطة — مسار الساكن على الشارع نفسه.
+	var dirs_ok := 0
+	for r in life.residents:
+		var dv := _road_dir(str(r.get("street", "")), r["anchor"])
+		if dv.length() > 0.01:
+			r["dir"] = dv
+			dirs_ok += 1
+	print("RESIDENT_PATHS with_dir=", life.residents_moving(), " of=", life.residents.size(),
+		" source=map_json_plan runtime_lookup=", dirs_ok)
 	_place_street_life()
+	# ٢٩-١٢ (main): --lwweather=<clear|dust|rain|storm> عشان كل حالة تتقاس لوحدها.
+	for wa in OS.get_cmdline_user_args():
+		if wa.begins_with("--lwweather="):
+			var ws := wa.substr(12)
+			wx.set_state(ws)
+			print("LW_WEATHER_FORCED state=", ws, " of=", 4)
 	au = WorldAudio.new(self)
 	au.build(self)
 	built = true
@@ -827,7 +842,9 @@ func _maybe_shot() -> void:
 	if _shot_vp != null:
 		img = _shot_vp.get_texture().get_image()
 	else:
-		img = get_viewport().get_texture().get_image()
+		# ٢٩-١٢ (main): get_image() بيبلوك الـmain thread على السوفتوير. بنقرا الخام مباشرة.
+		var vp_rid := get_viewport().get_viewport_rid()
+		img = RenderingServer.texture_2d_get(RenderingServer.viewport_get_texture(vp_rid))
 	DirAccess.make_dir_recursive_absolute("/workspace/shots")
 	var path := "/workspace/shots/lw_portrait.png" if _argf("--lwportrait", -1.0) >= 0.0 else ("/workspace/shots/lw_face.png" if OS.get_cmdline_user_args().has("--lwface") else ("/workspace/shots/lw_close.png" if OS.get_cmdline_user_args().has("--lwclose") else ("/workspace/shots/lw_sky.png" if OS.get_cmdline_user_args().has("--lwsky") else "/workspace/shots/lw_heroes.png")))
 	var err := img.save_png(path)
@@ -1675,6 +1692,8 @@ func tick(delta: float) -> void:
 				var pp4: Vector3 = (n4 as Node3D).global_position
 				if Vector2(pp4.x - rp4.x, pp4.z - rp4.z).length() <= 50.0:
 					nan4 += 1
+		print("RESIDENTS_MOVE moving=", life.residents_moving(), " of=", life.residents.size(),
+			" pos0=", (life.residents[0]["pos"] as Vector3).snapped(Vector3(0.1, 0.1, 0.1)) if life.residents.size() > 0 else Vector3.ZERO)
 		print("LIFE_NEAR r=50m civilians=", nc4, " cars=", ncar4, " animals=", nan4,
 			" ref=", rp4.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=", ref_src,
 			" totals civ=", life.civ.size(), " cars=", life.cars.size(), " animals=", life.animals.size())
@@ -1855,3 +1874,35 @@ func _probe_water() -> void:
 		print("WATER name=", String(n3.name), " visible=", n3.is_visible_in_tree(),
 			" pos=", n3.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
 			" size_m=", sz.snapped(Vector3(0.1, 0.1, 0.1)))
+
+
+# اتجاه الشارع عند أقرب نقطة — من data/map_masaken_el_salam.json مباشرة.
+func _road_dir(street: String, at: Vector3) -> Vector3:
+	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+	if f == null:
+		print("LW_ROADDIR FAIL open street=", street)
+		return Vector3.ZERO
+	var data = JSON.parse_string(f.get_as_text())
+	f.close()
+	if data == null or not (data is Dictionary):
+		return Vector3.ZERO
+	var best := Vector3.ZERO
+	var bd := 1e18
+	for r in (data.get("roads", []) as Array):
+		if str(r.get("name", "")) != street:
+			continue
+		var pts: Array = r.get("pts", [])
+		if pts.size() < 2:
+			continue
+		for i in range(0, pts.size() - 1):
+			var a := Vector3(float(pts[i][0]), 0.0, float(pts[i][1]))
+			var b := Vector3(float(pts[i + 1][0]), 0.0, float(pts[i + 1][1]))
+			var dd := Vector2(a.x - at.x, a.z - at.z).length()
+			if dd < bd:
+				bd = dd
+				best = b - a
+	print("LW_ROADDIR street=", street, " at=", at.snapped(Vector3(0.1, 0.1, 0.1)),
+		" best_len=", snappedf(best.length(), 0.01), " nearest_seg_m=", snappedf(bd, 0.1))
+	if best.length() < 0.01:
+		return Vector3.ZERO
+	return best.normalized()

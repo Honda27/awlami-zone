@@ -133,3 +133,8 @@ func set_state(s: String) -> void:
 
 func status() -> Dictionary:
 	return {"state": state, "wind": wind, "drops": (rain.max_drops if rain != null and rain.visible else 0)}
+
+
+# ٢٩-١٢ (main): الطقس بيضاعف أمبيَنت النهار/الليل — مش بيكتب رقمه فوقه.
+func ambient_mul_now() -> float:
+	return float((STATES[state] as Dictionary).get("ambient_mul", 1.0))

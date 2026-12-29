@@ -876,6 +876,9 @@ func _tick_panorama(delta: float) -> void:
 		amb = lerpf(amb_day * 0.38, amb_day, smoothstep(5.5, 6.5, _hour))
 	elif _hour > 18.5:
 		amb = lerpf(amb_day, amb_day * 0.38, smoothstep(18.5, 19.5, _hour))
+	# ٢٩-١٢ (main): الطقس بيضاعف الأمبيَنت — ومش بنكتب فوق رقمه (كان بيحط ٠٫٣٨ وبعدها بنرجّعه).
+	if W != null and W.get("wx") != null and (W.wx as Object).has_method("ambient_mul_now"):
+		amb *= float(W.wx.ambient_mul_now())
 	if absf(env.ambient_light_energy - amb) > 0.005:
 		env.ambient_light_energy = amb
 	var now := Time.get_ticks_msec()

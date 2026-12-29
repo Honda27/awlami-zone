@@ -485,6 +485,7 @@ func tick(delta: float, t: float) -> void:
 	_update_birds(delta, t)
 	_update_heroes(delta)
 	_update_animals(delta)
+	_update_residents(delta)
 	var now := Time.get_ticks_msec()
 	if now - _last_report_ms >= 5000:
 		_last_report_ms = now
@@ -573,15 +574,15 @@ func status() -> Dictionary:
 # الموديل بيتقرا بـGLTFDocument من الملف مباشرة (مش محتاج .godot/imported).
 # ═══════════════════════════════════════════════════════════════════════════
 const RESIDENT_PLAN := [
-	{"model": "res://models/char/quaternius/animated_human.glb", "street": "شارع نهضة مصر", "x": 52.3, "z": 125.0},
-	{"model": "res://models/char/quaternius/Casual_2.glb", "street": "شارع الايمان", "x": 64.8, "z": 161.9},
-	{"model": "res://models/char/quaternius/Punk.glb", "street": "شارع مدرسه الحديدى", "x": -57.4, "z": 192.6},
-	{"model": "res://models/char/quaternius/Worker.glb", "street": "شارع الحديد و النادى", "x": -79.7, "z": 48.5},
-	{"model": "res://models/char/quaternius/Casual_Hoodie.glb", "street": "شارع مدرسه بن خلدون", "x": -88.4, "z": 61.4},
-	{"model": "res://models/char/quaternius/Farmer.glb", "street": "شارع الصباح", "x": -68.2, "z": 209.7},
-	{"model": "res://models/char/quaternius/Adventurer.glb", "street": "شارع اسوان", "x": -203.3, "z": -12.5},
-	{"model": "res://models/char/quaternius/Swat.glb", "street": "شارع الشهيد النقيب علي معوض", "x": -152.7, "z": -108.5},
-	{"model": "res://models/char/quaternius/Suit.glb", "street": "شارع مساكن ناصر", "x": 131.0, "z": -203.9},
+	{"model": "res://models/char/quaternius/animated_human.glb", "street": "شارع نهضة مصر", "x": 52.3, "z": 125.0, "dx": -0.2822, "dz": 0.9593},
+	{"model": "res://models/char/quaternius/Casual_2.glb", "street": "شارع الايمان", "x": 64.8, "z": 161.9, "dx": -0.9962, "dz": -0.0874},
+	{"model": "res://models/char/quaternius/Punk.glb", "street": "شارع مدرسه الحديدى", "x": -57.4, "z": 192.6, "dx": 0.8378, "dz": 0.5459},
+	{"model": "res://models/char/quaternius/Worker.glb", "street": "شارع الحديد و النادى", "x": -79.7, "z": 48.5, "dx": -0.5568, "dz": 0.8307},
+	{"model": "res://models/char/quaternius/Casual_Hoodie.glb", "street": "شارع مدرسه بن خلدون", "x": -88.4, "z": 61.4, "dx": 0.8435, "dz": 0.5371},
+	{"model": "res://models/char/quaternius/Farmer.glb", "street": "شارع الصباح", "x": -68.2, "z": 209.7, "dx": 0.8346, "dz": 0.5509},
+	{"model": "res://models/char/quaternius/Adventurer.glb", "street": "شارع اسوان", "x": -203.3, "z": -12.5, "dx": 0.549, "dz": -0.8358},
+	{"model": "res://models/char/quaternius/Swat.glb", "street": "شارع الشهيد النقيب علي معوض", "x": -152.7, "z": -108.5, "dx": 0.8235, "dz": 0.5673},
+	{"model": "res://models/char/quaternius/Suit.glb", "street": "شارع مساكن ناصر", "x": 131.0, "z": -203.9, "dx": 0.8126, "dz": 0.5829},
 ]
 var residents: Array = []
 var _res_root: Node3D = null
@@ -636,7 +637,11 @@ func place_residents() -> void:
 		# = بيلغي نفسه وبيرجع ground_y — فحص مستحيل يفشل. القياس بقى أدنى نقطة فعلية
 		# في الفضاء العالمي من AABB كل شبكة تحت الـholder.
 		var feet := _world_min_y(holder)
-		residents.append({"node": holder, "street": String(e["street"]), "pos": Vector3(gx, gy, gz)})
+		residents.append({"node": holder, "street": String(e["street"]),
+			"anchor": Vector3(gx, gy, gz), "pos": Vector3(gx, gy, gz),
+			"dir": Vector3(float(e.get("dx", 0.0)), 0.0, float(e.get("dz", 0.0))).normalized(),
+			"t": _rng.randf(), "speed": _rng.randf_range(0.85, 1.15),
+			"holder_dy": box.position.y * sc})
 		print("RESIDENT name=", holder.name, " street=", String(e["street"]),
 			" x=", snappedf(gx, 0.1), " y=", snappedf(gy, 0.1), " z=", snappedf(gz, 0.1),
 			" scale=", snappedf(sc, 0.001), " h_m=", snappedf(box.size.y * sc, 0.01),
@@ -675,3 +680,34 @@ func _world_min_y(root: Node3D) -> float:
 				b.size.x * float(i & 1), b.size.y * float((i >> 1) & 1), b.size.z * float((i >> 2) & 1))
 			lo = minf(lo, (gt * corner).y)
 	return lo if lo != INF else NAN
+
+
+# ٢٩-١٢ (main): الـ٩ سكان بيمشوا على مسارهم — ذهاب وعودة ٦ متر على محور شارعهم.
+# الاتجاه من data/map_masaken_el_salam.json (في lw_world)، والرجلين بتتبع الأرض كل فريم.
+func _update_residents(delta: float) -> void:
+	if residents.size() == 0:
+		return
+	for r in residents:
+		var d: Vector3 = r.get("dir", Vector3.ZERO)
+		if d == Vector3.ZERO:
+			continue
+		var t: float = float(r["t"]) + delta * float(r["speed"]) / 6.0
+		r["t"] = t
+		var a: Vector3 = r["anchor"]
+		var off := sin(t * TAU) * 6.0
+		var p := a + d * off
+		if height_fn.is_valid():
+			p.y = float(height_fn.call(p.x, p.z))
+		var node: Node3D = r["node"]
+		if node != null and is_instance_valid(node):
+			node.global_position = Vector3(p.x, p.y - float(r.get("holder_dy", 0.0)), p.z)
+			node.rotation.y = atan2(d.x, d.z) if cos(t * TAU) >= 0.0 else atan2(-d.x, -d.z)
+		r["pos"] = p
+
+
+func residents_moving() -> int:
+	var n := 0
+	for r in residents:
+		if r.get("dir", Vector3.ZERO) != Vector3.ZERO:
+			n += 1
+	return n
