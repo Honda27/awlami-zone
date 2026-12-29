@@ -45,11 +45,17 @@ def main():
     paths = referenced(root)
     blob = "\n".join(apk_entries(apk))
     dead, uncovered = [], []
+    # ٢٩-١٢: models/* مستبعد من الـAPK بالتصميم في رن الـworkflow (بيتوزع كـ.pck).
+    # فالمقارنة بتتم على الشجرة ناقص models/*، والمستبعد بيتطبع PACKED مش UNCOVERED.
+    packed = []
     for p in sorted(paths):
+        if p.startswith('models/'):
+            packed.append(p)
+            continue
         if in_apk(p, blob):
             continue
         (uncovered if os.path.exists(os.path.join(root, p)) else dead).append(p)
-    print(f"EXPORT_COVER referenced={len(paths)} dead={len(dead)} uncovered={len(uncovered)}")
+    print(f"EXPORT_COVER referenced={len(paths)} packed={len(packed)} dead={len(dead)} uncovered={len(uncovered)}")
     for p in dead:
         print("DEAD      ", p)
     for p in uncovered:
