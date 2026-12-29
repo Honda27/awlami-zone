@@ -105,12 +105,12 @@ func _build() -> void:
 		panel.add_child(plus)
 		y += 62.0
 
-	var del := _btn("حذف الحساب", Callable(self, "_ask_delete"), 160.0)
+	var del := _btn("حذف البيانات من الجهاز", Callable(self, "_ask_delete"), 240.0)
 	del.name = "del_btn"
 	del.position = Vector2(12, y + 6)
 	panel.add_child(del)
-	var close := _btn("قريب", Callable(self, "_close"), 200.0)
-	close.position = Vector2(180, y + 6)
+	var close := _btn("إلغاء", Callable(self, "_close"), 120.0)
+	close.position = Vector2(262, y + 6)
 	panel.add_child(close)
 
 

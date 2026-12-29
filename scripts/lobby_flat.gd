@@ -108,6 +108,29 @@ func _layout_buttons() -> void:
 		var k := i
 		b3.pressed.connect(func() -> void: _on_slot(k))
 		_slot_btns.append(b3)
+	# ٢٩-١٢: ☰ اتنقل من menu.gd — نفس الوظيفة: يفتح الإعدادات فوق اللعبة.
+	if _btn_menu == null:
+		_btn_menu = _mk_btn(Rect2(0, 0, 1, 1), "")
+		_btn_menu.name = "menu_btn"
+		_btn_menu.pressed.connect(_on_menu)
+		for _i in 3:
+			var bar := ColorRect.new()
+			bar.name = "bar%d" % _i
+			bar.color = Color(1.0, 0.92, 0.55)
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_btn_menu.add_child(bar)
+	_btn_menu.position = Vector2(w - 56.0, 8.0)
+	_btn_menu.size = Vector2(44, 44)
+	for _i in 3:
+		var bar2: ColorRect = _btn_menu.get_node_or_null("bar%d" % _i)
+		if bar2 != null:
+			bar2.position = Vector2(10, 11 + float(_i) * 8)
+			bar2.size = Vector2(24, 4)
+	print("MENU_BUTTONS n=", 1 + _cards.size() + n)
+	print("MAPS n=", _maps_count())
+	# شرط تشغيل: --menutest بس. من غيره مفيش أي تنفيذ.
+	if OS.get_cmdline_user_args().has("--menutest"):
+		_menutest()
 
 func _touch_test() -> void:
 	# headless بيدي ٦٤×٦٤ — بنفرض مقاس الشاشة قبل ما نحسب إحداثيات اللمس.
@@ -514,7 +537,7 @@ func _draw() -> void:
 	var h := size.y
 	# خلفية متدرّجة
 	# ٢٩-١٢: كانت معتمة (١٦/٢٥٥) فالعالم ٣D مش بيبان. بقت شبه شفافة فوقه.
-	var _op := 0.34 if OS.get_cmdline_user_args().has("--flatlobby") else 1.0
+	var _op := 0.34
 	var steps := 24
 	for i in steps:
 		var f := float(i) / float(steps)
@@ -637,3 +660,39 @@ func _draw() -> void:
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	_txt(Vector2(w * 0.5, h - 12), "v0.9.14 · HPI by HONDA", 11, Color(0.45, 0.42, 0.38), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+var _btn_menu: Button = null
+var _settings_layer: CanvasLayer = null
+
+
+func _on_menu() -> void:
+	# ٢٩-١٢: نفس زرار ☰ اللي في menu.gd — بيفتح settings_panel فوق اللعبة.
+	if _settings_layer != null and is_instance_valid(_settings_layer):
+		_settings_layer.visible = not _settings_layer.visible
+		print("SETTINGS_OPEN ok=true toggled=", _settings_layer.visible)
+		return
+	_settings_layer = CanvasLayer.new()
+	_settings_layer.layer = 60
+	add_child(_settings_layer)
+	var sp = load("res://scripts/settings_panel.gd").new()
+	_settings_layer.add_child(sp)
+	print("SETTINGS_OPEN ok=", sp != null, " layer=", _settings_layer.layer)
+
+
+func _maps_count() -> int:
+	var f := FileAccess.open("res://data/zones.json", FileAccess.READ)
+	if f == null:
+		return 0
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return 0
+	var z = d.get("zones", [])
+	return z.size() if typeof(z) == TYPE_ARRAY else 0
+
+
+func _menutest() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_on_menu()
+	print("MENUTEST pressed_menu_btn=", _btn_menu != null)

@@ -2340,8 +2340,9 @@ func _ready():
 
 func _make_menu():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	# ٢٩-١٢: فلاج اللوبي القديم — بيبني lobby_flat لوحده بدل menu (للمقارنة والكادر).
-	if OS.get_cmdline_user_args().has("--flatlobby"):
+	# ٢٩-١٢ (main): الافتراضي بقى lobby_flat — من غير أي فلاج. menu.gd القديم ورا --menulobby بس.
+	if not OS.get_cmdline_user_args().has("--menulobby"):
+		print("DEFAULT_LOBBY src=lobby_flat")
 		# ٢٩-١٢: اللوبي القديم كان أسود — منيوه بيبني عالم صحرا 3D. بنبني المنيو
 		# ونخفي واجهته بس (Control) ونسيب الـ3D، وبعدها نحط lobby_flat فوقه.
 		var _mw = load("res://scripts/menu.gd").new()

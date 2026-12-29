@@ -3,6 +3,8 @@ extends Node
 ## الكتابة ذرّية (tmp ثم rename) والمجموع على صيغة قانونية مستقلة عن الترتيب ونوع الرقم.
 
 const DATA_PATH := "res://data/save_schema.json"
+# ٢٩-١٢: قاعدة معكوسة — كل user:// يتمسح إلا اللي هنا. النسيان بيودّي للحذف مش للتسريب.
+const DELETE_KEEP := ["settings.cfg", "packs"]
 
 var data: Dictionary = {}
 var base_dir := "user://saves"
@@ -269,23 +271,37 @@ func _ready() -> void:
 
 
 func delete_account() -> bool:
-	# ٢٩-١٢: حذف الحساب — شرط Google Play. بيمسح مجلد الحفظ كله recursive
-	# (بما فيه slot_N.tmp اللي بيفضل لو الـrename فشل) + الملفات القديمة.
+	# ٢٩-١٢: قاعدة معكوسة — كل user:// يتمسح إلا قايمة الحفظ.
+	# السبب: القايمة السوداء بتنسى أي ملف جديد، والهوية نفسها كانت بتفضل.
 	var removed := 0
-	var dirs := ["user://saves"]
-	for d in dirs:
-		removed += _rm_tree(d)
-	for f in ["user://awlami_points.json", "user://awlami_chest.json",
-			"user://awlami_missions.json", "user://awlami_missions_day.json",
-			"user://awlami_missions_week.json", "user://awlami_missions_season.json",
-			"user://economy.json", "user://settings.cfg", "user://net_last.json"]:
-		if FileAccess.file_exists(f):
-			if DirAccess.remove_absolute(ProjectSettings.globalize_path(f)) == OK:
+	var kept := 0
+	var root := DirAccess.open("user://")
+	if root == null:
+		print("ACCOUNT_DELETE ok=false reason=no_user_dir")
+		return false
+	root.list_dir_begin()
+	var name := root.get_next()
+	while name != "":
+		var full := "user://" + name
+		if DELETE_KEEP.has(name):
+			kept += 1
+		elif root.current_is_dir():
+			removed += _rm_tree(full)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(full))
+		else:
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(full)) == OK:
 				removed += 1
+		name = root.get_next()
+	root.list_dir_end()
 	_wallet_cache = {}
 	_wallet_loaded = false
-	print("ACCOUNT_DELETE ok=", removed > 0, " files_removed=", removed)
-	return removed > 0
+	# الحكم من الحالة اللي بعد الحذف، مش من عدّاد.
+	var identity_gone := not FileAccess.file_exists("user://nakama.json")
+	var settings_kept := FileAccess.file_exists("user://settings.cfg")
+	var ok := identity_gone and settings_kept
+	print("ACCOUNT_DELETE ok=", ok, " files_removed=", removed, " kept=", kept,
+		" kept_settings=", settings_kept, " identity_removed=", identity_gone, " server_deleted=no")
+	return ok
 
 
 func _rm_tree(path: String) -> int:
