@@ -148,6 +148,45 @@ var total_kills := 0
 var best_place := 0
 var XP_PER_LEVEL: int = 500  # من data/zone_modes.json (progression.xp_per_level)
 
+# ٢٩-١٢ (main ١٠:١٣): الموسم بقى ملف. السقف والمنحنى وقاعدة مكافأة الماتش كلهم في
+# data/zone_season.json — مفيش رقم مطبوع هنا، وأي تعديل بيبقى في سطر واحد.
+const SEASON_PATH := "res://data/zone_season.json"
+var _season_cache: Dictionary = {}
+
+
+func _season_cfg() -> Dictionary:
+	if not _season_cache.is_empty():
+		return _season_cache
+	if FileAccess.file_exists(SEASON_PATH):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(SEASON_PATH))
+		if typeof(d) == TYPE_DICTIONARY:
+			_season_cache = d
+	return _season_cache
+
+
+func season_max_level() -> int:
+	return maxi(1, int(_season_cfg().get("max_level", 100)))
+
+
+func xp_need(level_now: int) -> int:
+	var arr: Array = _season_cfg().get("xp_per_level", [])
+	if arr.is_empty():
+		return XP_PER_LEVEL
+	return maxi(1, int(arr[clampi(level_now - 1, 0, arr.size() - 1)]))
+
+
+# XP الماتش = مكافأة المركز + ١٥ × القتلات، بسقف ٢٥٠. الأرقام من xp_rules.
+func match_xp(place_now: int, kills_now: int) -> int:
+	var r: Dictionary = _season_cfg().get("xp_rules", {})
+	var bonus := 10
+	for row in r.get("placement", []):
+		if typeof(row) == TYPE_DICTIONARY and place_now >= int(row.get("from", 0)) and place_now <= int(row.get("to", 9999)):
+			bonus = int(row.get("xp", bonus))
+			break
+	var total: int = bonus + kills_now * int(r.get("per_kill", 15))
+	return clampi(total, 0, int(r.get("max_per_match", 250)))
+
+
 
 func load_points():
 	var f := FileAccess.open(PTS_PATH, FileAccess.READ)
@@ -163,6 +202,7 @@ func load_points():
 			wins = int(d.get("wins", 0))
 			total_kills = int(d.get("total_kills", 0))
 			best_place = int(d.get("best_place", 0))
+	print("SEASON max_level=", season_max_level(), " xp_need(L1)=", xp_need(1))
 	print("PROGRESS loaded points=", points, " level=", level, " xp=", xp, " matches=", matches, " wins=", wins, " kills=", total_kills, " best_place=", best_place)
 
 
@@ -183,24 +223,37 @@ var rp_at_start := -1  # ٢٩-١٢: نقاط الرتبة وقت بداية ال
 
 func add_xp(n: int) -> void:
 	last_xp_gain = n
+	var _cap := season_max_level()
+	if level >= _cap:
+		# سقف الموسم: الخبرة بتقف عند آخر مستوى — مفيش تضخم بعد كده.
+		xp = mini(xp, xp_need(level) - 1)
+		save_points()
+		print("XP_CAP level=", level, " (max_level=", _cap, ") gained_ignored=", n)
+		return
 	xp += n
-	while xp >= XP_PER_LEVEL:
-		xp -= XP_PER_LEVEL
+	while level < _cap and xp >= xp_need(level):
+		xp -= xp_need(level)
 		level += 1
-		print("LEVEL_UP ", level)
+		print("LEVEL_UP ", level, " need_next=", xp_need(level))
+	if level >= _cap:
+		xp = mini(xp, xp_need(level) - 1)
+		print("LEVEL_MAX ", level)
 	save_points()
 	print("PROGRESS xp+", n, " level=", level, " xp=", xp)
 
 
-func record_match(kills_now: int, won: bool) -> void:
+func record_match(kills_now: int, won: bool, place_now: int = 0) -> void:
 	# 23-12 (بند ١٠٥): كل ماتش بيدي صندوق — بيتحفظ مع التقدم
 	chests += 1
 	matches += 1
 	total_kills += kills_now
 	if won:
 		wins += 1
-	add_xp(120 if won else 40 + kills_now * 10)
+	# ٢٩-١٢: كان 120/40+10×قتلات — بقى من xp_rules (مركز + ١٥×قتلة، سقف ٢٥٠).
+	var _mx := match_xp(place_now if place_now > 0 else (1 if won else 99), kills_now)
+	add_xp(_mx)
 	save_points()
+	print("XP match place=", place_now, " kills=", kills_now, " xp=", _mx, " level=", level, " xp_in_level=", xp, "/", xp_need(level))
 	print("PROGRESS match_done matches=", matches, " wins=", wins, " kills_total=", total_kills)
 
 
@@ -1990,7 +2043,7 @@ func _endshot() -> void:
 	if player != null:
 		player.kills = 0 if OS.get_cmdline_user_args().has("--endzero") else 4
 	match_time = 102.0
-	record_match(3, true)
+	record_match(3, true, 1)
 	# 28-12 (مهند): كادر الخسارة — نفس الشاشة بمسار الخسارة.
 	if OS.get_cmdline_user_args().has("--endlose"):
 		# 28-12 (main): «٧ من ١» رقم غلط. الترتيب بيتحسب من عدد الأحياء الحقيقي.
@@ -3708,7 +3761,7 @@ func _finish(victory: bool, rank: int):
 	# 23-12 (بند ١٥): نهاية الماتش بتتسجل في التقدم المحفوظ — مرة واحدة.
 	if not _match_recorded:
 		_match_recorded = true
-		record_match(int(player.kills) if player != null else 0, victory)
+		record_match(int(player.kills) if player != null else 0, victory, rank + 1)
 		# 23-12 (بند ١): الترتيب — قتلات الماتش بتتبعت للسيرفر.
 		if has_node("/root/Nakama"):
 			get_node("/root/Nakama").submit_score("kills", int(player.kills) if player != null else 0)
@@ -4413,7 +4466,9 @@ func _dayshot() -> void:
 		# ٢٩-١٢: لازم نستنى وجود اللاعب الأول — الشرط القديم كان بيعدّي فورًا لو player=null.
 		while player == null and Time.get_ticks_msec() - _tw0 < 90000:
 			await get_tree().process_frame
-		while player != null and String(player.air) != "ground" and Time.get_ticks_msec() - _tw0 < 90000:
+		# ٢٩-١٠: كان بيستنى "ground" (هبوط كامل ~٧٠ ث) فالرن بيتقتل قبل اللقطة.
+		# بيكفي يخرج من الطيارة: أول ما air يبقى غير plane ننقل ونصوّر.
+		while player != null and String(player.air) == "plane" and Time.get_ticks_msec() - _tw0 < 90000:
 			await get_tree().process_frame
 		print("TOWNSHOT waited_ms=", Time.get_ticks_msec() - _tw0, " air=", String(player.air) if player != null else "null")
 	else:
@@ -4444,6 +4499,36 @@ func _dayshot() -> void:
 					print("LIFT mesh=", String(_gm.name), " new_y=", snappedf(_gm.global_position.y, 0.01))
 			print("LIFT total=", _lift)
 		print("TOWNSHOT put pos=", player.global_position, " air=", player.air, " yaw=", player.get("yaw"))
+		# ٢٩-١٠:٠٧ (main): LIFE_NEAR من موضع اللاعب — الشرط القديم كان بيقيس من _shot_cam.
+		var _lw = world.get_meta("lw") if world != null and world.has_meta("lw") else null
+		# ٢٩-١٠: المصفوفات (civ/cars/animals) على life جوه lw_world، مش على الجذر.
+		if _lw != null and _lw.get("life") != null:
+			_lw = _lw.get("life")
+		if _lw != null:
+			var _pp2: Vector3 = player.global_position
+			var _nc := 0
+			var _ncar := 0
+			var _nan := 0
+			if "civ" in _lw:
+				for _c in (_lw.civ as Array):
+					var _cp: Vector3 = _c.get("pos", Vector3.ZERO)
+					if Vector2(_cp.x - _pp2.x, _cp.z - _pp2.z).length() <= 50.0:
+						_nc += 1
+			if "cars" in _lw:
+				for _cr in (_lw.cars as Array):
+					var _cp2: Vector3 = _cr.get("pos", Vector3.ZERO)
+					if Vector2(_cp2.x - _pp2.x, _cp2.z - _pp2.z).length() <= 50.0:
+						_ncar += 1
+			if "animals" in _lw:
+				for _a in (_lw.animals as Array):
+					var _nd = _a.get("node")
+					if _nd != null and is_instance_valid(_nd):
+						var _ap: Vector3 = (_nd as Node3D).global_position
+						if Vector2(_ap.x - _pp2.x, _ap.z - _pp2.z).length() <= 50.0:
+							_nan += 1
+			print("LIFE_NEAR r=50m civilians=", _nc, " cars=", _ncar, " animals=", _nan, " ref=player ", _pp2.snapped(Vector3(0.1, 0.1, 0.1)), " totals civ=", (_lw.civ as Array).size() if "civ" in _lw else -1)
+		else:
+			print("LIFE_NEAR no_lw (الطبقة مش مبنية — فلاج --lw)")
 		# ٢٩-١٢: محاولة تانية فشلت — اللعبة نفسها بتحط اللاعب على نقطة التوليد (٢٩٨, ٤٫٥, -١٠٦)
 		# بعد ما نزّلناه، فالنقل كان بيتلغي. الحل: النقل يبقى آخر حاجة قبل الكادر بالظبط،
 		# وبعد كام فريم بس (الكاميرا بتلحق بمعامل 1.0 عند فريم ١ ثانية ⇒ مش محتاجة ثواني).

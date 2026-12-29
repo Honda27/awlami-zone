@@ -111,6 +111,35 @@ func _players_cap() -> int:
 	return 100
 
 
+# ٢٩-١٢ (main ١٠:١٣): المنحنى بقى تصاعدي، فالمستوى مش قسمة على ثابت.
+var _season_cache: Dictionary = {}
+
+
+func _xp_need(level_now: int) -> int:
+	if _season_cache.is_empty() and FileAccess.file_exists("res://data/zone_season.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_season.json"))
+		if typeof(d) == TYPE_DICTIONARY:
+			_season_cache = d
+	var arr: Array = _season_cache.get("xp_per_level", [])
+	if arr.is_empty():
+		return _xp_per_level()
+	return maxi(1, int(arr[clampi(level_now - 1, 0, arr.size() - 1)]))
+
+
+func _level_from_xp(total: int) -> Dictionary:
+	var cap := _season_max_level()
+	var lvl := 1
+	var rest := maxi(0, total)
+	var need := _xp_need(lvl)
+	while lvl < cap and rest >= need:
+		rest -= need
+		lvl += 1
+		need = _xp_need(lvl)
+	if lvl >= cap:
+		rest = mini(rest, need - 1)  # عند السقف البار ميعديش السقف
+	return {"level": lvl, "into": rest, "need": need}
+
+
 func _xp_per_level() -> int:
 	# ٢٩-١٢: كان ١٠٠٠ هنا و٥٠٠ في main.gd — الرقم بقى من progression.xp_per_level.
 	if FileAccess.file_exists("res://data/zone_modes.json"):
@@ -118,7 +147,13 @@ func _xp_per_level() -> int:
 		if typeof(_d) == TYPE_DICTIONARY and _d.has("progression"):
 			return maxi(1, int(_d["progression"].get("xp_per_level", 500)))
 	return 500
-const SEASON_TIERS := 200
+# ٢٩-١٢ (main ١٠:١٣): كان SEASON_TIERS := 200 — بقى سقف الموسم من data/zone_season.json.
+func _season_max_level() -> int:
+	if FileAccess.file_exists("res://data/zone_season.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_season.json"))
+		if typeof(d) == TYPE_DICTIONARY and d.has("max_level"):
+			return maxi(1, int(d["max_level"]))
+	return 100
 
 const GOLD := Color("c9a227")
 const GOLD_L := Color("f0cf6a")
@@ -1201,9 +1236,10 @@ func _build_ui() -> void:
 	var coins := int(c.get_value("me", "coins", 0))
 	var uc := int(c.get_value("me", "uc", 0))
 	var xp := int(c.get_value("me", "xp", 0))
-	var _xpl := _xp_per_level()
-	var lvl := 1 + int(xp / _xpl)
-	var into := xp % _xpl
+	var _lp := _level_from_xp(xp)
+	var lvl: int = _lp["level"]
+	var into: int = _lp["into"]
+	var _xpl: int = _lp["need"]
 	var name_s := str(c.get_value("me", "name", "مهند"))
 
 	# ١) كارت اللاعب (PUBG ١-٢٢٪ × ١-١٣٪)
@@ -1260,7 +1296,7 @@ func _build_ui() -> void:
 
 	# ٤) بار الموسم (CoD TIER 1 SEASON 1)
 	_box(root, [48.5, 9.4, 98, 15.0], CARD, GOLD, 12, 2)
-	_lab(root, [50, 9.4, 97, 15.0], _ar("الموسم %d · المستوى %d · %d/%d" % [_season_number(), lvl, into, SEASON_TIERS]), 17, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
+	_lab(root, [50, 9.4, 97, 15.0], _ar("الموسم %d · المستوى %d/%d · %d/%d" % [_season_number(), lvl, _season_max_level(), into, _xpl]), 17, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
 	_press(root, [48.5, 9.4, 98, 15.0], func(): _open_season())
 
 	# ٥) أوضاع اللعب — صف فوق زر البدء
@@ -1493,10 +1529,11 @@ func _open_mail() -> void:
 
 func _open_season() -> void:
 	var c := load_profile()
-	var _xpl := _xp_per_level()
-	var into := int(c.get_value("me", "xp", 0)) % _xpl
-	var rows := [_ar("الموسم %d" % _season_number()), _ar("المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / _xpl)))]
-	rows.append(_ar("التقدم: %d / %d" % [into, SEASON_TIERS]))
+	var _lp := _level_from_xp(int(c.get_value("me", "xp", 0)))
+	var _xpl: int = _lp["need"]
+	var into: int = _lp["into"]
+	var rows := [_ar("الموسم %d" % _season_number()), _ar("المستوى الحالي: %d/%d" % [_lp["level"], _season_max_level()])]
+	rows.append(_ar("التقدم: %d / %d XP · السقف %d" % [into, _xpl, _season_max_level()]))
 	rows.append("")
 	rows.append("مكافأة المستوى: ١٠٠ عملة + لون زي.")
 	_open("الموسم", rows)

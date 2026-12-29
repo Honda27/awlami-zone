@@ -46,6 +46,52 @@ var _sun_keep: DirectionalLight3D = null
 var _sun_finalized := false
 
 
+func _make_hdr_sky(env: Environment) -> void:
+	# نهار / غروب / ليل — التبديل بمسار واحد بس.
+	var _pick := "day"
+	for _a in OS.get_cmdline_user_args():
+		if String(_a).begins_with("--sky="):
+			_pick = String(_a).substr(6)
+	var _paths := {
+		"day": "res://assets/sky/sky_day_kloofendal_48d_partly_cloudy_2k.hdr",
+		"sunset": "res://assets/sky/sky_sunset_belfast_puresky_2k.hdr",
+		"night": "res://assets/sky/sky_night_dikhololo_2k.hdr",
+	}
+	var _path: String = String(_paths.get(_pick, _paths["day"]))
+	# ٢٩-١٠: load() بيرجع null لأن الـ.hdr مالوش .import. بنقراه من القرص زي خامات الأرض.
+	var _tex = load(_path)
+	if _tex == null:
+		var _img := Image.new()
+		var _err := _img.load(ProjectSettings.globalize_path(_path))
+		if _err == OK and _img.get_width() > 0:
+			# ٢٩-١٠: ٢٠٤٨×١٠٢٤ HDR = ذاكرة كبيرة على جهاز ٢ جيجا (الرن مات OOM).
+			# سما ١٠٢٤×٥١٢ كفاية تمامًا للبانوراما.
+			if _img.get_width() > 1024:
+				_img.resize(1024, 512, Image.INTERPOLATE_BILINEAR)
+			_tex = ImageTexture.create_from_image(_img)
+			print("LW_HDRSKY from_disk=true w=", _img.get_width(), " h=", _img.get_height(), " fmt=", _img.get_format())
+		else:
+			print("LW_HDRSKY FAIL img_err=", _err, " path=", _path)
+			return
+	var _mat := PanoramaSkyMaterial.new()
+	_mat.panorama = _tex
+	_mat.energy_multiplier = 1.0
+	_mat.sky_energy_multiplier = 1.0
+	var _sky := Sky.new()
+	_sky.sky_material = _mat
+	env.sky = _sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.85
+	# الشمس القديمة كانت بتتقفل فوق في مسار Sky3D — هنا بنشغّلها بقوتها.
+	if old_sun != null and is_instance_valid(old_sun) and old_sun is DirectionalLight3D:
+		(old_sun as DirectionalLight3D).visible = true
+		(old_sun as DirectionalLight3D).light_energy = _arg_num("--lwsun", 1.45)
+	print("LW_HDRSKY pick=", _pick, " path=", _path, " loaded=", _tex != null,
+		" amb_energy=", snappedf(env.ambient_light_energy, 0.01), " sky_contrib=", snappedf(env.ambient_light_sky_contribution, 0.01),
+		" sun_energy=", snappedf((old_sun as DirectionalLight3D).light_energy, 0.01) if old_sun != null else -1.0)
+
+
 func _init(host) -> void:
 	W = host
 
@@ -109,6 +155,13 @@ func build() -> void:
 			(old_sun as DirectionalLight3D).light_energy = 0.0
 			(old_sun as DirectionalLight3D).visible = false
 	print("LW_DAYNIGHT old_sun_off n=", suns.size(), " old_sky_archived=", old_sky_mat != null, " old_sky_path=", old_sky_path)
+
+	# ٢٩-١٠ (main ١٠:٠٨): السما من الـHDRIs مباشرة — صفر اعتماد على addons/sky_3d.
+	# السبب: ملفاته الأربعة (MoonMap/Milkyway/StarField/noise) مش مستوردة، وpreload بيفشل.
+	# sky_3d سايبة في مكانها (مفيش حذف) وبترجع بفلاج --sky3d.
+	if not OS.get_cmdline_user_args().has("--sky3d"):
+		_make_hdr_sky(env)
+		return
 
 	var script: Script = load(SKY3D_PATH)
 	if script == null:

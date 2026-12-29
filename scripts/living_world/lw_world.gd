@@ -1570,7 +1570,11 @@ func _place_street_life() -> void:
 		var an: Node3D = life.animals[ai]["node"]
 		if an != null and is_instance_valid(an):
 			print("LW_AN_POS idx=", ai, " pos=", an.global_position, " vis=", an.visible, " scale=", an.scale)
-	print("LW_STREET animals=", mini(plan.size(), life.animals.size()), " civilians=", mini(spots.size(), life.hero_nodes.size()), " origin=", street_origin)
+	# ٢٩-١٠: رقم من غير سياقه = رقم غلط. السيناريو والكثافة في نفس السطر.
+	var _scene := "miniworld" if OS.get_cmdline_user_args().has("--miniworld") else "full"
+	var _dens := 30 if OS.get_cmdline_user_args().has("--miniworld") else 100
+	print("LW_STREET scene=", _scene, " density=", _dens, " animals=", mini(plan.size(), life.animals.size()),
+		" civilians=", mini(spots.size(), life.hero_nodes.size()), " origin=", street_origin)
 
 
 func tick(delta: float) -> void:
