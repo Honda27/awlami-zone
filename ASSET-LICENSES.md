@@ -93,3 +93,9 @@ Open Database License (ODbL) v1.0 — https://www.openstreetmap.org/copyright
 - Mirror license: MIT — https://github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature/blob/main/LICENSE
 - Original assets: Quaternius, CC0 — https://quaternius.com
 - Fetched by tools/fetch_assets.sh into models/nature/quaternius/ (63 models).
+
+## أصول معزولة — رخصتها مش مثبتة (٢٩-١٢)
+- ٣٤٨ ملف · ١٧٢٬٨٨٢٬٢٦٩ بايت اتنقلوا لـ`addons-unused/unlicensed/` بنفس الهيكل (manifest: `addons-unused/unlicensed/manifest.tsv`).
+- العائلات: `models/guns_polyy` · `models/weapons` · `models/char/military` · `models/char/new` · `models/plane` · `models/tree` · `assets/library/characters-soldiers-monsters`.
+- **مفيش ملف اتحذف** — كله اتنقل. الأكبر: `models/char/military` (٦٧ ملف · ٧١٬٣٩٩٬١٢١ بايت).
+- السكربت: `tools/isolate-unlicensed.sh` (معاينة بدون `--apply`).

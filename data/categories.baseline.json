@@ -3,7 +3,7 @@
   {
    "id": "characters",
    "name": "شخصيات",
-   "available": 197,
+   "available": 124,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -11,7 +11,7 @@
   {
    "id": "buildings",
    "name": "مبانٍ",
-   "available": 986,
+   "available": 162,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -19,7 +19,7 @@
   {
    "id": "vehicles",
    "name": "مركبات",
-   "available": 106,
+   "available": 1,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -27,7 +27,7 @@
   {
    "id": "weapons",
    "name": "أسلحة",
-   "available": 288,
+   "available": 279,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -43,7 +43,7 @@
   {
    "id": "nature",
    "name": "طبيعة",
-   "available": 378,
+   "available": 21,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -51,7 +51,7 @@
   {
    "id": "textures",
    "name": "خامات",
-   "available": 1180,
+   "available": 586,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -59,7 +59,7 @@
   {
    "id": "hdri",
    "name": "HDRI",
-   "available": 5,
+   "available": 4,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -83,7 +83,7 @@
   {
    "id": "ui",
    "name": "واجهة",
-   "available": 333,
+   "available": 332,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -91,7 +91,7 @@
   {
    "id": "animations",
    "name": "حركات",
-   "available": 3,
+   "available": 2,
    "connected": 0,
    "best_source": "",
    "status": "pending"
@@ -107,7 +107,7 @@
   {
    "id": "terrain",
    "name": "تضاريس",
-   "available": 29,
+   "available": 0,
    "connected": 0,
    "best_source": "",
    "status": "pending"
