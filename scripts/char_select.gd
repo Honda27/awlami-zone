@@ -553,14 +553,17 @@ func _build_ui() -> void:
 	# 29-12 (main): اللوحة بقت تحت البطل مباشرة عشان العين تربطه بالاسم.
 	var lw := 360.0
 	var lx := ui_w * 0.5 - lw * 0.5
-	_panel(ui, Rect2(lx, 626, lw, 82), PANEL)
-	_line(ui, Vector2(lx, 626), Vector2(lx + lw, 626), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3)
-	name_lbl = _lbl(ui, Rect2(lx, 630, lw, 44), "—", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	kind_lbl = _lbl(ui, Rect2(lx, 672, lw, 30), "", 18, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
-	var okb := _panel(ui, Rect2(42, 626, 200, 66), GOLD)
-	_lbl(ui, Rect2(42, 626, 200, 66), "تأكيد", 28, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
-	var bkb := _panel(ui, Rect2(252, 626, 200, 66), Color(0.15, 0.16, 0.19, 0.95))
-	_lbl(ui, Rect2(252, 626, 200, 66), "رجوع", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	# 29-12 (main): الأزرار ولوحة الاسم في نص البار رأسيًا (٦٠٤ → ٨٤٤).
+	var ok_y := 604.0 + (240.0 - 66.0) * 0.5
+	var pl_y := 604.0 + (240.0 - 82.0) * 0.5
+	_panel(ui, Rect2(lx, pl_y, lw, 82), PANEL)
+	_line(ui, Vector2(lx, pl_y), Vector2(lx + lw, pl_y), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3)
+	name_lbl = _lbl(ui, Rect2(lx, pl_y + 4, lw, 44), "—", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	kind_lbl = _lbl(ui, Rect2(lx, pl_y + 46, lw, 30), "", 18, Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	var okb := _panel(ui, Rect2(42, ok_y, 200, 66), GOLD)
+	_lbl(ui, Rect2(42, ok_y, 200, 66), "تأكيد", 28, Color(0.06, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
+	var bkb := _panel(ui, Rect2(252, ok_y, 200, 66), Color(0.15, 0.16, 0.19, 0.95))
+	_lbl(ui, Rect2(252, ok_y, 200, 66), "رجوع", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _panel(parent: Control, r: Rect2, col: Color) -> Panel:
