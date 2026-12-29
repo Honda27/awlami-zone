@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmlyqabm7hqkg"
-path="res://.godot/imported/Military_Female_01_0.png-30f410e983d808ef722bd009a834e2be.ctex"
+path.s3tc="res://.godot/imported/Military_Female_01_0.png-30f410e983d808ef722bd009a834e2be.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ddc4ce83485d704b494c81c004005df9"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://char/rocketbox/Military_Female_01_0.png"
-dest_files=["res://.godot/imported/Military_Female_01_0.png-30f410e983d808ef722bd009a834e2be.ctex"]
+dest_files=["res://.godot/imported/Military_Female_01_0.png-30f410e983d808ef722bd009a834e2be.s3tc.ctex"]
 
 [params]
 

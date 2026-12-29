@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rreavs7hgiin"
-path="res://.godot/imported/nor_gl_1k.jpg-cc5a384c908d7d9b83b62d5842620dcb.ctex"
+path.s3tc="res://.godot/imported/nor_gl_1k.jpg-cc5a384c908d7d9b83b62d5842620dcb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/polyhaven/peeling_painted_wall/nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/nor_gl_1k.jpg-cc5a384c908d7d9b83b62d5842620dcb.ctex"]
+dest_files=["res://.godot/imported/nor_gl_1k.jpg-cc5a384c908d7d9b83b62d5842620dcb.s3tc.ctex"]
 
 [params]
 

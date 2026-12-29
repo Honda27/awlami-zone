@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmv1xgj71ob8r"
-path="res://.godot/imported/Military_Male_06_0.png-31db151910a5160bde741e4be2fd5d01.ctex"
+path.s3tc="res://.godot/imported/Military_Male_06_0.png-31db151910a5160bde741e4be2fd5d01.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cc20a3859cd3a7c2a551c69e934bf1d2"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://char/rocketbox/Military_Male_06_0.png"
-dest_files=["res://.godot/imported/Military_Male_06_0.png-31db151910a5160bde741e4be2fd5d01.ctex"]
+dest_files=["res://.godot/imported/Military_Male_06_0.png-31db151910a5160bde741e4be2fd5d01.s3tc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1q2mhty5mo0i"
-path="res://.godot/imported/soldier_anim_1.jpg-d32ab395768f43bf99c17438f70eea63.ctex"
+path.s3tc="res://.godot/imported/soldier_anim_1.jpg-95d8d550f65fbe5b2a525d64c6d36381.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5d0597cb413a2f2f584af994ae81a51b"
@@ -13,8 +14,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://models/char/soldier_anim_1.jpg"
-dest_files=["res://.godot/imported/soldier_anim_1.jpg-d32ab395768f43bf99c17438f70eea63.ctex"]
+source_file="res://addons-unused/dels/char/soldier_anim_1.jpg"
+dest_files=["res://.godot/imported/soldier_anim_1.jpg-95d8d550f65fbe5b2a525d64c6d36381.s3tc.ctex"]
 
 [params]
 

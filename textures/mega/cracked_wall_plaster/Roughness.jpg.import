@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2va2q4yvnwpf"
-path="res://.godot/imported/Roughness.jpg-1e36dae88b96f758390ba84e9e92de9c.ctex"
+path.s3tc="res://.godot/imported/Roughness.jpg-1e36dae88b96f758390ba84e9e92de9c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/mega/cracked_wall_plaster/Roughness.jpg"
-dest_files=["res://.godot/imported/Roughness.jpg-1e36dae88b96f758390ba84e9e92de9c.ctex"]
+dest_files=["res://.godot/imported/Roughness.jpg-1e36dae88b96f758390ba84e9e92de9c.s3tc.ctex"]
 
 [params]
 

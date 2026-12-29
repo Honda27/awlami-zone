@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjhq4jj7bi4dr"
-path="res://.godot/imported/nor_gl_1k.jpg-a0ed39e0b05540a9cbf0e6d26294089e.ctex"
+path.s3tc="res://.godot/imported/nor_gl_1k.jpg-a0ed39e0b05540a9cbf0e6d26294089e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/polyhaven/wood_peeling_paint_weathered/nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/nor_gl_1k.jpg-a0ed39e0b05540a9cbf0e6d26294089e.ctex"]
+dest_files=["res://.godot/imported/nor_gl_1k.jpg-a0ed39e0b05540a9cbf0e6d26294089e.s3tc.ctex"]
 
 [params]
 

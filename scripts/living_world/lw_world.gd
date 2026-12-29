@@ -1924,8 +1924,11 @@ func shot_now(path: String) -> bool:
 		add_child(_shot_cam)
 		var pl := _find_player()
 		if pl != null:
-			_shot_cam.global_position = pl.global_position + Vector3(0.0, 1.7, 0.0)
-			var look := pl.global_position + Vector3(0.0, 1.5, 0.0) + Vector3(0.0, 0.0, 10.0)
+			var fwd: Vector3 = -pl.global_transform.basis.z
+			fwd.y = 0.0
+			fwd = fwd.normalized()
+			_shot_cam.global_position = pl.global_position + Vector3(0.0, 14.0, 0.0) - fwd * 20.0
+			var look: Vector3 = pl.global_position + Vector3(0.0, 6.0, 0.0) + fwd * 45.0
 			_shot_cam.look_at(look, Vector3.UP)
 			_shot_cam.fov = 70.0
 			print("LW_SHOT_SETUP cam=player pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)),

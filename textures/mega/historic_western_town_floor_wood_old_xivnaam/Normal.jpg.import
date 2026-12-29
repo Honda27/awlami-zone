@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq2ifong13exm"
-path="res://.godot/imported/Normal.jpg-ab7b6b486feef6e8f4071dec1ebea4aa.ctex"
+path.s3tc="res://.godot/imported/Normal.jpg-ab7b6b486feef6e8f4071dec1ebea4aa.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/mega/historic_western_town_floor_wood_old_xivnaam/Normal.jpg"
-dest_files=["res://.godot/imported/Normal.jpg-ab7b6b486feef6e8f4071dec1ebea4aa.ctex"]
+dest_files=["res://.godot/imported/Normal.jpg-ab7b6b486feef6e8f4071dec1ebea4aa.s3tc.ctex"]
 
 [params]
 
