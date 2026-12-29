@@ -15,12 +15,12 @@ XPID=$!
 sleep 2
 export DISPLAY="$DISP"
 echo "RUN renderer=opengl3 display=$DISP"
-timeout 720 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 1280x720 \
+timeout 720 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 844x390 \
   -- --mode=solo --perf --frames4 > "$LOG" 2>&1
 RC=$?
 kill "$XPID" 2>/dev/null || true
 echo "FRAMES_WALL rc=$RC"
-grep -aE 'FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK' "$LOG" | head -24
+grep -aE 'FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK|FRAME_VP' "$LOG" | head -26
 grep -aE 'USER_ARGS|AUTO_START|AUTOSTART|PLANE |PLAYER air=|SFX_BANK_LOAD|SFX_MISSING_TOTAL|PERF fps=' "$LOG" | head -24
 echo "LOG_LINES $(wc -l < "$LOG" 2>/dev/null || echo 0)"
 echo "== files =="
@@ -29,3 +29,12 @@ for f in lobby plane chute ground; do
   if [ -s "$p" ]; then echo "FRAME $f bytes=$(stat -c%s "$p")"; else echo "FRAME $f MISSING"; fi
 done
 echo "FRAME_FILES $(ls -1 /tmp/run-out/frame_*.png 2>/dev/null | wc -l)"
+
+# ==== pass B: نسبة تليفون مهند 2340x1080 — نتأكد إن الكانفس بيطلع 844x390 ====
+echo "== pass B: 2340x1080 =="
+LOG2=/tmp/frames4-probe.log
+FRAME_OUT=/tmp/run-out-probe timeout 90 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 2340x1080 \
+  -- --mode=solo --perf --frames4 > "$LOG2" 2>&1
+echo "PROBE_WALL rc=$?"
+grep -aE 'FRAME_VP|FRAME_PLAN|FRAME_SAVED' "$LOG2" | head -6
+echo "PROBE_FILES $(ls -1 /tmp/run-out-probe/frame_*.png 2>/dev/null | wc -l)"

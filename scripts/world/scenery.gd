@@ -1699,6 +1699,9 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 uniform float sway_amp = 0.22;
 uniform float sway_speed = 1.7;
+// ٢٩-١٢ (main ٠١:٣٤): على GL سوفتوير الـCOLOR بيوصل أبيض، والسعف طلع سماوي فاتح.
+// اللون الأساسي بقى uniform بيتضرب في COLOR — فمهما COLOR جه أبيض، السعف أخضر.
+uniform vec3 base_color = vec3(0.40, 0.52, 0.26);
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ph = wp.x * 0.21 + wp.z * 0.17;
@@ -1706,8 +1709,12 @@ void vertex() {
 	VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * sway_amp * 0.6;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = base_color * max(COLOR.rgb, vec3(0.55, 0.55, 0.55));
 	ROUGHNESS = 0.9;
+	// fallback: لو COLOR جه أبيض بالكامل، الناتج يفضل أخضر مش رمادي فاتح
+	if (COLOR.r < 0.6 && COLOR.g < 0.6 && COLOR.b < 0.6) {
+		ALBEDO = base_color;
+	}
 }
 """
 	var leaf_mat := ShaderMaterial.new()

@@ -6,15 +6,22 @@ extends Node
 # الكادر بيتاخد من حالة اللاعب الفعلية (air/on_floor) ومش من وقت أعمى،
 # وفي وقت احتياطي لو الحالة ما جاتش.
 
-const OUT := "/tmp/run-out"
+var OUT := "/tmp/run-out"
 
 var _t := 0.0
 var _done := {}
 var _player: Node = null
 var _last_tick := 0.0
+var _vp_printed := false
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _vp_printed:
+		_vp_printed = true
+		var w: Vector2i = get_window().size
+		var vr: Rect2 = get_viewport().get_visible_rect()
+		print("FRAME_VP window=", w.x, "x", w.y, " canvas=", snappedf(vr.size.x, 0.1), "x", snappedf(vr.size.y, 0.1),
+			" aspect=", snappedf(float(w.x) / maxf(float(w.y), 1.0), 0.001), " out=", OUT)
 	if _player == null or not is_instance_valid(_player):
 		var cs := get_tree().current_scene
 		if cs != null:
@@ -40,6 +47,12 @@ func _process(delta: float) -> void:
 	if _done.size() >= 4:
 		set_process(false)
 		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1))
+
+func _ready() -> void:
+	var e := OS.get_environment("FRAME_OUT")
+	if e != "":
+		OUT = e
+	DirAccess.make_dir_recursive_absolute(OUT)
 
 func _grab(nm: String, air: String) -> void:
 	_done[nm] = true
