@@ -112,17 +112,35 @@ func build(host_node: Node3D, height_callable: Callable, road_callable: Callable
 	var _nh := 10
 	if OS.get_cmdline_user_args().has("--lwlight"):
 		_nh = 2
-	_spawn_heroes(_nh)
+
 	var _na := 8
 	if OS.get_cmdline_user_args().has("--lwlight"):
 		_na = 3
-	_spawn_animals(_na)
+	# ٢٩-١٢ (main ١٠:٤٧): الأبطال (١٠ مشاهد glTF ≈ ١٢٠ عقدة) يتولّدوا بعد أول فريم —
+	# البناء ميستناهمش. مفيش تقليل: العدد زي ما هو، التوقيت اتأجل.
+	_defer_spawn(_nh, _na)
+
 	print("LW_LIFE build civ=", civ_count, " cars=", car_count, " birds=", bird_count,
 		" heroes=", hero_count, " hero_fail=", hero_fail,
 		" height_fn=", height_fn.is_valid(), " road_fn=", road_fn.is_valid())
 
 
 # شخصيات حقيقية: نماذج المشروع نفسها (مسجّلة في ASSET-LICENSES) بأنيميشن المشي.
+func _defer_spawn(nh: int, na: int) -> void:
+	# RefCounted — مفيش get_tree() هنا؛ بنستنى فريمين من شجرة المضيف.
+	var tr := root.get_tree()
+	if tr == null:
+		_spawn_heroes(nh)
+		_spawn_animals(na)
+		return
+	await tr.process_frame
+	await tr.process_frame
+	var t0 := Time.get_ticks_msec()
+	_spawn_heroes(nh)
+	_spawn_animals(na)
+	print("LW_DEFER heroes=", nh, " animals=", na, " ms=", Time.get_ticks_msec() - t0)
+
+
 func _spawn_heroes(n: int) -> void:
 	for i in n:
 		var path: String = hero_paths[i % hero_paths.size()]
