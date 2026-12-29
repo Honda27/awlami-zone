@@ -82,14 +82,20 @@ func _make_sky():
 	env.ssao_power = 1.6
 	env.ssil_radius = 6.0
 	env.ssil_intensity = 0.8
-	env.glow_enabled = false
-	env.glow_intensity = 0.7
+	# ٢٩-١٢ (أمر مهند ٨:٣٤): Glow + Emission بأرقام محددة — intensity 0.3 وhdr_threshold 1.0.
+	# قبل كده كان مقفول لأن 0.7 كانت بتحرق السما (ملاحظة ٢٤-١٢)؛ 0.3 أهدى.
+	env.glow_enabled = true
+	env.glow_intensity = 0.3
 	env.glow_strength = 1.1
 	env.glow_bloom = 0.12
-	env.glow_hdr_threshold = 1.05
+	env.glow_hdr_threshold = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.volumetric_fog_enabled = false
+	# ٢٩-١٢ (main ٨:٤٠): الضباب الحجمي مش مدعوم على gl_compatibility (توثيق جودت ٤.٤:
+	# Forward+ بس)، فمفيش سطر volumetric_fog هنا خالص. الضباب اللي بيبان هو fog_mode DEPTH اللي فوق.
 	env.sdfgi_enabled = false
+	print("GFX renderer=", RenderingServer.get_current_rendering_method(),
+		" tonemap=", env.tonemap_mode, " glow=", env.glow_enabled, " gi=", env.glow_intensity,
+		" hdr=", env.glow_hdr_threshold, " fog=", env.fog_enabled, " fog_mode=", env.fog_mode)
 	world_env = WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
