@@ -1150,7 +1150,15 @@ func _make_ui():
 
 	# 22-12: سطر واحد يقول اللعبة إيه لأول واحد يفتحها
 	var desc = Label.new()
-	desc.text = "باتل رويال | " + _ar_digits(str(Net.MAX_PLAYERS)) + " لاعب | آخر واحد واقف يفوز"
+	# ٢٩-١٢: حجم الماتش (match_players) مش السقف التقني (players_cap).
+	var _mp_lb := 30
+	var _mf := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _mf != null:
+		var _mj = JSON.parse_string(_mf.get_as_text())
+		_mf.close()
+		if _mj is Dictionary and (_mj as Dictionary).has("match_players"):
+			_mp_lb = int(_mj["match_players"])
+	desc.text = "باتل رويال | " + _ar_digits(str(_mp_lb)) + " لاعب | آخر واحد واقف يفوز"
 	desc.add_theme_font_size_override("font_size", 18)
 	desc.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
 	desc.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

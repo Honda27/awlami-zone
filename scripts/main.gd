@@ -37,7 +37,7 @@ const LAKE_DEPTH := 11.0
 const LAKE_WATER_Y := -3.0
 var HALF: float = 1035.0  # من data/zone_modes.json (map.world_size_m / 2)
 const Field = preload("res://scripts/terrain_field.gd")
-var bot_count := Net.MAX_PLAYERS - 1  # مشتقة من سقف اللاعبين
+var bot_count := 29  # ٢٩-١٢: من data/zone_modes.json (match_players - 1)، والـfallback ٢٩ = ٣٠ لاعب
 # ٢٩-١٢: القيم الافتراضية احتياطي فقط — الشغال من data/zone_modes.json (formats[].circles.table).
 const RADII_DEFAULT = [650.0, 430.0, 260.0, 140.0, 55.0, 12.0, 3.0]
 var RADII: Array = RADII_DEFAULT.duplicate()
@@ -2955,9 +2955,17 @@ func _setup_modes() -> void:
 		" cap=", director.player_cap(), " secs=", director.match_seconds(), " ranked=", director.is_ranked(),
 		" chosen=", (fam != "" or str(Engine.get_meta("awlamy_mode", "")) != ""))
 	Net.max_players = director.player_cap()
-	# ٢٩-١٢ (main): مصدر سقف اللاعبين لازم ينطق — fallback في اللوج = إنذار مش حالة عادية.
-	var _cap_src := "data" if Net.max_players > 0 else "fallback"
-	print("PLAYERS_CAP source=", _cap_src, " value=", Net.max_players)
+	# ٢٩-١٢ (main): كميتين مختلفتين كانوا بنفس الاسم.
+	# match_players = حجم الماتش (اللي بيلعب) · players_cap = السقف التقني المقيس.
+	var _mp := 30
+	var _zf := FileAccess.open("res://data/zone_modes.json", FileAccess.READ)
+	if _zf != null:
+		var _zj = JSON.parse_string(_zf.get_as_text())
+		_zf.close()
+		if _zj is Dictionary and (_zj as Dictionary).has("match_players"):
+			_mp = int(_zj["match_players"])
+	bot_count = maxi(1, _mp - 1)
+	print("PLAYERS match_players=", _mp, " cap=", Net.max_players, " source=data/zone_modes.json")
 	chal_tracker = load("res://scripts/challenges/challenge_tracker.gd").new()
 	print("CHAL ready=", chal_tracker.setup(), " lvl=", chal_tracker.season_level())
 	chal_rewards = load("res://scripts/challenges/challenge_rewards.gd").new()
