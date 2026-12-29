@@ -64,5 +64,12 @@ if git diff --cached --quiet; then
   echo "AUDIO commitback nothing-to-commit"
 else
   git commit -q -m "assets: restore 521 audio files from catalog"
-  git push origin HEAD:canonical && echo "AUDIO pushed $(git rev-parse --short HEAD)"
+  # الريموت بيتحرك أثناء الرَن — لازم rebase قبل الدفع
+  for attempt in 1 2 3 4 5; do
+    git fetch -q origin canonical || true
+    git rebase -q origin/canonical || { git rebase --abort || true; }
+    if git push origin HEAD:canonical; then echo "AUDIO pushed $(git rev-parse --short HEAD)"; break; fi
+    echo "AUDIO push retry $attempt"
+    sleep 5
+  done
 fi
