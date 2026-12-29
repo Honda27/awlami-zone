@@ -3,7 +3,7 @@
 Last updated: 24 December 2026 · Version 1.0
 
 ## Who we are
-Awlamy Zone (package `com.awlami.awlamy3d`) is a mobile battle royale game. This policy states exactly what data the game collects, why, and where it is stored.
+Awlamy Zone (package `com.awlami.zone`) is a mobile battle royale game. This policy states exactly what data the game collects, why, and where it is stored.
 
 ## Data we collect
 | Data | Why | Where it is stored |
