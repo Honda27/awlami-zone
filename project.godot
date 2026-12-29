@@ -40,6 +40,7 @@ ZZLobby="*res://zz_lobbyplayers.gd"
 ZZCast="*res://zz_shadowcast.gd"
 ZZMM="*res://zz_mmclass.gd"
 ZZSpawn="*res://zz_spawnprobe.gd"
+ZZOvl2="*res://zz_overlap2.gd"
 
 [display]
 
