@@ -784,6 +784,7 @@ func _make_hero():
 		inst.position.y -= _fy
 		print("HERO_GROUND feet_before=", snappedf(_fy, 0.01), " y_after=", snappedf(inst.position.y, 0.01))
 	_hero_refit.call_deferred(inst)
+	print("HERO_NODE name=", inst.name, " scene=", inst.scene_file_path, " pos=", inst.global_position, " scale=", inst.scale.x, " visible=", inst.visible, " in_tree=", inst.is_inside_tree())
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
 	var ap = null
@@ -3186,12 +3187,14 @@ func _fit_hero_to_screen(inst: Node3D, target_frac: float, foot_target: float) -
 		print("HERO_FIT pass=", pass_i, " frac=", snappedf(frac, 0.001), " k=", snappedf(k, 0.001), " scale=", snappedf(inst.scale.y, 0.001), " foot_frac=", snappedf(_last_foot_frac, 0.001))
 		if absf(frac - target_frac) <= target_frac * 0.03 or pass_i == 4:
 			break
-		var to_hero: Vector3 = inst.global_position - cam.global_position
-		var dist: float = to_hero.length()
-		if dist < 0.05:
+		# ٢٩-١٢ (main ٠٢:٥٠): لا scale ولا كاميرا — بنحرّك **موضع** البطل على محور
+		# الكاميرا/البطل لحد ما النسبة توصل الهدف. الحجم الظاهر = الارتفاع/المسافة.
+		var to_h: Vector3 = inst.global_position - cam.global_position
+		var d0: float = to_h.length()
+		if d0 < 0.2:
 			break
-		var new_dist: float = clampf(dist / maxf(k, 0.2), 0.8, 40.0)
-		cam.global_position = inst.global_position - to_hero.normalized() * new_dist
+		var want: float = d0 / clampf(k, 0.25, 4.0)
+		inst.global_position = cam.global_position + to_h.normalized() * want
 	# الوقفة: القدمان عند ٠٫٩٠ من ارتفاع الشاشة — بنحرك Y لحد ما توصل.
 	for step_i in range(1, 5):
 		_hero_bone_frac(inst, cam)
