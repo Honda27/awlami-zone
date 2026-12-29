@@ -3328,7 +3328,11 @@ func _process(delta):
 		var _now := Time.get_ticks_msec()
 		if _now - _perf_last >= 2000:
 			_perf_last = _now
+			# ٢٩-١٢: أمر مهند — السطر الموحّد: fps · physics_ms · draw · mem
 			print("PERF fps=", Engine.get_frames_per_second(),
+				" physics_ms=", snappedf(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0, 0.01),
+				" draw=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+				" mem=", snappedf(float(OS.get_static_memory_usage()) / 1048576.0, 0.1), "MB",
 				" draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 				" objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 				" prims=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
