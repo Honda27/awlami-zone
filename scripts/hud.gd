@@ -337,7 +337,7 @@ func _process(delta):
 		_fps_t = _ft
 		print("FPS=", Engine.get_frames_per_second(),
 			" DRAW_CALLS=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-			" MEM_MB=", int(OS.get_static_memory_usage() / 1048576.0),
+			" MEM_MB=", _rss_mb(), " MEM_STATIC_MB_RAW=", int(OS.get_static_memory_usage() / 1048576.0),
 			" NODES=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			" OBJ=", int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 			" TEX_MB=", int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),
@@ -2138,7 +2138,21 @@ func _arc_clip(ctr: Vector2, rad: float, col: Color, wdt: float, rect: Rect2) ->
 # ٢٦-١٢ (main ١٠:١٠): عدادات جودو بتطلع صفر/-١ على أندرويد — الرقم المتاح هناك
 # هو MEM_STATIC. قراءة ملفات النظام اتشالت ٢٧-١٢ (كانت بتجمّد اللعبة).
 func _rss_mb() -> int:
-	# ٢٧-١٢: اتشالت قراءة /proc نهائيًا. على أندرويد كانت بتعمل حلقة eof_reached
-	# لا نهائية (تجميد ٤٣ ث)، وعلى الديسكتوب الرقم مش مطلوب. الرقم المتاح
-	# للمقارنة هو MEM_STATIC_MB من Performance.MEMORY_STATIC.
+	# ٢٧-١٢: قراءة /proc بحلقة eof_reached كانت بتجمّد أندرويد ٤٣ ث.
+	# ٢٩-١٢ (main ١٢:٤٩): رجعت بس بأمان — بنقرا الملف كله مرة واحدة (get_as_text) وبنقسّمه،
+	# مفيش حلقة. وعلى أندرويد بترجع -1 زي الأول.
+	if OS.has_feature("mobile") or OS.get_name() == "Android":
+		return -1
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1
+	# ٢٩-١٢: /proc طوله 0 فـget_as_text بيرجع فاضي — سطر سطر بعدّاد محدود.
+	for _i in 64:
+		if f.eof_reached():
+			break
+		var line := f.get_line()
+		if line.begins_with("VmRSS:"):
+			f.close()
+			return int(line.replace("VmRSS:", "").replace("kB", "").strip_edges()) / 1024
+	f.close()
 	return -1

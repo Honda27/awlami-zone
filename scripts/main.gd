@@ -3239,12 +3239,17 @@ func _frame_time_tick(delta: float) -> void:
 		_ft_sum = 0.0
 
 
+var _coll_done := false
 var _rss_tick_last := 0
 var _rss_tick_n := 0
 
 
 func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
+	# شرط التشغيل: --collshapes بس. عدّ النودز مقابل الموارد الفريدة.
+	if OS.get_cmdline_user_args().has("--collshapes") and not _coll_done and get_tree() != null and get_tree().get_node_count() > 5000:
+		_coll_done = true
+		_coll_report()
 	if OS.get_cmdline_user_args().has("--rsspost"):
 		var _now := Time.get_ticks_msec()
 		if _now - _rss_tick_last >= 2000:
@@ -4867,6 +4872,24 @@ func _do_nodecount(_sample: int) -> void:
 
 
 # شرط التشغيل: --rsspost بس. بيطبع الرام بعد كل مرحلة ما بعد بناء العالم.
+func _coll_report() -> void:
+	var nodes := 0
+	var uniq := {}
+	var by_class := {}
+	for c in get_tree().root.find_children("*", "CollisionShape3D", true, false):
+		var cs := c as CollisionShape3D
+		if cs == null:
+			continue
+		nodes += 1
+		if cs.shape != null:
+			uniq[cs.shape.get_instance_id()] = true
+			var k := cs.shape.get_class()
+			by_class[k] = int(by_class.get(k, 0)) + 1
+	print("COLL_SHAPES nodes=", nodes, " unique_resources=", uniq.size(), " by_class=", by_class,
+		" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
+		" at=", Time.get_ticks_msec())
+
+
 func _apply_mem_toggles() -> void:
 	var a := OS.get_cmdline_user_args()
 	var vp := get_viewport()
@@ -4900,7 +4923,11 @@ func _proc_kb(key: String) -> int:
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
 	if f == null:
 		return -1
-	while not f.eof_reached():
+	# ٢٩-١٢: /proc بيقول طول 0 فـget_as_text بيرجع فاضي — بنقرا سطر سطر بس بعدّاد محدود
+	# (مفيش حلقة eof مفتوحة زي اللي جمّدت أندرويد ٤٣ ث).
+	for _i in 64:
+		if f.eof_reached():
+			break
 		var line := f.get_line()
 		if line.begins_with(key + ":"):
 			f.close()
