@@ -26,7 +26,8 @@ func tick(delta):
 	H.perf_loot_us += Time.get_ticks_usec() - _l0
 	H._nature.update_near_trees()
 	H._zonemap.place_map_once()
-	var _gb := 6000
+	# ٢٩-١٢: ٦٠٠٠ ميكرو ثانية = ٦ مللي = ٣٦٪ من فريم الستين. الرقم بقى ١٠٠٠ (١ مللي).
+	var _gb := 1000
 	if OS.get_cmdline_user_args().has("--grassfast"):
 		_gb = 600000
 	H._grass.grass_step(_gb)
