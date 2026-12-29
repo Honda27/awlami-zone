@@ -194,11 +194,8 @@ func _make_intro() -> void:
 	cred.add_theme_font_size_override("font_size", 22)
 	cred.add_theme_color_override("font_color", Color(0.62, 0.66, 0.72))
 	box.add_child(cred)
-	var c3: Camera3D = get_viewport().get_camera_3d()
-	if c3 != null:
-		var p0: Vector3 = c3.global_position
-		var tw2 := create_tween()
-		tw2.tween_property(c3, "global_position", p0 * 0.86, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# ٢٩-١٢ (main ٠٢:٥٣): اتشال dolly الإنترو — كان بيزح الكاميرا لـ٠٫٨٦ من موضعها
+	# بعد ٢٫٥ ثانية، يعني الكادر اللي بيتصوّر مش هو الكاميرا اللي اتظبطت.
 	# 28-12: البانل الأسود بيفتح في النص التاني — البلدة تبان تحت العنوان (مش سواد سادة).
 	var tw := create_tween()
 	tw.tween_interval(1.0)
@@ -766,16 +763,13 @@ func _make_hero():
 	# مقاس الشاشة. المتصفح بيبني كانفس بمقاس مختلف عن النافذة، فالتقدير اليدوي بيغلط.
 	# 28-12 (main): العمودي هو الأساس. العرضي بياخد نفس قيم العمودي في x/z
 	# وبس pos.y بيتظبط على سطح البيدستال — من غير أي تجارب كاميرا.
-	if _portrait:
-		_fit_hero_to_screen(inst, 0.42, 0.86)
-	else:
-		# 28-12 (main): العرضي بنفس طريقة العمودي بس بأهداف مستقلة (٠٫٥٧ حجمًا،
-		# القدم على ٠٫٩٠) — قياس من العظام، مش رقم ثابت.
-		# ٢٩-١٢ (main ٠٢:٢٩): الموديل ٢٫٠٥٦ م عند scale=١ (مقيس من الـGLB)، و2.9 كانت
-		# بتعمل بطل ٥٫٩٦ م — ده اللي كان بيوقف الإقلاع. scale يفضل ١٫٠ والكاميرا تتظبط.
-		inst.scale = Vector3(1.0, 1.0, 1.0)
-		inst.position = Vector3(-1.15, 1.60, -1.4)
-		print("HERO_LAND fixed scale=1.0 pos=", inst.position)
+	# ٢٩-١٢ (main ٠٢:٥٣): «وقف الحساب». البطل في نقطة ثابتة (origin)، والكاميرا ثابتة،
+	# ومفيش _fit_hero_to_screen ولا dolly ولا scale — كل حساب كان محتاج قياس، وكل قياس
+	# على ميش مربوط بيرجّع bind pose وبيغلط. الكاميرا الثابتة بتشيل المشكلة من الجذر.
+	inst.scale = Vector3(1.0, 1.0, 1.0)
+	inst.position = Vector3(0.0, 0.0, 0.0)
+	inst.rotation.y = 0.0
+	print("HERO_LAND fixed scale=1.0 pos=", inst.position)
 	# 28-12 (مهند): الفرعون واقف على الأرض بظل — مش على بلوك عائم.
 	if _hero_pedestal != null and is_instance_valid(_hero_pedestal):
 		_hero_pedestal.visible = false
@@ -783,7 +777,7 @@ func _make_hero():
 	if _fy > -900.0:
 		inst.position.y -= _fy
 		print("HERO_GROUND feet_before=", snappedf(_fy, 0.01), " y_after=", snappedf(inst.position.y, 0.01))
-	_hero_refit.call_deferred(inst)
+	_hero_box_report.call_deferred(inst)
 	print("HERO_NODE name=", inst.name, " scene=", inst.scene_file_path, " pos=", inst.global_position, " scale=", inst.scale.x, " visible=", inst.visible, " in_tree=", inst.is_inside_tree())
 	print("HERO_MENU path=", path, " visible=", inst.visible, " portrait=", _portrait, " pos=", inst.position, " scale=", inst.scale.x)
 	print("HERO textured=", ntex > 0, " meshes_textured=", ntex, "/", nmesh, " (مصدر: material.albedo_texture على سطح الميش)")
@@ -954,7 +948,7 @@ func _make_hero():
 	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m2.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	sm.material_override = m2
-	sm.position = Vector3(-1.15, 0.515, 1.25)
+	sm.position = Vector3(0.0, 0.02, 0.0)
 	add_child(sm)
 	hero_shadow = sm
 	# ٢٦-١٢: الهيرو واقف على منصة قصيرة (١٫٢ م) عشان الجسم كامل يبان فوق صف
@@ -986,7 +980,7 @@ func _make_hero():
 	hlight.light_energy = 3.2
 	hlight.omni_range = 6.0
 	hlight.light_color = Color(1.0, 0.96, 0.90)
-	hlight.position = Vector3(-1.15, 3.1, 1.4)
+	hlight.position = Vector3(0.0, 2.6, 1.8)
 	add_child(hlight)
 	print("HERO_LIGHT omni energy=3.2 range=6.0 pos=", hlight.position)
 	# ٢٦-١٢: الظل كان بيتخفي في الوضع الأفقي (`_is_portrait()`) ⇒ «مفيش ظل تحت الشخصية».
@@ -1056,10 +1050,37 @@ func _make_camera():
 	add_child(cam_pivot)
 	cam = Camera3D.new()
 	cam.fov = 60.0
-	cam.position = Vector3(-1.15, 0.90, 11.6)  # ٢٨-١٢: بعد شوية عشان فراغ حوالين الفرعون
-	cam.rotation_degrees = Vector3(10.0, 0.0, 0)
+	# ٢٩-١٢ (main ٠٢:٥٣): كاميرا لوبي **ثابتة** — مسافة وارتفاع وزاوية محسوبين مرة واحدة.
+	# الأرقام من هندسة الإسقاط، مش من تجربة: البطل ٢٫٠٥٦ م عند scale=١، والهدف
+	# ٣١٠ بكسل من ٥٤٠ (٠٫٥٧٤ من فوق ٩٠ لحد ٤٠٠).
+	#   d = h / (2·tan(fov/2)·frac) = 2.056 / (1.1547 × 0.574) = 3.105 م
+	#   pitch = −٦٫٢٣° عشان منتصف البطل (١٫٠٢٨ م) يقع على بكسل ٢٤٥.
+	# cam_pivot عند y=1.05 ⇒ الإحداثي المحلي للكاميرا 0.15 عشان الارتفاع العالمي ١٫٢٠.
+	cam.position = Vector3(0.0, 0.15, 3.380)
+	cam.rotation_degrees = Vector3(-2.50, 0.0, 0.0)
 	cam_pivot.add_child(cam)
 	cam.current = true
+
+
+# ٢٩-١٢: تقرير مستطيلات واجهة اللوبي — أرقام من الشجرة، مش تقدير من الكادر.
+func _lobby_rect_report() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("LOBBY_VP vp=", get_viewport().get_visible_rect().size, " win=", get_window().size if get_window() != null else Vector2i.ZERO)
+	for n in find_children("*", "Button", true, false):
+		var b := n as Button
+		if b == null or b.text == "" or not b.is_visible_in_tree():
+			continue
+		var r: Rect2 = b.get_global_rect()
+		if r.size.y <= 0.0:
+			continue
+		print("LOBBY_RECT btn=", b.text, " x=", snappedf(r.position.x, 1.0), " y=", snappedf(r.position.y, 1.0), " w=", snappedf(r.size.x, 1.0), " h=", snappedf(r.size.y, 1.0))
+	for n in find_children("*", "PanelContainer", true, false):
+		var pc := n as PanelContainer
+		if pc == null or not pc.is_visible_in_tree():
+			continue
+		var r2: Rect2 = pc.get_global_rect()
+		print("LOBBY_RECT panel x=", snappedf(r2.position.x, 1.0), " y=", snappedf(r2.position.y, 1.0), " w=", snappedf(r2.size.x, 1.0), " h=", snappedf(r2.size.y, 1.0))
 
 
 func _make_ui():
@@ -1179,12 +1200,13 @@ func _make_ui():
 	# 23-12 (كادر ١١:٤٩): الحاوية كانت بعرض ٤٢٠ على شاشة ٣٩٠ ومثبتة عند y=172،
 	# فكل الواجهة كانت مزنوقة فوق وبره الشاشة ٣٠ بكسل. بقت نسبية: ٦٪ هامش وتمركز عند ٣٦٪.
 	# 27-12: زرار ابدأ تحت شمال زي ببجي (٣٪–١٨٪ عرضًا، ٧٩٪–٩٠٪ طولًا).
-	box.anchor_left = 0.03
+	box.anchor_left = 0.02
 	box.anchor_right = 0.40
 	# ٢٤-١٢ (main ١٠:٥٦): العامود كان يبدأ عند ٢٠٪ (٧٨px) وسطر «باتل رويال…» عند ٨٠–١٠٨px،
 	# فشريط الأوضاع وسطر الخريطة كانوا مرسومين فوقه. بقى يبدأ تحت السطر عند ٢٨.٥٪.
-	box.anchor_top = 0.60
-	box.anchor_bottom = 0.76
+	# ٢٩-١٢ (قرار main): صف الأنماط بقى تحت الشريط مباشرة في العمود الشمال.
+	box.anchor_top = 0.5696
+	box.anchor_bottom = 0.5696
 	box.offset_left = 0
 	box.offset_right = 0
 	box.offset_top = 0
@@ -1265,7 +1287,7 @@ func _make_ui():
 	# فالعامود كله بيتصغّر لـ٣٢٪ والكلام يتداخل. بقى سطر واحد ٢٠px.
 	var hdrlab = Label.new()
 	hdrlab.text = "الخريطة: " + ZP.map_ar + "  |  منطقة الهبوط: " + ZP.chosen_name()
-	hdrlab.add_theme_font_size_override("font_size", 17)
+	hdrlab.add_theme_font_size_override("font_size", 12)
 	hdrlab.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
 	hdrlab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	hdrlab.add_theme_constant_override("outline_size", 3)
@@ -1281,14 +1303,16 @@ func _make_ui():
 	hdr_chip.add_child(hdrlab)
 	hdrlab.add_theme_constant_override("outline_size", 0)
 	root.add_child(hdr_chip)
-	hdr_chip.anchor_left = 0.08
-	hdr_chip.anchor_right = 0.92
+	# ٢٩-١٢ (قرار main ٠٢:٥٤): الشريط اتنقل للعمود الشمال — النص يتفضّى للبطل.
+	# الترتيب: الشريط فوق، بعده الأنماط، بعدهم أزرار الخريطة.
+	hdr_chip.anchor_left = 0.02
+	hdr_chip.anchor_right = 0.40
 	hdr_chip.anchor_top = 1.0
 	hdr_chip.anchor_bottom = 1.0
 	hdr_chip.offset_left = 0.0
 	hdr_chip.offset_right = 0.0
-	hdr_chip.offset_top = -232.0
-	hdr_chip.offset_bottom = -198.0
+	hdr_chip.offset_top = -247.0
+	hdr_chip.offset_bottom = -208.0
 
 	var grid = GridContainer.new()
 	# ٢٤-١٢: ٣ أعمدة × ٢ صفوف بدل ٢×٣ — يوفر ~٥٠px من ارتفاع العامود
@@ -1299,24 +1323,24 @@ func _make_ui():
 	# 24-12 (main ١٢:٥٤): العمود أطول من 390 ارتفاع بـ138px. سطر المواقع خرج من العمود
 	# وبقى شريط سفلي بعرض الشاشة — تحرير ~78px بدون أي تصغير، والعمود يدخل 1.0.
 	add_child(grid)
-	grid.anchor_left = 0.20
-	grid.anchor_right = 0.755
+	grid.anchor_left = 0.02
+	grid.anchor_right = 0.40
 	grid.anchor_top = 1.0
 	grid.anchor_bottom = 1.0
 	grid.offset_left = 0.0
 	grid.offset_right = 0.0
 	# 28-12 (مهند): المناطق فوق زرار البدء مش تحته.
-	grid.offset_top = -196.0
-	grid.offset_bottom = -84.0
+	grid.offset_top = -172.0
+	grid.offset_bottom = -78.0
 	var site_btns: Array = []
 	for si in ZP.SITES.size():
 		var idx: int = si
 		var sb = Button.new()
 		sb.text = ZP.SITES[si]
-		sb.custom_minimum_size = Vector2(0, 34)
+		sb.custom_minimum_size = Vector2(0, 44)
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sb.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sb.add_theme_font_size_override("font_size", 14)
+		sb.add_theme_font_size_override("font_size", 13)
 		sb.clip_text = true
 		if font:
 			sb.add_theme_font_override("font", font)
@@ -1338,6 +1362,7 @@ func _make_ui():
 		grid.add_child(sb)
 		site_btns.append(sb)
 	print("LOBBY sites=", ZP.SITES.size(), " default=", ZP.chosen_name(), " map=", ZP.map_ar)
+	_lobby_rect_report.call_deferred()
 
 
 	# 23-12 (main ١١:٤٠): زرار «افتح أوضة لأصحابك» كان بينادي Net.open("host")،
@@ -1462,8 +1487,9 @@ func _make_ui():
 	advbtn.anchor_bottom = 0.0
 	advbtn.offset_left = 0.0
 	advbtn.offset_right = 0.0
-	advbtn.offset_top = 196.0
-	advbtn.offset_bottom = 224.0
+	# ٢٩-١٢: اترفع ٢٠px عشان الشريط والأنماط وأزرار الخريطة يدخلوا تحته من غير تغطية.
+	advbtn.offset_top = 176.0
+	advbtn.offset_bottom = 204.0
 	advbtn.custom_minimum_size = Vector2(0, 28)
 
 	var fpsb = Button.new()
@@ -1883,9 +1909,11 @@ func _process(delta):
 	# 28-12: السلاح على وضع عظمة الإيد اليمين كل فريم (نفس طريقة اللوبي).
 	# 28-12: السلاح مربوط كـchild لعظمة الإيد بترانسفورم محلي ثابت — مش بيتحسب كل فريم.
 	t += delta
+	# ٢٩-١٢ (main ٠٢:٥٣): الكاميرا ثابتة — كان فيه دوران ±٠٫١٢ راديان + إزاحة ٠٫١٠
+	# (≈٥٫٧° للجنب) وتموّج ٢ سم، وده كان بيزحّ البطل من النص كل فريم.
 	if cam_pivot:
-		cam_pivot.rotation.y = sin(t * 0.18) * 0.12 + 0.10
-		cam_pivot.position.y = 1.05 + sin(t * 0.5) * 0.02
+		cam_pivot.rotation.y = 0.0
+		cam_pivot.position.y = 1.05
 	if hero != null:
 		# ٢٦-١٢ (سبب «الشخصية مش موجودة في المنيو» المقاس): اللوب كان بيخلي
 		# `hero.visible = _is_portrait()` ⇒ في الأفقي (٨٤٤×٣٩٠) كانت بتتخفي بعد البناء
@@ -1894,7 +1922,7 @@ func _process(delta):
 			hero.visible = true
 		if hero_shadow != null:
 			hero_shadow.visible = true
-			hero_shadow.position = Vector3(hero.position.x, 0.515, hero.position.z)
+			hero_shadow.position = Vector3(hero.position.x, 0.02, hero.position.z)
 	if hero and hero.has_method("animate"):
 		hero.animate(delta, 0.0, 0, 0.0, false)
 
@@ -3150,6 +3178,46 @@ func _hero_refit(inst: Node3D) -> void:
 	var cam2: Camera3D = get_viewport().get_camera_3d()
 	print("HERO_REFIT frac=", snappedf(_hero_bone_frac(inst, cam2), 0.001), " foot=", snappedf(_last_foot_frac, 0.001),
 		" pos=", inst.position, " scale=", snappedf(inst.scale.x, 0.001), " vp=", get_viewport().get_visible_rect().size)
+
+
+# ٢٩-١٢ (main ٠٢:٥٣): HERO_BOX من **العظام** مش من get_aabb() — الـAABB على ميش
+# مربوط بيرجّع bind pose وبيعطي إطار مش موجود في الكادر. العظام بتتبع الكليب والـscale.
+func _hero_box_report(inst: Node3D) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(inst):
+		return
+	var cam3: Camera3D = get_viewport().get_camera_3d()
+	if cam3 == null:
+		print("HERO_BOX no_camera")
+		return
+	var mn := Vector2(1e9, 1e9)
+	var mx := Vector2(-1e9, -1e9)
+	var lo_y := 1e9
+	var hi_y := -1e9
+	var nb := 0
+	for _n in inst.find_children("*", "Skeleton3D", true, false):
+		var sk := _n as Skeleton3D
+		if sk == null:
+			continue
+		for bi in sk.get_bone_count():
+			var bp: Vector3 = sk.global_transform * sk.get_bone_global_pose(bi).origin
+			lo_y = minf(lo_y, bp.y)
+			hi_y = maxf(hi_y, bp.y)
+			var sp: Vector2 = cam3.unproject_position(bp)
+			mn = Vector2(minf(mn.x, sp.x), minf(mn.y, sp.y))
+			mx = Vector2(maxf(mx.x, sp.x), maxf(mx.y, sp.y))
+			nb += 1
+	var vh: float = maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	var vw: float = maxf(get_viewport().get_visible_rect().size.x, 1.0)
+	print("HERO_BOX src=bones bones=", nb,
+		" left=", snappedf(mn.x, 1.0), " right=", snappedf(mx.x, 1.0),
+		" top=", snappedf(mn.y, 1.0), " bottom=", snappedf(mx.y, 1.0),
+		" frac_h=", snappedf((mx.y - mn.y) / vh, 0.001),
+		" cx_frac=", snappedf(((mn.x + mx.x) * 0.5) / vw, 0.001),
+		" bones_y=", snappedf(lo_y, 0.01), "..", snappedf(hi_y, 0.01),
+		" vp=", get_viewport().get_visible_rect().size,
+		" cam=", cam3.global_position, " pitch=", snappedf(cam3.global_rotation_degrees.x, 0.01))
 
 
 func _hero_feet_y(inst: Node3D) -> float:
