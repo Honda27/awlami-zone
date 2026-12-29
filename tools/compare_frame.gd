@@ -3,9 +3,11 @@ extends SceneTree
 # بيتشغل من tools/compare_frame.sh تحت xvfb (رندر فعلي، مش --headless).
 # ملاحظة: assets/library فيه .gdignore فـ load() بيفشل — بنقرا الـGLB بـGLTFDocument مباشرة.
 
-const LEFT_PATH := "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb"
-const RIGHT_PATH := "res://models/char/rocketbox/Male_Adult_01.glb"
-const OUT := "/tmp/run-out/compare.png"
+const LEFT_DEFAULT := "res://assets/library/quaternius-characters/models__char__quaternius__Swat.glb"
+const RIGHT_DEFAULT := "res://models/char/rocketbox/Male_Adult_01.glb"
+var LEFT_PATH := LEFT_DEFAULT
+var RIGHT_PATH := RIGHT_DEFAULT
+var OUT_PATH := "/tmp/run-out/compare.png"
 
 var _frames := 0
 var _done := false
@@ -15,7 +17,15 @@ var _tags: Array[String] = []
 var _framed := false
 
 func _initialize() -> void:
-	print("COMPARE start")
+	# args: --left=res://... --right=res://... --out=/tmp/run-out/x.png
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--left="):
+			LEFT_PATH = a.substr(7)
+		elif a.begins_with("--right="):
+			RIGHT_PATH = a.substr(8)
+		elif a.begins_with("--out="):
+			OUT_PATH = a.substr(6)
+	print("COMPARE start left=%s right=%s" % [LEFT_PATH, RIGHT_PATH])
 	DirAccess.make_dir_recursive_absolute("/tmp/run-out")
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -125,7 +135,8 @@ func _frame_camera() -> void:
 		else:
 			box = box.merge(b)
 	var center := box.get_center()
-	var dist := maxf(box.size.y, box.size.x) * 1.9 + 0.5
+	# 0.767 = 2*tan(fov/2) رأسياً · 1.36 = العرض المرئي عند نفس المسافة
+	var dist := maxf(box.size.y * 1.30 / 0.767, box.size.x * 1.15 / 1.36)
 	var cam := Camera3D.new()
 	cam.fov = 42.0
 	root.add_child(cam)
@@ -148,7 +159,7 @@ func _process(_d: float) -> bool:
 		print("COMPARE FAIL no image")
 		quit(1)
 		return true
-	var err := img.save_png(OUT)
-	print("COMPARE saved=%s err=%d size=%dx%d" % [OUT, err, img.get_width(), img.get_height()])
+	var err := img.save_png(OUT_PATH)
+	print("COMPARE saved=%s err=%d size=%dx%d" % [OUT_PATH, err, img.get_width(), img.get_height()])
 	quit(0)
 	return true
