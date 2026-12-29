@@ -98,6 +98,8 @@
  ],
  "spawn": {
   "seed": 20261229,
+  "max_ground_items": 1200,
+  "max_containers": 600,
   "per_building": {
    "ground_items": [
     1,
