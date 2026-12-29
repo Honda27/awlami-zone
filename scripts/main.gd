@@ -4412,11 +4412,15 @@ func _material(color: Color, rough: float, grain: float, freq: float):
 		tex.noise = n
 		tex.seamless = true
 		tex.color_ramp = ramp
+		tex.width = 256
+		tex.height = 256
 		m.albedo_texture = tex
 		var bump = NoiseTexture2D.new()
 		bump.noise = n
 		bump.seamless = true
 		bump.as_normal_map = true
+		bump.width = 256
+		bump.height = 256
 		bump.bump_strength = 4.0
 		m.normal_enabled = true
 		m.normal_texture = bump
