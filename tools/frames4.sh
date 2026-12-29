@@ -20,7 +20,8 @@ timeout 180 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 1280x720
 RC=$?
 kill "$XPID" 2>/dev/null || true
 echo "FRAMES_WALL rc=$RC"
-grep -aE 'AUTO_START|AUTOSTART|PLANE |PLAYER air=|FRAME_SAVED|SFX_BANK_LOAD|SFX_MISSING_TOTAL|PERF fps=' "$LOG" | tail -20
+grep -aE 'USER_ARGS|AUTO_START|AUTOSTART|PLANE |PLAYER air=|FRAME_SAVED|SFX_BANK_LOAD|SFX_MISSING_TOTAL|PERF fps=' "$LOG" | head -30
+echo "LOG_LINES $(wc -l < "$LOG" 2>/dev/null || echo 0)"
 echo "== files =="
 for f in lobby plane chute ground; do
   p="/tmp/run-out/frame_$f.png"
