@@ -26,6 +26,9 @@ func _ready() -> void:
 	# ٢٩-١٢: اختبار دوس حقيقي — بيدوس «ابدأ اللعب» بعد ما الأزرار تتخطّط.
 	if OS.get_cmdline_user_args().has("--flatpress"):
 		_press_test.call_deferred()
+	# ٢٩-١٢: لمسة حقيقية عبر نظام الإدخال — مش إشارة مباشرة.
+	if OS.get_cmdline_user_args().has("--flattouch"):
+		_touch_test.call_deferred()
 	# ٢٩-١٢ (main): الأب IGNORE مش بيمنع الأولاد — كل زر بيفلتر لوحده. رجّعته IGNORE
 	# عشان الـ3D تحت اللوحة يفضل شغال، والدوس اتأكد إنه لسه بيمشي.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,6 +108,27 @@ func _layout_buttons() -> void:
 		var k := i
 		b3.pressed.connect(func() -> void: _on_slot(k))
 		_slot_btns.append(b3)
+
+func _touch_test() -> void:
+	# headless بيدي ٦٤×٦٤ — بنفرض مقاس الشاشة قبل ما نحسب إحداثيات اللمس.
+	get_window().size = Vector2i(844, 390)
+	for _i in 18:
+		await get_tree().process_frame
+	if _btn_start == null:
+		print("FLAT_TOUCH no_button")
+		return
+	var c: Vector2 = _btn_start.get_global_rect().get_center()
+	print("FLAT_TOUCH at=", c, " btn_rect=", _btn_start.get_global_rect())
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = c
+		ev.global_position = c
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	print("FLAT_TOUCH sent")
 
 func _press_test() -> void:
 	for _i in 12:
@@ -386,6 +410,20 @@ func _load_char() -> void:
 		player_model.position = Vector3(0.0, yoff, 0.0)
 		# ٢٩-١٢ (main ٠٠:٢٩): الموديل جاي ضهره للكاميرا — نلفّه ١٨٠° يبان الوش.
 		player_model.rotation = Vector3(0.0, base_yaw, 0.0)
+		var _tris := 0
+		var _surf := 0
+		var _mi_n := 0
+		for _m in player_model.find_children("*", "MeshInstance3D", true, false):
+			var _mm3 := _m as MeshInstance3D
+			if _mm3 == null or _mm3.mesh == null:
+				continue
+			_mi_n += 1
+			_surf += _mm3.mesh.get_surface_count()
+			for _si in _mm3.mesh.get_surface_count():
+				var _arr = _mm3.mesh.surface_get_arrays(_si)
+				var _ix = _arr[Mesh.ARRAY_INDEX]
+				_tris += (_ix.size() / 3) if _ix != null and _ix.size() > 0 else 0
+		print("HERO_TRIS meshinst=", _mi_n, " surfaces=", _surf, " tris=", _tris)
 		print("HERO_SRC path=", c, " forced=", forced)
 		print("HERO_HEIGHT_M native=", snappedf(box.size.y, 0.001), " scale=", snappedf(s, 0.001), " height_m=", snappedf(box.size.y * s, 0.001))
 		print("LOBBY scale=", s, " yoff=", yoff, " raw_aabb_size=", box.size, " raw_aabb_pos=", box.position)
@@ -449,10 +487,26 @@ func _box(r: Rect2, col: Color, r2: int = 0) -> void:
 		draw_rect(r, BORDER, false, float(r2))
 
 
+const AR_FONT := "res://fonts/IBMPlexSansArabic-Bold.ttf"
+var _arfont: Font = null
+
+func _font() -> Font:
+	# ٢٩-١٢: كان ThemeDB.fallback_font — مش بيشكّل العربي صح («أسطى» كانت بتترسم «أسطلى»).
+	if _arfont == null:
+		if ResourceLoader.exists(AR_FONT):
+			_arfont = load(AR_FONT)
+		else:
+			for c in ["res://fonts/IBMPlexSansArabic-Medium.ttf", "res://fonts/NotoSansArabic-Regular.ttf", "res://fonts/IBMPlexSansArabic-Bold.ttf"]:
+				if ResourceLoader.exists(c):
+					_arfont = load(c)
+					break
+		if _arfont == null:
+			_arfont = ThemeDB.fallback_font
+	return _arfont
+
 func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
 	# ٢٨-١٢: لازم عرض محدود — بـ-1 النص العربي بيتسحب بره الكادر (اتقيس في كادرين).
-	var f := ThemeDB.fallback_font
-	draw_string(f, pos, s, align, width, size, col)
+	draw_string(_font(), pos, s, align, width, size, col)
 
 
 func _draw() -> void:
@@ -500,7 +554,8 @@ func _draw() -> void:
 	_txt(Vector2(w - 230, 34), "مهند", 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 	print("HERO_TIER name=\"", _tier_name(), "\" len=", _tier_name().length(), " rp=", _rp, " next=", _rp_next)
 	_txt(Vector2(w - 470, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 230)
-	_txt(Vector2(w - 470, 48), _ar(str(_rp)) + " / " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 230)
+	# ٢٩-١٢: «/» كانت بتتقري معكوسة في RTL — بقت «من».
+	_txt(Vector2(w - 470, 48), _ar(str(_rp)) + " من " + _ar(str(_rp_next)) + " نقطة رتبة", 11, Color(0.72, 0.67, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 230)
 	_txt(Vector2(w * 0.5 - 250, 34), _season_line(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 240)
 	_txt(Vector2(18, 34), _ar(str(_coins)), 24, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)
 	# ٢٩-١٢: الأيقونة كانت جلايف ناقص في الخط (مربع فاضي) — بقت دايرة مرسومة.
