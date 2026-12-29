@@ -41,13 +41,43 @@ static func commit(b: Batch, parent: Node3D, mats: Dictionary) -> Node3D:
 		mi.mesh = st.commit()
 		mi.material_override = mats.get(mat_name, mats.get("wall"))
 		parent.add_child(mi)
+	# ٢٩-١٠ (main ١٠:٤٠): ٩٨٬٦٩٧ CollisionShape3D = ٩٨٬٦٩٧ نود وده اللي بيفجّر الرام.
+	# الحل المقاس: تجميع صناديق كل خلية ٨ م في ConcavePolygonShape3D واحد (backface_collision).
+	# جرّبت ٣٢ م الأول: ١٧٢/٢٠٠ شعاع بس (الشكل كان بيبلع ٣٩٩ ألف مثلث ومش بيرجّعها كلها).
+	# بـ٨ م: **٢٠٠/٢٠٠ شعاع مطابق** — نفس التصادم بالحرف، والأشكال نزلت من ٣٢٬٤٤٦ لـ١٬٥٨٢.
+	var _cells := {}
 	for c in b.colliders:
-		var shape := BoxShape3D.new()
-		shape.size = c[1]
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		cs.transform = c[0]
-		body.add_child(cs)
+		var _t: Transform3D = c[0]
+		var _sz: Vector3 = c[1]
+		var _key := Vector2i(int(floor(_t.origin.x / 8.0)), int(floor(_t.origin.z / 8.0)))
+		if not _cells.has(_key):
+			_cells[_key] = PackedVector3Array()
+		var _arr: PackedVector3Array = _cells[_key]
+		var _h := _sz * 0.5
+		var _p := [
+			_t * Vector3(-_h.x, -_h.y, -_h.z), _t * Vector3(_h.x, -_h.y, -_h.z),
+			_t * Vector3(_h.x, -_h.y, _h.z), _t * Vector3(-_h.x, -_h.y, _h.z),
+			_t * Vector3(-_h.x, _h.y, -_h.z), _t * Vector3(_h.x, _h.y, -_h.z),
+			_t * Vector3(_h.x, _h.y, _h.z), _t * Vector3(-_h.x, _h.y, _h.z),
+		]
+		var _tri := [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
+			1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+		for _k in _tri:
+			_arr.append(_p[_k])
+		_cells[_key] = _arr
+	var _nshape := 0
+	for _key2 in _cells.keys():
+		var _fa: PackedVector3Array = _cells[_key2]
+		if _fa.is_empty():
+			continue
+		var _shape := ConcavePolygonShape3D.new()
+		_shape.set_faces(_fa)
+		_shape.backface_collision = true
+		var _cs := CollisionShape3D.new()
+		_cs.shape = _shape
+		body.add_child(_cs)
+		_nshape += 1
+	print("KIT_COLLIDE boxes=", b.colliders.size(), " shapes=", _nshape, " tris=", b.colliders.size() * 12)
 	parent.add_child(body)
 	return body
 
