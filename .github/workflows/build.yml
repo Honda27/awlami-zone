@@ -12,6 +12,10 @@ on:
         description: "version code to stamp into the Android preset"
         required: false
         default: "303"
+      sha:
+        description: "commit SHA to build (blank = canonical head). Pinned so the tree cannot move under the run."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -22,10 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout canonical
+      - name: Checkout (pinned SHA when given)
         uses: actions/checkout@v4
         with:
-          ref: canonical
+          ref: ${{ inputs.sha != '' && inputs.sha || 'canonical' }}
           fetch-depth: 1
 
       - name: JDK 17
