@@ -8,7 +8,7 @@ BIN=/tmp/fbx2gltf
 mkdir -p "$OUT"
 if [ ! -d "$SRC" ]; then
   echo "== clone Rocketbox"
-  git clone --depth 1 https://github.com/microsoft/Rocketbox "$SRC" || exit 1
+  git clone --depth 1 https://github.com/microsoft/Microsoft-Rocketbox "$SRC" || exit 1
 fi
 if [ ! -x "$BIN" ]; then
   echo "== fetch FBX2glTF 0.9.7"
