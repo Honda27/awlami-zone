@@ -34,6 +34,7 @@
   "world_size_note": "القيمة هنا هي المرجع. مفيش ملف تاني بيحدد مقاس الخريطة."
  },
  "players_cap": 100,
+ "match_players": 32,
  "players_cap_evidence": "MAX_PLAYERS=100 في scripts/net.gd (كوميت 0820a2d) — تشغيل ١٠٠ لاعب: ٧٦٧ ميجا · ٩٢٬٧٦٣ object · ٣٨٪ من ميزانية الجهاز",
  "density_note": "١٠٠ لاعب ÷ ٣٫٩٢ كم² = ٢٥٫٥ لاعب/كم²",
  "default_family": "normal",
@@ -940,8 +941,7 @@
  "circles_vs_match_rule": "مدة الزون ≤ مدة الماتش دايمًا. العادي/المصنّف ١٦ دقيقة زون · الشلّة ١٨ · دُغري ٩ بسرعة ٢×",
  "density_reference": {
   "density_target_basis": "match_players",
-  "match_players": 32,
-  "match_players_note": "مقاس من لوج اللعبة: PLAYERS match_players=32 (٢٩ ديسمبر ٢٠٢٦، ٣:٢٨ ص). القيمة الشغالة من main.gd bot_count — والرقم هنا يتبعها.",
+  "match_players_note": "مقاس من لوج اللعبة: PLAYERS match_players=32 (٢٩ ديسمبر ٢٠٢٦، ٣:٢٨ ص). القيمة الشغالة من main.gd bot_count — والرقم هنا يتبعها. · الرقم نفسه بقى في الجذر (match_players) — مصدر واحد، والمكان ده بيشاور عليه.",
   "players_cap": 100,
   "players_cap_note": "سقف تقني (net.gd MAX_PLAYERS) — مش أساس أي حساب كثافة",
   "players_target": 52,
