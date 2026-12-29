@@ -4083,7 +4083,7 @@ func _write_match_summary(victory: bool, rank: int) -> void:
 		{"key": "loot", "label": "غنيمة", "value": loot_n, "of": 0},
 		{"key": "rp", "label": "نقاط الرتبة في المباراة", "value": rp_delta, "of": 0},
 		{"key": "rp_total", "label": "إجمالي نقاط الرتبة", "value": points, "of": 0},
-		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": 0},
+		{"key": "challenges", "label": "تحديات خلصت", "value": _chal_done.size(), "of": (chal_tracker.active_count() if chal_tracker != null else 0)},
 		{"key": "level", "label": "المستوى", "value": level, "of": 0},
 	]
 	var _done_ids: Array = _chal_done.duplicate()

@@ -21,6 +21,11 @@ func setup(p_save_path: String = SAVE_PATH) -> bool:
 	data = parsed
 	_load()
 	_roll_periods()
+	# ٢٩-١٢: الحالة الفعلية بعد الاختيار — عشان نتأكد إن في تحديات نشطة مش بس ملف بيتقرا.
+	var _d: Dictionary = state.get("daily", {})
+	var _w: Dictionary = state.get("weekly", {})
+	print("CHAL_ROLL daily=", _d.size(), " weekly=", _w.size(), " date=", state.get("date", ""),
+		" ids=", _d.keys(), " week=", _w.keys())
 	return true
 
 
@@ -134,6 +139,16 @@ func _bump(period: Dictionary, pool: Array, metric: String, amount: int) -> Arra
 
 
 ## 29-12: كل اللي خلص (يومي + أسبوعي + مهمة الأسبوع) — للتقارير.
+func active_count() -> int:
+	# ٢٩-١٢: عدد التحديات النشطة فعلًا (يومي + أسبوعي) — الشاشة كانت بتكتب "of: 0" بالإيد.
+	var n := 0
+	var d: Dictionary = state.get("daily", {})
+	n += (d.get("ids", []) as Array).size()
+	var w: Dictionary = state.get("weekly", {})
+	n += (w.get("progress", {}) as Dictionary).size()
+	return n
+
+
 func completed_ids() -> Array:
 	var out: Array = []
 	for item in data.get("daily", {}).get("pool", []):

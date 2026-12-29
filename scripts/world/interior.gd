@@ -580,8 +580,12 @@ func make_world_loot() -> void:
 	rng.seed = 4242
 	var n := 0
 	var _cpos: Array = []
-	var step := 42.0
-	var lim := 240.0
+	# ٢٩-١٢ (مهند): الغنائم كانت في مربع ±٢٤٠ م = 5.9% من الملعب. الشبكة بقت على الملعب
+	# كله بنفس العدد تقريبًا (نفس الـdraw) — الخطوة بتتحسب من المساحة عشان العدد يفضل ~٥٢.
+	var lim := 930.0
+	var target_crates := 52.0
+	var cells_needed := target_crates / 0.55
+	var step := (2.0 * lim) / sqrt(cells_needed)
 	var x := -lim
 	while x <= lim:
 		var z := -lim
