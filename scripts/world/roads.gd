@@ -11,9 +11,13 @@ func _init(host) -> void:
 
 
 func build_road_grid() -> void:
+	var _ryld := 0
 	H.road_grid.clear()
 	H.road_grid_asphalt.clear()
 	for e in H.street_roads:
+		_ryld += 1
+		if _ryld % 40 == 0:
+			await H.game.get_tree().process_frame
 		var pts: Array = e[0]
 		# 24-12 (السبب المقاس): e[1] = width_m × 0.1328 ≈ ٠٫٨ م ⇒ نصف قطر الشبكة كان ٠٫٩ م
 		# والأسفلت المرسوم عرضه ٦ م + رصيف ١٫٢ م ⇒ العشب من ٠٫٩ لـ٤٫٢ م كان بيفضل على الطريق.
@@ -138,6 +142,7 @@ func _chunk() -> void:
 
 
 func make_streets() -> void:
+	var _ryld := 0
 	var _st0 := Time.get_ticks_msec()
 	# 27-12 (main ٢:٠٠): الخرايط التلاتة كانت بتقرا نفس ملف الطرق (مساكن السلام)
 	# فالتخطيط واحد والفرق كان في عدد المباني بس — وده اللي طلّع «نجمة» رايحة للفراغ.
@@ -162,6 +167,9 @@ func make_streets() -> void:
 		return
 	var minx := 1e9; var maxx := -1e9; var miny := 1e9; var maxy := -1e9
 	for r in j["roads"]:
+		_ryld += 1
+		if _ryld % 40 == 0:
+			await H.game.get_tree().process_frame
 		for p in r["pts"]:
 			minx = minf(minx, float(p[0])); maxx = maxf(maxx, float(p[0]))
 			miny = minf(miny, float(p[1])); maxy = maxf(maxy, float(p[1]))
@@ -457,8 +465,7 @@ func make_streets() -> void:
 		swi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # 24-12: ميش واحد بيغطي الخريطة — ظله حساب كامل كل فريم
 		swi.mesh = swm
 		var sm := StandardMaterial3D.new()
-		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sm.albedo_color = Color(0.70, 0.71, 0.74)
+		sm.albedo_color = Color(0.34, 0.32, 0.29)
 		var ctex: Texture2D = load("res://textures/terrain/Concrete034_color.jpg")
 		if ctex == null:
 			var ci := Image.load_from_file(ProjectSettings.globalize_path("res://textures/terrain/Concrete034_color.jpg"))
@@ -484,8 +491,7 @@ func make_streets() -> void:
 			_ci.name = "Curbs"
 			_ci.mesh = _cm
 			var _cmat := StandardMaterial3D.new()
-			_cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_cmat.albedo_color = Color(0.70, 0.71, 0.74)
+			_cmat.albedo_color = Color(0.34, 0.32, 0.29)
 			var _ctex: Texture2D = load("res://textures/terrain/Concrete034_color.jpg")
 			if _ctex != null:
 				_cmat.albedo_texture = _ctex
@@ -577,13 +583,12 @@ func make_streets() -> void:
 				base_st.set_normal(Vector3.UP)
 				base_st.add_vertex(v4)
 	var bm := base_st.commit()
-	if bm != null:
+	if bm != null and OS.get_cmdline_user_args().has("--streetbase"):
 		var bmi := MeshInstance3D.new()
 		bmi.name = "StreetBase"
 		bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # 24-12: ميش واحد بيغطي الخريطة — ظله حساب كامل كل فريم
 		bmi.mesh = bm
 		var bmat := StandardMaterial3D.new()
-		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		bmat.albedo_color = Color(0.80, 0.80, 0.82)
 		# ٢٨-١٢ (main ٨:٥١): StreetBase بلا إضاءة بلون رمادي-مزرق = بلاطة مسطحة في نص البلدة.

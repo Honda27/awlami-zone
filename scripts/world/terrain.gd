@@ -185,8 +185,13 @@ func make_terrain():
 	var body = StaticBody3D.new()
 	body.name = "TerrainBody"
 	var tris = 0
+	var _ty := 0
 	for cz in H.CHUNKS:
 		for cx in H.CHUNKS:
+			# ٢٩-١٢ (main ١٠:٢٥): تسليم فريم كل ٤ شرائح — الأرض تظهر وهي بتتبني.
+			_ty += 1
+			if _ty % 4 == 0:
+				await H.game.get_tree().process_frame
 			var x0 = -H.HALF + cx * chunk_m
 			var z0 = -H.HALF + cz * chunk_m
 			var _tg := Time.get_ticks_usec()

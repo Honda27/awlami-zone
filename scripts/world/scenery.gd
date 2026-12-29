@@ -551,11 +551,11 @@ func tune_ground() -> void:
 	# والتايل اتكبّر: ٠٫٥٠ ⇒ ٢ م (تكرار باين)؛ بقى ٠٫١٦ ⇒ ٦٫٢٥ م.
 	var g = H.mats.get("ground")
 	if g != null:
-		g.set_shader_parameter("tint_sand", Color(0.99, 0.92, 0.76))
-		g.set_shader_parameter("tint_dirt", Color(0.92, 0.82, 0.62))
-		g.set_shader_parameter("tint_grass", Color(0.86, 0.80, 0.60))
-		g.set_shader_parameter("scale_sand", 0.16)
-		g.set_shader_parameter("scale_dirt", 0.12)
+		g.set_shader_parameter("tint_sand", Color(0.46, 0.41, 0.31))
+		g.set_shader_parameter("tint_dirt", Color(0.41, 0.35, 0.25))
+		g.set_shader_parameter("tint_grass", Color(0.37, 0.33, 0.24))
+		# ٢٩-١٢ (main ١٠:٢٩): المقاسات بقت vec4 واحد — الشيدر كان بيعدّي حد GLES3.
+		g.set_shader_parameter("scale_w", Vector4(0.16, 0.12, 0.085, 0.16))
 		g.set_shader_parameter("detail_amount", 0.34)
 		g.set_shader_parameter("macro_amount", 0.10)
 		g.set_shader_parameter("sand_gain", 0.70)
@@ -799,22 +799,43 @@ func make_districts() -> void:
 	var types: Array = ["res", "res", "res", "com", "gov", "res", "market", "ind",
 		"res", "com", "gov", "port", "res", "market", "ind", "com"]
 	# موديلات: اسم الملف + النوع اللي بيستخدمه + الوزن
-	var defs: Array = [
-		{"f": EGY_DIR + "egy-house-01.glb", "k": "house", "t": ["res", "com", "gov", "market"]},
-		{"f": EGY_DIR + "egy-house-02.glb", "k": "house", "t": ["res", "com", "gov", "market"]},
-		{"f": EGY_DIR + "egy-house-03.glb", "k": "house", "t": ["res", "com", "gov"]},
-		{"f": EGY_DIR + "egy-house-04.glb", "k": "house", "t": ["res", "com", "gov"]},
-		{"f": EGY_DIR + "egy-house-05.glb", "k": "house", "t": ["res", "com"]},
-		{"f": EGY_DIR + "egy-house-06.glb", "k": "house", "t": ["res", "com"]},
-		{"f": EGY_DIR + "egy-house-07.glb", "k": "house", "t": ["res", "market"]},
-		{"f": EGY_DIR + "egy-house-08.glb", "k": "house", "t": ["res", "market"]},
-		{"f": EGY_DIR + "mosque-domed.glb", "k": "gov", "t": ["gov"]},
-		{"f": EGY_DIR + "bazaar.glb", "k": "market", "t": ["market", "com"]},
-		{"f": EGY_DIR + "tent-01.glb", "k": "tent", "t": ["market", "port"]},
-		{"f": "res://models/street/prop_containers.glb", "k": "cont", "t": ["port", "ind"]},
-		{"f": "res://models/street/prop_crates_a.glb", "k": "crate", "t": ["port", "ind", "market"]},
-		{"f": EGY_DIR + "kasbah.glb", "k": "gov", "t": ["gov", "ind"]},
-	]
+	# ٢٩-١٢ (main ١٠:٠٨): كل الـ٤٤ موديل مصري اللي على الديسك بيدخلوا البلدة —
+	# قبل كده كان ١١ بس والباقي مركّب ومش مستخدم. التصنيف من اسم الملف.
+	var defs: Array = []
+	var _dd := DirAccess.open(EGY_DIR)
+	if _dd != null:
+		var _files: Array = []
+		for fn in _dd.get_files():
+			if fn.ends_with(".glb"):
+				_files.append(fn)
+		_files.sort()
+		for fn2 in _files:
+			var nm := str(fn2).to_lower()
+			var k := "house"
+			var t: Array = ["res", "com", "gov", "market"]
+			if nm.contains("bazaar") or nm.contains("market") or nm.contains("shop"):
+				k = "market"
+				t = ["market", "com"]
+			elif nm.contains("mosque") or nm.contains("minaret") or nm.contains("dome"):
+				k = "gov"
+				t = ["gov", "res"]
+			elif nm.contains("ruin") or nm.contains("wall") or nm.contains("door"):
+				k = "ruin"
+				t = ["gov", "ind", "res"]
+			elif nm.contains("tent"):
+				k = "tent"
+				t = ["market", "port"]
+			elif nm.contains("kasbah") or nm.contains("villa") or nm.contains("town-building"):
+				k = "gov"
+				t = ["gov", "com"]
+			elif nm.contains("rural") or nm.contains("village") or nm.contains("windcatcher"):
+				k = "house"
+				t = ["res", "ind"]
+			defs.append({"f": EGY_DIR + str(fn2), "k": k, "t": t})
+	# قطع الشارع اللي كانت موجودة
+	defs.append({"f": "res://models/street/prop_containers.glb", "k": "cont", "t": ["port", "ind"]})
+	defs.append({"f": "res://models/street/prop_crates_a.glb", "k": "crate", "t": ["port", "ind", "market"]})
+	print("USED pack=egyptian files=%d placed_at=districts(16) src=dir_scan" % defs.size())
 	var names: Array = []
 	var meshes: Array = []
 	var dims: Array = []
@@ -1310,9 +1331,9 @@ func make_road_marks() -> void:
 		print("ROADMARK roads=0")
 		return
 	var dash := BoxMesh.new()
-	dash.size = Vector3(0.18, 0.02, 2.4)
+	dash.size = Vector3(0.14, 0.015, 2.0)
 	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.92, 0.90, 0.82)
+	dm.albedo_color = Color(0.62, 0.60, 0.55)
 	dm.roughness = 0.9
 	var dxf: Array = []
 	for r in district_roads:
@@ -2487,16 +2508,21 @@ func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, co
 		mp.normal_scale = 0.8
 	sa.set_material(ma)
 	sp.set_material(mp)
-	var mi_a := MeshInstance3D.new()
-	mi_a.name = "TownGround_Asphalt"
-	mi_a.mesh = sa.commit()
-	mi_a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	H.add_child(mi_a)
-	var mi_p := MeshInstance3D.new()
-	mi_p.name = "TownGround_Paving"
-	mi_p.mesh = sp.commit()
-	mi_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	H.add_child(mi_p)
+	# ٢٩-١٢ (main ١٠:١٤): بلاطة أسفلت + بلاطة رصف ٤٠٠×٤٠٠ على منسوب ثابت فوق تضاريس
+	# متعرّجة = «بلاطة غامقة مسطحة» بتدفن البيوت وبتتقاطع مع الأرض. الشارع في الخريطة
+	# بيتقرأ من road_mask على شيدر التضاريس (ROADMASK res=4096)، فالاتنين دول اختياريين.
+	if OS.get_cmdline_user_args().has("--townground"):
+		var mi_a := MeshInstance3D.new()
+		mi_a.name = "TownGround_Asphalt"
+		mi_a.mesh = sa.commit()
+		mi_a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(mi_a)
+		var mi_p := MeshInstance3D.new()
+		mi_p.name = "TownGround_Paving"
+		mi_p.mesh = sp.commit()
+		mi_p.position.y += 0.05
+		mi_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		H.add_child(mi_p)
 	var total: float = span_x * span_z
 	print("GROUND tex_asphalt=", ma.albedo_texture != null, " tex_paving=", mp.albedo_texture != null,
 		" nrm_asphalt=", ma.normal_texture != null, " nrm_paving=", mp.normal_texture != null)
@@ -2593,38 +2619,28 @@ func make_zones() -> void:
 			var cr: Dictionary = zd.get("crater", {})
 			var rr: float = float(cr.get("r", 125.0))
 			var hh: float = float(cr.get("rim_h_m", 55.0))
-			var cone := CylinderMesh.new()
-			cone.top_radius = rr * 0.22
-			cone.bottom_radius = rr
-			cone.height = hh
-			cone.radial_segments = 48
-			cone.rings = 6
-			var vmi := MeshInstance3D.new()
-			vmi.name = "Volcano_Cone"
-			vmi.mesh = cone
-			var vmat := StandardMaterial3D.new()
-			vmat.albedo_color = Color(0.16, 0.13, 0.12)
-			vmat.roughness = 1.0
-			vmi.material_override = vmat
-			vmi.position = Vector3(0.0, float(H.game.height_at(0.0, 0.0)) + hh * 0.5 - float(cr.get("crater_depth_m", 28.0)), 0.0)
-			H.add_child(vmi)
+			# ٢٩-١٢ (main ١٠:٠٥): الكون المخروطي والقرص البرتقالي كانوا بيدفنوا الفوهة
+			# الحقيقية اللي في التضاريس (حرف ٥٥ م · قاع ٢٧ م) — اتشالوا. الفوهة هي التضاريس،
+			# وبس بحيرة حمم صغيرة في القاع.
+			var _floor: float = float(H.game.height_at(0.0, 0.0))
 			var lava := CylinderMesh.new()
-			lava.top_radius = rr * 0.2
-			lava.bottom_radius = rr * 0.2
-			lava.height = 2.0
+			lava.top_radius = rr * 0.13
+			lava.bottom_radius = rr * 0.15
+			lava.height = 1.2
 			lava.radial_segments = 40
 			var lmi := MeshInstance3D.new()
-			lmi.name = "Volcano_Lava"
+			lmi.name = "Volcano_LavaPool"
 			lmi.mesh = lava
 			var lmat := StandardMaterial3D.new()
-			lmat.albedo_color = Color(1.0, 0.32, 0.06)
+			lmat.albedo_color = Color(0.55, 0.12, 0.03)
 			lmat.emission_enabled = true
-			lmat.emission = Color(1.0, 0.35, 0.05)
-			lmat.emission_energy_multiplier = 3.0
+			lmat.emission = Color(1.0, 0.30, 0.04)
+			lmat.emission_energy_multiplier = 1.6
+			lmat.roughness = 0.35
 			lmi.material_override = lmat
-			lmi.position = Vector3(0.0, float(H.game.height_at(0.0, 0.0)) + hh - float(cr.get("crater_depth_m", 28.0)) - 1.0, 0.0)
+			lmi.position = Vector3(0.0, _floor + 0.6, 0.0)
 			H.add_child(lmi)
-			cnt = 2
+			cnt = 1
 		elif zid == "canal":
 			var pm := PlaneMesh.new()
 			pm.size = Vector2(x1 - x0, z1 - z0)
@@ -2926,7 +2942,13 @@ func make_egypt_town() -> void:
 	var _res := 0
 	var _fb := 0
 	var _old_i := 0
+	var _yield_i := 0
 	for _e in EGY_KIT:
+		_yield_i += 1
+		# ٢٩-١٢ (main ١٠:٢٤): البلدة بتاخد ٥٫٤ ث في خطوة واحدة ⇒ الشاشة بتقف.
+		# فريم كل موديلين بيخلّي المحرك يرسم اللي خلص بدل ما يستنى.
+		if _yield_i % 2 == 0:
+			await H.game.get_tree().process_frame
 		var _role: String = str(_e["role"])
 		var _nm: String = str(_e["name"])
 		var _nd = _glb_scene(EGY_DIR + _nm + ".glb")
@@ -3970,11 +3992,21 @@ func make_egypt_town() -> void:
 	_fmi.mesh = _fpm
 	var _fmat := StandardMaterial3D.new()
 	var _ftex: Texture2D = load("res://textures/desert/large_sandstone_blocks_01.jpg")
+	if _ftex == null:
+		for _fp in ["res://textures/terrain/ph_ground_diff.jpg", "res://textures/terrain/Ground037_color.jpg",
+				"res://textures/terrain/Grass004_color.jpg"]:
+			if ResourceLoader.exists(_fp):
+				_ftex = load(_fp) as Texture2D
+				if _ftex != null:
+					print("FARGROUND tex_fallback=", _fp.get_file())
+					break
 	if _ftex != null:
 		_fmat.albedo_texture = _ftex
+	else:
+		print("FARGROUND tex_fallback=none — بلاطة بدون تكستشر")
 	_fmat.uv1_triplanar = true
 	_fmat.uv1_scale = Vector3(0.06, 0.06, 0.06)
-	_fmat.albedo_color = Color(1.05, 0.98, 0.80)
+	_fmat.albedo_color = Color(0.46, 0.41, 0.31)
 	_fmat.roughness = 1.0
 	_fmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_fmi.material_override = _fmat

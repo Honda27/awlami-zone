@@ -213,8 +213,21 @@ func run(g):
 		var _tp = load("res://scripts/world/town_props.gd").new()
 		_tp.H = H
 		await _step("town_props", _tp.make_town_props)
-		# ٢٩-١٢ (main ٨:٠٦): توصيل أصول القرية (٤٧٧) والمركبات (١٠٤) اللي كانت على الديسك.
+		# ٢٩-١٢ (main ١٠:٢٥): المكتبة **مش بتتشال**. بتحمّل على مراحل والفريمات بتترسم
+		# وهي بتتحمّل (كل ٢٠ عنصر بيسلّم الفريم). --kit معناه «حمّلها دلوقتي» مش «شيلها».
 		await _step("kit_assets", _kit_mod.make_kit)
+		if OS.get_cmdline_user_args().has("--gtest"):
+			await _step("gtest", _kit_mod.gtest)
+			H.game.get_tree().quit()
+			return
+		if OS.get_cmdline_user_args().has("--gprobe"):
+			await _step("probe_ground", _kit_mod.probe_ground)
+			H.game.get_tree().quit()
+			return
+		if OS.get_cmdline_user_args().has("--shots"):
+			await _step("shots", _kit_mod.shot_all)
+			H.game.get_tree().quit()
+			return
 		if OS.get_cmdline_user_args().has("--kitshot"):
 			await _kit_mod.shot_town()
 			H.game.get_tree().quit()

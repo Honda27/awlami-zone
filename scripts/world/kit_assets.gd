@@ -72,7 +72,14 @@ func _kind_of(n: String) -> String:
 	return "piece"
 
 
+var _mesh_cache: Dictionary = {}
+
+
 func _mesh_of(p: String) -> ArrayMesh:
+	# ٢٩-١٢ (main ١٠:٢٥): كان بيعيد تحميل ودمج نفس الموديل لكل نسخة — ميش مكرر
+	# و+١٩٨ ميجا. دلوقتي الميش الواحد بيتشارك بين كل نسخه.
+	if _mesh_cache.has(p):
+		return _mesh_cache[p] as ArrayMesh
 	var nd: Node3D = H._scenery._glb_scene(p)
 	if nd == null:
 		return null
@@ -84,7 +91,9 @@ func _mesh_of(p: String) -> ArrayMesh:
 		m = H._scenery._merge_node_mesh(nd)
 	# ٢٩-١٢ (main ٨:٣١): تشخيص الاستوديو — تكستشر الـglTF مدمج من غير resource_path
 	# وملك مستند المصدر. تحرير النود بيموّت الصورة والمادة تفضل ⇒ أسود.
-	_src_keep.append(nd)
+	# ٢٩-١٢ (main ١٠:٢٥): المادة والتكستشر بقوا نسخة مستقلة فوق، فمشهد المصدر يتفرّغ
+	# فورًا — كان بيتحفظ في _src_keep وده كان بيحبس +٢٠٠ ميجا.
+	nd.queue_free()
 	# ٢٩-١٢ (main ٨:٣١) إصلاح ٣ من الاستوديو: نسخة مستقلة من المادة والتكستشر
 	# قبل ما مستند المصدر يتحرر — التكستشر المدمج من غير resource_path بيموت معاه.
 	for si2 in m.get_surface_count():
@@ -94,6 +103,7 @@ func _mesh_of(p: String) -> ArrayMesh:
 			if sm2.albedo_texture != null:
 				sm2.albedo_texture = sm2.albedo_texture.duplicate()
 			m.surface_set_material(si2, sm2)
+	_mesh_cache[p] = m
 	return m
 
 
@@ -150,6 +160,14 @@ func measure_pieces() -> void:
 # ============================================================================
 
 var _tpl_cache: Dictionary = {}
+var _tick_n := 0
+
+
+# ٢٩-١٢ (main ١٠:٢٥): تسليم الفريم كل ٢٠ عنصر — المكتبة تتحمّل واللاعب شايف.
+func _tick() -> void:
+	_tick_n += 1
+	if _tick_n % 20 == 0:
+		await H.game.get_tree().process_frame
 var _src_keep: Array = []
 
 
@@ -465,6 +483,7 @@ func make_camps() -> void:
 			placed += 1
 			per_camp += 1
 			tris += m.get_faces().size() / 3
+			_tick()
 		for k in 10:
 			var ang2 := rng.randf() * TAU
 			var rr := rng.randf_range(3.0, rad * 0.5)
@@ -547,11 +566,171 @@ func make_quat() -> void:
 		placed += 1
 		draws += 1
 		tris += int(tris_each[mi])
+		_tick()
 	print("QUAT models=%d loaded=%d instances=%d draws=%d tris=%d ms=%d" % [
 		names.size(), ok, placed, draws, tris, Time.get_ticks_msec() - t0])
 
 
+# ٢٩-١٢ (main ١٠:٠٥): ٤ كوادر من نفس النسخة — البركان برّه وجوّه، والبلدة فوق وتحت.
+func shot_all() -> void:
+	var _root: Node = H.game.get_tree().root
+	if _root.find_children("*", "WorldEnvironment", true, false).is_empty() and H.game.has_method("_make_environment"):
+		H.game.call("_make_environment")
+		print("SHOTS built_env=1")
+	for _h in H.game.find_children("*", "CanvasLayer", true, false):
+		(_h as CanvasLayer).visible = false
+	# ٢٩-١٢ (main ١٠:٠٧): ربط تكستشر الأسفلت بيحصل متأخر في البناء، فالكادر البدري
+	# كان بيطلّع الطرق بيضا (road_alb مش مربوط). بنربطه هنا بنفس مسار اللعبة.
+	var _gm = H.mats.get("ground")
+	if _gm is ShaderMaterial and (_gm as ShaderMaterial).get_shader_parameter("road_alb") == null:
+		for _tp in ["res://textures/terrain/Asphalt012_color.jpg", "res://textures/terrain/Asphalt012_clean.jpg"]:
+			if ResourceLoader.exists(_tp):
+				(_gm as ShaderMaterial).set_shader_parameter("road_alb", load(_tp))
+				(_gm as ShaderMaterial).set_shader_parameter("road_on", 1.0)
+				print("SHOTS road_alb_bound=", _tp.get_file())
+				break
+	var cam := Camera3D.new()
+	cam.far = 1600.0
+	H.add_child(cam)
+	cam.current = true
+	var hy := func(x: float, z: float) -> float: return float(H.game.height_at(x, z))
+	var views: Array = [
+		{"n": "volcano_out", "pos": Vector3(0.0, 118.0, -330.0), "look": Vector3(0.0, 40.0, 0.0), "fov": 62.0},
+		{"n": "volcano_in", "pos": Vector3(0.0, 52.0, 96.0), "look": Vector3(0.0, 30.0, -10.0), "fov": 68.0},
+		{"n": "town_air", "pos": Vector3(120.0, 330.0, -430.0), "look": Vector3(200.0, 20.0, 0.0), "fov": 58.0},
+		{"n": "town_street", "pos": Vector3(318.0, float(hy.call(318.0, -60.0)) + 2.2, -60.0),
+			"look": Vector3(332.0, float(hy.call(332.0, 40.0)) + 5.0, 40.0), "fov": 70.0},
+	]
+	for v in views:
+		cam.global_position = v["pos"] as Vector3
+		cam.look_at(v["look"] as Vector3, Vector3.UP)
+		cam.fov = float(v["fov"])
+		for _i in 6:
+			await H.game.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var im: Image = H.game.get_viewport().get_texture().get_image()
+		if im == null:
+			print("SHOT no_image ", v["n"])
+			continue
+		im.save_png("/workspace/shots/" + str(v["n"]) + ".png")
+		var lum := 0.0
+		var nn := 0
+		for yy in range(int(im.get_height() * 0.62), im.get_height() - 4, 8):
+			for xx in range(4, im.get_width() - 4, 8):
+				var c := im.get_pixel(xx, yy)
+				lum += (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0
+				nn += 1
+		print("SHOT %s %dx%d ground_lum=%.1f cam=%s fov=%.0f" % [str(v["n"]), im.get_width(), im.get_height(),
+			lum / maxf(float(nn), 1.0), str(cam.global_position), cam.fov])
+
+
+# ٢٩-١٢ (main ١٠:١٤): قياس الأرض — كل ميش كبير فوق البلدة باسمه وحدوده ومالكه،
+# وكل مادة من غير تكستشر (أبيض افتراضي في جودت).
+func probe_ground() -> void:
+	var box := AABB(Vector3(325.0 - 260.0, -50.0, -260.0), Vector3(520.0, 400.0, 520.0))
+	var found: Array = []
+	_gwalk(H.game, box, found)
+	found.sort_custom(func(a, b): return (a["sz"] as Vector3).x * (a["sz"] as Vector3).z > (b["sz"] as Vector3).x * (b["sz"] as Vector3).z)
+	print("GROUNDPROBE flat_meshes_over_town=", found.size())
+	for i in mini(found.size(), 12):
+		var f: Dictionary = found[i]
+		var sz: Vector3 = f["sz"]
+		var ps: Vector3 = f["pos"]
+		print("GROUNDPROBE_ITEM %d name=%s class=%s size=(%.1f,%.2f,%.1f) at=(%.1f,%.1f,%.1f) mat=%s tex=%s" % [
+			i, f["n"], f["c"], sz.x, sz.y, sz.z, ps.x, ps.y, ps.z, f["mat"], f["tex"]])
+
+
+func _gwalk(n: Node, box: AABB, found: Array) -> void:
+	for ch in n.get_children():
+		var mi := ch as MeshInstance3D
+		var mmi := ch as MultiMeshInstance3D
+		var mesh: Mesh = null
+		var xf := Transform3D.IDENTITY
+		if mmi != null and mmi.multimesh != null:
+			mesh = mmi.multimesh.mesh
+			xf = mmi.global_transform
+		elif mi != null:
+			mesh = mi.mesh
+			xf = mi.global_transform
+		if mesh != null:
+			var bb: AABB = xf * mesh.get_aabb()
+			var flat := bb.size.y < maxf(bb.size.x, bb.size.z) * 0.15
+			if flat and bb.intersects(box) and maxf(bb.size.x, bb.size.z) > 60.0:
+				var mat: Material = null
+				if mi != null:
+					mat = mi.material_override
+					if mat == null and mesh.get_surface_count() > 0:
+						mat = mesh.surface_get_material(0)
+				elif mmi != null:
+					mat = mmi.material_override
+					if mat == null and mesh.get_surface_count() > 0:
+						mat = mesh.surface_get_material(0)
+				var tex := "none"
+				if mat is StandardMaterial3D:
+					tex = "yes" if (mat as StandardMaterial3D).albedo_texture != null else "MISSING"
+				elif mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
+					tex = "shader:" + str((mat as ShaderMaterial).shader.resource_path.get_file())
+				found.append({"n": str(ch.name), "c": ch.get_class(), "sz": bb.size, "pos": bb.position,
+					"mat": ("none" if mat == null else mat.get_class()), "tex": tex})
+		if not (ch is MeshInstance3D) and not (ch is MultiMeshInstance3D):
+			_gwalk(ch, box, found)
+
+
+# ٢٩-١٢ (main ١٠:١٤): تعطيل ميشات الأرض واحد واحد وتصوير نفس الكادر لكل واحد —
+# اللي يختفي عنده الخط الأبيض يبقى هو المصدر. مش تخمين.
+func gtest() -> void:
+	var _root: Node = H.game.get_tree().root
+	if _root.find_children("*", "WorldEnvironment", true, false).is_empty() and H.game.has_method("_make_environment"):
+		H.game.call("_make_environment")
+	for _h in H.game.find_children("*", "CanvasLayer", true, false):
+		(_h as CanvasLayer).visible = false
+	var cam := Camera3D.new()
+	cam.far = 1600.0
+	cam.global_position = Vector3(120.0, 330.0, -430.0)
+	cam.look_at(Vector3(200.0, 20.0, 0.0), Vector3.UP)
+	cam.fov = 58.0
+	H.add_child(cam)
+	cam.current = true
+	var targets: Array = ["Streets", "Sidewalks", "Curbs", "TownGround_Asphalt", "TownGround_Paving", "egy_far_ground", "Zone_Canal"]
+	var found: Dictionary = {}
+	for nm in targets:
+		var nd = H.game.find_child(str(nm), true, false)
+		found[nm] = nd
+		print("GTEST target=%s found=%s" % [str(nm), str(nd != null)])
+	# كادر مرجعي
+	for _i in 4:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var base: Image = H.game.get_viewport().get_texture().get_image()
+	if base != null:
+		base.save_png("/workspace/shots/gt_base.png")
+	for nm2 in targets:
+		var nd2 = found[nm2]
+		if nd2 == null:
+			continue
+		(nd2 as Node3D).visible = false
+		for _i in 3:
+			await H.game.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var im: Image = H.game.get_viewport().get_texture().get_image()
+		if im != null:
+			im.save_png("/workspace/shots/gt_no_" + str(nm2) + ".png")
+			# فرق البكسل عن المرجع
+			var diff := 0
+			var n := 0
+			for yy in range(0, im.get_height(), 4):
+				for xx in range(0, im.get_width(), 4):
+					var a := im.get_pixel(xx, yy)
+					var b := base.get_pixel(xx, yy)
+					if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.06:
+						diff += 1
+					n += 1
+			print("GTEST off=%s diff_px=%d of %d (%.1f%%)" % [str(nm2), diff, n, 100.0 * float(diff) / maxf(float(n), 1.0)])
+		(nd2 as Node3D).visible = true
+
+
 func make_kit() -> void:
+	_tick_n = 0
 	if OS.get_cmdline_user_args().has("--kitmeasure"):
 		measure_pieces()
 		return
@@ -636,6 +815,7 @@ func make_kit() -> void:
 			H.add_child(nd2)
 			nodes += 1
 			placed_solo += 1
+			_tick()
 			gi += 1
 			tally[kind] = int(tally.get(kind, 0)) + 1
 			if gi >= 6:
@@ -668,6 +848,7 @@ func make_kit() -> void:
 		H.add_child(nd3)
 		nodes += 1
 		placed_land += 1
+		_tick()
 	# --- ٤) المراكب: مفيش جسم مية ⇒ حوض جفاف مرتّب عند المخازن، بمسافات متساوية ---
 	# ٢٩-١٢ (main ٨:٣٠): كانت ٩٧ مركب مكومين على شرايين الطرق. دلوقتي صف واحد
 	# كل ١٤ م، والمركب متعامد على الصف، والتكرار بيقف عند عدد الموديلات.
@@ -708,6 +889,7 @@ func make_kit() -> void:
 			H.add_child(nd5)
 			nodes += 1
 			placed_boats += 1
+			_tick()
 			var v3 := Vector3(px3, gy3, pz3)
 			if placed_boats > 1:
 				min_gap = minf(min_gap, v3.distance_to(last_pos))

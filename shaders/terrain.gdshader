@@ -15,34 +15,37 @@ uniform sampler2D sand_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_alb : source_color, filter_linear_mipmap, repeat_enable;
 
-uniform float scale_grass = 0.24;
-uniform float scale_dirt = 0.13;
-uniform float scale_rock = 0.085;
-uniform float scale_sand = 0.20;
+// ٢٩-١٢ (main ١٠:٢٩): ٤ uniform اتدمجوا في vec4 واحد — شيدر الأرض كان بيعدّي
+// حد GL_MAX_FRAGMENT_UNIFORM_VECTORS على GLES3 فبيرجع لون فلات (البلاطة الغامقة).
+uniform vec4 scale_w = vec4(0.24, 0.13, 0.085, 0.20);   // grass · dirt · rock · sand
+#define scale_grass scale_w.x
+#define scale_dirt  scale_w.y
+#define scale_rock  scale_w.z
+#define scale_sand  scale_w.w
 uniform float scale_detail = 1.35;
 // ٢٩-١٢ (main ٢:٥١): طبقة ماكرو — أكبر بلاطة عندنا كانت ١١٫٧٦ م (scale_rock 0.085)،
 // فالرمل بيبان مسطّح من ١٨ م. طبقة على ٨٣ م بتدّي تباين على المدى الطويل.
 uniform sampler2D macro_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform float scale_macro = 0.012;
-uniform float macro_blend = 0.95;
+const float macro_blend = 0.95;
 uniform vec3 tint_grass : source_color = vec3(0.80, 0.90, 0.62);
 uniform vec3 tint_dirt : source_color = vec3(0.76, 0.72, 0.60);
 uniform vec3 tint_rock : source_color = vec3(0.78, 0.78, 0.74);
 uniform vec3 tint_sand : source_color = vec3(0.72, 0.70, 0.56);
 // ٢٨-١٢ (main ٣:٢٢): تكستشر الرمل متوسطه (146,133,104) — غامق؛ محتاج مكسب.
 uniform float sand_gain = 0.82;
-uniform float force_sand = 0.0;
+const float force_sand = 0.0;
 // ٢٩-١٢ (main ١:٠٥): قناع الشوارع — splat على التضاريس، صفر هندسة زيادة.
 uniform sampler2D road_mask : filter_linear_mipmap, repeat_disable;
 uniform vec4 road_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float road_on = 0.0;
-uniform float road_strength = 1.0;
+const float road_strength = 1.0;
 uniform sampler2D road_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform float road_scale = 0.5;
-uniform float normal_strength = 1.0;
+const float normal_strength = 1.0;
 uniform float detail_amount : hint_range(0.0, 1.0) = 0.16;
 uniform float macro_amount : hint_range(0.0, 1.0) = 0.55;
-uniform float debug_mag = 0.0;
+const float debug_mag = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnor;
@@ -185,7 +188,7 @@ void fragment() {
 			road_c *= mix(0.90, 1.06, det2.g);
 			road_c = max(road_c, vec3(0.045));
 			albedo = mix(albedo, road_c, road_k);
-			albedo = mix(albedo, vec3(0.84, 0.80, 0.70), curb_k);
+			albedo = mix(albedo, vec3(0.40, 0.36, 0.30), curb_k);
 		}
 	}
 	vec3 _mc = texture(macro_alb, wpos.xz * scale_macro).rgb;
