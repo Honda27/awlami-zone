@@ -84,3 +84,12 @@ Open Database License (ODbL) v1.0 — https://www.openstreetmap.org/copyright
 - Author: Juhani Junkala (SubspaceAudio) · source: https://opengameart.org/content/512-sound-effects-8-bit-style
 - Ambience files: CC0 · syncopika et al. (each row in data/audio_catalog.json names its source_page and author)
 - Fetched by tools/fetch_audio.sh into assets/audio/<category>/ (521 files, 49,279,360 bytes).
+
+## Medieval Village MegaKit (J-Ponzo)
+- License: CC0 — see LICENSE in https://github.com/J-Ponzo/gltf-medieval-village-megakit
+- Fetched by tools/fetch_assets.sh into models/buildings/medieval-megakit/ (176 glTF).
+
+## Stylized Nature (walterpalladino mirror of Quaternius Ultimate Stylized Nature)
+- Mirror license: MIT — https://github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature/blob/main/LICENSE
+- Original assets: Quaternius, CC0 — https://quaternius.com
+- Fetched by tools/fetch_assets.sh into models/nature/quaternius/ (63 models).
