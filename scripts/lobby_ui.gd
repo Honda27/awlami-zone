@@ -248,13 +248,15 @@ func build(width: float, height: float) -> void:
 			_weeks = int(_sd["season"]["weeks"])
 	var _matches := 0
 	var _kills := 0
+	var _best := 0  # ٢٩-١٢: أحسن مركز — ٠ يعني مفيش ماتش لسه
 	if FileAccess.file_exists("user://awlami_points.json"):
 		var _pd2 = JSON.parse_string(FileAccess.get_file_as_string("user://awlami_points.json"))
 		if typeof(_pd2) == TYPE_DICTIONARY:
 			_matches = int(_pd2.get("matches", 0))
 			_kills = int(_pd2.get("total_kills", 0))
+			_best = int(_pd2.get("best_place", 0))
 	_label(p_home, Vector2(12, 10), "الموسم الأول · أسبوع — من " + _ar_num(_weeks), 14, C_TEXT)
-	_label(p_home, Vector2(12, 34), "أعلى مركز: — · ماتشات: " + _ar_num(_matches) + " · إصابات: " + _ar_num(_kills), 12, C_DIM)
+	_label(p_home, Vector2(12, 34), "أعلى مركز: " + ("—" if _best <= 0 else _ar_num(_best)) + " · ماتشات: " + _ar_num(_matches) + " · إصابات: " + _ar_num(_kills), 12, C_DIM)
 	_label(p_home, Vector2(12, 60), "المكافأة اليومية جاهزة", 12, C_GOLD)
 
 	# المتجر — بطاقات حقيقية، الشراء محتاج موافقة (مش بيتم هنا)

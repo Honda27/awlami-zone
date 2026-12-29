@@ -19,6 +19,7 @@
   "world_size_m": 2070,
   "world_half_m": 1035,
   "playable_half_m": 990,
+  "terrain_patch_half": 250,
   "naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي).",
   "first_circle_rule": "أول دائرة = ٠٫٧٥ × HALF = ٧٧٦٫٢٥ م (الأب قال ٧٨٠ تقريبًا) = ١٫٨٩ كم² = ٤٨٪ من الملعب",
   "livik_reference": {
@@ -94,6 +95,7 @@
   }
  ],
  "season": {
+  "number": 1,
   "weeks": 8,
   "split_weeks": 4,
   "soft_reset_tiers_down": 1,
@@ -956,5 +958,19 @@
   "per_km2_inside_first_circle": 16.9,
   "first_circle_area_km2": 1.89,
   "first_circle_radius_m": 776.25
+ },
+ "physics": {
+  "gravity": 22.0,
+  "jump_velocity": 7.0,
+  "note": "جاذبية ٢٢ مقررة ٢٩ ديسمبر: ذروة ١٫١١٤ م وزمن طيران ٠٫٦٣٦ ث"
+ },
+ "net": {
+  "enet_port": 24545,
+  "layer_port": 7777,
+  "note": "مسارين نقل: ENet عبر المنيو، وطبقة net/ لوضع online"
+ },
+ "progression": {
+  "xp_per_level": 500,
+  "note": "مستوى جديد كل ٥٠٠ XP — كان ثابت في main.gd"
  }
 }

@@ -1224,9 +1224,9 @@ func _build_ui() -> void:
 	root.add_child(bar)
 	bar.anchor_left = 0.135
 	bar.anchor_top = 0.072
-	bar.anchor_right = 0.135 + 0.405 * clampf(float(into) / 1000.0, 0.02, 1.0)
+	bar.anchor_right = 0.135 + 0.405 * clampf(float(into) / float(maxi(_xpl, 1)), 0.02, 1.0)
 	bar.anchor_bottom = 0.082
-	_lab(root, [13.5, 7.2, 54, 8.2], _ar("%d/1000 XP" % into), 12, Color("c9d3e6"), HORIZONTAL_ALIGNMENT_CENTER)
+	_lab(root, [13.5, 7.2, 54, 8.2], _ar("%d/%d XP" % [into, _xpl]), 12, Color("c9d3e6"), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# ٢) شريط العملات (CoD ٣-٢٢٪ × ١٣-١٩٪)
 	_box(root, [58, 1.0, 98, 8.6], CARD, Color("2a3348"), 16, 2)
@@ -1484,7 +1484,8 @@ func _open_friends() -> void:
 
 func _open_mail() -> void:
 	var rows := ["— صندوق البريد —"]
-	rows.append(_ar("هدية الدخول اليومية: %d عملة" % (50 * mini(int(load_profile().get_value("me", "streak", 1)), 7))))
+	var _dl := _daily_login()
+	rows.append(_ar("هدية الدخول اليومية: %d عملة" % (int(_dl["coins_per_day"]) * mini(int(load_profile().get_value("me", "streak", 1)), int(_dl["max_streak_days"])))))
 	rows.append(_ar("أيام متتالية: %d" % int(load_profile().get_value("me", "streak", 0))))
 	rows.append("")
 	rows.append("مفيش رسائل تانية.")

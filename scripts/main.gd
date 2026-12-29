@@ -136,6 +136,8 @@ var xp := 0
 var matches := 0
 var wins := 0
 var total_kills := 0
+# ٢٩-١٢: أحسن مركز (١ = الأول). ٠ = مفيش ماتش لسه — بيتحول لأول مركز حقيقي.
+var best_place := 0
 var XP_PER_LEVEL: int = 500  # من data/zone_modes.json (progression.xp_per_level)
 
 
@@ -152,7 +154,8 @@ func load_points():
 			matches = int(d.get("matches", 0))
 			wins = int(d.get("wins", 0))
 			total_kills = int(d.get("total_kills", 0))
-	print("PROGRESS loaded points=", points, " level=", level, " xp=", xp, " matches=", matches, " wins=", wins, " kills=", total_kills)
+			best_place = int(d.get("best_place", 0))
+	print("PROGRESS loaded points=", points, " level=", level, " xp=", xp, " matches=", matches, " wins=", wins, " kills=", total_kills, " best_place=", best_place)
 
 
 func save_points():
@@ -160,7 +163,8 @@ func save_points():
 	if f != null:
 		f.store_string(JSON.stringify({
 			"points": points, "chests": chests, "level": level, "xp": xp,
-			"matches": matches, "wins": wins, "total_kills": total_kills}))
+			"matches": matches, "wins": wins, "total_kills": total_kills,
+			"best_place": best_place}))
 		f.close()
 
 
@@ -3641,6 +3645,11 @@ func _finish(victory: bool, rank: int):
 		add_points(pr, "place=" + str(rank))
 	won = victory
 	place = rank
+	# ٢٩-١٢: أحسن مركز — الأصغر أحسن، وأول ماتش بيحطّه.
+	if best_place <= 0 or rank + 1 < best_place:
+		best_place = rank + 1
+		save_points()
+		print("BEST_PLACE ", best_place)
 	# 29-12: RP والتحديات قبل الكتابة — الأرقام من ModeRules مش من الكود.
 	if mode_rules != null:
 		rp_delta = int(mode_rules.match_points(rank + 1, int(player.kills) if player != null else 0))
