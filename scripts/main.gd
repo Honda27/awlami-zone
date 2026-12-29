@@ -4325,6 +4325,10 @@ func _make_materials():
 	# السبب: بيئتين في نفس المشهد = الأرقام بتتحرك بين الكوادر. المطلوب count=1.
 	if OS.get_cmdline_user_args().has("--envcount"):
 		_envcount()
+	# ٢٩-١٢ (main ٩:٣٨): أرض البلدة بتبني بـheight_at وقت البناء، وبعدها _house_grid_y بيتسجّل
+	# فـheight_at بيغيّر النتيجة جوه ١٨ م من البيوت ⇒ الشريط بيقعد تحت التيرين (اتقاس: رفعه ٢ م
+	# طلّعه). الحل: نعيد سحب الرؤوس على ارتفاع التيرين النهائي، وبنطبع الفرق.
+	_redrape_when_ready()
 	# ٢٩-١٢ (main ٩:١٩): --heights — ارتفاع التيرين مقابل ارتفاع أرض البلدة في ٥ نقاط،
 	# ومعاها raycast من فوق: مين أول سطح بيتلمس. ده اللي بيقول الأرض مدفونة ولا التيرين فوقها.
 	if OS.get_cmdline_user_args().has("--heights"):
@@ -4420,14 +4424,23 @@ func _dayshot() -> void:
 			player.yaw = deg_to_rad(-90.0)   # forward = -basis.z ⇒ -90° بيبص ناحية +X (ناحية البلدة)
 		if "pitch" in player:
 			player.pitch = -0.04
+		# ٢٩-١٢ (main ٩:٣١): اختبار A/B — نرفع أرض البلدة ٢ م ونصوّر نفس الكادر.
+		if OS.get_cmdline_user_args().has("--liftground"):
+			var _lift := 0
+			for _gi in find_children("*", "MeshInstance3D", true, false):
+				var _gm := _gi as MeshInstance3D
+				if String(_gm.name).contains("TownGround"):
+					_gm.position.y += 2.0
+					_lift += 1
+					print("LIFT mesh=", String(_gm.name), " new_y=", snappedf(_gm.global_position.y, 0.01))
+			print("LIFT total=", _lift)
 		print("TOWNSHOT put pos=", player.global_position, " air=", player.air, " yaw=", player.get("yaw"))
 		# ٢٩-١٢: محاولة تانية فشلت — اللعبة نفسها بتحط اللاعب على نقطة التوليد (٢٩٨, ٤٫٥, -١٠٦)
 		# بعد ما نزّلناه، فالنقل كان بيتلغي. الحل: النقل يبقى آخر حاجة قبل الكادر بالظبط،
 		# وبعد كام فريم بس (الكاميرا بتلحق بمعامل 1.0 عند فريم ١ ثانية ⇒ مش محتاجة ثواني).
+		# ٢٩-١٢ (main ٩:٣٣): فريم واحد بدل تلاتة — التلاتة كانوا بيوصلوا ٣ ثواني زيادة والرن بيتقتل قبل اللقطة.
 		await get_tree().process_frame
-		await get_tree().process_frame
-		await get_tree().process_frame
-		print("TOWNSHOT before_shot pos=", player.global_position, " air=", player.air)
+		print("TOWNSHOT before_shot ms=", Time.get_ticks_msec(), " pos=", player.global_position, " air=", player.air)
 	var img := get_viewport().get_texture().get_image()
 	var _out := "/workspace/shots/town.png" if _town else "/workspace/shots/day.png"
 	img.save_png(_out)
@@ -4592,6 +4605,66 @@ func _heights() -> void:
 			" mat=", _best_mat, " tex=", _best_tex, " albedo=", _best_alb)
 	if not OS.get_cmdline_user_args().has("--envcount"):
 		get_tree().quit()
+
+
+func _redrape_when_ready() -> void:
+	# ٢٩-١٢: أول محاولة طلعت meshes=0 — البلوك ده بيشتغل قبل ما scenery يبني البلدة.
+	# فبنستنى بوابة town_ready وبعدها نسحب الرؤوس مرة واحدة.
+	var _t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - _t0 < 180000:
+		if world != null and world.has_meta("town_ready"):
+			await get_tree().process_frame
+			_redrape_town_ground()
+			return
+		await get_tree().process_frame
+	print("REDRAPE timeout no_town_ready")
+
+
+func _redrape_town_ground() -> void:
+	# بتتنفذ دايمًا (مش فلاج) — إعادة سحب أرض البلدة على التيرين النهائي.
+	var _n_mesh := 0
+	for _mi in find_children("*", "MeshInstance3D", true, false):
+		var _m := _mi as MeshInstance3D
+		if not String(_m.name).contains("TownGround") or _m.mesh == null:
+			continue
+		var _arr := _m.mesh.surface_get_arrays(0)
+		if _arr.is_empty() or _arr[Mesh.ARRAY_VERTEX] == null:
+			continue
+		var _vs: PackedVector3Array = _arr[Mesh.ARRAY_VERTEX]
+		var _dmin := 1e9
+		var _dmax := -1e9
+		var _dsum := 0.0
+		var _n := _vs.size()
+		for _i in _n:
+			var _v: Vector3 = _vs[_i]
+			var _want: float = height_at(_v.x, _v.z) + 0.012
+			var _d: float = _want - _v.y
+			_dmin = minf(_dmin, _d)
+			_dmax = maxf(_dmax, _d)
+			_dsum += _d
+			_vs[_i] = Vector3(_v.x, _want, _v.z)
+		# ٢٩-١٢ (main ٩:٤٥): المادة كانت متسجلة على سطح الميش (surface_set_material) مش override.
+		# إعادة بناء الميش من غير نقلها بتخلّيه أبيض افتراضي — بننقلها، وبنطبع اسمها وخامتها.
+		var _smat = _m.mesh.surface_get_material(0)
+		var _sdesc := "null"
+		if _smat != null:
+			_sdesc = String(_smat.get_class()) + ":" + String(_smat.resource_name)
+			if _smat is StandardMaterial3D:
+				_sdesc += " tex=" + ("yes" if (_smat as StandardMaterial3D).albedo_texture != null else "FLAT") + " albedo=" + str((_smat as StandardMaterial3D).albedo_color)
+		var _new := ArrayMesh.new()
+		_arr[Mesh.ARRAY_VERTEX] = _vs
+		_new.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arr)
+		if _smat != null:
+			_new.surface_set_material(0, _smat)
+		var _keep = _m.material_override
+		_m.mesh = _new
+		if _keep != null:
+			_m.material_override = _keep
+		print("REDRAPE_SURF mesh=", String(_m.name), " surf_mat=", _sdesc, " override=", ("null" if _keep == null else String(_keep.get_class())))
+		_n_mesh += 1
+		print("REDRAPE mesh=", String(_m.name), " verts=", _n, " delta_min_m=", snappedf(_dmin, 0.01),
+			" delta_max_m=", snappedf(_dmax, 0.01), " delta_mean_m=", snappedf(_dsum / maxf(1.0, float(_n)), 0.01))
+	print("REDRAPE meshes=", _n_mesh)
 
 
 func _make_terrain():

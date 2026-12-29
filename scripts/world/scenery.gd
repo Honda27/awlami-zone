@@ -2273,23 +2273,35 @@ func _ground_normal(tex_path: String) -> Texture2D:
 
 
 func _ground_strip(st: SurfaceTool, x0: float, z0: float, x1: float, z1: float, y_off: float) -> void:
-	var y00: float = float(H.game.height_at(x0, z0)) + y_off
-	var y10: float = float(H.game.height_at(x1, z0)) + y_off
-	var y11: float = float(H.game.height_at(x1, z1)) + y_off
-	var y01: float = float(H.game.height_at(x0, z1)) + y_off
+	# ٢٩-١٢ (main ٩:٤٠): الشريط كان **ربع واحد** بين أركانه — والأسفلت طلع ١٥٦ رأس على ٦٥٥٤٥ م²
+	# يعني كل ربع ~٣٠ م. التيرين بين الأركان بيعلى فوق السطح المستوي، فبيغطي أرض البلدة
+	# (وده اللي خلّى رفعها ٢ م يبان). الحل من الجذر: تقسيم الشريط لخلايا ٨ م بتتبع height_at.
+	var _step := 8.0
+	var _nx: int = maxi(1, int(ceil(absf(x1 - x0) / _step)))
+	var _nz: int = maxi(1, int(ceil(absf(z1 - z0) / _step)))
 	st.set_normal(Vector3.UP)
-	st.set_uv(Vector2(x0, z0))
-	st.add_vertex(Vector3(x0, y00, z0))
-	st.set_uv(Vector2(x1, z0))
-	st.add_vertex(Vector3(x1, y10, z0))
-	st.set_uv(Vector2(x1, z1))
-	st.add_vertex(Vector3(x1, y11, z1))
-	st.set_uv(Vector2(x0, z0))
-	st.add_vertex(Vector3(x0, y00, z0))
-	st.set_uv(Vector2(x1, z1))
-	st.add_vertex(Vector3(x1, y11, z1))
-	st.set_uv(Vector2(x0, z1))
-	st.add_vertex(Vector3(x0, y01, z1))
+	for _iz in _nz:
+		for _ix in _nx:
+			var _ax: float = lerpf(x0, x1, float(_ix) / float(_nx))
+			var _bx: float = lerpf(x0, x1, float(_ix + 1) / float(_nx))
+			var _az: float = lerpf(z0, z1, float(_iz) / float(_nz))
+			var _bz: float = lerpf(z0, z1, float(_iz + 1) / float(_nz))
+			var _yaa: float = float(H.game.height_at(_ax, _az)) + y_off
+			var _yba: float = float(H.game.height_at(_bx, _az)) + y_off
+			var _ybb: float = float(H.game.height_at(_bx, _bz)) + y_off
+			var _yab: float = float(H.game.height_at(_ax, _bz)) + y_off
+			st.set_uv(Vector2(_ax, _az))
+			st.add_vertex(Vector3(_ax, _yaa, _az))
+			st.set_uv(Vector2(_bx, _az))
+			st.add_vertex(Vector3(_bx, _yba, _az))
+			st.set_uv(Vector2(_bx, _bz))
+			st.add_vertex(Vector3(_bx, _ybb, _bz))
+			st.set_uv(Vector2(_ax, _az))
+			st.add_vertex(Vector3(_ax, _yaa, _az))
+			st.set_uv(Vector2(_bx, _bz))
+			st.add_vertex(Vector3(_bx, _ybb, _bz))
+			st.set_uv(Vector2(_ax, _bz))
+			st.add_vertex(Vector3(_ax, _yab, _bz))
 
 
 func make_town_ground(org_x: float, org_z: float, col_x: Array, row_z: Array, col_w: Array,
