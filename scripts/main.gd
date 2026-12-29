@@ -3239,6 +3239,8 @@ func _frame_time_tick(delta: float) -> void:
 		_ft_sum = 0.0
 
 
+var _shotnow_done := false
+var _shotnow_try := 0
 var _loot_queue: Array = []
 var _loot_budget := 400
 var _coll_done := false
@@ -3248,6 +3250,21 @@ var _rss_tick_n := 0
 
 func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
+	# شرط التشغيل: --lwshotnow بس. نداءين: الأول warming والتاني بيكتب الملف.
+	if OS.get_cmdline_user_args().has("--lwshotnow") and not _shotnow_done and Time.get_ticks_msec() > 55000 and _shotnow_try < 6 and player != null and player.air == "ground" and player.global_position.y < 20.0:
+		var _lw = world.get_meta("lw") if world != null else null
+		if _lw == null:
+			print("LW_SHOT_NOLW world=", world != null, " meta=", (world.get_meta_list() if world != null else []), " try=", _shotnow_try)
+			_shotnow_try += 1
+		if _lw != null and _lw.has_method("shot_now"):
+			_shotnow_try += 1
+			var _ok: bool = _lw.shot_now("/workspace/shots/lw_full_player.png")
+			if _ok:
+				_shotnow_done = true
+				print("LW_SHOT_FINAL rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"),
+					" tex_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0),
+					" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0),
+					" tries=", _shotnow_try)
 	# ٢٩-١٢: تفريغ طابور اللوت — ٤٠٠ في الفريم بدل ٨٤١٨ مرة واحدة.
 	if _loot_queue.size() > 0:
 		var _n := 0

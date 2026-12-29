@@ -1906,3 +1906,60 @@ func _road_dir(street: String, at: Vector3) -> Vector3:
 	if best.length() < 0.01:
 		return Vector3.ZERO
 	return best.normalized()
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ٢٩-١٢ (main): نقطة الدخول الرسمية للقطة — بتتنادى من لوب الماتش الشغال.
+# مفيش await جوه الدالة: الكاميرا تتحط، الفريم يتقرا، الملف يتكتب، ترجع bool.
+# أول نداء = warming (false) · النداء اللي بعده = بيكتب الملف (true).
+# ═══════════════════════════════════════════════════════════════════════════
+func shot_now(path: String) -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		print("LW_SHOT path=", path, " bytes=0 ok=false reason=no_viewport")
+		return false
+	if _shot_cam == null or not is_instance_valid(_shot_cam):
+		_shot_cam = Camera3D.new()
+		_shot_cam.name = "LW_ShotCam"
+		add_child(_shot_cam)
+		var pl := _find_player()
+		if pl != null:
+			_shot_cam.global_position = pl.global_position + Vector3(0.0, 1.7, 0.0)
+			var look := pl.global_position + Vector3(0.0, 1.5, 0.0) + Vector3(0.0, 0.0, 10.0)
+			_shot_cam.look_at(look, Vector3.UP)
+			_shot_cam.fov = 70.0
+			print("LW_SHOT_SETUP cam=player pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
+				" look=", look.snapped(Vector3(0.1, 0.1, 0.1)), " player=", pl.global_position.snapped(Vector3(0.1, 0.1, 0.1)))
+		else:
+			_shot_cam.global_position = Vector3(0.0, 12.0, 100.0)
+			_shot_cam.look_at(Vector3(0.0, 11.0, 110.0), Vector3.UP)
+			_shot_cam.fov = 70.0
+			print("LW_SHOT_SETUP cam=fallback player=NONE pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)))
+		_shot_cam.current = true
+		print("LW_SHOT path=", path, " bytes=0 ok=false reason=warming")
+		return false
+	var tex := vp.get_texture()
+	if tex == null:
+		print("LW_SHOT path=", path, " bytes=0 ok=false reason=no_texture")
+		return false
+	var img := tex.get_image()
+	if img == null:
+		print("LW_SHOT path=", path, " bytes=0 ok=false reason=image_null")
+		return false
+	if img.is_empty():
+		print("LW_SHOT path=", path, " bytes=0 ok=false reason=image_empty w=", img.get_width(), " h=", img.get_height())
+		return false
+	var dir := path.get_base_dir()
+	if dir != "":
+		DirAccess.make_dir_recursive_absolute(dir)
+	var err := img.save_png(path)
+	var bytes := 0
+	if FileAccess.file_exists(path):
+		var ff := FileAccess.open(path, FileAccess.READ)
+		if ff != null:
+			bytes = ff.get_length()
+			ff.close()
+	var ok := (err == OK) and bytes > 0
+	print("LW_SHOT path=", path, " bytes=", bytes, " ok=", ok,
+		" w=", img.get_width(), " h=", img.get_height(), " err=", err)
+	return ok

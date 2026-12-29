@@ -47,24 +47,47 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
+	# ٢٩-١٢ (main ١٢:٥٥): عرض اللوحة كان ٥٦٠ ثابت — على تليفون ٤١٢ بتتقص.
+	# بقى min(560, 92% من عرض الشاشة)، والطول يتمرّر لو زاد.
+	var vp: Vector2 = get_viewport_rect().size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		vp = Vector2(960, 540)
+	var pw: float = minf(560.0, vp.x * 0.92)
+	var ph: float = minf(392.0, vp.y * 0.92)
 	panel = Panel.new()
 	panel.add_theme_stylebox_override("panel", _style(Color(0.09, 0.11, 0.14, 0.97), Color(0.30, 0.38, 0.48)))
+	panel.custom_minimum_size = Vector2(pw, ph)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(560, 392)
-	panel.size = Vector2(560, 392)
-	panel.position = Vector2(-280, -196)
+	panel.offset_left = -pw * 0.5
+	panel.offset_top = -ph * 0.5
+	panel.offset_right = pw * 0.5
+	panel.offset_bottom = ph * 0.5
 	add_child(panel)
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "scroll"
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	panel.add_child(scroll)
+
+	var box := VBoxContainer.new()
+	box.name = "box"
+	box.custom_minimum_size = Vector2(pw - 24.0, 0.0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 10)
+	scroll.add_child(box)
 
 	var title := Label.new()
 	title.text = "الإعدادات"
-	title.position = Vector2(0, 18)
-	title.size = Vector2(560, 44)
+	title.custom_minimum_size = Vector2(pw - 24.0, 44)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if font != null:
 		title.add_theme_font_override("font", font)
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
-	panel.add_child(title)
+	box.add_child(title)
 
 	rows = [
 		{"key": "quality", "label": "جودة الرسم", "value": Callable(Settings, "quality_name"), "minus": _q(-1), "plus": _q(1)},
@@ -72,46 +95,89 @@ func _build() -> void:
 		{"key": "sense", "label": "حساسية النظر", "value": Callable(self, "_v_sense"), "minus": _s(-0.1), "plus": _s(0.1)},
 		{"key": "touch_scale", "label": "حجم أزرار اللمس", "value": Callable(self, "_v_touch"), "minus": _t(-0.1), "plus": _t(0.1)},
 	]
-	var y := 74.0
+	var narrow: bool = pw < 460.0
 	for r in rows:
-		var lab := Label.new()
-		lab.text = r["label"]
-		lab.position = Vector2(28, y + 10)
-		lab.size = Vector2(240, 34)
-		if font != null:
-			lab.add_theme_font_override("font", font)
-		lab.add_theme_font_size_override("font_size", 24)
-		lab.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
-		panel.add_child(lab)
+		var row: BoxContainer
+		var ctl: Control
+		if narrow:
+			# عرض ضيق: العنوان فوق والزرار والرقم تحت — عشان النص مايتقصش
+			row = VBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			var lab_n := _row_label(str(r["label"]))
+			lab_n.custom_minimum_size = Vector2(pw - 24.0, 30.0)
+			lab_n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(lab_n)
+			var hb := HBoxContainer.new()
+			hb.name = "ctl"
+			hb.alignment = BoxContainer.ALIGNMENT_END
+			hb.add_theme_constant_override("separation", 6)
+			row.add_child(hb)
+			ctl = hb
+		else:
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			row.custom_minimum_size = Vector2(0, 52)
+			var lab_w := _row_label(str(r["label"]))
+			lab_w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lab_w.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(lab_w)
+			ctl = row
+		row.name = "row_" + str(r["key"])
+		box.add_child(row)
 
-		var minus: Button = _btn("−", r["minus"])
-		minus.position = Vector2(268, y)
-		panel.add_child(minus)
+		var minus: Button = _btn("−", r["minus"], 44.0)
+		ctl.add_child(minus)
 
 		var val := Label.new()
 		val.name = "val_" + str(r["key"])
 		val.text = str((r["value"] as Callable).call())
-		val.position = Vector2(332, y + 10)
-		val.size = Vector2(120, 34)
+		val.custom_minimum_size = Vector2(96, 44)
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		if font != null:
 			val.add_theme_font_override("font", font)
 		val.add_theme_font_size_override("font_size", 24)
 		val.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
-		panel.add_child(val)
+		ctl.add_child(val)
 
-		var plus: Button = _btn("+", r["plus"])
-		plus.position = Vector2(460, y)
-		panel.add_child(plus)
-		y += 62.0
+		var plus: Button = _btn("+", r["plus"], 44.0)
+		ctl.add_child(plus)
+
+	var foot := HBoxContainer.new()
+	foot.name = "foot"
+	foot.add_theme_constant_override("separation", 6)
+	box.add_child(foot)
 
 	var del := _btn("حذف البيانات من الجهاز", Callable(self, "_ask_delete"), 240.0)
 	del.name = "del_btn"
-	del.position = Vector2(12, y + 6)
-	panel.add_child(del)
+	del.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(del)
 	var close := _btn("إلغاء", Callable(self, "_close"), 120.0)
-	close.position = Vector2(262, y + 6)
-	panel.add_child(close)
+	foot.add_child(close)
+
+	# الرقم اللي بيحكم: هل اللوحة والمحتوى جوه الشاشة
+	var content_h: float = box.get_combined_minimum_size().y
+	# الطول يكبر ليدخل المحتوى، وبيتمرّر بس لو الشاشة نفسها أقصر
+	var want_h: float = clampf(content_h + 24.0, 392.0, vp.y * 0.92)
+	if not is_equal_approx(want_h, ph):
+		ph = want_h
+		panel.custom_minimum_size = Vector2(pw, ph)
+		panel.offset_left = -pw * 0.5
+		panel.offset_top = -ph * 0.5
+		panel.offset_right = pw * 0.5
+		panel.offset_bottom = ph * 0.5
+	var scroll_needed := content_h > ph
+	print("SETTINGS_PANEL w=", int(pw), " h=", int(ph), " viewport=", int(vp.x), "x", int(vp.y), " win=", DisplayServer.window_get_size(),
+		" content_h=", int(content_h), " scroll_needed=", scroll_needed,
+		" fits=", (pw <= vp.x and ph <= vp.y))
+func _row_label(t: String) -> Label:
+	var lab := Label.new()
+	lab.text = t
+	if font != null:
+		lab.add_theme_font_override("font", font)
+	lab.add_theme_font_size_override("font_size", 24)
+	lab.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
+	return lab
 
 
 var _del_stage := 0
@@ -120,7 +186,7 @@ var _del_stage := 0
 func _ask_delete() -> void:
 	# ٢٩-١٢: تأكيد مزدوج — ضغطة أولى تسأل، والتانية تمسح فعلًا.
 	_del_stage += 1
-	var b: Button = panel.get_node_or_null("del_btn")
+	var b: Button = panel.find_child("del_btn", true, false)
 	if _del_stage == 1:
 		print("ACCOUNT_DELETE stage=confirm1")
 		if b != null:
@@ -134,7 +200,7 @@ func _ask_delete() -> void:
 
 func _refresh() -> void:
 	for r in rows:
-		var val: Label = panel.get_node("val_" + str(r["key"]))
+		var val: Label = panel.find_child("val_" + str(r["key"]), true, false)
 		if val != null:
 			val.text = str((r["value"] as Callable).call())
 

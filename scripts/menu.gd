@@ -2562,7 +2562,7 @@ func _open_chest() -> void:
 		f.store_string(JSON.stringify({"last_open": now, "log": log_list}))
 		f.close()
 	print("CHEST log=", log_list)
-	_open_panel("store")
+	_open_panel("store", true)
 
 
 func _buy_char(cid: String, price: int) -> void:
@@ -2803,8 +2803,10 @@ func _panel_rows(kind: String) -> Array:
 const PRIVACY_URL := "https://awlami.pages.dev/privacy/"
 
 
-func _open_panel(kind: String) -> void:
-	Sfx.flat("ui/tab_switch" if _panel_layer != null else "ui/open")
+func _open_panel(kind: String, silent: bool = false) -> void:
+	# ٢٩-١٢ (main ١٢:٥٥): فتح الصندوق بينده نفس الدالة — وصوت التنقّل كان بيتحسب مع صوت الصندوق.
+	if not silent:
+		Sfx.flat("ui/tab_switch" if _panel_layer != null else "ui/open")
 	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
 	print("PANEL kind=", kind, " rows=", _panel_rows(kind).size())
 	# 27-12: كل زرار يطبع اسمه وعدد صفوفه — الفرق بين الشاشات يبقى برقم.
