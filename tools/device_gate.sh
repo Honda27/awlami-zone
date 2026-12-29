@@ -9,6 +9,24 @@ PKG="com.awlami.zone"
 mkdir -p "$OUT"
 adb wait-for-device
 adb shell input keyevent 82 >/dev/null 2>&1 || true
+# ٢٩-١٢: الـAPK اللي بيطلع من --export-debug مش موقّع، وأندرويد بيرفضه بـ
+# INSTALL_PARSE_FAILED_NO_CERTIFICATES. فبنوقّعه بمفتاح debug مؤقت قبل التركيب.
+if ! unzip -l "$APK" 2>/dev/null | grep -qE 'META-INF/[^ ]+\.(RSA|DSA|EC)$'; then
+  KS="$OUT/debug.keystore"
+  if [ ! -f "$KS" ]; then
+    keytool -genkeypair -keystore "$KS" -storepass android -keypass android \
+      -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+      -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || echo "GATE keytool_failed"
+  fi
+  APKSIGNER=$(command -v apksigner 2>/dev/null || ls /tmp/androidsdk/build-tools/*/apksigner 2>/dev/null | head -1)
+  if [ -n "$APKSIGNER" ]; then
+    "$APKSIGNER" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
+      --out "${APK%.apk}-signed.apk" "$APK" > "$OUT/sign.txt" 2>&1 && APK="${APK%.apk}-signed.apk"
+    echo "GATE signed_test_apk=$(basename "$APK")"
+  else
+    echo "GATE apksigner_not_found"
+  fi
+fi
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || { echo "DEVICE ok=false crash=install_failed"; exit 1; }
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n "$ACT" > "$OUT/start.txt" 2>&1 || true
