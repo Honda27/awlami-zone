@@ -22,14 +22,27 @@ func _load_boxes(path: String) -> Dictionary:
 	return d if typeof(d) == TYPE_DICTIONARY else {}
 
 
-func _load_openings() -> void:
-	var f := FileAccess.open("res://data/openings.json", FileAccess.READ)
-	if f == null:
-		return
-	var d = JSON.parse_string(f.get_as_text())
-	f.close()
-	if typeof(d) == TYPE_DICTIONARY:
-		_openings = d
+func _load_openings(asset: String = "") -> void:
+	# ٢٩-١٢: الملفات بقت ملف لكل أصل (openings_<asset>.json) — مش ملف واحد.
+	# الاسم من مسار الموديل: egy_small.glb → small
+	var key := asset.get_file().get_basename()
+	if key.begins_with("egy_"):
+		key = key.substr(4)
+	var paths: Array = []
+	if key != "":
+		paths.append("res://data/openings_" + key + ".json")
+	paths.append("res://data/openings.json")
+	for p in paths:
+		var f := FileAccess.open(p, FileAccess.READ)
+		if f == null:
+			continue
+		var d = JSON.parse_string(f.get_as_text())
+		f.close()
+		if typeof(d) == TYPE_DICTIONARY:
+			_openings = d
+			print("OPENINGS loaded=", String(p).get_file(), " asset=", key)
+			return
+	print("OPENINGS none asset=", key)
 
 
 func _full_xform(node: Node3D, root: Node) -> Transform3D:
@@ -181,21 +194,22 @@ func make_walk_house() -> void:
 		return float(H.game.height_at(x, z)) if H.game != null else 0.0
 	# حول الساحة ٢ (٣٧٨٫٢ ، −٧٣٫٨) — ٦ بيوت صغيرة + ٣ متوسطة + مخزن + عمارة.
 	var plan := [
-		["res://models/egy_small.glb", "res://data/colliders_small.json", Vector3(392, 0, -86), 0.0, true],
-		["res://models/egy_small.glb", "res://data/colliders_small.json", Vector3(392, 0, -74), PI * 0.5, true],
-		["res://models/egy_small.glb", "res://data/colliders_small.json", Vector3(392, 0, -62), PI, true],
-		["res://models/egy_small.glb", "res://data/colliders_small.json", Vector3(364, 0, -86), 0.0, true],
-		["res://models/egy_small.glb", "res://data/colliders_small.json", Vector3(364, 0, -62), PI, true],
-		["res://models/egy_residential.glb", "res://data/colliders_residential.json", Vector3(352, 0, -86), 0.0, false],
-		["res://models/egy_large.glb", "res://data/colliders_large.json", Vector3(352, 0, -62), PI, false],
-		["res://models/egy_warehouse.glb", "res://data/colliders_warehouse.json", Vector3(378, 0, -95), 0.0, false],
-		["res://models/egy_tower.glb", "res://data/colliders_tower.json", Vector3(400, 0, -74), -PI * 0.5, false],
-		["res://models/egy_souq.glb", "res://data/colliders_souq.json", Vector3(378, 0, -50), 0.0, false],
-		["res://models/egy_clinic.glb", "res://data/colliders_clinic.json", Vector3(364, 0, -50), 0.0, false],
-		["res://models/egy_station.glb", "res://data/colliders_station.json", Vector3(352, 0, -74), -PI * 0.5, false],
-		["res://models/egy_mosque.glb", "res://data/colliders_mosque.json", Vector3(392, 0, -50), PI, false],
+		["res://models/buildings/awlamy/egy_small.glb", "res://data/colliders_small.json", Vector3(392, 0, -86), 0.0, true],
+		["res://models/buildings/awlamy/egy_small.glb", "res://data/colliders_small.json", Vector3(392, 0, -74), PI * 0.5, true],
+		["res://models/buildings/awlamy/egy_small.glb", "res://data/colliders_small.json", Vector3(392, 0, -62), PI, true],
+		["res://models/buildings/awlamy/egy_small.glb", "res://data/colliders_small.json", Vector3(364, 0, -86), 0.0, true],
+		["res://models/buildings/awlamy/egy_small.glb", "res://data/colliders_small.json", Vector3(364, 0, -62), PI, true],
+		["res://models/buildings/awlamy/egy_residential.glb", "res://data/colliders_residential.json", Vector3(352, 0, -86), 0.0, false],
+		["res://models/buildings/awlamy/egy_large.glb", "res://data/colliders_large.json", Vector3(352, 0, -62), PI, false],
+		["res://models/buildings/awlamy/egy_warehouse.glb", "res://data/colliders_warehouse.json", Vector3(378, 0, -95), 0.0, false],
+		["res://models/buildings/awlamy/egy_tower.glb", "res://data/colliders_tower.json", Vector3(400, 0, -74), -PI * 0.5, false],
+		["res://models/buildings/awlamy/egy_souq.glb", "res://data/colliders_souq.json", Vector3(378, 0, -50), 0.0, false],
+		["res://models/buildings/awlamy/egy_clinic.glb", "res://data/colliders_clinic.json", Vector3(364, 0, -50), 0.0, false],
+		["res://models/buildings/awlamy/egy_station.glb", "res://data/colliders_station.json", Vector3(352, 0, -74), -PI * 0.5, false],
+		["res://models/buildings/awlamy/egy_mosque.glb", "res://data/colliders_mosque.json", Vector3(392, 0, -50), PI, false],
 	]
 	for p in plan:
+		_load_openings(String(p[0]))
 		var pos: Vector3 = p[2]
 		pos.y = gy.call(pos.x, pos.z)
 		_place(p[0], p[1], pos, p[3], p[4])

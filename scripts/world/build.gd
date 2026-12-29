@@ -175,6 +175,12 @@ func run(g):
 	if _egy_fail == 0 and not OS.get_cmdline_user_args().has("--caravanserai"):
 		var _sp = load("res://scripts/world/street_props.gd").new(H)
 		await _step("street_props", _sp.make_street_props)
+	# ٢٩-١٢ (main ٠٢:١٥): مبانٍ أولامي الـ٩ (egy_small … egy_mosque) بكوليدر صريح من
+	# data/colliders_*.json — مسار walk_house.gd كان موجود ومش بيتنادى من أي مكان.
+	# الفلاچ --awlamy عشان يبان في القياس الأول قبل ما يبقى افتراضي.
+	if OS.get_cmdline_user_args().has("--awlamy") and _egy_fail == 0:
+		var _wh = load("res://scripts/world/walk_house.gd").new(H)
+		await _step("walk_house", _wh.make_walk_house)
 	await _step("make_horizon", H._scenery.make_horizon)
 	await _step("far_mountains", H._scenery.make_far_mountains)
 	# 24-12: مع --housemodels بنبني البيوت كمان حتى لو البلدة اتحملت (عشان نشوف مبانٍ حقيقية).

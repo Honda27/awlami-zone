@@ -3465,6 +3465,34 @@ func make_egypt_town() -> void:
 			protos.erase(nm6)
 		# ٢٨-١٢ (main ٩:١٨): MultiMesh مالهوش أي كوليدر — اللاعب كان بيمشي جوّه البيوت.
 		# صندوق لكل نسخة من AABB الميش الحقيقي.
+		# ٢٩-١٢ (main ٠٢:١٥): كوليدر صريح لو موجود للأصل — الجدران بفتحاتها بدل صندوق
+		# AABB مصمت واحد (اللي بيمنع دخول أي مبنى). الرجوع لـAABB بس لما مفيش بيانات.
+		var _explicit := _explicit_collider_path(nm6)
+		if _explicit != "":
+			var _cj := _load_collider_boxes(_explicit)
+			if not _cj.is_empty():
+				var _eb := StaticBody3D.new()
+				_eb.name = "EgyColX_" + nm6
+				_eb.collision_layer = 1
+				_eb.collision_mask = 0
+				H.add_child(_eb)
+				var _nx := 0
+				for _bi in arr6.size():
+					var _xfx: Transform3D = arr6[_bi]
+					for _bx in _cj:
+						var _szx := Vector3(absf(float(_bx[1]) - float(_bx[0])), absf(float(_bx[3]) - float(_bx[2])), absf(float(_bx[5]) - float(_bx[4])))
+						if _szx.x <= 0.001 or _szx.y <= 0.001 or _szx.z <= 0.001:
+							continue
+						var _bsx := BoxShape3D.new()
+						_bsx.size = _szx
+						var _csx := CollisionShape3D.new()
+						_csx.shape = _bsx
+						var _local := Vector3(float(_bx[0]) + _szx.x * 0.5, float(_bx[2]) + _szx.y * 0.5, float(_bx[4]) + _szx.z * 0.5)
+						_csx.transform = Transform3D(_xfx.basis.orthonormalized(), _xfx * _local)
+						_eb.add_child(_csx)
+						_nx += 1
+				print("EGY_COLLISION_EXPLICIT model=", nm6, " file=", _explicit.get_file(), " shapes=", _nx, " instances=", arr6.size())
+				continue
 		var _bb: AABB = merged.get_aabb()
 		var _body := StaticBody3D.new()
 		_body.name = "EgyCol_" + nm6
@@ -4128,3 +4156,31 @@ func _draw_line(img: Image, n: int, lim: float, x0: float, z0: float, x1: float,
 				var qz: int = pz + dy
 				if qx >= 0 and qx < n and qz >= 0 and qz < n:
 					img.set_pixel(qx, qz, Color(1, 1, 1))
+
+
+# ٢٩-١٢: مسار كوليدر صريح للأصل لو موجود — data/colliders_<asset>.json
+func _explicit_collider_path(asset: String) -> String:
+	var key := asset
+	if key.begins_with("egy-"):
+		key = key.substr(4)
+	if key.begins_with("egy_"):
+		key = key.substr(4)
+	key = key.replace("-0", "").replace("-", "_")
+	var p := "res://data/colliders_" + key + ".json"
+	if FileAccess.file_exists(p):
+		return p
+	return ""
+
+
+func _load_collider_boxes(path: String) -> Array:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return []
+	var d = JSON.parse_string(f.get_as_text())
+	f.close()
+	var out: Array = []
+	if typeof(d) == TYPE_DICTIONARY:
+		for b in (d.get("boxes", []) as Array):
+			if b.has("box"):
+				out.append(b["box"])
+	return out
