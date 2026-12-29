@@ -2396,8 +2396,10 @@ func _make_lobby_rail(root: Control) -> void:
 	var rail := VBoxContainer.new()
 	rail.anchor_left = 1.0
 	rail.anchor_right = 1.0
-	rail.anchor_top = 0.20
-	rail.anchor_bottom = 0.20
+	# ٢٩-١٢: العمود كان بينتهي عند ٤١١ و«ابدأ المباراة» بيبدأ ٣٩٨ ⇒ «الخصوصية» مقطوعة.
+	# اترفع لـ٧٤ ⇒ ٧٤+٣١٦ = ٣٩٠، فاضل ٨ بكسل قبل الدوك.
+	rail.anchor_top = 0.157
+	rail.anchor_bottom = 0.157
 	rail.offset_left = -150
 	rail.offset_right = -6
 	rail.grow_horizontal = Control.GROW_DIRECTION_BEGIN
