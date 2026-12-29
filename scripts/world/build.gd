@@ -216,6 +216,10 @@ func run(g):
 		# ٢٩-١٢ (main ١٠:٢٥): المكتبة **مش بتتشال**. بتحمّل على مراحل والفريمات بتترسم
 		# وهي بتتحمّل (كل ٢٠ عنصر بيسلّم الفريم). --kit معناه «حمّلها دلوقتي» مش «شيلها».
 		await _step("kit_assets", _kit_mod.make_kit)
+		if OS.get_cmdline_user_args().has("--ncount"):
+			await _step("nodecount", _kit_mod.nodecount)
+			H.game.get_tree().quit()
+			return
 		if OS.get_cmdline_user_args().has("--gtest"):
 			await _step("gtest", _kit_mod.gtest)
 			H.game.get_tree().quit()

@@ -736,6 +736,47 @@ func gtest() -> void:
 		(nd2 as Node3D).visible = true
 
 
+# ٢٩-١٢ (main ١٠:٤٣): عدّ العقد — مين اللي بيعمل ٢٦ ألف عقدة.
+func nodecount() -> void:
+	var total := 0
+	var tops: Array = []
+	var _host: Node = H.game
+	for ch in H.game.get_children():
+		if str(ch.name) == "World":
+			_host = ch
+	for ch in _host.get_children():
+		var n := 1 + _count_nodes(ch)
+		total += n
+		tops.append({"n": str(ch.name), "c": n})
+	tops.sort_custom(func(a, b): return int(a["c"]) > int(b["c"]))
+	print("NODES total=%d children_of_world=%d" % [total + 1, H.game.get_child_count()])
+	for i in mini(tops.size(), 15):
+		var t: Dictionary = tops[i]
+		print("NODES_TOP %d name=%s count=%d" % [i, t["n"], t["c"]])
+	var mm := 0
+	var mi := 0
+	var other := 0
+	_type_count(H.game, mm, mi, other)
+
+
+func _type_count(n: Node, mm: int, mi: int, other: int) -> void:
+	for c2 in n.get_children():
+		if c2 is MultiMeshInstance3D:
+			mm += 1
+		elif c2 is MeshInstance3D:
+			mi += 1
+		else:
+			other += 1
+		_type_count(c2, mm, mi, other)
+
+
+func _count_nodes(n: Node) -> int:
+	var c := 0
+	for ch in n.get_children():
+		c += 1 + _count_nodes(ch)
+	return c
+
+
 func make_kit() -> void:
 	_tick_n = 0
 	if OS.get_cmdline_user_args().has("--kitmeasure"):

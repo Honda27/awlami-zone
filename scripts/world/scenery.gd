@@ -3698,20 +3698,39 @@ func make_egypt_town() -> void:
 		_body.collision_layer = 1
 		_body.collision_mask = 0
 		H.add_child(_body)
+		# ٢٩-١٢ (main ١٠:٤٣): كان CollisionShape3D لكل نسخة (٢٥٦ عقدة للمبنى الواحد،
+		# ~١٫٨ ألف عقدة للبلدة). دلوقتي شكل واحد مجمّع (ConcavePolygon) لكل موديل.
 		var _nsh := 0
 		var _szrep := Vector3.ZERO
+		var _faces := PackedVector3Array()
 		for _i2 in arr6.size():
 			var _xf2: Transform3D = arr6[_i2]
 			var _sc3: Vector3 = _xf2.basis.get_scale()
 			var _bs := BoxShape3D.new()
 			_bs.size = Vector3(absf(_bb.size.x * _sc3.x), absf(_bb.size.y * _sc3.y), absf(_bb.size.z * _sc3.z))
 			_szrep = _bs.size
-			var _cs := CollisionShape3D.new()
-			_cs.shape = _bs
-			_cs.transform = Transform3D(_xf2.basis.orthonormalized(), _xf2 * _bb.get_center())
-			_body.add_child(_cs)
+			var _ctr: Vector3 = _xf2 * _bb.get_center()
+			var _h: Vector3 = _bs.size * 0.5
+			var _c8: Array = []
+			for _sx in [-1.0, 1.0]:
+				for _sy in [-1.0, 1.0]:
+					for _sz in [-1.0, 1.0]:
+						_c8.append(_ctr + Vector3(_h.x * _sx, _h.y * _sy, _h.z * _sz))
+			var _quads := [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]
+			for _q in _quads:
+				var a: Vector3 = _c8[int(_q[0])]
+				var b: Vector3 = _c8[int(_q[1])]
+				var c: Vector3 = _c8[int(_q[2])]
+				var d: Vector3 = _c8[int(_q[3])]
+				_faces.append_array(PackedVector3Array([a, b, c, a, c, d]))
 			_nsh += 1
-		print("EGY_COLLISION model=", nm6, " has_body=true shapes=", _nsh, " size=", _szrep, " instances=", arr6.size())
+		if _faces.size() > 0:
+			var _cshape := ConcavePolygonShape3D.new()
+			_cshape.set_faces(_faces)
+			var _cs2 := CollisionShape3D.new()
+			_cs2.shape = _cshape
+			_body.add_child(_cs2)
+		print("EGY_COLLISION model=", nm6, " has_body=true shapes=1 boxes_merged=", _nsh, " faces=", _faces.size() / 3, " size=", _szrep, " instances=", arr6.size())
 	# ٢٨-١٢ (main ٩:٣٣): المعالم والأبواب كانت ١٢١٥ نود منفصل — بقت MultiMesh لكل أصل.
 	var _mgroups: Array = []
 	var _mkey: Dictionary = {}
@@ -3768,17 +3787,33 @@ func make_egypt_town() -> void:
 		_gbody.collision_layer = 1
 		_gbody.collision_mask = 0
 		H.add_child(_gbody)
+		# ٢٩-١٢ (main ١٠:٤٣): نفس دمج الكوليدر — شكل واحد لكل أصل بدل عقدة لكل نسخة.
 		var _gsh := 0
+		var _gfaces := PackedVector3Array()
 		for _gj2 in _garr.size():
 			var _xf3: Transform3D = _garr[_gj2] as Transform3D
 			var _sc4: Vector3 = _xf3.basis.get_scale()
-			var _bs3 := BoxShape3D.new()
-			_bs3.size = Vector3(absf(_gbb.size.x * _sc4.x), absf(_gbb.size.y * _sc4.y), absf(_gbb.size.z * _sc4.z))
-			var _cs3 := CollisionShape3D.new()
-			_cs3.shape = _bs3
-			_cs3.transform = Transform3D(_xf3.basis.orthonormalized(), _xf3 * _gbb.get_center())
-			_gbody.add_child(_cs3)
+			var _ctr2: Vector3 = _xf3 * _gbb.get_center()
+			var _h2 := Vector3(absf(_gbb.size.x * _sc4.x), absf(_gbb.size.y * _sc4.y), absf(_gbb.size.z * _sc4.z)) * 0.5
+			var _c9: Array = []
+			for _sx2 in [-1.0, 1.0]:
+				for _sy2 in [-1.0, 1.0]:
+					for _sz2 in [-1.0, 1.0]:
+						_c9.append(_ctr2 + Vector3(_h2.x * _sx2, _h2.y * _sy2, _h2.z * _sz2))
+			var _qs := [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]
+			for _q2 in _qs:
+				var a2: Vector3 = _c9[int(_q2[0])]
+				var b2: Vector3 = _c9[int(_q2[1])]
+				var c2: Vector3 = _c9[int(_q2[2])]
+				var d2: Vector3 = _c9[int(_q2[3])]
+				_gfaces.append_array(PackedVector3Array([a2, b2, c2, a2, c2, d2]))
 			_gsh += 1
+		if _gfaces.size() > 0:
+			var _gcs := ConcavePolygonShape3D.new()
+			_gcs.set_faces(_gfaces)
+			var _gcsn := CollisionShape3D.new()
+			_gcsn.shape = _gcs
+			_gbody.add_child(_gcsn)
 		print("EGY_COLLISION model=mark_", _madded, " has_body=true shapes=", _gsh)
 	# ٢٨-١٢ (main ١٨:٥٣): نفس الحاجة للمعالم — بعد ما الـMultiMesh خد الميش، النود يتحرر.
 	specials.clear()
