@@ -105,9 +105,31 @@ func _build() -> void:
 		panel.add_child(plus)
 		y += 62.0
 
+	var del := _btn("حذف الحساب", Callable(self, "_ask_delete"), 160.0)
+	del.name = "del_btn"
+	del.position = Vector2(12, y + 6)
+	panel.add_child(del)
 	var close := _btn("قريب", Callable(self, "_close"), 200.0)
 	close.position = Vector2(180, y + 6)
 	panel.add_child(close)
+
+
+var _del_stage := 0
+
+
+func _ask_delete() -> void:
+	# ٢٩-١٢: تأكيد مزدوج — ضغطة أولى تسأل، والتانية تمسح فعلًا.
+	_del_stage += 1
+	var b: Button = panel.get_node_or_null("del_btn")
+	if _del_stage == 1:
+		print("ACCOUNT_DELETE stage=confirm1")
+		if b != null:
+			b.text = "متأكد؟ اضغط تاني"
+		return
+	print("ACCOUNT_DELETE stage=confirm2")
+	SaveSystem.delete_account()
+	_del_stage = 0
+	_close()
 
 
 func _refresh() -> void:

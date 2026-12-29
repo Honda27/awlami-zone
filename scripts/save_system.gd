@@ -258,3 +258,44 @@ func _ready() -> void:
 	# ٢٩-١٢: تحميل المخطط + ترحيل الرصيد القديم مرة واحدة عند الإقلاع.
 	load_schema()
 	migrate_from_legacy()
+
+
+func delete_account() -> bool:
+	# ٢٩-١٢: حذف الحساب — شرط Google Play. بيمسح مجلد الحفظ كله recursive
+	# (بما فيه slot_N.tmp اللي بيفضل لو الـrename فشل) + الملفات القديمة.
+	var removed := 0
+	var dirs := ["user://saves"]
+	for d in dirs:
+		removed += _rm_tree(d)
+	for f in ["user://awlami_points.json", "user://awlami_chest.json",
+			"user://awlami_missions.json", "user://awlami_missions_day.json",
+			"user://awlami_missions_week.json", "user://awlami_missions_season.json",
+			"user://economy.json", "user://settings.cfg", "user://net_last.json"]:
+		if FileAccess.file_exists(f):
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(f)) == OK:
+				removed += 1
+	_wallet_cache = {}
+	_wallet_loaded = false
+	print("ACCOUNT_DELETE ok=", removed > 0, " files_removed=", removed)
+	return removed > 0
+
+
+func _rm_tree(path: String) -> int:
+	var n := 0
+	var d := DirAccess.open(path)
+	if d == null:
+		return 0
+	d.list_dir_begin()
+	var name := d.get_next()
+	while name != "":
+		var full := path.path_join(name)
+		if d.current_is_dir():
+			n += _rm_tree(full)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(full))
+		else:
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(full)) == OK:
+				n += 1
+		name = d.get_next()
+	d.list_dir_end()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return n
