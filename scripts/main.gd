@@ -1990,6 +1990,8 @@ func _ready():
 	RunLog.boot()
 	call_deferred("_show_prev_log")
 	print("BUILD_TAG ", BuildTag.TAG)
+	# ٢٩-١٢: موديول التحليلات المحلي (٢٢) — بلا شبكة، بيكتب أحداث محلية بس.
+	Analytics.start()
 	# ٢٩-١٢: إعدادات الدائرة من الملف قبل أي استخدام لـRADII
 	_load_zone_cfg()
 	zone_radius = float(RADII[0])

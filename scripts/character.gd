@@ -693,11 +693,16 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		_buzz(45 if amount < 20.0 else 80, "hurt")
 		if amount > 0.0:
 			Sfx.hurt(amount >= 20.0)
+			# ٢٩-١٢: موديول الاهتزاز (٢١) — نداء واحد، الأرقام في data/haptics.json
+			if amount > 0.0:
+				Haptics.fire("hit_taken")
 	last_hit_head = head
 	# 22-12: أرقام الضرر وعلامة الإصابة — بتتنادى من مسار الطلق الحقيقي
 	if attacker != null and attacker != self and game != null and game.hud != null and attacker == game.player:
 		var killed_now: bool = hp <= 0.0
 		game.hud.hit_number(amount, head, killed_now)
+		if killed_now:
+			Haptics.fire("kill")
 	if rig:
 		rig.flash()
 	on_hurt(attacker)
