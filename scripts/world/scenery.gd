@@ -176,6 +176,11 @@ func make_far_mountains() -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(mi)
+	# ٢٩-١٢ (main): قياس البحيرة — مساحة مستوي مية كبير كان بيحجب الشاشة.
+	var _la: AABB = mi.mesh.get_aabb() if mi.mesh != null else AABB()
+	print("LAKEWATER size_m=", snappedf(_la.size.x, 0.1), "x", snappedf(_la.size.z, 0.1),
+		" center=", snappedf(mi.position.x, 0.1), ",", snappedf(mi.position.y, 0.1), ",", snappedf(mi.position.z, 0.1),
+		" surface_y=", snappedf(mi.position.y, 0.1), " radius=", snappedf(_la.size.x * 0.5, 0.1))
 	print("FARMT dem=", FAR_DEM_N, " grid=", FAR_N, " quads=", quads, " verts=", mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), " min=", snappedf(mn, 0.1), " max=", snappedf(mx, 0.1), " span_m=", int(FAR_SPAN))
 
 
