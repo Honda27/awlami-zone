@@ -3239,6 +3239,8 @@ func _frame_time_tick(delta: float) -> void:
 		_ft_sum = 0.0
 
 
+var _loot_queue: Array = []
+var _loot_budget := 400
 var _coll_done := false
 var _rss_tick_last := 0
 var _rss_tick_n := 0
@@ -3246,6 +3248,17 @@ var _rss_tick_n := 0
 
 func _process(delta):
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
+	# ٢٩-١٢: تفريغ طابور اللوت — ٤٠٠ في الفريم بدل ٨٤١٨ مرة واحدة.
+	if _loot_queue.size() > 0:
+		var _n := 0
+		while _n < _loot_budget and _loot_queue.size() > 0:
+			var it: Array = _loot_queue.pop_front()
+			_add_loot(it[0], it[1])
+			_n += 1
+		if _loot_queue.size() == 0:
+			print("LOOT_DONE loot=", loot.size(),
+				" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0),
+				" rss_mb=", _proc_kb("VmRSS"), " peak_mb=", _proc_kb("VmHWM"))
 	# شرط التشغيل: --collshapes بس. عدّ النودز مقابل الموارد الفريدة.
 	if OS.get_cmdline_user_args().has("--collshapes") and not _coll_done and get_tree() != null and _proc_kb("VmRSS") > 1500:
 		_coll_done = true
@@ -5606,11 +5619,17 @@ func _scatter_loot():
 	# 23-12 (#23 دفعة 1): الدفعة الأولى بتنزل في اللوت كمان، مش بس في التدقيق
 	kinds += ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant"]
 	kinds += ["ammo_556", "ammo_762", "ammo_9mm", "ammo_45", "ammo_12g", "ammo_300", "ammo_50", "ammo_40mm", "ammo_60mm", "ammo_arrow", "ammo_flare", "ammo_4570"]
-	for s in house_spots:
+	# ٢٩-١٢ (main ١:٠٥): اللوت كان بيتولد كله مرة واحدة (٨٤١٨) واللاعب في الهوا.
+	# بقى طابور بيتفرّغ على دفعات في _process — نفس العدد، نفس المواضع، بس موزّع.
+	_loot_queue.clear()
+	for s2 in house_spots:
 		for i in 3:
-			_add_loot(kinds.pick_random(), s + Vector3(-2.5 + i * 2.5, 0, 1.0))
+			_loot_queue.append([kinds.pick_random(), s2 + Vector3(-2.5 + i * 2.5, 0, 1.0)])
 	for i in 45:
-		_add_loot(kinds.pick_random(), random_ground_point(Vector2.ZERO, HALF * 1.2))
+		_loot_queue.append([kinds.pick_random(), random_ground_point(Vector2.ZERO, HALF * 1.2)])
+	print("LOOT_QUEUE total=", _loot_queue.size(), " per_frame=", _loot_budget,
+		" vid_mb=", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0),
+		" rss_mb=", _proc_kb("VmRSS"))
 	# 23-12 (#23): تدقيق الدفعة الأولى — كل نوع: الاسم + الرندر + الإضافة + الالتقاط
 	if OS.get_cmdline_user_args().has("--items"):
 		var batch := ["akm", "m416", "scarl", "g36c", "qbz95", "ace32", "beryl", "mutant",
