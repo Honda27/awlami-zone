@@ -12,6 +12,7 @@ const LootMod = preload("res://scripts/world/loot.gd")
 const RoadsMod = preload("res://scripts/world/roads.gd")
 const CityMod = preload("res://scripts/world/city.gd")
 const InteriorMod = preload("res://scripts/world/interior.gd")
+const KitMod = preload("res://scripts/world/kit_assets.gd")
 var H = null
 
 
@@ -157,6 +158,7 @@ func run(g):
 	H._roads = H.RoadsMod.new(H)
 	H._city = H.CityMod.new(H)
 	H._interior = InteriorMod.new(H)
+	var _kit_mod = KitMod.new(H)
 	var _bt0 := Time.get_ticks_msec()
 	H.game = g
 	H.pick_map_variant()
@@ -211,6 +213,15 @@ func run(g):
 		var _tp = load("res://scripts/world/town_props.gd").new()
 		_tp.H = H
 		await _step("town_props", _tp.make_town_props)
+		# ٢٩-١٢ (main ٨:٠٦): توصيل أصول القرية (٤٧٧) والمركبات (١٠٤) اللي كانت على الديسك.
+		await _step("kit_assets", _kit_mod.make_kit)
+		if OS.get_cmdline_user_args().has("--kitshot"):
+			await _kit_mod.shot_town()
+			H.game.get_tree().quit()
+			return
+		if OS.get_cmdline_user_args().has("--kitonly"):
+			H.game.get_tree().quit()
+			return
 	# ٢٨-١٢ (main ١٩:٢٢): الملف كان موجود ومش بيتنادى من أي حتة — بقى خطوة.
 	if _egy_fail == 0 and not OS.get_cmdline_user_args().has("--caravanserai"):
 		var _sp = load("res://scripts/world/street_props.gd").new(H)

@@ -6,6 +6,8 @@ var H = null
 var house_center := Vector3.ZERO
 # ٢٩-١٢ (main ٣:٣٩): ظل التلامس — كل بيت بيسجّل مسقطه هنا، والبناء بيتم مرة واحدة.
 var _cs: Array = []
+var _cs_house := 0
+var _cs_boulder := 0
 var _fac_b := 0
 var _fac_door := 0
 var _fac_win := 0
@@ -15,6 +17,9 @@ var _fac_tex := false
 var _door_total := 0
 var _door_open := 0
 var _door_closed := 0
+# ٢٩-١٢ (main ٧:١٩): الأثاث — بوكسات متطابقة بقت قطع حقيقية، ميش واحد لكل نوع.
+var _fur: Dictionary = {}
+var _fur_total := 0
 # ٢٩-١٢ (main ٣:٥٤): الشبابيك مش هتتبني فرد فرد — ميش واحد و MultiMesh.
 var _wq_glass: Array = []
 var _wq_frame: Array = []
@@ -65,6 +70,20 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, solid: boo
 	return mi
 
 
+func cs_add(cx: float, cz: float, w: float, d: float, gy: float) -> void:
+	# ٢٩-١٢ (main ٧:٣٤): نفس ظل التلامس للصخور — بتتنده من scenery بعد ما الصخور تتوزع.
+	_cs.append([cx, gy, cz, w, d])
+	_cs_boulder += 1
+
+
+func rebuild_contact_shadows() -> void:
+	var old: Node = H.get_node_or_null("contact_shadows")
+	if old != null:
+		H.remove_child(old)
+		old.free()
+	build_contact_shadows()
+
+
 func build_contact_shadows() -> void:
 	# ٢٩-١٢ (main ٣:٣٩): «مفيش ظل تلامس تحت الصناديق على الطريق — بتبان مرسومة فوق الأرض».
 	# SSAO في env.gd شغّال (ssao_enabled=true، نصف قطر ١٫٤ م) بس تأثيره على أرض
@@ -110,7 +129,7 @@ func build_contact_shadows() -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	H.add_child(mi)
-	print("CONTACT_SHADOW quads=", _cs.size(), " spread_m=3.0 alpha=0.62 tris=", _cs.size() * 2, " ssao_needed=0")
+	print("CONTACT_SHADOW quads=", _cs.size(), " houses=", _cs_house, " boulders=", _cs_boulder, " spread_m=3.0 alpha=0.62 tris=", _cs.size() * 2, " ssao_needed=0")
 
 
 func make_demo_house() -> void:
@@ -475,10 +494,14 @@ func make_template_houses() -> void:
 	var _avg := 0.0
 	if n > 0:
 		_avg = float(_tot) / float(n)
-	build_contact_shadows()
+	rebuild_contact_shadows()
 	build_window_multimesh()
 	print("FACADE buildings=", _fac_b, " doors_total=", _fac_door, " windows_total=", _fac_win, " win_per_building=", snappedf(float(_fac_win) / float(maxi(_fac_b, 1)), 0.1), " min6_ok=", _fac_win >= _fac_b * 6, " mat=", _fac_mat, " textured=", _fac_tex)
-	print("DOOR_STATE total=", _door_total, " open=", _door_open, " closed=", _door_closed, " open_pct=", snappedf(100.0 * float(_door_open) / float(maxi(_door_total, 1)), 0.1), " collider_on_leaf=0")
+	print("DOOR_STATE_BORN total=", _door_total, " open=", _door_open, " closed=", _door_closed, " open_pct=", snappedf(100.0 * float(_door_open) / float(maxi(_door_total, 1)), 0.1), " src=creation_counters")
+	scan_door_state()
+	build_furniture_multimesh()
+	scan_furniture()
+	scan_stairs()
 	print("TPL_HOUSES built=", n, " spots=", H.game.house_spots.size(), " skip_road=", skip_road, " skip_on_building=", skip_building, " skip_spacing=", skip_spacing, " replaced=", replaced, " hidden_vis=", hidden_vis, " facades_left=", _vlist.size() - hidden_vis, " min_spacing=", _min_sp, " faces_each=204 total_ms=", _tot, " avg_ms_per_house=", snappedf(_avg, 0.01), " est_full_1354_ms=", int(_avg * 1354.0))
 
 func place_sketchfab_buildings() -> void:
@@ -620,6 +643,112 @@ const TYPE_PRESETS := {
 }
 
 
+func scan_stairs() -> void:
+	# ٢٩-١٢ (main ٧:٢١): السلالم في البلدة الحقيقية — مش في بيت البروب.
+	# قياسين: (١) هندسة الكوليدر من الشجرة (زاوية الميل وطول المنحدر ⇒ الصعود المحسوب)،
+	# (٢) أشعة على طول المنحدر تبدأ فوقه بـ٠٫٦ م وتخلص تحته بـ١٫٢ م (مش ٣ م) عشان
+	# أول حاجة تتلاقى هي المنحدر نفسه مش بلاطة الدور.
+	var houses := 0
+	var with_ramp := 0
+	var with_shape := 0
+	var sampled := 0
+	var mono := 0
+	var ang_sum := 0.0
+	var rise_sum := 0.0
+	var ray_ok := 0
+	var span_sum := 0.0
+	var spc: PhysicsDirectSpaceState3D = H.get_world_3d().direct_space_state
+	for hn in H.find_children("TplHouse_*", "Node3D", true, false):
+		houses += 1
+		var ramp: Node3D = null
+		for ch in (hn as Node3D).get_children():
+			if str(ch.name) == "StairRamp":
+				ramp = ch as Node3D
+				break
+		if ramp == null:
+			continue
+		with_ramp += 1
+		var shp: BoxShape3D = null
+		for ch2 in ramp.get_children():
+			if ch2 is CollisionShape3D and (ch2 as CollisionShape3D).shape is BoxShape3D:
+				shp = (ch2 as CollisionShape3D).shape as BoxShape3D
+				break
+		if shp == null:
+			continue
+		with_shape += 1
+		if sampled >= 12:
+			continue
+		sampled += 1
+		var ang: float = absf(ramp.rotation.x)
+		ang_sum += rad_to_deg(ang)
+		rise_sum += shp.size.z * sin(ang)
+		var xf: Transform3D = ramp.global_transform
+		var axis: Vector3 = xf.basis.z.normalized()
+		var half: float = shp.size.z * 0.5
+		var prev := -1e9
+		var ok := true
+		var n_hit := 0
+		var dir_sign := 0.0
+		var first_y := 0.0
+		var last_y := 0.0
+		for k in 5:
+			var t: float = -1.0 + 0.5 * float(k)
+			var pt: Vector3 = xf.origin + axis * (half * t)
+			var q := PhysicsRayQueryParameters3D.create(pt + Vector3(0, 0.6, 0), pt - Vector3(0, 1.2, 0))
+			var r: Dictionary = spc.intersect_ray(q)
+			if r.is_empty():
+				ok = false
+				continue
+			var hy: float = (r["position"] as Vector3).y
+			n_hit += 1
+			# ٢٩-١٢ (main ٧:٢٣): محور المنحدر +z بيشاور **لتحت** (axis.y=-0.684)،
+			# فالصعود بيتقاس عكسه. المعيار: تغيّر أحادي في اتجاه واحد بفرق ≥ ٠٫٠٢ م.
+			if k == 1:
+				dir_sign = signf(hy - prev)
+			elif k > 1:
+				if dir_sign == 0.0 or (hy - prev) * dir_sign < 0.02:
+					ok = false
+			if k == 0:
+				first_y = hy
+			last_y = hy
+			prev = hy
+		if ok and n_hit >= 4:
+			ray_ok += 1
+			span_sum += absf(last_y - first_y)
+	print("STAIRS_TOWN houses=", houses, " with_ramp=", with_ramp, " with_shape=", with_shape, " sampled=", sampled, " ray_ok=", ray_ok, " avg_angle_deg=", snappedf(ang_sum / float(maxi(sampled, 1)), 0.1), " avg_rise_m=", snappedf(rise_sum / float(maxi(sampled, 1)), 0.01), " avg_ray_span_m=", snappedf(span_sum / float(maxi(ray_ok, 1)), 0.01), " src=tree+physics_ray")
+
+
+func scan_door_state() -> void:
+	# ٢٩-١٢ (main ٦:١٩): «collider_on_leaf=0» كان **نص ثابت** في الـprint — مش قياس.
+	# اتشال. القياس الحقيقي هنا: بنمشي الشجرة، بنلاقي الضلفة بالاسم، بنقرا زاوية
+	# الدوران من النود نفسها، وبنشوف هل تحتها StaticBody3D ولا لأ.
+	var tot := 0
+	var open_n := 0
+	var closed_n := 0
+	var col := 0
+	var deg_sum := 0.0
+	var deg_min := 999.0
+	var deg_max := -999.0
+	for nd in H.find_children("*", "Node3D", true, false):
+		var nm := str((nd as Node3D).name)
+		if not (nm.begins_with("DoorLeaf_") or nm.begins_with("RoomLeaf_")):
+			continue
+		tot += 1
+		var d: float = absf((nd as Node3D).rotation_degrees.y)
+		deg_sum += d
+		deg_min = minf(deg_min, d)
+		deg_max = maxf(deg_max, d)
+		if d > 10.0:
+			open_n += 1
+		else:
+			closed_n += 1
+		for ch in (nd as Node3D).get_children():
+			if ch is StaticBody3D or ch is CollisionShape3D:
+				col += 1
+				break
+	print("DOOR_STATE total=", tot, " open=", open_n, " closed=", closed_n, " open_pct=", snappedf(100.0 * float(open_n) / float(maxi(tot, 1)), 0.1), " with_collider=", col, " deg_min=", snappedf(deg_min if tot > 0 else 0.0, 0.1), " deg_max=", snappedf(deg_max if tot > 0 else 0.0, 0.1), " src=tree_scan")
+
+
 func build_window_multimesh() -> void:
 	# ٢٩-١٢ (main ٣:٥٤): ٢٦٣٢ شباك كانوا بيتبنيوا صندوق-صندوق (٤ صناديق لكل شباك =
 	# ١٠٥٢٨ BoxMesh). هنا: ميش صندوق واحد لكل مادة، والمقاس في الـBasis بتاع كل نسخة.
@@ -652,6 +781,61 @@ func build_window_multimesh() -> void:
 		_made += 1
 	_win_ms = Time.get_ticks_msec() - t0
 	print("FACADE_BUILD windows=", _fac_win, " unique_meshes=", _made, " glass_inst=", _wq_glass.size(), " frame_inst=", _wq_frame.size(), " total_ms=", _win_ms, " per_window_boxes=0")
+
+
+func _fur_add(kind: String, size: Vector3, pos: Vector3) -> void:
+	if not _fur.has(kind):
+		_fur[kind] = []
+	(_fur[kind] as Array).append([size, pos])
+
+
+func scan_furniture() -> void:
+	# ٢٩-١٢ (main ٧:١٩): القياس من الشجرة — عدد النسخ من كل نود اسمه furn_*.
+	var kinds := 0
+	var inst := 0
+	var names: Array = []
+	for nd in H.find_children("furn_*", "MultiMeshInstance3D", true, false):
+		var mmi := nd as MultiMeshInstance3D
+		if mmi.multimesh == null:
+			continue
+		kinds += 1
+		inst += mmi.multimesh.instance_count
+		names.append(str(mmi.name))
+	names.sort()
+	print("FURNITURE kinds=", kinds, " instances=", inst, " per_house=", snappedf(float(inst) / float(maxi(_fac_b, 1)), 0.1), " list=", names, " src=tree_scan")
+
+
+func build_furniture_multimesh() -> void:
+	# ٢٩-١٢ (main ٧:١٩): ميش صندوق واحد لكل نوع، والمقاس في الـBasis. صفر بناء فردي.
+	if _fur.is_empty():
+		print("FURNITURE pieces=0")
+		return
+	var t0 := Time.get_ticks_msec()
+	var wood := _tex("res://textures/terrain/Concrete034_color.jpg", 0.8, Color(0.55, 0.40, 0.28))
+	var cloth := _mat(Color(0.86, 0.84, 0.80), 0.95)
+	var made := 0
+	var inst := 0
+	for k in _fur.keys():
+		var arr: Array = _fur[k]
+		if arr.is_empty():
+			continue
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.0, 1.0, 1.0)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = bm
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			var e: Array = arr[i]
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(e[0]), e[1]))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "furn_" + str(k)
+		mi.multimesh = mm
+		mi.material_override = cloth if str(k).begins_with("bed_mat") else wood
+		H.add_child(mi)
+		made += 1
+		inst += arr.size()
+	print("FURNITURE_BUILD kinds=", made, " instances=", inst, " total_ms=", Time.get_ticks_msec() - t0)
 
 
 func _windowed_wall(root: Node3D, along_x: bool, span: float, off: float, T: float, ceil_h: float, y: float, mat: Material, k: int, glass: Material, frame: Material) -> int:
@@ -725,6 +909,7 @@ func make_type(kind: String, origin: Vector3, tag: String = "", name_override: S
 	H.add_child(root)
 	# ٢٩-١٢ (main ٣:٣٩): مسقط البيت لظل التلامس (origin.y = الأرض + ٠٫٢٥).
 	_cs.append([origin.x, origin.y - 0.25, origin.z, W, D])
+	_cs_house += 1
 	var wall := _tex("res://textures/Bricks105_color.jpg", 0.35, Color(0.92, 0.90, 0.86))
 	var inner := _tex("res://assets/textures/interior/plaster_d.res", 0.45, Color(0.94, 0.92, 0.88))
 	var floor_m := _tex("res://assets/textures/interior/concrete_d.res", 0.5, Color(0.62, 0.58, 0.54))
@@ -841,11 +1026,32 @@ func make_type(kind: String, origin: Vector3, tag: String = "", name_override: S
 	# سقف
 	_box(root, Vector3(W, 0.3, D), Vector3(0.0, y + 0.15, 0.0), floor_m, true)
 	# أثاث موزّع
-	var wood := _tex("res://textures/terrain/Concrete034_color.jpg", 0.8, Color(0.55, 0.40, 0.28))
+	# ٢٩-١٢ (main ٧:١٩): كان `furn_n` صندوق متطابق ٠٫٧×٠٫٧٥×٠٫٥. بقى قطع بأسماء:
+	# سرير · طاولة · كرسي · دولاب. كل قطعة ميش مشترك واحد وبتتنسخ في MultiMesh.
+	var _fz0: float = -D * 0.5 + 0.65
+	var _fx0: float = -W * 0.5 + 0.9
+	var _span: float = maxf(1.2, W - 1.8)
 	for i in furn_n:
-		var fx := -W * 0.5 + 0.8 + fmod(float(i) * 1.7, maxf(0.5, W - 1.6))
-		var fz := -D * 0.5 + 0.8 + fmod(float(i) * 2.3, maxf(0.5, D - 1.6))
-		_box(root, Vector3(0.7, 0.75, 0.5), Vector3(fx, 0.38, fz), wood, true)
+		var _k: int = i % 4
+		var _fx: float = _fx0 + _span * (float(i) / float(maxi(furn_n, 1)))
+		var _base: Vector3 = Vector3(_fx, y + 0.0, _fz0)
+		if _k == 0:
+			_fur_add("bed_frame", Vector3(1.95, 0.35, 0.95), _base + Vector3(0, 0.175, 0.50))
+			_fur_add("bed_mat", Vector3(1.85, 0.16, 0.85), _base + Vector3(0, 0.43, 0.50))
+		elif _k == 1:
+			_fur_add("table_top", Vector3(1.10, 0.07, 0.65), _base + Vector3(0, 0.72, 0.45))
+			for _lx in [-0.48, 0.48]:
+				for _lz in [0.16, 0.74]:
+					_fur_add("table_leg", Vector3(0.07, 0.72, 0.07), _base + Vector3(_lx, 0.36, _lz))
+		elif _k == 2:
+			_fur_add("chair_seat", Vector3(0.45, 0.06, 0.45), _base + Vector3(0, 0.45, 0.40))
+			_fur_add("chair_back", Vector3(0.45, 0.50, 0.06), _base + Vector3(0, 0.73, 0.18))
+			for _lx2 in [-0.18, 0.18]:
+				for _lz2 in [0.21, 0.59]:
+					_fur_add("chair_leg", Vector3(0.05, 0.45, 0.05), _base + Vector3(_lx2, 0.225, _lz2))
+		else:
+			_fur_add("cupboard", Vector3(1.00, 1.85, 0.55), _base + Vector3(0, 0.925, 0.30))
+		_fur_total += 1
 	# ٢٩-١٢ (main ٧:٥٦): الجامع كان بيت مربّع باسم «مسجد». القبة والمأذنة عُقدتين
 	# منفصلتين باسميهما — مش مدموجين في الحيطة (الدمج للـdraw calls بس).
 	if kind == "مسجد":

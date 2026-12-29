@@ -229,6 +229,47 @@ func make_terrain():
 		print("TERRAIN_FEAT ", _p[0], " ground_h=", snappedf(ground_h(_gx, _gz), 0.01),
 			" base=", snappedf(H.game.height_at(_gx, _gz), 0.01),
 			" add=", snappedf(H.game._feat_h(_gx, _gz), 0.01))
+	# ٢٩-١٢ (main ٧:٢٥): البركان — المواصفة في data/zones.json:
+	# crater{cx:0,cz:0,r:125,rim_h_m:55,crater_depth_m:28}. القياس هنا من التضاريس نفسها.
+	var _vp: Array = []
+	var _vmax := -1e9
+	var _vmax_r := 0.0
+	var _r := 0.0
+	while _r <= 320.0:
+		var _h2: float = ground_h(_r, 0.0)
+		_vp.append([_r, _h2])
+		if _r <= 200.0 and _h2 > _vmax:
+			_vmax = _h2
+			_vmax_r = _r
+		_r += 10.0
+	# ٢٩-١٢ (main ٧:٢٧): القياس على محور +Z — محور +X بيدخل صندوق البلدة (x من ٩٥)
+	# فالـ_town_mask بيصفّر المخروط هناك. الاتنين بيتطبعوا عشان الفرق يبان.
+	var _h0: float = ground_h(0.0, 0.0)
+	var _hz125: float = ground_h(0.0, 125.0)
+	var _hz250: float = ground_h(0.0, 250.0)
+	var _hx125: float = ground_h(125.0, 0.0)
+	var _zmax := -1e9
+	var _zmax_r := 0.0
+	var _zr := 0.0
+	while _zr <= 200.0:
+		var _zh: float = ground_h(0.0, _zr)
+		if _zh > _zmax:
+			_zmax = _zh
+			_zmax_r = _zr
+		_zr += 5.0
+	print("VOLCANO center_h=", snappedf(_h0, 0.01), " r125_h=", snappedf(_hz125, 0.01), " r250_h=", snappedf(_hz250, 0.01),
+		" max_h_r200=", snappedf(_zmax, 0.01), " max_at_r=", snappedf(_zmax_r, 0.1),
+		" axis_x_r125_h=", snappedf(_hx125, 0.01),
+		" spec_rim_m=55 spec_crater_m=28 spec_r=125 axis=+Z src=terrain_sample")
+	# ٢٩-١٢ (main ٧:٢٨): القاع لسه ١٫٥ — هل ده تسوية بقعة بيت جوه الفوهة؟
+	var _ns: float = 1e9
+	var _ns_y := 0.0
+	for _sp in H.game.house_spots:
+		var _d: float = Vector2(float(_sp.x), float(_sp.z)).length()
+		if _d < _ns:
+			_ns = _d
+			_ns_y = float(_sp.y)
+	print("VOLCANO_CENTER nearest_house_spot_m=", snappedf(_ns, 0.1), " spot_y=", snappedf(_ns_y, 0.01), " crater_floor_target=27.0")
 	print("SKIRT verts=", H.skirt_verts, " max_drop=", H.SKIRT_DROP, " from_r=", H.SKIRT_R0, " to_r=", H.SKIRT_R1)
 
 

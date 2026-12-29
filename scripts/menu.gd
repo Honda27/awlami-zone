@@ -1267,7 +1267,7 @@ func _make_ui():
 
 	# 22-12: إسناد إلزامي — بيانات الخرائط من OpenStreetMap (ODbL). سطر صغير مش تقيل.
 	var osm := Label.new()
-	osm.text = "بيانات الخرائط من OpenStreetMap"
+	osm.text = "بيانات الخرائط © مساهمو OpenStreetMap · ODbL"
 	osm.add_theme_font_size_override("font_size", 10)
 	osm.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.55))
 	# ٢٩-١٢ (main ٠٣:٠٥): كانت تحت شمال ومقطوعة — الدوك بيغطيها على ٣٩٠ (الدوك ٣١٤،
@@ -2785,6 +2785,9 @@ func _panel_rows(kind: String) -> Array:
 			rows.append(["Terrain3D", "MIT"])
 			rows.append(["limboai", "MIT"])
 			rows.append(["OpenStreetMap", "ODbL"])
+			# ٢٩-١٢ (main ٧:٤٨): ODbL بتلزم نص النسبة نفسه مش الاسم بس.
+			rows.append(["بيانات الخريطة © مساهمو OpenStreetMap", "ODbL 1.0"])
+			rows.append(["Map data © OpenStreetMap contributors", "ODbL 1.0"])
 			rows.append(["creativecommons.org/licenses/by/4.0", ""])
 			rows.append(["Gunshot Sounds | Vincent Sevedge (Tabasco)", "CC BY 3.0 | قص وتعديل مستوى الصوت"])
 			rows.append(["Another Piano Song | Yael Atletl Bueno Rojas (810)", "CC BY 3.0 | قص وحلقة"])
