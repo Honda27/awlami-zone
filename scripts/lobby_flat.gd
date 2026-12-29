@@ -629,15 +629,22 @@ func _draw() -> void:
 		_txt(Vector2(mx + 10, cy2 + 40), str(cd.get("sub", "")), 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 216)
 	# كارت التحديات — بياخد الفراغ من آخر كارت لآخر الشاشة (مش إحداثي ثابت).
 	var _cbottom := _top + float(_cards.size()) * _pitch + 4.0
-	var _srh: float = maxf(64.0, h - 14.0 - _cbottom)
+	var _srh: float = maxf(70.0, h - 12.0 - _cbottom)  # ٢٩-١٢: ٦٤ كانت بتخلي صفين بس من ٣
 	var sr := Rect2(mx, _cbottom, 236, _srh)
 	_box(sr, Color(0.09, 0.08, 0.09, 0.92), 1)
 	draw_rect(Rect2(sr.position, Vector2(236, 4)), GOLD, true)
-	_txt(Vector2(sr.position.x + 10, sr.position.y + 24), "تحديات اليوم", 16, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
-	var ch := ["مركز أول ٢٠ · +٤٠", "٣ قتلات · +٤٠", "٤٠٠ متر مشي · +٤٠"]
-	var _rows: int = mini(ch.size(), int((_srh - 32.0) / 15.0))
+	_txt(Vector2(sr.position.x + 10, sr.position.y + 18), "تحديات اليوم", 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+	# ٢٩-١٢: كانت هاردكود. بقت من zone_challenges.json (daily.count / pool / coins).
+	# والهدف والمكافأة في ليبلين منفصلين — «٢٠ · +٤٠» كانت بتطلع «٣٠٠+» من خلط الـbidi.
+	var _ch := _daily_challenges()
+	var _rows: int = mini(_ch.size(), int((_srh - 22.0) / 14.0))
 	for i in _rows:
-		_txt(Vector2(sr.position.x + 10, sr.position.y + 42 + float(i) * 15.0), ch[i], 11, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 216)
+		var it: Dictionary = _ch[i]
+		var ry := sr.position.y + 32 + float(i) * 14.0
+		_txt(Vector2(sr.position.x + 50, ry), str(it.get("text", "")), 11, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 176)
+		# RLM في الأول: الـ«+» محايد فكان بيتقلب جوّه العربي («+4٠»). الحد بيثبّته.
+		_txt(Vector2(sr.position.x + 8, ry), "\u200F+" + _ar(str(it.get("coins", 0))), 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 40)
+		print("CHALLENGE_ROW i=", i, " text=", str(it.get("text", "")), " coins=+", str(it.get("coins", 0)))
 
 
 	# ٢٩-١٢: ٤ خانات شخصيات (كانت مش موجودة في الكود). الاسم من مجلد الروستر.
@@ -662,7 +669,7 @@ func _draw() -> void:
 	draw_rect(br, FIRE, true)
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(w * 0.5, h - 12), "v0.9.14 · HPI by HONDA", 11, Color(0.45, 0.42, 0.38), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(w * 0.5, h - 4), "v0.9.14 · HPI by HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)  # ٢٩-١٢: كان لازق في الزرار
 
 
 var _btn_menu: Button = null
@@ -699,3 +706,25 @@ func _menutest() -> void:
 	await get_tree().process_frame
 	_on_menu()
 	print("MENUTEST pressed_menu_btn=", _btn_menu != null)
+
+
+func _daily_challenges() -> Array:
+	# ٢٩-١٢: مصدر واحد — data/zone_challenges.json. مفيش أرقام مكتوبة في الكود.
+	var f := FileAccess.open("res://data/zone_challenges.json", FileAccess.READ)
+	if f == null:
+		print("CHALLENGE_CARDS n=0 reason=no_file")
+		return []
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		print("CHALLENGE_CARDS n=0 reason=bad_json")
+		return []
+	var daily: Dictionary = d.get("daily", {})
+	var pool: Array = daily.get("pool", [])
+	var cnt: int = int(daily.get("count", 3))
+	var coins: int = int(daily.get("coins", 0))
+	var out: Array = []
+	for i in mini(cnt, pool.size()):
+		var it: Dictionary = pool[i]
+		out.append({"text": str(it.get("text", "")), "coins": coins})
+	print("CHALLENGE_CARDS n=", out.size(), " pool=", pool.size(), " coins=", coins, " src=zone_challenges.json")
+	return out
