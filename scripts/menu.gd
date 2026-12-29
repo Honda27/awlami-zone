@@ -1259,8 +1259,10 @@ func _make_ui():
 	sub.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	sub.offset_left = 12
 	sub.offset_right = 170
-	sub.offset_top = 50
-	sub.offset_bottom = 70
+	# ٢٩-١٢ (main ٠٦:٢٣): كان ٥٠–٧٠ وبيعض «الفريق ١/١» على ٨٤٤×٣٩٠.
+	# بقى ٢٢–٤٠: تحت سطر OpenStreetMap (٦–١٨) وفوق شريط الفريق (٤٨+).
+	sub.offset_top = 22
+	sub.offset_bottom = 40
 	root.add_child(sub)
 
 	# 22-12: إسناد إلزامي — بيانات الخرائط من OpenStreetMap (ODbL). سطر صغير مش تقيل.
