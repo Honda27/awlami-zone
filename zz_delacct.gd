@@ -2,6 +2,9 @@ extends Node
 # شرط تشغيل: --delacct فقط. من غيره مفيش أي تنفيذ ولا أي مسح.
 func _ready() -> void:
 	# شرط تشغيل: --delacct أو --devid أو --csparse فقط.
+	if OS.get_cmdline_user_args().has("--csshot"):
+		call_deferred("_do_csshot")
+		return
 	if OS.get_cmdline_user_args().has("--csparse"):
 		await get_tree().process_frame
 		var cs = load("res://scripts/char_select.gd")
@@ -43,4 +46,14 @@ func _ready() -> void:
 		" perf=", FileAccess.file_exists("user://perf_report.txt"),
 		" match_summary=", FileAccess.file_exists("user://match_summary.json"))
 	print("DELACCT after_device_file=", FileAccess.file_exists("user://nakama.json"), " returned=", ok)
+	get_tree().quit()
+
+
+func _do_csshot() -> void:
+	await get_tree().create_timer(1.0).timeout
+	get_tree().change_scene_to_file("res://char_select.tscn")
+	await get_tree().create_timer(5.0).timeout
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("/workspace/shots/charselect.png")
+	print("CSSHOT saved w=", img.get_width(), " h=", img.get_height())
 	get_tree().quit()

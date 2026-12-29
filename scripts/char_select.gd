@@ -586,7 +586,7 @@ func _build_ui() -> void:
 	ui_w = vw
 	ui.size = Vector2(vw, vh)
 	var hh := clampf(vh * 0.12, 40.0, 64.0)
-	var bh := clampf(vh * 0.17, 56.0, 96.0)
+	var bh := clampf(vh * 0.24, 76.0, 120.0)  # ٢٩-١٢: ٠.١٧ خلّت الاسم والدور والتعريف يركبوا فوق بعض
 	_ls = {"vw": vw, "vh": vh, "hh": hh, "bh": bh,
 		"y0": hh + 8.0, "y1": vh - bh - 8.0}
 	# هيدر
@@ -614,10 +614,13 @@ func _build_ui() -> void:
 	var nmw := vw - 2.0 * (bw + 32.0)
 	# ٢٩-١٢ (main ٠٧:١٨): الاسم + الدور + سطر التعريف في الشريط السفلي.
 	# ٢٩-١٢: كل ليبل واخد مستطيل أطول من خطه — الأول كان «نور» فوق «استطلاع» بالظبط.
-	name_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.00, nmw, bh * 0.32), "—", int(clampf(bh * 0.30, 14.0, 22.0)), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	kind_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.34, nmw, bh * 0.22), "", int(clampf(bh * 0.20, 11.0, 15.0)), Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
-	line_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.58, nmw, bh * 0.34), "", int(clampf(bh * 0.17, 9.0, 13.0)), Color(0.80, 0.84, 0.90), HORIZONTAL_ALIGNMENT_CENTER)
+	name_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.02, nmw, bh * 0.30), "—", int(clampf(bh * 0.30, 14.0, 22.0)), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	kind_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.34, nmw, bh * 0.24), "", int(clampf(bh * 0.20, 11.0, 15.0)), Color(0.89, 0.76, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	# ٢٩-١٢ (استوديو): سطر التعريف كان واقف في آخر ٤px من الشريط بلا هامش. الارتفاع ٠.٣٤→٠.٢٦
+	# بيسيب ~١٤٪ هامش تحت (≈٨px على ٣٩٠).
+	line_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.56, nmw, bh * 0.40), "", int(clampf(bh * 0.13, 9.0, 11.0)), Color(0.80, 0.84, 0.90), HORIZONTAL_ALIGNMENT_CENTER)
 	line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_build_cards()
 
 
