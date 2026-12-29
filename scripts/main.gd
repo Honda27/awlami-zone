@@ -4530,36 +4530,66 @@ func _envcount() -> void:
 
 func _heights() -> void:
 	# شرط التشغيل: --heights بس.
+	# ٢٩-١٢ (main ٩:٢٨): الـraycast الفيزيائي بيلمس الـcolliders بس، وأرض البلدة ميش بدون تصادم.
+	# الطريقة الصح: AABB لكل ميش، ونقطة (x,z) تقع جواه، وبناخد الأعلى — ومعاه **المادة والخامة**
+	# لأن اللي بيتشاف على الشاشة هو مادة الميش اللي فوق.
 	var _t0 := Time.get_ticks_msec()
 	while player == null and Time.get_ticks_msec() - _t0 < 90000:
 		await get_tree().process_frame
 	await get_tree().create_timer(3.0).timeout
-	# حدود ميشات أرض البلدة
-	var _tg := {}
-	for _mi in find_children("*", "MeshInstance3D", true, false):
-		var _m := _mi as MeshInstance3D
-		var _nm := String(_m.name)
-		if _nm.contains("TownGround"):
-			var _aabb: AABB = _m.global_transform * _m.get_aabb()
-			_tg[_nm] = [_aabb.position.y, _aabb.position.y + _aabb.size.y]
-			print("TOWN_GROUND mesh=", _nm, " y_min=", snappedf(_aabb.position.y, 0.01), " y_max=", snappedf(_aabb.position.y + _aabb.size.y, 0.01),
-				" x=", snappedf(_aabb.position.x, 0.1), "..", snappedf(_aabb.position.x + _aabb.size.x, 0.1),
-				" z=", snappedf(_aabb.position.z, 0.1), "..", snappedf(_aabb.position.z + _aabb.size.z, 0.1))
 	var _pts := [[325.0, 0.0, "center"], [405.0, 0.0, "edge"], [270.0, 0.0, "player_spot"], [325.0, 40.0, "in_town"], [600.0, 0.0, "far"]]
 	for _p in _pts:
 		var _x: float = float(_p[0])
 		var _z: float = float(_p[1])
 		var _th: float = height_at(_x, _z)
-		var _q := PhysicsRayQueryParameters3D.create(Vector3(_x, _th + 60.0, _z), Vector3(_x, _th - 40.0, _z))
-		var _hit := get_world_3d().direct_space_state.intersect_ray(_q)
-		var _hn := "miss"
-		var _hy := -999.0
-		if not _hit.is_empty():
-			_hn = String((_hit["collider"] as Node).name)
-			_hy = float((_hit["position"] as Vector3).y)
-		var _gap := _hy - _th
-		print("HEIGHTS pt=", _p[2], " x=", _x, " z=", _z, " terrain_y=", snappedf(_th, 0.01),
-			" hit=", _hn, " hit_y=", snappedf(_hy, 0.01), " gap_m=", snappedf(_gap, 0.01))
+		var _best_n := "none"
+		var _best_top := -1e9
+		var _best_mat := "-"
+		var _best_tex := "-"
+		var _best_alb := "-"
+		var _cands := 0
+		for _mi in find_children("*", "MeshInstance3D", true, false):
+			var _m := _mi as MeshInstance3D
+			if _m.mesh == null or not _m.is_visible_in_tree():
+				continue
+			var _ab: AABB = _m.global_transform * _m.get_aabb()
+			if _x < _ab.position.x or _x > _ab.position.x + _ab.size.x:
+				continue
+			if _z < _ab.position.z or _z > _ab.position.z + _ab.size.z:
+				continue
+			var _top: float = _ab.position.y + _ab.size.y
+			# استثناء المباني: أي ميش أعلى من التيرين بأكتر من ٢ م مش أرض
+			if _top > _th + 2.0 or _top < _th - 6.0:
+				continue
+			_cands += 1
+			if _top <= _best_top:
+				continue
+			_best_top = _top
+			_best_n = String(_m.name)
+			var _mat = _m.material_override
+			if _mat == null and _m.mesh.get_surface_count() > 0:
+				_mat = _m.mesh.surface_get_material(0)
+			if _mat == null:
+				_best_mat = "none"
+				_best_tex = "none"
+				_best_alb = "-"
+			elif _mat is StandardMaterial3D:
+				var _sm := _mat as StandardMaterial3D
+				_best_mat = "StandardMaterial3D"
+				_best_tex = "tex" if _sm.albedo_texture != null else "FLAT"
+				_best_alb = str(_sm.albedo_color)
+			elif _mat is ShaderMaterial:
+				var _shm := _mat as ShaderMaterial
+				_best_mat = "ShaderMaterial:" + (String(_shm.shader.resource_path).get_file() if _shm.shader != null else "null")
+				_best_tex = "shader"
+				_best_alb = "-"
+			else:
+				_best_mat = String(_mat.get_class())
+				_best_tex = "-"
+				_best_alb = "-"
+		print("TOPGROUND pt=", _p[2], " x=", _x, " z=", _z, " terrain_y=", snappedf(_th, 0.01),
+			" cands=", _cands, " mesh=", _best_n, " top_y=", snappedf(_best_top, 0.01),
+			" mat=", _best_mat, " tex=", _best_tex, " albedo=", _best_alb)
 	if not OS.get_cmdline_user_args().has("--envcount"):
 		get_tree().quit()
 
