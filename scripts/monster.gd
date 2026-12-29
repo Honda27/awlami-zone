@@ -8,7 +8,48 @@ const ABILITIES := {
 	"heavy":   {"ar": "الضخم", "hp": 190, "speed": 2.1, "break_force": 900.0, "break_range": 2.2},
 	"wraith":  {"ar": "الشبح", "hp": 70, "speed": 3.8, "invis_sec": 4.0, "invis_alpha": 0.12, "backstab_mul": 2.5},
 	"soldier": {"ar": "الجندي", "hp": 100, "speed": 4.6},
+	"zombie":  {"ar": "الزومبي", "hp": 120, "speed": 3.0},
 }
+
+# ٢٩-١٢: موديل لكل نوع — الملفات كانت في الشجرة ومش موصولة (صفر مرجع قبل كده).
+# كل نوع بياخد ميشه من مكتبة الكائنات، والقياس بيطبع الطول والعدد.
+const MODELS := {
+	"crawler": "res://assets/library/characters-soldiers-monsters/07_insectoid_rig_tex1024.glb",
+	"heavy": "res://assets/library/characters-soldiers-monsters/03_monster.glb",
+	"zombie": "res://assets/library/characters-soldiers-monsters/06_zombie_slasher_tex1024.glb",
+	"flyer": "res://assets/library/characters-soldiers-monsters/07_insectoid_rig_tex1024.glb",
+	"wraith": "res://assets/library/characters-soldiers-monsters/06_zombie_slasher_tex1024.glb",
+	"soldier": "res://assets/library/characters-soldiers-monsters/02_army_soldier_character.glb",
+}
+var model_root: Node3D = null
+# ٢٩-١٢: الموديلات بوحدات مختلفة (insectoid ١٠٫٤٥ م · monster ٢٩٦٫٤ م · zombie ١٫٧٨ م).
+# القاعدة: كل نوع بيتطبّع لطول هدف بالمتر، والقياس بيطبع قبل/بعد.
+const TARGET_H := {"crawler": 1.20, "flyer": 1.20, "heavy": 2.40, "wraith": 1.80, "zombie": 1.80, "soldier": 1.80}
+
+
+func _attach_model() -> void:
+	var path: String = MODELS.get(kind, "")
+	if path == "" or not ResourceLoader.exists(path):
+		print("MONSTER model_missing kind=", kind, " path=", path)
+		return
+	var scn: PackedScene = load(path)
+	if scn == null:
+		return
+	model_root = scn.instantiate()
+	add_child(model_root)
+	var h := 0.0
+	var n := 0
+	for mi in model_root.find_children("*", "MeshInstance3D", true, false):
+		n += 1
+		h = maxf(h, (mi as MeshInstance3D).get_aabb().size.y)
+	var want: float = float(TARGET_H.get(kind, 1.80))
+	var before := h
+	if h > 0.001:
+		var k := want / h
+		model_root.scale = Vector3(k, k, k)
+		h = want
+	print("MONSTER model kind=", kind, " file=", path.get_file(), " meshes=", n, " h_before=%.2f" % before, " scale=%.4f" % (want / maxf(before, 0.001)), " h_after=%.2f" % h)
+
 
 @export var kind := "crawler"
 @export var walk_speed_scale := 1.0
@@ -32,6 +73,7 @@ func _ready() -> void:
 	ability = ABILITIES.get(kind, ABILITIES["soldier"])
 	max_hp = int(ability.get("hp", 100))
 	hp = max_hp
+	_attach_model()
 	print("MONSTER ready kind=", kind, " ar=", ability.get("ar", "?"), " hp=", max_hp, " speed=", ability.get("speed", 4.0))
 
 func has_ability(a: String) -> bool:

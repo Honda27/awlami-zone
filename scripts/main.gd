@@ -3867,6 +3867,8 @@ func _finish(victory: bool, rank: int):
 		if _mrw > 0:
 			var _wc := SaveSystem.add_coins(_mrw, "match")
 			print("WALLET_MATCH coins_after=", _wc, " delta=", _mrw, " spent_from=save_system")
+	# ٢٩-١٢: رفع التقدم للسيرفر بعد الماتش — قبل الشاشة عشان الأرقام تكون هي هي.
+	Nakama.push_progress(SaveSystem.progress_snapshot())
 	# 28-12: كاتب match_summary.json + شاشة النتائج — الملف كان بيتقرا ومفيش حد بيكتبه.
 	_write_match_summary(victory, rank)
 	_show_results()

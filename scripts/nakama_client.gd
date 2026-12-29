@@ -33,6 +33,13 @@ func _ready() -> void:
 	_http.timeout = TIMEOUT_S
 	add_child(_http)
 	_http.request_completed.connect(_on_done)
+	# ٢٩-١٢: اللي راجع من السيرفر بيتدمج في المحفظة المحلية (الأحدث يفوز، والملكيات بتتجمع).
+	if not progress_loaded.is_connected(_on_progress_loaded):
+		progress_loaded.connect(_on_progress_loaded)
+
+
+func _on_progress_loaded(state: Dictionary) -> void:
+	SaveSystem.apply_cloud(state)
 
 
 func _uid_from_jwt(tok: String) -> String:
@@ -123,9 +130,58 @@ func submit_score(leaderboard: String, score: int, sub: String = "") -> void:
 	_request("POST", "/v2/leaderboard/%s" % leaderboard, body, "score")
 
 
+# ٥) التقدم على الحساب — Nakama storage (collection=progress · key=wallet)
+# ٢٩-١٢: قبل كده التقدم كان محلي بس. دلوقتي بيتشحن للسيرفر وبيتسحب عند الدخول.
+const PROGRESS_COLLECTION := "progress"
+const PROGRESS_KEY := "wallet"
+
+signal progress_loaded(state)
+
+
+func push_progress(state: Dictionary) -> void:
+	if token == "":
+		print("NAKAMA push skipped reason=no_session")
+		return
+	var obj := {
+		"collection": PROGRESS_COLLECTION,
+		"key": PROGRESS_KEY,
+		"value": JSON.stringify(state),
+		"permission_read": 1,
+		"permission_write": 1,
+	}
+	_request("PUT", "/v2/storage", JSON.stringify({"objects": [obj]}), "progress_push")
+
+
+func pull_progress() -> void:
+	if token == "":
+		print("NAKAMA pull skipped reason=no_session")
+		return
+	_request("GET", "/v2/storage/%s/%s?user_id=%s" % [PROGRESS_COLLECTION, PROGRESS_KEY, user_id], "", "progress_pull")
+
+
+# ٢٩-١٢: طابور نداءات — HTTPRequest بيتعامل مع طلب واحد في المرة.
+# قبل كده login كان بينادي fetch_account + pull_progress في نفس اللحظة،
+# فالطلب التاني كان بيرجع ERR_BUSY (44) والتقدم ماكانش بيتسحب أبدًا.
+var _jobs: Array = []
+var _busy := false
+var _current_tag := ""
+
+
 func _request(method: String, path: String, body: String, tag: String) -> void:
 	if _http == null:
 		return
+	_jobs.append({"method": method, "path": path, "body": body, "tag": tag})
+	if not _busy:
+		_pump()
+
+
+func _pump() -> void:
+	if _busy:
+		return
+	if _jobs.is_empty():
+		return
+	var j: Dictionary = _jobs.pop_front()
+	var tag := str(j["tag"])
 	# 23-12 (مقاس): ناكاما بتفرّق بين نوعين من النداءات:
 	#   الدخول/التجديد ⇒ `Authorization: Basic base64(serverkey:)`
 	#   باقي النداءات ⇒ `Authorization: Bearer <session_token>`
@@ -134,23 +190,32 @@ func _request(method: String, path: String, body: String, tag: String) -> void:
 		headers.append("Authorization: Basic " + Marshalls.utf8_to_base64(SERVER_KEY + ":"))
 	elif token != "":
 		headers.append("Authorization: Bearer " + token)
-	var url := BASE + path
+	var url := BASE + str(j["path"])
+	var method := str(j["method"])
+	var body := str(j["body"])
 	var err := 0
 	if method == "GET":
 		err = _http.request(url, headers, HTTPClient.METHOD_GET)
+	elif method == "PUT":
+		err = _http.request(url, headers, HTTPClient.METHOD_PUT, body)
 	else:
 		err = _http.request(url, headers, HTTPClient.METHOD_POST, body)
 	if err != OK:
 		print("NAKAMA offline — request err=", err, " tag=", tag)
+		_pump()
 		return
-	_queue.append(tag)
+	_busy = true
+	_current_tag = tag
 
 
 func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	var tag: String = _queue.pop_front() if _queue.size() > 0 else "?"
+	var tag: String = _current_tag
+	_current_tag = ""
+	_busy = false
 	last_status = code
 	if result != HTTPRequest.RESULT_SUCCESS:
 		print("NAKAMA offline — result=", result, " tag=", tag)
+		_pump()
 		return
 	var txt := body.get_string_from_utf8()
 	if code >= 200 and code < 300:
@@ -166,6 +231,7 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 				_save()
 				print("NAKAMA login ok code=", code, " user=", user_id, " token_len=", token.length())
 				fetch_account()
+				pull_progress()
 			elif tag == "account":
 				var u = d.get("user", d)
 				if u is Dictionary:
@@ -173,13 +239,30 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 					print("NAKAMA me user=", username, " id=", user_id)
 			elif tag == "score":
 				print("NAKAMA score ok code=", code)
+			elif tag == "progress_push":
+				print("NAKAMA progress_push ok code=", code)
+			elif tag == "progress_pull":
+				var objs = d.get("objects", [])
+				if typeof(objs) == TYPE_ARRAY and (objs as Array).size() > 0:
+					var v = (objs[0] as Dictionary).get("value", "")
+					var st = JSON.parse_string(str(v))
+					if typeof(st) == TYPE_DICTIONARY:
+						print("NAKAMA progress_pull ok keys=", (st as Dictionary).size())
+						progress_loaded.emit(st)
+					else:
+						print("NAKAMA progress_pull bad_value")
+				else:
+					print("NAKAMA progress_pull empty")
 		else:
 			print("NAKAMA ", tag, " ok code=", code)
+	elif code == 404 and tag == "progress_pull":
+		print("NAKAMA progress_pull empty (404) — أول مرة للاعب")
 	elif code == 404 and tag == "score":
 		# 23-12 (مقاس): الـleaderboard مش متعرّف على السيرفر — مش عيب في اللعبة.
 		print("NAKAMA leaderboard missing on server (404) — الترتيب بيتأجل")
 	else:
 		print("NAKAMA offline — code=", code, " tag=", tag, " body=", txt.substr(0, 120))
+	_pump()
 
 
 # 23-12 (main ٦:٣٤): اختبار إرسال سكور حقيقي من اللعبة نفسها — `--nakamascore`

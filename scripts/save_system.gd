@@ -249,6 +249,90 @@ func add_rank_points(n: int, why: String = "") -> int:
 	return int(w["rank_points"])
 
 
+# ===== ٢٩-١٢: التقدم على الحساب — لقطة + دمج + شراء =====
+# المشكلة اللي ده بيحلها: التقدم كان محلي بس (user://saves)، فمسح التطبيق = صفر تقدم.
+# القاعدة: الأحدث يفوز (updated_at)، والملكيات بتتجمع (اتحاد) عشان الشراء مايضيعش.
+const TX_LOG := "user://wallet_log.jsonl"
+
+
+func progress_snapshot() -> Dictionary:
+	var w := _wallet()
+	return {
+		"xp": int(w.get("xp", 0)),
+		"level": int(w.get("level", 1)),
+		"coins": int(w.get("coins", 0)),
+		"rank_points": int(w.get("rank_points", 0)),
+		"matches": int(w.get("matches", 0)),
+		"kills": int(w.get("kills", 0)),
+		"deaths": int(w.get("deaths", 0)),
+		"unlocked_skins": w.get("unlocked_skins", []),
+		"updated_at": int(Time.get_unix_time_from_system()),
+	}
+
+
+func apply_cloud(state: Dictionary) -> bool:
+	if state.is_empty():
+		return false
+	var w := _wallet()
+	var local_at := int(w.get("updated_at", 0))
+	var cloud_at := int(state.get("updated_at", 0))
+	if cloud_at <= local_at:
+		print("WALLET_CLOUD keep=local local_at=", local_at, " cloud_at=", cloud_at)
+		return false
+	var merged := w.duplicate(true)
+	for k in ["xp", "level", "coins", "rank_points", "matches", "kills", "deaths"]:
+		merged[k] = int(state.get(k, int(merged.get(k, 0))))
+	var owned: Array = merged.get("unlocked_skins", [])
+	for s in state.get("unlocked_skins", []):
+		if not (s in owned):
+			owned.append(s)
+	merged["unlocked_skins"] = owned
+	merged["updated_at"] = cloud_at
+	_wallet_cache = merged
+	_wallet_flush()
+	print("WALLET_CLOUD keep=cloud xp=", merged["xp"], " level=", merged["level"], " coins=", merged["coins"], " rp=", merged["rank_points"], " owned=", owned.size())
+	return true
+
+
+func owns(id: String) -> bool:
+	var owned: Array = _wallet().get("unlocked_skins", [])
+	return id in owned
+
+
+func buy_item(id: String, price: int) -> bool:
+	if id == "" or price < 0:
+		print("WALLET_BUY id=", id, " reject=bad_args")
+		return false
+	if owns(id):
+		print("WALLET_BUY id=", id, " reject=already_owned")
+		return false
+	var before := coins()
+	if not spend_coins(price, "buy:" + id):
+		return false
+	var w := _wallet()
+	var owned: Array = w.get("unlocked_skins", [])
+	owned.append(id)
+	w["unlocked_skins"] = owned
+	w["updated_at"] = int(Time.get_unix_time_from_system())
+	_wallet_cache = w
+	_wallet_flush()
+	_tx({"item": id, "price": price, "coins_before": before, "coins_after": coins(), "at": int(Time.get_unix_time_from_system())})
+	print("WALLET_BUY id=", id, " price=", price, " coins_before=", before, " coins_after=", coins(), " owned=", owned.size())
+	return true
+
+
+func _tx(rec: Dictionary) -> void:
+	var f := FileAccess.open(TX_LOG, FileAccess.READ_WRITE)
+	if f == null:
+		f = FileAccess.open(TX_LOG, FileAccess.WRITE)
+	if f == null:
+		print("WALLET_TX reject=open_failed")
+		return
+	f.seek_end()
+	f.store_line(JSON.stringify(rec))
+	f.close()
+
+
 func migrate_from_legacy() -> bool:
 	# ٢٩-١٢: رصيد قديم في user://awlami_points.json (نقاط) — بنجمعه وندخله المحفظة مرة واحدة.
 	# بعدها points تفضل نقاط رتبة بس، والشراء بيخصم من coins.

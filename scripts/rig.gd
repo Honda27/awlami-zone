@@ -99,6 +99,13 @@ const ROSTER := [
 	"res://models/char/rocketbox/Female_Adult_04.glb",
 	"res://models/char/rocketbox/Female_Adult_05.glb",
 	"res://models/char/rocketbox/Female_Adult_06.glb",
+	# ٢٩-١٢: ٥ موديلات كانت في الشجرة ومش موصولة — كلها بهيكل ٦٦ عظمة و١٠ كليبات خاصة بيها
+	# (مقاسة بـ probe: skels=1 bones=66 meshes=1 clips=10 height≈1.70)، يعني مش محتاجة ريتارجت.
+	"res://models/char/business_woman.glb",
+	"res://models/char/female_mechanic.glb",
+	"res://models/char/female_pilot.glb",
+	"res://models/char/jungle_explorer.glb",
+	"res://models/char/soldier_anim.glb",
 ]
 static var _roster_next := 0
 # 23-12 (main ٤:٥٩): ١٢ أفاتار Rocketbox (MIT) دخلوا المشروع في models/char/rocketbox.
@@ -537,6 +544,7 @@ func build(uniform: Color):
 		knees.append(knee)
 
 	_commit_all()
+	_attach_char_lod()
 	_make_lod(uniform)
 
 
@@ -555,6 +563,26 @@ func _commit_all():
 			mi.visibility_range_end = DETAIL_RANGE
 			joint.add_child(mi)
 			_st.erase(key)
+
+
+# ٢٩-١٢: LOD حقيقي من ملفات الروستر (LOD1/LOD2) — الأصل كان موجود ومش مستخدم.
+var char_lod = null
+
+
+func _attach_char_lod() -> void:
+	var base := human_override
+	if base == "":
+		return
+	var script: Script = load("res://scripts/char_lod.gd")
+	if script == null:
+		return
+	var n: Node = script.new()
+	n.name = "CharLOD"
+	add_child(n)
+	if n.setup(self, base):
+		char_lod = n
+	else:
+		n.queue_free()
 
 
 func _make_lod(uniform: Color):

@@ -263,18 +263,20 @@ func build(width: float, height: float) -> void:
 	_label(p_home, Vector2(12, 34), "أعلى مركز: " + ("—" if _best <= 0 else _ar_num(_best)) + " · ماتشات: " + _ar_num(_matches) + " · إصابات: " + _ar_num(_kills), 12, C_DIM)
 	_label(p_home, Vector2(12, 60), "المكافأة اليومية جاهزة", 12, C_GOLD)
 
-	# المتجر — بطاقات حقيقية، الشراء محتاج موافقة (مش بيتم هنا)
+	# المتجر — بطاقات حقيقية، والشراء بيخصم من المحفظة فعلًا (٢٩-١٢)
 	var p_shop := _panel_box(body, Rect2(10, 122, W - 20.0, 190), Color(0.09, 0.11, 0.15, 0.88))
 	var names := ["زي صحراوي", "خوذة فولاذ", "حقيبة ٤٠"]
 	var prices := ["٤٥٠", "٩٠٠", "١٢٠٠"]
+	# ٢٩-١٢: العرض بالأرقام العربية، والخصم بمعرّف وسعر رقمي (SHOP_IDS · SHOP_PRICES).
 	for i in 3:
 		var cw := (W - 44.0) / 3.0
 		var card := _panel_box(p_shop, Rect2(8 + cw * i + 6.0 * i, 10, cw, 118), Color(0.14, 0.17, 0.22))
 		_label(card, Vector2(6, 8), names[i], 11, C_TEXT, cw - 12.0)
 		_label(card, Vector2(6, 92), prices[i] + " 🪙", 12, C_GOLD)
 		var bb := _btn(card, Rect2(6, 76, cw - 12.0, 26), "", "shoppingCart", "button_rectangle_depth_gradient", Color(0.18, 0.24, 0.34))
-		bb.pressed.connect(_say.bind("الشراء محتاج موافقة مهند — مفيش خصم حصل"))
-	_label(p_shop, Vector2(8, 140), "الأسعار بالعملة الذهبية · الشراء بيتم بموافقة", 10, C_DIM)
+		# ٢٩-١٢: الشراء بقى بينفّذ فعلًا — خصم من المحفظة + ملكية + سطر في wallet_log.
+		bb.pressed.connect(_on_buy.bind(SHOP_IDS[i], SHOP_PRICES[i]))
+	_label(p_shop, Vector2(8, 140), "الأسعار بالعملة الذهبية · الشراء بيخصم من رصيدك", 10, C_DIM)
 
 	# العتاد — أربع خانات بتتسلّح وتتقفل
 	var p_gear := _panel_box(body, Rect2(10, 122, W - 20.0, 190), Color(0.09, 0.11, 0.15, 0.88))
@@ -342,6 +344,21 @@ func _show_tab(name: String) -> void:
 		var on := (k == name)
 		b.add_theme_stylebox_override("normal", _sb("button_rectangle_depth_flat", 18,
 			C_ACCENT.darkened(0.25) if on else Color(0.16, 0.19, 0.25)))
+
+const SHOP_IDS := ["skin_desert", "helmet_steel", "pack_40"]
+const SHOP_PRICES := [450, 900, 1200]
+
+
+func _on_buy(id: String, price: int) -> void:
+	if SaveSystem.owns(id):
+		_say("البند ده متملك عندك")
+		return
+	if SaveSystem.buy_item(id, price):
+		_coins = SaveSystem.coins()
+		_say("تم الشراء · الرصيد " + _ar_num(_coins))
+	else:
+		_say("الرصيد مش كفاية · عندك " + _ar_num(SaveSystem.coins()))
+
 
 func _on_slot(key: String) -> void:
 	var s: Dictionary = slots[key]

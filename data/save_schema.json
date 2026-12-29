@@ -1,5 +1,5 @@
 {
- "schema_version": 2,
+ "schema_version": 3,
  "slot_count": 3,
  "autosave_interval_ms": 60000,
  "fields": {
@@ -10,9 +10,15 @@
   "kills":          {"type": "int",   "default": 0},
   "deaths":         {"type": "int",   "default": 0},
   "unlocked_skins": {"type": "array", "default": []},
-  "settings":       {"type": "dict",  "default": {}}
+  "settings":       {"type": "dict",  "default": {}},
+  "level":          {"type": "int",   "default": 1},
+  "updated_at":     {"type": "int",   "default": 0}
  },
  "migrations": [
+  {"from": 2, "to": 3, "add": {
+    "level":      {"type": "int", "default": 1},
+    "updated_at": {"type": "int", "default": 0}
+  }},
   {"from": 1, "to": 2, "add": {
     "coins":          {"type": "int",   "default": 0},
     "unlocked_skins": {"type": "array", "default": []}
