@@ -21,7 +21,17 @@ signal play_offline
 signal play_online(ip: String)
 
 const SAVE := "user://profile.cfg"
-const XP := {"kills": 10, "matches": 25, "wins": 100}
+# ٢٩-١٢: XP كان {"kills":10,"matches":25,"wins":100} — وzone_modes.rank_points بيقول ١٢ · ٦٠.
+func _xp_points() -> Dictionary:
+	var out := {"kills": 12, "matches": 25, "wins": 60}
+	if FileAccess.file_exists("res://data/zone_modes.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+		if typeof(d) == TYPE_DICTIONARY and d.has("rank_points"):
+			var rp: Dictionary = d["rank_points"]
+			out["kills"] = int(rp.get("per_kill", out["kills"]))
+			out["wins"] = int(rp.get("win", out["wins"]))
+			out["top10"] = int(rp.get("top10", 25))
+	return out
 # ٢٩-١٢: DAILY/WEEKLY كانوا مكتوبين بالإيد — بقوا من data/zone_challenges.json.
 # وSKINS (الأسماء والألوان والأسعار) بقت من data/skins.json.
 const CHAL_PATH := "res://data/zone_challenges.json"
@@ -68,7 +78,28 @@ func _skins() -> Array:
 		out.append([str(it.get("name", "")), Color(str(it.get("color", "#ffffff"))), int(it.get("price", 0))])
 	return out
 const QUALITY := [[30, 0.65, false], [30, 0.8, false], [60, 1.0, true]]
-const SEASON := 1
+const SEASON := 1  # fallback — الحقيقي من zone_modes.season.number
+
+
+func _daily_login() -> Dictionary:
+	# ٢٩-١٢: كانت +50 × min(streak,7) مكتوبة في الكود.
+	var out := {"coins_per_day": 50, "max_streak_days": 7}
+	if FileAccess.file_exists(CHAL_PATH):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(CHAL_PATH))
+		if typeof(d) == TYPE_DICTIONARY and d.has("economy") and d["economy"].has("daily_login"):
+			var dl: Dictionary = d["economy"]["daily_login"]
+			out["coins_per_day"] = int(dl.get("coins_per_day", 50))
+			out["max_streak_days"] = int(dl.get("max_streak_days", 7))
+	return out
+
+
+func _season_number() -> int:
+	# ٢٩-١٢: كان const SEASON := 1 — بقى من zone_modes.season.number.
+	if FileAccess.file_exists("res://data/zone_modes.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_modes.json"))
+		if typeof(d) == TYPE_DICTIONARY and d.has("season") and d["season"].has("number"):
+			return int(d["season"]["number"])
+	return SEASON
 
 
 func _players_cap() -> int:
@@ -114,7 +145,7 @@ static func record(key: String, amount := 1) -> void:
 	var c := load_profile()
 	for section in ["daily", "weekly", "total"]:
 		c.set_value(section, key, int(c.get_value(section, key, 0)) + amount)
-	c.set_value("me", "xp", int(c.get_value("me", "xp", 0)) + XP.get(key, 0) * amount * (2 if double_xp() else 1))
+	c.set_value("me", "xp", int(c.get_value("me", "xp", 0)) + int(_xp_points().get(key, 0)) * amount * (2 if double_xp() else 1))
 	c.save(SAVE)
 static func skin_color() -> Color:
 	var _sk := _skins()
@@ -238,7 +269,8 @@ func _daily_gift() -> void:
 	streak = streak + 1 if int(c.get_value("me", "gift_day", -1)) == _day() - 1 else 1
 	c.set_value("me", "streak", streak)
 	c.set_value("me", "gift_day", _day())
-	c.set_value("me", "coins", int(c.get_value("me", "coins", 0)) + 50 * mini(streak, 7))
+	var _dl := _daily_login()
+	c.set_value("me", "coins", int(c.get_value("me", "coins", 0)) + int(_dl["coins_per_day"]) * mini(streak, int(_dl["max_streak_days"])))
 	c.save(SAVE)
 
 # ---------- مشهد 3D ----------
@@ -1227,7 +1259,7 @@ func _build_ui() -> void:
 
 	# ٤) بار الموسم (CoD TIER 1 SEASON 1)
 	_box(root, [48.5, 9.4, 98, 15.0], CARD, GOLD, 12, 2)
-	_lab(root, [50, 9.4, 97, 15.0], _ar("الموسم %d · المستوى %d · %d/%d" % [SEASON, lvl, into, SEASON_TIERS]), 17, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
+	_lab(root, [50, 9.4, 97, 15.0], _ar("الموسم %d · المستوى %d · %d/%d" % [_season_number(), lvl, into, SEASON_TIERS]), 17, GOLD_L, HORIZONTAL_ALIGNMENT_CENTER)
 	_press(root, [48.5, 9.4, 98, 15.0], func(): _open_season())
 
 	# ٥) أوضاع اللعب — صف فوق زر البدء
@@ -1461,7 +1493,7 @@ func _open_season() -> void:
 	var c := load_profile()
 	var _xpl := _xp_per_level()
 	var into := int(c.get_value("me", "xp", 0)) % _xpl
-	var rows := [_ar("الموسم %d" % SEASON), _ar("المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / _xpl)))]
+	var rows := [_ar("الموسم %d" % _season_number()), _ar("المستوى الحالي: %d" % (1 + int(int(c.get_value("me", "xp", 0)) / _xpl)))]
 	rows.append(_ar("التقدم: %d / %d" % [into, SEASON_TIERS]))
 	rows.append("")
 	rows.append("مكافأة المستوى: ١٠٠ عملة + لون زي.")

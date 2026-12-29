@@ -94,7 +94,9 @@
   "split_weeks": 4,
   "soft_reset_tiers_down": 1,
   "finale_days": 1,
-  "season_file": "res://data/zone_season.json"
+  "season_file": "res://data/zone_season.json",
+  "number": 1,
+  "number_note": "رقم الموسم — كان const SEASON := 1 في lobby_design.gd. start_date لسه مش موجودة."
  },
  "circles_superseded_spec_v2": {
   "count": 6,

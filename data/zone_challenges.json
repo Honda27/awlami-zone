@@ -130,8 +130,6 @@
   "win_bonus": 5,
   "early_quit_penalty": 10,
   "prices": {
-   "common": 1000,
-   "premium": 3000,
    "season_set": 12000,
    "reroll": 50
   },
@@ -142,6 +140,11 @@
    "weekly": 5600,
    "mission": 3200,
    "levels": 3500
+  },
+  "daily_login": {
+   "coins_per_day": 50,
+   "max_streak_days": 7,
+   "note": "كانت +50 × min(streak,7) في lobby_design.gd:241"
   }
  },
  "no_chore_rules": [
