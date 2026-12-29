@@ -563,3 +563,78 @@ func _report(tag: String) -> void:
 
 func status() -> Dictionary:
 	return {"civ": civ_count, "cars": car_count, "birds": bird_count, "walked_m": _walked_m}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ٢٩-١٢ (main): ٩ سكان حقيقيين (موديلات GLB) على ٩ شوارع مقاسة من
+# data/map_masaken_el_salam.json — مش MultiMesh إجرائي.
+# ٣ أزياء (King/Spacesuit/Beach) اتشالوا: قرار main إنهم skins للماتش مش سكان.
+# الموديل بيتقرا بـGLTFDocument من الملف مباشرة (مش محتاج .godot/imported).
+# ═══════════════════════════════════════════════════════════════════════════
+const RESIDENT_PLAN := [
+	{"model": "res://models/char/quaternius/animated_human.glb", "street": "شارع نهضة مصر", "x": 52.3, "z": 125.0},
+	{"model": "res://models/char/quaternius/Casual_2.glb", "street": "شارع الايمان", "x": 64.8, "z": 161.9},
+	{"model": "res://models/char/quaternius/Punk.glb", "street": "شارع مدرسه الحديدى", "x": -57.4, "z": 192.6},
+	{"model": "res://models/char/quaternius/Worker.glb", "street": "شارع الحديد و النادى", "x": -79.7, "z": 48.5},
+	{"model": "res://models/char/quaternius/Casual_Hoodie.glb", "street": "شارع مدرسه بن خلدون", "x": -88.4, "z": 61.4},
+	{"model": "res://models/char/quaternius/Farmer.glb", "street": "شارع الصباح", "x": -68.2, "z": 209.7},
+	{"model": "res://models/char/quaternius/Adventurer.glb", "street": "شارع اسوان", "x": -203.3, "z": -12.5},
+	{"model": "res://models/char/quaternius/Swat.glb", "street": "شارع الشهيد النقيب علي معوض", "x": -152.7, "z": -108.5},
+	{"model": "res://models/char/quaternius/Suit.glb", "street": "شارع مساكن ناصر", "x": 131.0, "z": -203.9},
+]
+var residents: Array = []
+var _res_root: Node3D = null
+
+
+func place_residents() -> void:
+	if _res_root == null:
+		_res_root = Node3D.new()
+		_res_root.name = "LW_Residents"
+		W.add_child(_res_root)
+	for e in RESIDENT_PLAN:
+		var path: String = String(e["model"])
+		if not FileAccess.file_exists(path):
+			print("RESIDENT MISSING file=", path)
+			continue
+		var scn: Node3D = _load_gltf_fixed(path)
+		if scn == null:
+			print("RESIDENT FAIL load=", path)
+			continue
+		var holder := Node3D.new()
+		holder.name = "Res_" + path.get_file().get_basename()
+		holder.add_child(scn)
+		# القياس لازم يشمل الترانسفورم المطبوخ في الـGLB: موديلات Quaternius جذرها
+		# بمقياس ~٤٠٠ والـAABB المحلي ٤٫٥ مم. من غير كده المقياس بيطلع ٣٩٥ والشخصية ٧٢٠ متر.
+		var box := AABB()
+		var first := true
+		for mi in holder.find_children("*", "MeshInstance3D", true, false):
+			var mm := mi as MeshInstance3D
+			if mm == null or mm.mesh == null:
+				continue
+			var xf := Transform3D.IDENTITY
+			var nn: Node = mm
+			while nn != null and nn != holder:
+				if nn is Node3D:
+					xf = (nn as Node3D).transform * xf
+				nn = nn.get_parent()
+			var b: AABB = xf * mm.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		var sc := 1.0
+		if not first and box.size.y > 0.0001:
+			sc = 1.8 / box.size.y
+		var gx := float(e["x"])
+		var gz := float(e["z"])
+		var gy := 0.0
+		if height_fn.is_valid():
+			gy = float(height_fn.call(gx, gz))
+		holder.scale = Vector3(sc, sc, sc)
+		holder.position = Vector3(gx, gy - box.position.y * sc, gz)
+		_res_root.add_child(holder)
+		residents.append({"node": holder, "street": String(e["street"]), "pos": Vector3(gx, gy, gz)})
+		print("RESIDENT name=", holder.name, " street=", String(e["street"]),
+			" x=", snappedf(gx, 0.1), " y=", snappedf(gy, 0.1), " z=", snappedf(gz, 0.1),
+			" scale=", snappedf(sc, 0.001), " h_m=", snappedf(box.size.y * sc, 0.01),
+			" ground_y=", snappedf(gy, 0.01), " holder_y=", snappedf(gy - box.position.y * sc, 0.01),
+			" world_feet_y=", snappedf((gy - box.position.y * sc) + box.position.y * sc, 0.01))
+	print("RESIDENTS placed=", residents.size(), " of=", RESIDENT_PLAN.size())

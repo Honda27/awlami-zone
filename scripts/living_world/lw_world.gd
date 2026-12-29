@@ -52,6 +52,8 @@ func build(host) -> void:
 	life.build(self, hf, rf, _lc, _lcar, _lb)
 	life._spawn_civilians(_lc, Vector3(0.0, 0.0, 110.0))
 	life._spawn_cars(_lcar, Vector3(0.0, 0.0, 110.0))
+	# ٢٩-١٢ (main): ٩ سكان حقيقيين على ٩ شوارع مقاسة — التفاصيل في lw_npc_life.gd
+	life.place_residents()
 	_place_street_life()
 	au = WorldAudio.new(self)
 	au.build(self)
