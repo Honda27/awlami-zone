@@ -2289,7 +2289,7 @@ func _save_progress(d: Dictionary) -> void:
 
 # ===== 23-12 (بند ١٠٠ الصندوق): صندوق مجاني كل ٤ ساعات، المكافأة بتتحفظ وبتطبع
 const CHEST_PATH := "user://awlami_chest.json"
-const CHEST_COOLDOWN := 4 * 3600
+const CHEST_COOLDOWN := 8 * 3600   # ٢٩-١٢ (main ٩:١٥): المتفق ٨ ساعات — كان ٤
 var _force_char := false
 
 
@@ -2537,13 +2537,14 @@ func _open_chest() -> void:
 			print("CHEST open reward=char:", got, " rarity=", rar0, " balance=", before, "->", before, " owned=", own.size())
 	else:
 		var roll := randi() % 100
-		var pts := 100
+		# ٢٩-١٢ (main ٩:١٥): القيم المتفق عليها ٥٨/١٤٠/٢٣٠ — كانت ١٠٠/٢٥٠/٤٠٠.
+		var pts := 58
 		var rar := "عادي"
 		if roll >= 92:
-			pts = 400
+			pts = 230
 			rar = "أسطوري"
 		elif roll >= 70:
-			pts = 250
+			pts = 140
 			rar = "نادر"
 		# ٢٩-١٢: مكافأة الصندوق في المحفظة (coins) — مش نقاط رتبة.
 		var _ca := SaveSystem.add_coins(pts, "chest")
