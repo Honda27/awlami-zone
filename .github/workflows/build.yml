@@ -14,7 +14,7 @@ on:
         default: "303"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -135,6 +135,21 @@ jobs:
             echo "SAVED: $(( (B - A) / 1048576 )) MiB"
           fi
 
+      - name: Apply the models exclusion for this run
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          p = 'export_presets.cfg'
+          s = open(p).read()
+          old = 'exclude_filter="*.uid,build/*'
+          if old not in s:
+              raise SystemExit('android exclude_filter not found')
+          s = s.replace(old, 'exclude_filter="models/*,*.uid,build/*', 1)
+          open(p, 'w').write(s)
+          print('this run exports without models/* (runner only, not committed)')
+          PY
+          grep -o 'exclude_filter="models/[^"]*' export_presets.cfg | head -1
+
       - name: Build APK
         env:
           ZONE_PROJ: ${{ github.workspace }}
@@ -147,6 +162,25 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/packs-out"
           cp /tmp/packs/*.pck "$GITHUB_WORKSPACE/packs-out/" 2>/dev/null || true
           ls -l "$GITHUB_WORKSPACE/packs-out" || true
+
+      - name: Publish the unsigned APK to a release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          set -uo pipefail
+          if [ ! -f out.apk ]; then
+            echo "no out.apk, nothing to publish"
+            exit 0
+          fi
+          echo "out.apk: $(stat -c%s out.apk) bytes"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out.apk --clobber
+          else
+            gh release create "$TAG" out.apk --title "$TAG (unsigned)" --notes "Unsigned APK from workflow run ${{ github.run_number }}. Signed separately with the b6ae key."
+          fi
+          echo "LINK: https://github.com/${{ github.repository }}/releases/download/$TAG/out.apk"
 
       - name: Upload APK and packs
         if: always()
