@@ -56,7 +56,7 @@ if [ "${SKIP_MODELS_GATE:-0}" != "1" ]; then
   MISS=""
   for m in models/soldier.glb models/char/Male_LongSleeve.glb models/char/Male_Casual.glb \
            models/char/military/Military_Rig.glb models/char/quaternius/animated_human.glb \
-           models/char/soldier_anim.glb models/plane/mintplane.glb; do
+           models/char/soldier_anim.glb models/plane/military-transport-lod0.glb; do
     [ -f "$PROJ/$m" ] || MISS="$MISS $m"
   done
   [ -d "$PROJ/models/char/rocketbox" ] || MISS="$MISS models/char/rocketbox/"
