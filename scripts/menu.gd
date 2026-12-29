@@ -14,6 +14,7 @@ const PerfProbe = preload("res://scripts/perf_probe.gd")
 const FONT_PATH = "res://fonts/IBMPlexSansArabic-Bold.ttf"
 
 var hero
+var _lobby_menu_overlay: Control = null
 var hero_shadow
 var _hero_pedestal
 var cam
@@ -1069,7 +1070,9 @@ func _lobby_rect_report() -> void:
 	print("LOBBY_VP vp=", get_viewport().get_visible_rect().size, " win=", get_window().size if get_window() != null else Vector2i.ZERO)
 	for n in find_children("*", "Button", true, false):
 		var b := n as Button
-		if b == null or b.text == "" or not b.is_visible_in_tree():
+		if b == null or not b.is_visible_in_tree():
+			continue
+		if b.text == "" and b.name != "LobbyMenuBtn":
 			continue
 		var r: Rect2 = b.get_global_rect()
 		if r.size.y <= 0.0:
@@ -1096,6 +1099,90 @@ func _fix_viewport_scale() -> void:
 		return
 	w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	print("VIEWPORT native mode=disabled win=", w.size)
+
+
+# ٢٩-١٢ (main ٠٣:٠٠): «☰» ٤٤×٤٤ في الركن اليمين فوق، بيفتح الثمانية في لوحة فوق اللعبة.
+# الأيقونة مرسومة بـ٣ مستطيلات مش حرف — الخط العربي مش مضمون فيه الرمز ☰.
+func _make_lobby_menu(root: Control) -> void:
+	var overlay := Control.new()
+	overlay.name = "LobbyMenuOverlay"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.visible = false
+	root.add_child(overlay)
+	_lobby_menu_overlay = overlay
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _box_style(Color(0.07, 0.09, 0.12, 0.97), Color(1.0, 0.86, 0.5, 0.8)))
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(panel)
+	var grid2 := GridContainer.new()
+	grid2.columns = 2
+	grid2.add_theme_constant_override("h_separation", 8)
+	grid2.add_theme_constant_override("v_separation", 8)
+	panel.add_child(grid2)
+	for it in LOBBY_RAIL_ITEMS:
+		var kind: String = it[1]
+		var b := Button.new()
+		b.text = it[0]
+		b.custom_minimum_size = Vector2(150, 44)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.text_direction = Control.TEXT_DIRECTION_RTL
+		b.add_theme_font_size_override("font_size", 17)
+		if font:
+			b.add_theme_font_override("font", font)
+		b.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+		b.add_theme_stylebox_override("normal", _rail_style(Color(0.10, 0.13, 0.18, 0.92), Color(0.85, 0.72, 0.42, 0.55)))
+		b.add_theme_stylebox_override("hover", _rail_style(Color(0.16, 0.20, 0.27, 0.96), Color(1.0, 0.86, 0.5, 1.0)))
+		b.add_theme_stylebox_override("pressed", _rail_style(Color(0.06, 0.08, 0.11, 1.0), Color(1.0, 0.9, 0.6, 1.0)))
+		b.pressed.connect(func():
+			overlay.visible = false
+			_open_panel(kind))
+		grid2.add_child(b)
+	overlay.gui_input.connect(func(e):
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			overlay.visible = false)
+	var btn := Button.new()
+	btn.name = "LobbyMenuBtn"
+	btn.anchor_left = 1.0
+	btn.anchor_right = 1.0
+	btn.anchor_top = 0.0
+	btn.anchor_bottom = 0.0
+	btn.offset_left = -52.0
+	btn.offset_right = -8.0
+	btn.offset_top = 8.0
+	btn.offset_bottom = 52.0
+	btn.add_theme_stylebox_override("normal", _rail_style(Color(0.10, 0.13, 0.18, 0.92), Color(0.85, 0.72, 0.42, 0.7)))
+	btn.add_theme_stylebox_override("hover", _rail_style(Color(0.18, 0.22, 0.30, 0.98), Color(1.0, 0.86, 0.5, 1.0)))
+	btn.add_theme_stylebox_override("pressed", _rail_style(Color(0.06, 0.08, 0.11, 1.0), Color(1.0, 0.9, 0.6, 1.0)))
+	root.add_child(btn)
+	var bars := VBoxContainer.new()
+	bars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bars.alignment = BoxContainer.ALIGNMENT_CENTER
+	bars.add_theme_constant_override("separation", 4)
+	for _i in 3:
+		var rr := ColorRect.new()
+		rr.color = Color(1.0, 0.95, 0.75)
+		rr.custom_minimum_size = Vector2(22, 3)
+		rr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bars.add_child(rr)
+	btn.add_child(bars)
+	btn.pressed.connect(func(): overlay.visible = not overlay.visible)
+	print("LOBBY_MENU btn=44x44 items=", LOBBY_RAIL_ITEMS.size(), " panel_cols=2")
+	if OS.get_cmdline_user_args().has("--lobbymenu"):
+		overlay.visible = true
 
 
 func _make_ui():
@@ -1228,8 +1315,8 @@ func _make_ui():
 	box.anchor_bottom = 1.0
 	box.offset_left = 0
 	box.offset_right = 0
-	box.offset_top = -204.0
-	box.offset_bottom = -174.0
+	box.offset_top = -230.0
+	box.offset_bottom = -186.0
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_END
 	box.add_theme_constant_override("separation", 4)
@@ -1330,8 +1417,8 @@ func _make_ui():
 	hdr_chip.anchor_bottom = 1.0
 	hdr_chip.offset_left = 0.0
 	hdr_chip.offset_right = 0.0
-	hdr_chip.offset_top = -247.0
-	hdr_chip.offset_bottom = -208.0
+	hdr_chip.offset_top = -277.0
+	hdr_chip.offset_bottom = -238.0
 
 	var grid = GridContainer.new()
 	# ٢٤-١٢: ٣ أعمدة × ٢ صفوف بدل ٢×٣ — يوفر ~٥٠px من ارتفاع العامود
@@ -1349,8 +1436,8 @@ func _make_ui():
 	grid.offset_left = 0.0
 	grid.offset_right = 0.0
 	# 28-12 (مهند): المناطق فوق زرار البدء مش تحته.
-	grid.offset_top = -172.0
-	grid.offset_bottom = -78.0
+	grid.offset_top = -178.0
+	grid.offset_bottom = -84.0
 	var site_btns: Array = []
 	for si in ZP.SITES.size():
 		var idx: int = si
@@ -1381,6 +1468,7 @@ func _make_ui():
 		grid.add_child(sb)
 		site_btns.append(sb)
 	print("LOBBY sites=", ZP.SITES.size(), " default=", ZP.chosen_name(), " map=", ZP.map_ar)
+	_make_lobby_menu(root)
 	_lobby_rect_report.call_deferred()
 
 
@@ -1500,16 +1588,17 @@ func _make_ui():
 		advbtn.text = "إعدادات متقدمة ▴" if adv.visible else "إعدادات متقدمة ↓")
 	# 24-12 (main ١:٠٦): الزر خرج من العمود (كان بيمنع الشريط السفلي يدخل) وبقى في العمود الشمال
 	add_child(advbtn)
-	advbtn.anchor_left = 0.02
-	advbtn.anchor_right = 0.215
+	# ٢٩-١٢ (main ٠٣:٠٠): خرج من العمود الشمال خالص — بقى في الشريط العلوي يمين،
+	# جنب «☰»، بارتفاع ٤٤. على ٣٩٠ كان بيتراكب مع الشريط وصف الأنماط (٦ و٢١ بكسل).
+	advbtn.anchor_left = 1.0
+	advbtn.anchor_right = 1.0
 	advbtn.anchor_top = 0.0
 	advbtn.anchor_bottom = 0.0
-	advbtn.offset_left = 0.0
-	advbtn.offset_right = 0.0
-	# ٢٩-١٢: اترفع ٢٠px عشان الشريط والأنماط وأزرار الخريطة يدخلوا تحته من غير تغطية.
-	advbtn.offset_top = 176.0
-	advbtn.offset_bottom = 204.0
-	advbtn.custom_minimum_size = Vector2(0, 28)
+	advbtn.offset_left = -252.0
+	advbtn.offset_right = -60.0
+	advbtn.offset_top = 8.0
+	advbtn.offset_bottom = 52.0
+	advbtn.custom_minimum_size = Vector2(192, 44)
 
 	var fpsb = Button.new()
 	fpsb.custom_minimum_size = Vector2(240, 40)
@@ -2411,6 +2500,16 @@ func _rail_style(bg: Color, border: Color) -> StyleBoxFlat:
 	return st
 
 
+# ٢٩-١٢ (قرار main ٠٣:٠٠): العمود اليمين اتشال من الشكل العام — ٨ × ٣٦ + فواصل = ٣١٦
+# بكسل طولًا في شاشة ٣٩٠، وده اللي كان بيقطع «الخصوصية». بقى زرار «☰» واحد بيفتح
+# نفس الثمانية في لوحة. الكود القديم باقي تحت (مش بيتبني) كمرجع.
+const LOBBY_RAIL_ITEMS := [
+	["البريد", "mail"], ["الإعدادات", "settings"], ["الرتبة", "rank"],
+	["المتجر", "store"], ["المهام", "missions"], ["الأصدقاء", "friends"],
+	["التراخيص", "lic"], ["الخصوصية", "priv"],
+]
+
+
 func _make_lobby_rail(root: Control) -> void:
 	var rail := VBoxContainer.new()
 	rail.anchor_left = 1.0
@@ -2425,11 +2524,7 @@ func _make_lobby_rail(root: Control) -> void:
 	rail.grow_vertical = Control.GROW_DIRECTION_END
 	rail.add_theme_constant_override("separation", 4)
 	root.add_child(rail)
-	var items := [
-		["البريد", "mail"], ["الإعدادات", "settings"], ["الرتبة", "rank"],
-		["المتجر", "store"], ["المهام", "missions"], ["الأصدقاء", "friends"],
-		["التراخيص", "lic"], ["الخصوصية", "priv"],
-	]
+	var items := LOBBY_RAIL_ITEMS
 	for it in items:
 		var b := Button.new()
 		b.text = it[0]
@@ -2447,6 +2542,7 @@ func _make_lobby_rail(root: Control) -> void:
 		b.add_theme_stylebox_override("pressed", _rail_style(Color(0.06, 0.08, 0.11, 1.0), Color(1.0, 0.9, 0.6, 1.0)))
 		b.pressed.connect(_open_panel.bind(it[1]))
 		rail.add_child(b)
+	rail.visible = false
 
 
 func _char_display(id: String) -> String:
@@ -2832,7 +2928,7 @@ func _make_mode_bar(root: Control) -> void:
 	# 23-12: الشريط جوّه العمود نفسه (مش عايم فوق العنوان) عشان مفيش تراكب على ٣٩٠
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
-	hb.custom_minimum_size = Vector2(0, 30)
+	hb.custom_minimum_size = Vector2(0, 44)
 	root.add_child(hb)
 	root.move_child(hb, 0)
 	# 24-12 (main ٤:٢٠): «مفيش إنجليزي جوّه العربي» — الإنجليزي المتعرّب بيتغيّر لعربي.
@@ -2859,7 +2955,7 @@ func _make_mode_bar(root: Control) -> void:
 		var b := Button.new()
 		b.text = m[0]
 		b.set_meta("mode", m[1])
-		b.custom_minimum_size = Vector2(0, 30)
+		b.custom_minimum_size = Vector2(0, 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 16)
 		if font:
@@ -2890,8 +2986,9 @@ func _make_squad_panel(root: Control) -> void:
 	var col := VBoxContainer.new()
 	col.anchor_left = 0.0
 	col.anchor_right = 0.0
-	col.anchor_top = 0.20
-	col.anchor_bottom = 0.20
+	# ٢٩-١٢: اترفع (٠٫٢٠ ← ٠٫٠٩) عشان الشريط يبدأ تحته على ٣٩٠ (كان بينتهي ١٩٣ والشريط ١٤٣).
+	col.anchor_top = 0.09
+	col.anchor_bottom = 0.09
 	col.offset_left = 6
 	col.offset_right = 184
 	col.grow_vertical = Control.GROW_DIRECTION_END
