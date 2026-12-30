@@ -4721,6 +4721,15 @@ func _make_materials():
 				_tmi.material_override = _tm3
 				_fixed += 1
 		print("TERRAIN_REMAT chunks=", _fixed)
+		# ٣٠-١٢ (main): `tune_ground` كانت بتكتب على `mats["ground"]` القديم، والشانكات
+		# كلها اتحوّلت على `_tm3` ⇒ قيمها (tint_sand · macro_amount · sand_gain ·
+		# macro_alb) عمرها ما وصلت للميش. بتتنادى هنا على المادة الحية نفسها.
+		if world != null:
+			var _sc = world.get("_scenery")
+			if _sc != null:
+				_sc.tune_ground(_tm3)
+			else:
+				print("TUNE_GROUND skipped=no_scenery")
 	if OS.get_cmdline_user_args().has("--dayshot"):
 		_dayshot()
 	# ٢٩-١٢ (main ٩:٠٤): أداة --groundid — تسمّي السطح اللي اللاعب واقف عليه بمادته،

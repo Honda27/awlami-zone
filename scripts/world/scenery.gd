@@ -541,12 +541,17 @@ func make_desert_relief() -> void:
 	print("DESERT dunes=", dunes, " dune_h=", snappedf(dune_min, 0.1), "-", snappedf(dune_max, 0.1), " rocks=", rocks, " rock_scale=", snappedf(rmin, 0.1), "-", snappedf(rmax, 0.1), " ring=260-480m")
 
 
-func tune_ground() -> void:
+func tune_ground(mat: Material = null) -> void:
 	# ٢٨-١٢ (main ٣:٢٢ بند ١): الأرض كانت أخضر-زيتي مش رمل. الرمل المصري بيج دافي.
 	# الخامات في materials.gd (الاستوديو) — هنا بنظبط بارامترات الشيدر بس، بدون لمس ملفهم.
 	# والتايل اتكبّر: ٠٫٥٠ ⇒ ٢ م (تكرار باين)؛ بقى ٠٫١٦ ⇒ ٦٫٢٥ م.
-	var g = H.mats.get("ground")
+	# ٣٠-١٢ (main ٣:٥٦): الدالة كانت مربوطة بـH.mats["ground"] ثابت، وmain.gd:4712
+	# بينشئ ShaderMaterial جديد ويحطّه مكانه ويعيد توجيه كل terrain_chunk عليه ⇒ كل
+	# القيم دي كانت بتتكتب على أوبجكت مش على الميش. بقت تاخد المادة الحية كـparameter،
+	# والافتراضي زي ما كان لو محدش بعت حاجة.
+	var g = mat if mat != null else H.mats.get("ground")
 	if g != null:
+		print("TUNE_GROUND mat_id=", g.get_instance_id(), " passed=", mat != null)
 		g.set_shader_parameter("tint_sand", Color(0.46, 0.41, 0.31))
 		g.set_shader_parameter("tint_dirt", Color(0.41, 0.35, 0.25))
 		g.set_shader_parameter("tint_grass", Color(0.37, 0.33, 0.24))
@@ -560,6 +565,15 @@ func tune_ground() -> void:
 		# ٣٠-١٢ (main): رقم واحد لكل المسارات — الشيدر معرّف 0.82، والـ0.70 هنا كان
 		# بيغيّر سطوع نفس الشيدر حسب المسار من غير سبب مسجّل. بقى 0.82 في الاتنين.
 		g.set_shader_parameter("sand_gain", 0.82)
+		# ٣٠-١٢: macro_alb مش مربوط في مسار اللعب (materials.gd بيربطه على الأوبجكت
+		# القديم) ⇒ sampler أبيض ⇒ _ml=1 ⇒ ×1.323 ثابت على الأرض كلها. بنربطه هنا
+		# بنفس مسار materials.gd:120 عشان الطبقة تبقى تغاير حقيقي مش تفتيح ثابت.
+		if g.get_shader_parameter("macro_alb") == null:
+			var _texl = load("res://scripts/tex_load.gd")
+			var _ma = _texl.tex("res://textures/terrain/Ground037_color.jpg")
+			if _ma != null:
+				g.set_shader_parameter("macro_alb", _ma)
+				print("TUNE_GROUND macro_alb_bound=Ground037")
 		if g.get_shader_parameter("macro_alb") == null:
 			g.set_shader_parameter("macro_blend", 0.0)
 		# ٢٩-١٢ (main ١٠:٣٢): بوابة الكادر — لازم رقم تكستشرات الأرض قبل أي صورة.
