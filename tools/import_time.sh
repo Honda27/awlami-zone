@@ -23,7 +23,11 @@ while kill -0 "$PID" 2>/dev/null; do
   EL=$(( $(date +%s) - T0 ))
   IMP=$(ls "$PROJ/.godot/imported" 2>/dev/null | wc -l)
   [ "$IMP" -gt "$PEAK" ] && PEAK=$IMP
-  echo "IMPORT t=${EL}s imported_files=$IMP"
+  # ٣٠-١٢ (main): الرام والديسك من العملية نفسها (جودت) — عشان نعرف الرانر بيموت من إيه.
+  RSS=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$PID/status" 2>/dev/null || echo 0)
+  DFREE=$(df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $4}')
+  DUSED=$(df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $3}')
+  echo "IMPORT t=${EL}s files=$IMP rss_mb=${RSS:-0} disk_free_mb=${DFREE:-0} disk_used_mb=${DUSED:-0}"
 done
 wait "$PID"
 RC=$?
