@@ -276,6 +276,39 @@ func _horizon_y() -> int:
 	return int(cam.unproject_position(far_p).y)
 
 
+func _ml_probe() -> void:
+	# ٣٠-١٢ (main): نقطة واحدة مش كفاية. عيّنة على ٨ نقط موزعة على ٦٠٠ م حوالين
+	# اللاعب: لو المدى واسع فالماكرو بيعمل تغاير مفيد؛ لو كله قريب من ٠٫٩ فبيضرب
+	# سطوع ثابت. الرقمين (0.915 عند اللاعب و0.2794 متوسط التكستشر) مش متعارضين.
+	var mats := _terrain_mats()
+	if mats.is_empty() or _player == null or not is_instance_valid(_player):
+		print("ML_PROBE err=no_mat_or_player")
+		return
+	var sm := mats[0] as ShaderMaterial
+	var ma = sm.get_shader_parameter("macro_alb")
+	if not (ma is Texture2D):
+		print("ML_PROBE err=macro_alb_null")
+		return
+	var s_macro: float = float(sm.get_shader_parameter("scale_macro")) if sm.get_shader_parameter("scale_macro") != null else 0.004
+	var wp: Vector3 = (_player as Node3D).global_position
+	var vals: Array = []
+	var txt := ""
+	for i in 8:
+		var ang: float = TAU * float(i) / 8.0
+		var rad: float = 300.0 if i > 0 else 0.0
+		var p := Vector3(wp.x + cos(ang) * rad, 0.0, wp.z + sin(ang) * rad)
+		var c: Color = _tex_sample(ma as Texture2D, Vector2(p.x, p.z) * s_macro)
+		var l: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+		vals.append(l)
+		txt += " p%d=%.3f" % [i, l]
+	vals.sort()
+	var sum := 0.0
+	for v in vals:
+		sum += float(v)
+	print("ML_PROBE n=8 min=", snappedf(float(vals[0]), 0.001), " max=", snappedf(float(vals[vals.size() - 1]), 0.001),
+		" mean=", snappedf(sum / 8.0, 0.001), " scale_macro=", snappedf(s_macro, 0.001), " radius_m=300", txt)
+
+
 func _terrain_mats() -> Array:
 	# ٣٠-١٢: العالم مقسوم ٣٣ مادة أرض. أول نسخة واحدة بس كانت بتتظبط، فالقياس كان
 	# بيغيّر ١ من ٣٣ ويسيب الباقي — وده سبب إن الكادرين طلعوا متطابقين.
@@ -304,18 +337,26 @@ func _nadir() -> void:
 	# ٠٫٠١٢ مثبّت صريح (مش الافتراضي) عشان المقارنة تفضل شغالة لو الافتراضي اتغير.
 	await _nadir_shot("NADIR", 0.012)
 	await _nadir_shot("NADIR2", 0.004)
+	# ٣٠-١٢ (main): A/B على طبقة الماكرو نفسها — نفس الكاميرا ونفس اللحظة،
+	# الفرق الوحيد macro_blend من ٠٫٩٥ لـ٠٫٠.
+	await _nadir_shot("NADIR3", 0.004, 0.0)
 
 
-func _nadir_shot(tag: String, macro_scale: float) -> void:
+func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var mats := _terrain_mats()
 	var prev_vals: Array = []
+	var prev_blend: Array = []
 	if macro_scale > 0.0:
 		for m in mats:
 			var cur = (m as ShaderMaterial).get_shader_parameter("scale_macro")
 			prev_vals.append(cur)
 			(m as ShaderMaterial).set_shader_parameter("scale_macro", macro_scale)
+	if macro_blend >= 0.0:
+		for m in mats:
+			prev_blend.append((m as ShaderMaterial).get_shader_parameter("macro_blend"))
+			(m as ShaderMaterial).set_shader_parameter("macro_blend", macro_blend)
 	var wp: Vector3 = (_player as Node3D).global_position
 	var cam := Camera3D.new()
 	var bs := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -339,6 +380,9 @@ func _nadir_shot(tag: String, macro_scale: float) -> void:
 	if macro_scale > 0.0:
 		for i in mats.size():
 			(mats[i] as ShaderMaterial).set_shader_parameter("scale_macro", prev_vals[i])
+	if macro_blend >= 0.0:
+		for i in mats.size():
+			(mats[i] as ShaderMaterial).set_shader_parameter("macro_blend", prev_blend[i])
 	if img == null:
 		print(tag, " err=no_image")
 		return
@@ -350,7 +394,7 @@ func _nadir_shot(tag: String, macro_scale: float) -> void:
 	var w := img.get_width()
 	var hh := img.get_height()
 	_img_stats(tag, img, int(w * 0.25), int(w * 0.75), int(hh * 0.25), int(hh * 0.75), 3,
-		" bytes=" + str(bytes) + " px=" + str(w) + "x" + str(hh) + " cam_h=60.0 fov=60 scale_macro=" + str(macro_scale) + " rect=central50 step3")
+		" bytes=" + str(bytes) + " px=" + str(w) + "x" + str(hh) + " cam_h=60.0 fov=60 scale_macro=" + str(macro_scale) + " macro_blend=" + str(macro_blend) + " rect=central50 step3")
 
 
 func _img_stats(tag: String, img: Image, x0: int, x1: int, y0: int, y1: int, step: int, extra: String) -> void:
@@ -685,6 +729,7 @@ func _grab(nm: String, air: String) -> void:
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
 	if nm == "ground":
 		_ground_uniforms()
+		_ml_probe()
 		_palm_mask(img)
 		_nadir()
 	if nm == "ground":
