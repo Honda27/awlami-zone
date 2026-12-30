@@ -567,14 +567,24 @@ func _grab(nm: String, air: String) -> void:
 	if nm == "chute" and _player != null and is_instance_valid(_player):
 		# ٣٠-١٢: البرشوت — معدل الهبوط والقبة ظاهرة ولا لأ.
 		var vy: float = float((_player as CharacterBody3D).velocity.y) if _player is CharacterBody3D else 0.0
+		# ٣٠-١٢ (main): الفلتر القديم كان بيدوّر على اسم فيه chute/canopy/parachute،
+		# والمظلة في character.gd:272 بتتعمل `MeshInstance3D.new()` باسم افتراضي —
+		# فالعدّاد كان بيقول false والمظلة موجودة. القياس بقى من النود نفسها.
 		var canopy := false
-		for n in _player.find_children("*", "MeshInstance3D", true, false):
-			var nnm := String((n as Node).name).to_lower()
-			if nnm.contains("chute") or nnm.contains("canopy") or nnm.contains("parachut"):
-				if (n as MeshInstance3D).is_visible_in_tree():
-					canopy = true
-					break
-		print("CHUTE sink_mps=", snappedf(-vy, 0.1), " canopy_visible=", canopy, " air=", air)
+		var canopy_src := "none"
+		var cm2 = _player.get("chute_mesh")
+		if cm2 != null and is_instance_valid(cm2):
+			canopy = (cm2 as Node3D).is_visible_in_tree()
+			canopy_src = "chute_mesh:" + String((cm2 as Node).name)
+		else:
+			for n in _player.find_children("*", "MeshInstance3D", true, false):
+				var nnm := String((n as Node).name).to_lower()
+				if nnm.contains("chute") or nnm.contains("canopy") or nnm.contains("parachut"):
+					if (n as MeshInstance3D).is_visible_in_tree():
+						canopy = true
+						canopy_src = "name:" + nnm
+						break
+		print("CHUTE sink_mps=", snappedf(-vy, 0.1), " canopy_visible=", canopy, " air=", air, " src=", canopy_src)
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
