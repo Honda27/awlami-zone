@@ -40,6 +40,18 @@ grep -nE '^architectures/(arm64-v8a|x86_64)=' "$PROJ/export_presets.cfg" | head 
 # وشغال في الشجرة — وده اللي خلا البلدة والأيقونات والوشوش تختفي عند اللاعب.
 if ! python3 "$PROJ/gate/asset_paths.py" > "$OUT/asset_paths.log" 2>&1; then
   cat "$OUT/asset_paths.log"
+
+# ---------- ٠-ب) كاش .godot/imported بين الرنّات ----------
+# المفتاح من محتوى الأصول نفسه (blob shas من الكوميت) + إصدار جودت + البريسِت —
+# يعني تغيير كود مش بيبطّل الكاش، وتغيير أصل بيبطّله. الكاش عمره ما يوقف البناء.
+CACHE_KEY="godot-import-v1-$( { git ls-tree -r HEAD -- assets models project.godot 2>/dev/null; echo "$G"; sha256sum export_presets.cfg 2>/dev/null | cut -c1-8; } | sha256sum | cut -c1-32 )"
+CACHE_HIT=0; CACHE_MATCHED=""; CACHE_ERR=""
+python3 "$PROJ/tools/import_cache.py" restore --key "$CACHE_KEY" --project "$PROJ" > "$OUT/import_cache_restore.log" 2>&1 || true
+grep -aE '^IMPORT_CACHE_API' "$OUT/import_cache_restore.log" | tail -2 || true
+grep -aq 'status=hit' "$OUT/import_cache_restore.log" && CACHE_HIT=1
+CACHE_MATCHED=$(grep -ao 'matched=[^ ]*' "$OUT/import_cache_restore.log" | tail -1 | cut -d= -f2)
+grep -aq 'status=error' "$OUT/import_cache_restore.log" && CACHE_ERR=$(grep -ao 'reason=[^ ]*' "$OUT/import_cache_restore.log" | tail -1)
+echo "IMPORT_CACHE_STATE hit=$CACHE_HIT key=$CACHE_KEY matched=${CACHE_MATCHED:-none} ${CACHE_ERR:-}"
   echo "BUILDAPK ok=false why=asset_paths_gate"
   exit 1
 fi
@@ -174,8 +186,19 @@ echo "CHUNK_END n=final rc=$IRC t_s=$ITOT files_after=$(nfiles)"
 echo "IMPORT_END rc=$IRC total_s=$ITOT files=$(nfiles)"
 # ٣٠-١٢ (main): الكاش بيقلّل الاستيراد المتكرر. الأرقام المرجعية المقيسة بلا كاش:
 # 901 ثانية (رن 52821344112) و842 ثانية (رن 52829152558) — من لوجاتهم.
+# أي فشل في الكاش = miss=error والبناء بيكمّل باستيراد كامل عادي.
 IMPORT_BASE_S="${IMPORT_CACHE_BASE_S:-842}"
-echo "IMPORT_CACHE hit=${IMPORT_CACHE_HIT:-unknown} matched=${IMPORT_CACHE_MATCHED:-none} key=${IMPORT_CACHE_KEY:-none} import_s=$ITOT saved_s=$(( IMPORT_BASE_S - ITOT )) base_s=$IMPORT_BASE_S"
+if [ "$CACHE_HIT" != "1" ] && [ -z "$CACHE_ERR" ]; then
+  python3 "$PROJ/tools/import_cache.py" save --key "$CACHE_KEY" --project "$PROJ" > "$OUT/import_cache_save.log" 2>&1 || true
+  grep -aE '^IMPORT_CACHE_API' "$OUT/import_cache_save.log" | tail -2 || true
+fi
+if [ "$CACHE_HIT" = "1" ]; then
+  echo "IMPORT_CACHE hit=1 matched=${CACHE_MATCHED:-none} key=$CACHE_KEY import_s=$ITOT saved_s=$(( IMPORT_BASE_S - ITOT )) base_s=$IMPORT_BASE_S"
+elif [ -n "$CACHE_ERR" ]; then
+  echo "IMPORT_CACHE miss=error $CACHE_ERR key=$CACHE_KEY import_s=$ITOT"
+else
+  echo "IMPORT_CACHE hit=0 key=$CACHE_KEY import_s=$ITOT"
+fi
 echo "GDI_LEFTOVER $(git status --porcelain 2>/dev/null | grep -c '\.gdignore')"
 if [ "$IRC" -ne 0 ]; then
   echo "BUILDAPK ok=false why=import_failed rc=$IRC"
