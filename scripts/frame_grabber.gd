@@ -277,7 +277,8 @@ func _terrain_mat() -> ShaderMaterial:
 func _nadir() -> void:
 	# ٣٠-١٢ (main): كاميرا نادير مضبوطة — basis متعامد بالأيدي مش look_at.
 	# وتجربة مقياس الماكرو: نفس الكاميرا ونفس اللحظة، الفرق الوحيد `scale_macro`.
-	await _nadir_shot("NADIR", -1.0)
+	# ٠٫٠١٢ مثبّت صريح (مش الافتراضي) عشان المقارنة تفضل شغالة لو الافتراضي اتغير.
+	await _nadir_shot("NADIR", 0.012)
 	await _nadir_shot("NADIR2", 0.004)
 
 

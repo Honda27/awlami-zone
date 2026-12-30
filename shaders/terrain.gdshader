@@ -26,7 +26,11 @@ uniform float scale_detail = 1.35;
 // ٢٩-١٢ (main ٢:٥١): طبقة ماكرو — أكبر بلاطة عندنا كانت ١١٫٧٦ م (scale_rock 0.085)،
 // فالرمل بيبان مسطّح من ١٨ م. طبقة على ٨٣ م بتدّي تباين على المدى الطويل.
 uniform sampler2D macro_alb : source_color, filter_linear_mipmap, repeat_enable;
-uniform float scale_macro = 0.012;
+// ٣٠-١٢ (main ١٢:٥٧): التغطية = 1/scale_macro متر. 0.012 = ٨٣ م ⇒ التكسل ٨٫١ سم،
+// وده نويز متلخبط مع detail_alb (٠٫٠٠٦ م/تكسل) = أرض «بلاستيك» من فوق.
+// 0.004 = ٢٥٦ م ⇒ التكسل ٠٫٢٤٤ م = ٢٫٠ بكسل عند ٤٨ م ⇒ بقع ماكرو تبان،
+// والقريب سايبه لـdetail_alb.
+uniform float scale_macro = 0.004;
 // ٣٠-١٢: كانت const — فالحراسة عليها كانت مستحيلة (set_shader_parameter على const
 // مابيعملش حاجة). بقت uniform عشان تتقفل لو macro_alb مش مربوط (sampler فاضي = أبيض ⇒ ×1.323).
 uniform float macro_blend = 0.95;
