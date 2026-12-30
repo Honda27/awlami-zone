@@ -2612,6 +2612,9 @@ func _ready():
 	if _fixed_seed >= 0:
 		seed(_fixed_seed)
 		print("SEED fixed=", _fixed_seed, " (applied before spawn/scatter)")
+	# ٣٠-١٢: مصدر الحركة واحد بس. touch_controls.gd مش موصول (٠ نداء في اللعبة،
+	# مرجعه الوحيد tools/input_test.gd) ومستبعد من التصدير — عشان مفيش مصدرين للحركة.
+	print("MOVE_SRC keyboard=player.gd joystick=hud.gd touch_controls=excluded callers=0")
 	_spawn_fighters()
 	_spawn_car()
 	_apply_physics_lod()
