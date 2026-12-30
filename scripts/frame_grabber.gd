@@ -165,6 +165,11 @@ func _palm_mask(a: Image) -> void:
 		" mean_rgb=(", snappedf(rs / maxf(float(n_mask), 1.0), 0.1), ",", snappedf(gs / maxf(float(n_mask), 1.0), 0.1), ",",
 		snappedf(bs / maxf(float(n_mask), 1.0), 0.1), ") mean_lum=", snappedf(ls / maxf(float(n_mask), 1.0), 0.1),
 		" of=", total, " step2 rule=maxdiff>10 frozen=time_scale0 (يشمل ظل السعف)")
+	var _wit: float = 100.0 * float(n_noise) / maxf(float(total), 1.0)
+	if _wit >= 1.0:
+		# ٣٠-١٢ (main): شرط القبول `witness < 1%`. لو الشاهد أعلى، القياس مرفوض
+		# مش «مقرّب» — الضجيج بياكل الإشارة والرقم بيبقى بلا معنى.
+		print("PALM_MASK REJECTED witness_pct=", snappedf(_wit, 0.01), " — الضجيج فوق ١٪، القناع مش دليل")
 	print("PALM_NOISE n=", n_noise, " pct=", snappedf(100.0 * float(n_noise) / maxf(float(total), 1.0), 0.01),
 		" mean_rgb=(", snappedf(noise_rs / maxf(float(n_noise_col), 1.0), 0.1), ",",
 		snappedf(noise_gs / maxf(float(n_noise_col), 1.0), 0.1), ",", snappedf(noise_bs / maxf(float(n_noise_col), 1.0), 0.1),
