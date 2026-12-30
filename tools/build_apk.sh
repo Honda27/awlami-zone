@@ -225,6 +225,16 @@ fi
 # وضع --warn: بيقيس ويطبع، مش بيوقف البناء — عشان الرقم يوصل قبل أي قرار.
 python3 "$PROJ/tools/texchk.py" "$PROJ" --warn 2>&1 | head -20 | tee "$OUT/texchk.log" || true
 
+# ---------- ٢-ج) عدّ الكاش قبل التصدير ----------
+# ٣٠-١٢ (main): عايزين رقم «كام .scn في .godot/imported قبل التصدير» مقابل اللي جوه الـAPK.
+# من غير الرقم ده، أي كلام عن «نماذج ضاعت» يبقى تخمين.
+SCN_N=$(ls .godot/imported 2>/dev/null | grep -c '\.scn$' || true)
+CTEX_N=$(ls .godot/imported 2>/dev/null | grep -c '\.ctex$' || true)
+SAMPLE_N=$(ls .godot/imported 2>/dev/null | grep -c '\.sample$' || true)
+OGG_N=$(ls .godot/imported 2>/dev/null | grep -c 'oggvorbisstr$' || true)
+IMPORTED_N=$(ls .godot/imported 2>/dev/null | wc -l)
+echo "IMPORTED_COUNT total=$IMPORTED_N scn=$SCN_N ctex=$CTEX_N sample=$SAMPLE_N oggvorbisstr=$OGG_N"
+
 # ---------- ٣) التصدير ----------
 E0=$(date +%s)
 rm -f "$APK"
