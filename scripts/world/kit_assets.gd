@@ -944,6 +944,127 @@ func sand_clip() -> void:
 		sx, sz, 100.0 * float(clip) / float(max(tot, 1)), sum / float(max(lums.size(), 1)), med, tot])
 
 
+# ٣٠-١٢ (main ١٠:٢٥): قياس البكسل قبل/بعد للحيطة الفلات وللمباني البعيدة.
+# مش «بقت أحسن»: اسم الميش، اسم/حالة المادة، بكسل المركز قبل وبعد، ونسبة البكسلات اللي اتغيرت.
+func _proc_tex() -> ImageTexture:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			var cc := 0.85 if ((int(x / 8) + int(y / 8)) % 2 == 0) else 0.45
+			img.set_pixel(x, y, Color(cc, cc * 0.95, cc * 0.88))
+	return ImageTexture.create_from_image(img)
+
+
+func _grab() -> Image:
+	for _i in 5:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	return H.game.get_viewport().get_texture().get_image()
+
+
+func _pixdiff(a: Image, b: Image) -> Dictionary:
+	var ch := 0
+	var tot := 0
+	for yy in range(0, a.get_height(), 3):
+		for xx in range(0, a.get_width(), 3):
+			var c1: Color = a.get_pixel(xx, yy)
+			var c2: Color = b.get_pixel(xx, yy)
+			tot += 1
+			if absf(c1.r - c2.r) + absf(c1.g - c2.g) + absf(c1.b - c2.b) > 0.02:
+				ch += 1
+	return {"pct": 100.0 * float(ch) / float(max(tot, 1)), "n": tot}
+
+
+func _std_lum(im: Image) -> float:
+	var vals: Array = []
+	for yy in range(0, im.get_height(), 3):
+		for xx in range(0, im.get_width(), 3):
+			var col: Color = im.get_pixel(xx, yy)
+			vals.append(col.r * 0.299 + col.g * 0.587 + col.b * 0.114)
+	var m := 0.0
+	for v in vals:
+		m += float(v)
+	m /= float(max(vals.size(), 1))
+	var acc := 0.0
+	for v in vals:
+		acc += (float(v) - m) * (float(v) - m)
+	return sqrt(acc / float(max(vals.size(), 1))) * 255.0
+
+
+func wallprobe() -> void:
+	var _root: Node = H.game.get_tree().root
+	if _root.find_children("*", "WorldEnvironment", true, false).is_empty() and H.game.has_method("_make_environment"):
+		H.game.call("_make_environment")
+	for _h in H.game.find_children("*", "CanvasLayer", true, false):
+		(_h as CanvasLayer).visible = false
+	var hm: MeshInstance3D = H.game.get_tree().get_root().find_child("HouseMerged", true, false) as MeshInstance3D
+	if hm == null or hm.mesh == null:
+		print("WALLPROBE HouseMerged=none")
+		return
+	var bb: AABB = hm.global_transform * hm.mesh.get_aabb()
+	print("WALLPROBE mesh=", str(hm.name), " surfaces=", hm.mesh.get_surface_count(), " aabb_size=", str(bb.size))
+	var stds: Array = []
+	for si in hm.mesh.get_surface_count():
+		var m: Material = hm.mesh.surface_get_material(si)
+		if m == null and hm.material_override != null:
+			m = hm.material_override
+		if m is StandardMaterial3D:
+			var sm := m as StandardMaterial3D
+			stds.append(sm)
+			print("WALLPROBE surf=", si, " mat=StandardMaterial3D albedo_tex=", ("ok" if sm.albedo_texture != null else "NULL"),
+				" tex_path=", (sm.albedo_texture.resource_path if sm.albedo_texture != null else "none"),
+				" color=", str(sm.albedo_color), " triplanar=", str(sm.uv1_triplanar))
+		else:
+			print("WALLPROBE surf=", si, " mat=", (str(m) if m != null else "null"))
+	var c := Camera3D.new()
+	c.fov = 60.0
+	c.near = 0.05
+	c.far = 900.0
+	H.add_child(c)
+	var ctr: Vector3 = bb.get_center()
+	c.global_position = ctr + Vector3(bb.size.x * 1.6, bb.size.y * 1.2, bb.size.z * 1.6)
+	c.look_at(ctr, Vector3.UP)
+	c.current = true
+	var im0: Image = await _grab()
+	var px0: Color = im0.get_pixel(im0.get_width() / 2, im0.get_height() / 2)
+	var w0 := 0
+	var t0 := 0
+	for yy in range(0, im0.get_height(), 3):
+		for xx in range(0, im0.get_width(), 3):
+			var cc: Color = im0.get_pixel(xx, yy)
+			t0 += 1
+			if cc.r > 0.96 and cc.g > 0.96 and cc.b > 0.96:
+				w0 += 1
+	print("WALLPROBE px_center_before=", str(px0), " white_pct_before=", snappedf(100.0 * float(w0) / float(max(t0, 1)), 1.0), " std_lum_before=", snappedf(_std_lum(im0), 0.1))
+	if stds.is_empty():
+		print("WALLPROBE no StandardMaterial3D surfaces")
+		return
+	var pt: ImageTexture = _proc_tex()
+	for sm2 in stds:
+		(sm2 as StandardMaterial3D).albedo_texture = pt
+		(sm2 as StandardMaterial3D).uv1_triplanar = true
+		(sm2 as StandardMaterial3D).uv1_scale = Vector3(0.5, 0.5, 0.5)
+	var im1: Image = await _grab()
+	var px1: Color = im1.get_pixel(im1.get_width() / 2, im1.get_height() / 2)
+	var d: Dictionary = _pixdiff(im0, im1)
+	var w1 := 0
+	var t1 := 0
+	for yy in range(0, im1.get_height(), 3):
+		for xx in range(0, im1.get_width(), 3):
+			var cc2: Color = im1.get_pixel(xx, yy)
+			t1 += 1
+			if cc2.r > 0.96 and cc2.g > 0.96 and cc2.b > 0.96:
+				w1 += 1
+	print("WALLPROBE px_center_after=", str(px1), " changed_pct=", snappedf(float(d["pct"]), 0.1), " px=", d["n"],
+		" white_pct_after=", snappedf(100.0 * float(w1) / float(max(t1, 1)), 1.0), " std_lum_after=", snappedf(_std_lum(im1), 0.1))
+	# المباني البعيدة
+	var names: Array = []
+	for n in H.game.get_tree().get_root().find_children("*City*", "", true, false):
+		names.append(str(n.name))
+	print("FARPROBE city_nodes=", names.size(), " sample=", str(names.slice(0, 6)))
+
+
 func make_kit() -> void:
 	_tick_n = 0
 	if OS.get_cmdline_user_args().has("--kitmeasure"):

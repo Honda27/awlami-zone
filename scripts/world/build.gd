@@ -1105,6 +1105,10 @@ func run(g):
 			(_gmG as ShaderMaterial).set_shader_parameter("macro_amount", 0.0)
 		print("MACRO_GUARD macro_alb=", ("ok" if _macG != null else "null"), " macro_amount_after=", (_gmG as ShaderMaterial).get_shader_parameter("macro_amount"))
 		print("ROAD_GUARD mask=", ("ok" if _maskG != null else "null"), " alb=", ("ok" if _albG != null else "null"), " road_on_before=", _onG, " road_on_after=", (_gmG as ShaderMaterial).get_shader_parameter("road_on"))
+	if OS.get_cmdline_user_args().has("--wallprobe"):
+		await _step("wallprobe", _kit_mod.wallprobe)
+		H.game.get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--gclip"):
 		await _step("sand_clip", _kit_mod.sand_clip)
 		H.game.get_tree().quit()
