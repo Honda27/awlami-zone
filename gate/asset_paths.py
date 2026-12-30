@@ -80,6 +80,45 @@ def scan():
     return bad
 
 
+MODELS_KEEP = os.path.join(ROOT, 'tools', 'model_filter.py')
+DIR_OPEN = re.compile(r'DirAccess\.open\(\s*"res://([^"]+)"')
+CONST_DIR = re.compile(r'^const\s+(\w+)\s*:?=\s*"res://([^"]+/)"', re.M)
+
+
+def keep_prefixes():
+    txt = open(MODELS_KEEP, encoding='utf-8').read()
+    m = re.search(r'KEEP_ALWAYS\s*=\s*\(([^)]*)\)', txt, re.S)
+    if not m:
+        return ()
+    return tuple(re.findall(r"'([^']+)'", m.group(1)))
+
+
+def scanned_model_dirs():
+    """مجلدات models/ اللي الكود بيفتحها بـDirAccess أو بثابت مسار."""
+    dirs = set()
+    for p in sorted(glob.glob(os.path.join(ROOT, 'scripts', '**', '*.gd'), recursive=True)):
+        txt = open(p, encoding='utf-8', errors='ignore').read()
+        for m in DIR_OPEN.finditer(txt):
+            d = m.group(1)
+            if d.startswith('models/'):
+                dirs.add(d)
+        for m in CONST_DIR.finditer(txt):
+            name, d = m.group(1), m.group(2)
+            if d.startswith('models/') and name.isupper():
+                dirs.add(d)
+    return sorted(dirs)
+
+
+def keep_gate():
+    keep = keep_prefixes()
+    bad = []
+    for d in scanned_model_dirs():
+        dn = d if d.endswith('/') else d + '/'
+        if not any(dn.startswith(k) for k in keep):
+            bad.append(d)
+    return keep, bad
+
+
 def main():
     bad = scan()
     if '--list' in sys.argv:
@@ -92,7 +131,14 @@ def main():
         print('الاصلاح: ResourceLoader.exists ثم load، أو trim_suffix(".import") '
               'في تعداد DirAccess. لو الاستخدام شرعي اكتب %s.' % ALLOW)
         return 1
-    print('ASSET_PATHS OK n=0')
+    keep, bad_keep = keep_gate()
+    if bad_keep:
+        print('ASSET_PATHS KEEP_FAIL n=%d' % len(bad_keep))
+        for d in bad_keep:
+            print('  مجلد بيتعدّد ومش محمي في model_filter.KEEP_ALWAYS: %s' % d)
+        return 1
+    print('ASSET_PATHS OK n=0 keep_prefixes=%d scanned_model_dirs=%d'
+          % (len(keep), len(scanned_model_dirs())))
     return 0
 
 

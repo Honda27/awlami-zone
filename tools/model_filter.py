@@ -18,7 +18,15 @@ SKIP_DIRS = ('.godot', 'addons-unused', '.git')
 # ٣٠-١٢ (build): مجلدات الكود بيقراها بتعداد DirAccess مش بمسار حرفي. أي موديل جواها
 # «مستخدم» حتى لو اسمه مش مكتوب في الكود — استبعاده بيخلي البول ناقص في النسخة.
 # المقيس: ٢٩ مبنى مصري (٣.٣ ميجا) كانوا مستبعدين وهم أساس شكل البلدة.
-KEEP_ALWAYS = ('models/buildings/egyptian/', 'models/city/')
+KEEP_ALWAYS = (
+    'models/buildings/',   # scenery.gd EGY_DIR + demo_shadow
+    'models/city/',        # city.gd kenney-city-commercial
+    'models/char/',        # char_select SCAN_DIRS + LIBRARY_DIRS + lobby_flat + main
+    'models/characters/',  # char_select CHAR_PRIMARY
+    'models/guns/',        # rig.gd _rb_fix_materials base dir
+    'models/street/',      # street props
+    'models/sal/',         # zone_maps SAL_DIR + nature.gd
+)
 
 
 def referenced(root, skip_presets=False):
