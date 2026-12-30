@@ -373,11 +373,22 @@ func _run() -> void:
 		return
 	print("BOT_GAME scene=", _game.name, " player=", _player.name, " hud=", _hud.name,
 		" touch=", bool(_hud.get("touch")))
-	# ٣٠-١٢: بصمة البيئة قبل أي خطوة — لو الرن بلا رندر، السطر ده هو اللي بيقولها.
+	# ٣٠-١٢ (main): بصمة البيئة قبل أي خطوة. ومهم: **مفيش get_texture() هنا** —
+	# النداء ده هو اللي علّق رن 52833571521: الرن كان frames=0، والبرنت وقف جوّاه،
+	# فمافيش BOT_PROBE ولا BOTSTEP ولا أي سطر، والحرس الزمني قطع على ٦٣٨ ثانية.
+	# القاعدة: لو مفيش فريمات، بنفشل بصوت عالي باسم الخطوة والسبب قبل أي لمسة للرندر.
+	var f0 := Engine.get_frames_drawn()
+	await _wait(1.0)
+	var f1 := Engine.get_frames_drawn()
 	print("BOT_PROBE ds=", DisplayServer.get_name(), " win=", DisplayServer.window_get_size(),
-		" vp=", get_viewport().get_visible_rect().size, " frames=", Engine.get_frames_drawn(),
-		" tex=", (get_viewport().get_texture() != null), " fps=", Engine.get_frames_per_second(),
+		" vp=", get_viewport().get_visible_rect().size, " frames=", f1,
+		" fps=", Engine.get_frames_per_second(),
 		" adapter=", RenderingServer.get_video_adapter_name())
+	if f1 <= f0:
+		print("BOTSTEP n=0 name=probe ok=0 changed_pct=-1 floor_pct=-1 mean_abs=-1 bytes=-1 proof=[abort:no_frames_drawn frames=", f1, " ds=", DisplayServer.get_name(), "]")
+		print("BOT_FRAMES ", f1)
+		_finish(3)
+		return
 
 	# ضجيج الطيارة — معلوماتي بس. مش أرضية الحكم: الكاميرا في الطيارة بتتحرك بسرعة،
 	# فالرقم هنا كبير ومش بيمثل الوقوف على الأرض.
