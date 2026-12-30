@@ -105,7 +105,12 @@ func make_materials():
 	tm.set_shader_parameter("force_sand", 1.0 if OS.get_cmdline_user_args().has("--egypt") else 0.0)
 	tm.set_shader_parameter("tint_grass", Color(0.86, 0.94, 0.74))
 	# ٢٨-١٢ (main ٨:٤١): الرمل جوه البلدة طلع رمادي (193,190,181) — تنت رمل أدفأ.
-	tm.set_shader_parameter("tint_sand", Color(0.95, 0.94, 0.93))
+	# ٣٠-١٢ (main، مقاس): (0.95,0.94,0.93) كانت بتقفل الطريق الوحيد لضبط الرمل —
+	# التكستشر Gravel023 متوسطها (0.852,0.840,0.807) يعني أبيض تقريبًا، فتنت أبيض
+	# بيسيبها أبيض ⇒ ألبيدو خطّي (0.487,0.467,0.422) ⇒ sRGB ١٨٥ قبل الإضاءة.
+	# الرقم اللي في scenery.gd (0.46,0.41,0.31) موجود في الكود وبيطلع رمل فعلًا
+	# (ألبيدو 0.236 ⇒ sRGB ١٣٣). رقم واحد في المسارين، مش رقم مخترع.
+	tm.set_shader_parameter("tint_sand", Color(0.46, 0.41, 0.31))
 	# 27-12: التراب والصخر كانوا على بلاطة ٧٫٧ م و١١٫٨ م ⇒ «عجينة». بقوا ٢٫٨٦ م و٢٫٠ م.
 	tm.set_shader_parameter("dirt_alb", TexL.tex("res://textures/terrain/Ground037_color.jpg"))
 	tm.set_shader_parameter("rock_alb", TexL.tex("res://textures/terrain/Rock030_color.jpg"))
