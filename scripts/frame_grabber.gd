@@ -99,6 +99,21 @@ func _process(delta: float) -> void:
 				miss.append(n)
 		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1), " missing=", ",".join(miss))
 
+# ٣٠-١٢ (main): `await RenderingServer.frame_post_draw` بتعلّق للأبد لو مفيش رندر فعلي —
+# الإشارة دي مابتوصلش في وضع بلا شاشة. البديل: عدّاد فريمات مع سقف زمني بيرجع false
+# بصوت عالي، بدل تعليق صامت بياخد دقايق وبيرجع صفر بلا سبب.
+func _wait_frames(n: int, cap_ms: int = 4000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var f0 := Engine.get_frames_drawn()
+	while Engine.get_frames_drawn() - f0 < n:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - t0 > cap_ms:
+			print("FRAME_WAIT_TIMEOUT want=", n, " got=", Engine.get_frames_drawn() - f0,
+				" ms=", Time.get_ticks_msec() - t0)
+			return false
+	return true
+
+
 func _ready() -> void:
 	_t0_ms = Time.get_ticks_msec()
 	var e := OS.get_environment("FRAME_OUT")
@@ -126,18 +141,15 @@ func _palm_mask(a: Image) -> void:
 		print("PALM_MASK err=no_palm_nodes")
 		return
 	Engine.time_scale = 0.0
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(2)
 	var a2: Image = get_viewport().get_texture().get_image()
 	for n in nodes:
 		(n as GeometryInstance3D).visible = false
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(2)
 	var b: Image = get_viewport().get_texture().get_image()
 	for n in nodes:
 		(n as GeometryInstance3D).visible = true
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(2)
 	var c2: Image = get_viewport().get_texture().get_image()
 	Engine.time_scale = 1.0
 	if a2 == null or b == null or c2 == null:
@@ -385,8 +397,7 @@ func _cam_shot(tag: String, h: float) -> void:
 		(hn as CanvasItem).visible = false
 	get_tree().current_scene.add_child(cam)
 	cam.current = true
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(2)
 	var img: Image = get_viewport().get_texture().get_image()
 	cam.current = false
 	cam.queue_free()
@@ -523,8 +534,7 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, mac
 			" shader=", String(m0.shader.resource_path) if m0.shader != null else "null")
 	get_tree().current_scene.add_child(cam)
 	cam.current = true
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(2)
 	var img: Image = get_viewport().get_texture().get_image()
 	cam.current = false
 	cam.queue_free()
