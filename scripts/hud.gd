@@ -793,7 +793,18 @@ func _hp_bar_y() -> float:
 	var _ps: float = float(DisplayServer.window_get_size().y) / maxf(size.y, 1.0)
 	var _stick_top: float = size.y * STICK_ANCHOR.y - 80.0
 	# ١٦ بكسل فاصل من **حرف الشريط السفلي** مش من أعلاه
-	return _stick_top - (16.0 / maxf(_ps, 0.01)) - 18.0
+	var _y: float = _stick_top - (16.0 / maxf(_ps, 0.01)) - 18.0
+	# ٣٠-١٢ (قياس HUD_OVERLAP circle x hp): الشريط كان جوه لوحة الدائرة —
+	# circle=[(24,177) 277×64] (لحد 241) و bar=[(46,198) 250×18] (لحد 228) ⇒ تراكب ٣٠ بكسل.
+	# قاعدة: مستطيل الشريط ما يلمسش مستطيل الدائرة. بينزل تحتها بفاصل ٦ لو فيه مكان.
+	# المستطيل المرسوم فعليًا هو Rect2(y - 22, h=40) ⇒ حرفه السفلي = _y + 18.
+	if _circle_rect.size.y > 0.0:
+		var _cbot: float = _circle_rect.position.y + _circle_rect.size.y
+		if _y - 22.0 < _cbot + 6.0:
+			var _below: float = _cbot + 28.0
+			if _below + 18.0 <= size.y - 78.0:
+				_y = _below
+	return _y
 
 
 func _map_rect() -> Rect2:
