@@ -875,6 +875,7 @@ var _btn_fill_dbg_done := false
 # الشكوى إن الأزرار واخدة من مساحة اللعب نفسها.
 var _hud_btn_area := 0.0
 var _hud_btn_n := 0
+var _joy_draws := 0
 var _hud_area_reported := false
 # 23-12 (بند ٤ — الحقيبة): شاشة محتويات بتفتح من زرار «حقيبة».
 var bag_open := false
@@ -1269,6 +1270,8 @@ func _draw():
 						_sl.append(_nm + "=" + str((_sm as ShaderMaterial).get_shader_parameter(_nm)))
 					print("ENVSKY_PARAMS ", ", ".join(_sl))
 				print("ENVTM tonemap=", _ev.tonemap_mode, " exposure=", snappedf(_ev.tonemap_exposure, 0.01), " white=", snappedf(_ev.tonemap_white, 0.01), " glow=", _ev.glow_enabled, " adjust=", _ev.adjustment_enabled, " sat=", snappedf(_ev.adjustment_saturation, 0.01))
+				# ٣٠-١٢ (main ٤:٤٠): أرقام البلوم الحية من البيئة نفسها — مش من ملف إعداد.
+				print("ENVGLOW enabled=", _ev.glow_enabled, " intensity=", snappedf(_ev.glow_intensity, 0.01), " strength=", snappedf(_ev.glow_strength, 0.01), " bloom=", snappedf(_ev.glow_bloom, 0.01), " hdr_threshold=", snappedf(_ev.glow_hdr_threshold, 0.01), " blend=", _ev.glow_blend_mode)
 				print("ENVTINT bg=", _ev.background_mode, " sky_top=", (_ev.sky.sky_material as ProceduralSkyMaterial).sky_top_color if (_ev.sky != null and _ev.sky.sky_material is ProceduralSkyMaterial) else "n/a", " ambient=", _ev.ambient_light_color, " energy=", snappedf(_ev.ambient_light_energy, 0.01), " fog=", _ev.fog_enabled)
 			else:
 				print("ENVTINT env_node_missing")
@@ -2169,7 +2172,11 @@ func _draw():
 			_hud_area_reported = true
 			var _sw: float = size.x * size.y
 			print("HUDAREA btn_px=", int(_hud_btn_area), " screen_px=", int(_sw), " pct=", snappedf(100.0 * _hud_btn_area / maxf(_sw, 1.0), 0.01), " n=", _hud_btn_n)
+		# ٣٠-١٢ (main ٤:٣٩): عدّاد رسم العصا — عشان نعرف كام مرة بتترسم في الفريم.
+		_joy_draws = 0
 		if stick_finger >= 0:
+			_joy_draws = 1
+			print("JOYSTICK_DRAW finger=", stick_finger, " origin=", stick_origin, " r=80 alpha=0.45 vec=", stick_vec)
 			# 23-12 (قاعدة «كل شئ بمصادره»): العصاية من Kenney — قاعدة دائرية + مقبض.
 			var jb := _kt("Grey/Default/button_round_border.png")
 			var jk := _kt("Grey/Default/button_round_depth_flat.png")
