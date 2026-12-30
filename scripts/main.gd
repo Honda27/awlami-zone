@@ -4724,12 +4724,35 @@ func _make_materials():
 		# ٣٠-١٢ (main): `tune_ground` كانت بتكتب على `mats["ground"]` القديم، والشانكات
 		# كلها اتحوّلت على `_tm3` ⇒ قيمها (tint_sand · macro_amount · sand_gain ·
 		# macro_alb) عمرها ما وصلت للميش. بتتنادى هنا على المادة الحية نفسها.
+		# ٣٠-١٢ (main): قراءة قبل/بعد على نفس المادة، ورقم المادة اللي الشانك شايلها
+		# فعلاً — عشان ما نتأكدش إن القيم اتحطت على الأوبجكت الصح.
+		var _chunk_id := 0
+		for _tn2 in get_tree().get_nodes_in_group("terrain_chunk"):
+			var _tmi2 := _tn2 as MeshInstance3D
+			if _tmi2 != null and _tmi2.material_override != null:
+				_chunk_id = _tmi2.material_override.get_instance_id()
+				break
+		print("TERRAIN_LIVE phase=before mat_id=", _tm3.get_instance_id(), " chunk_mat_id=", _chunk_id,
+			" same=", _chunk_id == _tm3.get_instance_id(),
+			" tint_sand=", _tm3.get_shader_parameter("tint_sand"),
+			" macro_amount=", _tm3.get_shader_parameter("macro_amount"),
+			" macro_blend=", _tm3.get_shader_parameter("macro_blend"),
+			" sand_gain=", _tm3.get_shader_parameter("sand_gain"),
+			" macro_alb=", ("ok" if _tm3.get_shader_parameter("macro_alb") != null else "null"))
 		if world != null:
 			var _sc = world.get("_scenery")
 			if _sc != null:
 				_sc.tune_ground(_tm3)
 			else:
 				print("TUNE_GROUND skipped=no_scenery")
+		else:
+			print("TUNE_GROUND skipped=no_world")
+		print("TERRAIN_LIVE phase=after mat_id=", _tm3.get_instance_id(),
+			" tint_sand=", _tm3.get_shader_parameter("tint_sand"),
+			" macro_amount=", _tm3.get_shader_parameter("macro_amount"),
+			" macro_blend=", _tm3.get_shader_parameter("macro_blend"),
+			" sand_gain=", _tm3.get_shader_parameter("sand_gain"),
+			" macro_alb=", ("ok" if _tm3.get_shader_parameter("macro_alb") != null else "null"))
 	if OS.get_cmdline_user_args().has("--dayshot"):
 		_dayshot()
 	# ٢٩-١٢ (main ٩:٠٤): أداة --groundid — تسمّي السطح اللي اللاعب واقف عليه بمادته،

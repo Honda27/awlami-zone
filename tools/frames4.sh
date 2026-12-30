@@ -82,6 +82,17 @@ grep -aE 'PLAYER air=|CAMGAP ' "$LOG3" | tail -3
 
 kill "$XPID" 2>/dev/null || true
 
+# ٣٠-١٢ (main): لو tune_ground اتخطّت، القيم عمرها ما وصلت للميش والأرض هتفضل فاتحة —
+# والرن هيطلع أخضر وهو مش مصلَّح. الطباعة لوحدها مش إشارة: ده بوابة.
+if grep -aq 'TUNE_GROUND skipped' "$LOG"; then
+  echo "TUNE_GROUND FAIL — tune_ground اتخطّت، القيم مش على المادة الحية"
+  exit 1
+fi
+if ! grep -aq 'TERRAIN_LIVE phase=after' "$LOG"; then
+  echo "TUNE_GROUND FAIL — مفيش قياس بعد tune_ground (measurement_missing)"
+  exit 1
+fi
+
 # ==== بوابة تخطيط الـHUD: أي تراكب = الرن فاشل (طلب main) ====
 _hud_gate() {
   local f="$1" tag="$2"
