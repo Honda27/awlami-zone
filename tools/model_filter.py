@@ -15,6 +15,11 @@ EXT = r'(?:glb|gltf|bin|tscn|tres|res|gd|png|jpg|jpeg|ttf|otf|ogg|wav|hdr|gdshad
 PAT = re.compile(r'res://([A-Za-z0-9_\-./]+\.' + EXT + r')')
 SKIP_DIRS = ('.godot', 'addons-unused', '.git')
 
+# ٣٠-١٢ (build): مجلدات الكود بيقراها بتعداد DirAccess مش بمسار حرفي. أي موديل جواها
+# «مستخدم» حتى لو اسمه مش مكتوب في الكود — استبعاده بيخلي البول ناقص في النسخة.
+# المقيس: ٢٩ مبنى مصري (٣.٣ ميجا) كانوا مستبعدين وهم أساس شكل البلدة.
+KEEP_ALWAYS = ('models/buildings/egyptian/', 'models/city/')
+
 
 def referenced(root, skip_presets=False):
     out = set()
@@ -46,7 +51,8 @@ def main():
             for f in fs:
                 rel = os.path.relpath(os.path.join(dp, f), root)
                 all_files.append(rel)
-    unused = sorted(set(all_files) - refs)
+    # ٣٠-١٢ (build): مجلدات التعداد بتفضل كاملة — مش من شغل «اللي الكود بيشاور عليه».
+    unused = sorted(x for x in (set(all_files) - refs) if not x.startswith(KEEP_ALWAYS))
     rbytes = sum(os.path.getsize(os.path.join(root, p)) for p in refs if os.path.exists(os.path.join(root, p)))
     ubytes = sum(os.path.getsize(os.path.join(root, p)) for p in unused)
     missing = sorted(p for p in refs if not os.path.exists(os.path.join(root, p)))
