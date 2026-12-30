@@ -7546,6 +7546,11 @@ func _planeprobe() -> void:
 		print("PLANE t=%.1f plane_time=%.1f y=%.1f air=%s rig_visible=%s plane=%s" % [
 			_t, float(player.plane_time), player.global_position.y, player.air, str(player.rig.visible),
 			("yes" if (plane != null and plane.visible) else "no")])
+		# ٣٠-١٢: الساعة اللي قفلت مرحلة الطيارة — plane_time من GameClock (ساعة حقيقية)
+		# وprobe_t من delta_time (بيتقص عند سقف الفيزيك). وby= بيقول أي شرط ضرب.
+		var _px: float = (plane.global_position.x if plane != null else 0.0)
+		print("PLANEDBG probe_t=%.1f plane_time=%.1f plane_x=%.1f drop_x=%.1f max_sec=%.1f" % [
+			_t, float(player.plane_time), _px, (HALF - 30.0), float(player.PLANE_MAX_SEC)])
 		print("CAMGAP value=%.2f clear_len=%.2f aspect=%.2f fpp=%s rig_visible=%s" % [
 			_gap, _clear, _aspect, str(player.first_person), str(player.rig.visible)])
 		if not _shot1 and _t >= 1.0:
@@ -7555,7 +7560,15 @@ func _planeprobe() -> void:
 			_shot7 = true
 			_plane_shot("/tmp/run-out/plane_t7.png")
 		if player.air != "plane" and _t > 2.0:
-			print("PLANEPROBE drop t=%.1f air=%s rig_visible=%s" % [_t, player.air, str(player.rig.visible)])
+			var _pt: float = float(player.plane_time)
+			var _px2: float = (plane.global_position.x if plane != null else 0.0)
+			var _by := "other"
+			if _pt >= float(player.PLANE_MAX_SEC):
+				_by = "max_sec"
+			elif plane != null and _px2 > HALF - 30.0:
+				_by = "x"
+			print("PLANEPROBE drop probe_t=%.1f plane_time=%.1f plane_x=%.1f by=%s air=%s rig_visible=%s" % [
+				_t, _pt, _px2, _by, player.air, str(player.rig.visible)])
 			await get_tree().process_frame
 			await get_tree().process_frame
 			_plane_shot("/tmp/run-out/plane_drop.png")
