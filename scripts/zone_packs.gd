@@ -22,7 +22,7 @@ signal pack_ready(pack: String)
 signal pack_failed(pack: String, reason: String)
 signal all_settled()
 
-const PACKS_BASE_URL := "https://art-v2-preview.awlami-zone.pages.dev/packs/"
+const PACKS_BASE_URL := "https://github.com/Honda27/awlami-zone/releases/download/packs/"
 const PACKS_DIR := "user://packs/"
 const MANIFEST_FILE := "manifest.json"
 const MAX_RETRIES := 3
@@ -69,7 +69,14 @@ func load_manifest(url: String = "") -> bool:
 		push_warning("ZONE_PACKS manifest http=%d" % code)
 		return _read_cached_manifest()
 	var body: PackedByteArray = res[3]
-	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	var text := body.get_string_from_utf8()
+	# 2026-12-30: العنوان الغلط كان بيرجع 200 بجسم HTML (صفحة اللعبة) فالفحص القديم
+	# كان بيفشل في صمت ويرجع لملف مخزّن مش موجود = مفيش موديلات خالص. الفحص بقى صريح.
+	var head := text.strip_edges().substr(0, 1)
+	if head == "<":
+		push_warning("ZONE_PACKS manifest: العنوان رجّع HTML مش JSON — PACKS_BASE_URL غلط (%s)" % target)
+		return _read_cached_manifest()
+	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("ZONE_PACKS manifest is not valid json")
 		return _read_cached_manifest()
