@@ -777,6 +777,119 @@ func _count_nodes(n: Node) -> int:
 	return c
 
 
+# ٣٠-١٢ (main ٠٦:٣٧): اللاعب بينزل عند نقطة ويلاقي سما فاضية.
+# القياس لازم يطلع من نفس البوز اللي اتبعت: x=-332.8 z=-29.8 y=1.5 pitch=-3.4.
+func siteprobe() -> void:
+	var sx := -332.8
+	var sz := -29.8
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--site="):
+			var p2: PackedStringArray = str(a).substr(7).split(",")
+			if p2.size() == 2:
+				sx = float(p2[0])
+				sz = float(p2[1])
+	var gy := float(H.game.height_at(sx, sz))
+	print("SITE x=%.1f z=%.1f height_at=%.2f half=%.1f chunk_m=%.2f" % [sx, sz, gy, H.HALF, (H.HALF * 2.0) / float(H.CHUNKS)])
+	# البيئة والشاشة: نفس مسار shot_all اللي بيطلّع كوادر حقيقية
+	var _root: Node = H.game.get_tree().root
+	if _root.find_children("*", "WorldEnvironment", true, false).is_empty() and H.game.has_method("_make_environment"):
+		H.game.call("_make_environment")
+		print("SITE built_env=1")
+	for _h in H.game.find_children("*", "CanvasLayer", true, false):
+		(_h as CanvasLayer).visible = false
+	# كاميرا بنفس بوز اللاعب اللي اتبعت
+	var c := Camera3D.new()
+	c.far = 900.0
+	c.fov = 70.0
+	c.near = 0.05
+	H.add_child(c)
+	c.global_position = Vector3(sx, gy + 1.0, sz)
+	c.rotation_degrees = Vector3(-3.4, 0.0, 0.0)
+	c.current = true
+	for _i in 8:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var fr := c.get_frustum()
+	var chunks: Array = H.game.get_tree().get_nodes_in_group("terrain_chunk")
+	var vis := 0
+	var infr := 0
+	var lod := "none"
+	for n in chunks:
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.is_visible_in_tree():
+			vis += 1
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if c.is_position_in_frustum(bb.get_center()):
+			infr += 1
+		if bb.has_point(Vector3(sx, gy, sz)):
+			var tag := ("near" if mi.visibility_range_end <= 200.0 else "far")
+			var d2 := Vector2(mi.global_position.x - sx, mi.global_position.z - sz).length()
+			lod += "%s[begin=%.0f end=%.0f dist_from_cam=%.1f] " % [tag, mi.visibility_range_begin, mi.visibility_range_end, d2]
+	print("SITE chunks_visible=%d in_frustum=%d lod_level=%s" % [vis, infr, lod])
+	print("SITE terrain_has_height(%d,%d)=%s" % [int(sx), int(sz), str(H.game.has_method("height_at"))])
+	print("SITE draw_calls=%d cam_pos=%s pitch=%.1f far=%.0f" % [int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), str(c.global_position), c.rotation_degrees.x, c.far])
+	var vcam: Camera3D = H.game.get_viewport().get_camera_3d()
+	print("SITE viewport_cam=%s mine_is_current=%s" % [("null" if vcam == null else str(vcam.global_position)), str(c.current)])
+	var we = H.game.get_world_3d().environment
+	if we != null:
+		print("SITE env fog_enabled=%s fog_density=%.4f fog_light_color=%s bg_mode=%d ambient=%s" % [
+			str(we.fog_enabled), we.fog_density, str(we.fog_light_color), we.background_mode, str(we.ambient_light_color)])
+	else:
+		print("SITE env=null")
+	var sp = H.game.get_world_3d().direct_space_state
+	for dirv in [Vector3(0, 0, -1), Vector3(0, -1, 0), Vector3(0, -0.2, -1).normalized()]:
+		var q := PhysicsRayQueryParameters3D.create(c.global_position, c.global_position + dirv * 400.0)
+		q.collide_with_areas = false
+		var r: Dictionary = sp.intersect_ray(q)
+		print("SITE ray dir=%s hit=%s d=%.1f" % [str(dirv), str(r.get("collider", null)), (c.global_position.distance_to(r.get("position", c.global_position)) if r.has("position") else -1.0)])
+	var im: Image = H.game.get_viewport().get_texture().get_image()
+	if im != null:
+		im.save_png("/workspace/shots/site_eye.png")
+		print("SITE px center=%s top=%s bottom=%s" % [str(im.get_pixel(480, 270)), str(im.get_pixel(480, 20)), str(im.get_pixel(480, 520))])
+		var sky := 0
+		var tot := 0
+		for yy in range(0, im.get_height(), 6):
+			for xx in range(0, im.get_width(), 6):
+				var col := im.get_pixel(xx, yy)
+				tot += 1
+				if col.b > 0.55 and col.b > col.r + 0.12 and col.b > col.g + 0.06:
+					sky += 1
+		print("SITE_SHOT eye %dx%d sky_frac=%.1f%%" % [im.get_width(), im.get_height(), 100.0 * float(sky) / float(max(tot, 1))])
+	# كادر من فوق عند نفس النقطة
+	c.global_position = Vector3(sx, gy + 300.0, sz + 210.0)
+	c.look_at(Vector3(sx, gy, sz), Vector3.UP)
+	for _i in 6:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var im2: Image = H.game.get_viewport().get_texture().get_image()
+	if im2 != null:
+		im2.save_png("/workspace/shots/site_air.png")
+		print("SITE_SHOT air %dx%d draw_calls=%d" % [im2.get_width(), im2.get_height(), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	# كادر للخارج (-X) من نفس النقطة: هنا كان الحد البعيد بيقص العالم.
+	c.global_position = Vector3(sx, gy + 1.6, sz)
+	c.rotation_degrees = Vector3(0.0, 90.0, 0.0)
+	for _i in 6:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var im3: Image = H.game.get_viewport().get_texture().get_image()
+	if im3 != null:
+		im3.save_png("/workspace/shots/site_edge.png")
+		var sk := 0
+		var tt := 0
+		for yy in range(0, im3.get_height(), 4):
+			for xx in range(0, im3.get_width(), 4):
+				var col := im3.get_pixel(xx, yy)
+				tt += 1
+				if col.b > col.r + 0.03 and col.b > 0.35:
+					sk += 1
+		print("SITE_SHOT edge_out %dx%d sky_frac=%.1f%% draw_calls=%d" % [im3.get_width(), im3.get_height(), 100.0 * float(sk) / float(max(tt, 1)), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+
+
 func make_kit() -> void:
 	_tick_n = 0
 	if OS.get_cmdline_user_args().has("--kitmeasure"):

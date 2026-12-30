@@ -16,11 +16,11 @@ sleep 2
 export DISPLAY="$DISP"
 echo "RUN renderer=opengl3 display=$DISP"
 timeout 720 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 844x390 \
-  -- --mode=solo --perf --frames4 --seed=12345 > "$LOG" 2>&1
+  -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG" 2>&1
 RC=$?
 kill "$XPID" 2>/dev/null || true
 echo "FRAMES_WALL rc=$RC"
-grep -aE 'FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK|FRAME_VP|FRAME_GROUND_T0|FRAME_GROUND_Y|PALM_MAT|GFX ' "$LOG" | head -32
+grep -aE 'SITE |FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK|FRAME_VP|FRAME_GROUND_T0|FRAME_GROUND_Y|PALM_MAT|GFX ' "$LOG" | head -36
 grep -aE 'USER_ARGS|AUTO_START|AUTOSTART|PLANE |PLAYER air=|SFX_BANK_LOAD|SFX_MISSING_TOTAL|PERF fps=' "$LOG" | head -24
 echo "LOG_LINES $(wc -l < "$LOG" 2>/dev/null || echo 0)"
 echo "== files =="

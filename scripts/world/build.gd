@@ -1089,6 +1089,10 @@ func run(g):
 		H.add_child(_lw)
 		H.set_meta("lw", _lw)
 		await _step("living_world", _lw.build.bind(H))
+	if OS.get_cmdline_user_args().has("--siteprobe"):
+		await _step("siteprobe", _kit_mod.siteprobe)
+		H.game.get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--ncount2"):
 		await _step("nodecount2", _kit_mod.nodecount)
 		H.game.get_tree().quit()

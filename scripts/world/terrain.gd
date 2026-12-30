@@ -134,7 +134,7 @@ func ground_h(x: float, z: float) -> float:
 	return H.game.height_at(x, z)
 
 
-func chunk_mesh(x0: float, z0: float, size: float, step: float) -> ArrayMesh:
+func chunk_mesh(x0: float, z0: float, size: float, step: float, origin: Vector3 = Vector3.ZERO) -> ArrayMesh:
 	var cells = int(round(size / step))
 	# ٢٧-١٢ (main ٧:٢٩): chunk_m = 129.375 م و52 خلية × 2.5 = 130 م ⇒ كل شانك بيطلع
 	# 0.625 م بره حدّه وبيتداخل مع جاره على نفس الارتفاع ⇒ z-fighting على شريط طوله
@@ -162,7 +162,7 @@ func chunk_mesh(x0: float, z0: float, size: float, step: float) -> ArrayMesh:
 			var z = z0 + iz * step
 			st.set_uv(Vector2(x, z) * 0.1)
 			st.set_color(terrain_weights(x, z, grid, ix, iz, step))
-			st.add_vertex(Vector3(x, grid[iz][ix], z))
+			st.add_vertex(Vector3(x, grid[iz][ix], z) - origin)
 	for iz in cells:
 		for ix in cells:
 			var a = iz * (cells + 1) + ix
@@ -195,13 +195,20 @@ func make_terrain():
 			var x0 = -H.HALF + cx * chunk_m
 			var z0 = -H.HALF + cz * chunk_m
 			var _tg := Time.get_ticks_usec()
-			var near = chunk_mesh(x0, z0, chunk_m, H.STEP_NEAR)
-			var far = chunk_mesh(x0, z0, chunk_m, H.STEP_FAR)
+			# ٣٠-١٢ (main ٠٦:٣٧): كل شانك كان أصل العقدة عنده = (0,0,0) لأن الرؤوس بإحداثيات
+			# عالمية. وvisibility_range بيتقاس من أصل العقدة مش من الكاميرا للشانك، فكل الشانكات
+			# كانت بتتقاس على بعدها من مركز العالم: أي حاجة أبعد من 787 م من الأصل مبتترسمش
+			# خالص (الحد البعيد) والـLOD القريب بيتقفل على كل شانك بعيد. بنخلي أصل العقدة مركز
+			# الشانك نفسه، فالقياس يبقى من الكاميرا للشانك زي ما المفروض.
+			var org = Vector3(x0 + chunk_m * 0.5, 0.0, z0 + chunk_m * 0.5)
+			var near = chunk_mesh(x0, z0, chunk_m, H.STEP_NEAR, org)
+			var far = chunk_mesh(x0, z0, chunk_m, H.STEP_FAR, org)
 			H.terrain_gen_us += Time.get_ticks_usec() - _tg
 			tris += tri_count(near) + tri_count(far)
 			var mi_near = MeshInstance3D.new()
 			mi_near.mesh = near
 			mi_near.material_override = H.mats["ground"]
+			mi_near.position = org
 			mi_near.add_to_group("terrain_chunk")
 			mi_near.visibility_range_begin = 0.0
 			mi_near.visibility_range_end = 130.0
@@ -209,11 +216,12 @@ func make_terrain():
 			var mi_far = MeshInstance3D.new()
 			mi_far.mesh = far
 			mi_far.material_override = H.mats["ground"]
+			mi_far.position = org
 			mi_far.add_to_group("terrain_chunk")
 			mi_far.visibility_range_begin = 130.0
 			# ٢٨-١٢ (main ٢٠:٣٨): الشوكة البعيدة كانت بتترسم لآخر المدى (0 = بلا حد)
 			# فكل الـ١٦ شوكة بتترسم دايمًا. الحد = مدى الرؤية + نصف قطر الشوكة.
-			mi_far.visibility_range_end = 420.0 + chunk_m * 0.71
+			mi_far.visibility_range_end = 900.0 + chunk_m * 0.71
 			mi_far.visibility_range_end_margin = 40.0
 			H.add_child(mi_far)
 			var cs = CollisionShape3D.new()
@@ -222,6 +230,7 @@ func make_terrain():
 			H.terrain_col_us += Time.get_ticks_usec() - _tc
 			tri.backface_collision = true
 			cs.shape = tri
+			cs.position = org
 			body.add_child(cs)
 	H.add_child(body)
 	H.terrain_tris = tris
