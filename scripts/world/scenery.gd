@@ -845,33 +845,69 @@ func make_districts() -> void:
 			if fn.ends_with(".glb"):
 				_files.append(fn)
 		_files.sort()
+		# ٣٠-١٢ (main): الـMedieval مش مباني — ده طقم قطع (حوائط · إطارات أبواب · بلكونات).
+		# حيطة واقفة لوحدها مش بيت. فـhouse بيتسحب من المباني الكاملة بس، والـMedieval
+		# قطعه تروح ruin، وmarket_Prop_* تروح market.
+		# وHoleCover_* ألواح أرضية مسطحة — مش مبنى ومش خرابة ⇒ بتخرج من البول (مش بتتحذف من المجلد).
+		# القايمة دي = الـ٤٤ اللي كانوا في المجلد قبل Medieval، ومسجّلة بالاسم مش بالشكل.
+		var _whole44 := ["egybazaar01", "egydome", "egyhouse01", "egyhouse02", "egyhouse03",
+			"egyhouse04", "egyhouse05", "egyhouse06", "egyhouse07", "egyhouse08", "egyminaret",
+			"arab-house-01", "arab-house-02", "arab-villa", "bazaar", "door-01",
+			"egy-bazaar-01", "egy-dome-02", "egy-dome", "egy-house-01", "egy-house-02",
+			"egy-house-03", "egy-house-04", "egy-house-05", "egy-house-06", "egy-house-07",
+			"egy-house-08", "egy-minaret-02", "egy-minaret", "egy-mosque-01", "egy-ruin-01",
+			"egy-ruin-02", "egy-rural-01", "egy-rural-02", "egy-wall-01", "kasbah", "minaret",
+			"mosque-domed", "mosque-small", "nile-village", "tent-01", "town-building",
+			"wall-01", "windcatcher"]
 		for fn2 in _files:
 			var nm := str(fn2).to_lower()
-			var k := "house"
-			var t: Array = ["res", "com", "gov", "market"]
-			if nm.contains("bazaar") or nm.contains("market") or nm.contains("shop"):
+			var base := nm.get_basename()
+			# ألواح فتحات أرضية مسطحة — مش مبنى ومش خرابة. بتخرج من البول، وبتفضل في المجلد.
+			if nm.begins_with("holecover"):
+				continue
+			var k := "ruin"
+			var t: Array = ["gov", "ind", "res"]
+			if _whole44.has(base):
+				# المباني الكاملة القديمة — نفس تصنيفها القديم بالاسم، من غير تغيير.
+				k = "house"
+				t = ["res", "com", "gov", "market"]
+				if nm.contains("bazaar") or nm.contains("market") or nm.contains("shop"):
+					k = "market"
+					t = ["market", "com"]
+				elif nm.contains("mosque") or nm.contains("minaret") or nm.contains("dome"):
+					k = "gov"
+					t = ["gov", "res"]
+				elif nm.contains("ruin") or nm.contains("wall") or nm.contains("door"):
+					k = "ruin"
+					t = ["gov", "ind", "res"]
+				elif nm.contains("tent"):
+					k = "tent"
+					t = ["market", "port"]
+				elif nm.contains("kasbah") or nm.contains("villa") or nm.contains("town-building"):
+					k = "gov"
+					t = ["gov", "com"]
+				elif nm.contains("rural") or nm.contains("village") or nm.contains("windcatcher"):
+					k = "house"
+					t = ["res", "ind"]
+			elif nm.begins_with("house_"):
+				k = "house"
+				t = ["res", "com", "gov", "market"]
+			elif nm.begins_with("market_"):
 				k = "market"
 				t = ["market", "com"]
-			elif nm.contains("mosque") or nm.contains("minaret") or nm.contains("dome"):
-				k = "gov"
-				t = ["gov", "res"]
-			elif nm.contains("ruin") or nm.contains("wall") or nm.contains("door"):
-				k = "ruin"
-				t = ["gov", "ind", "res"]
-			elif nm.contains("tent"):
-				k = "tent"
-				t = ["market", "port"]
-			elif nm.contains("kasbah") or nm.contains("villa") or nm.contains("town-building"):
-				k = "gov"
-				t = ["gov", "com"]
-			elif nm.contains("rural") or nm.contains("village") or nm.contains("windcatcher"):
-				k = "house"
-				t = ["res", "ind"]
 			defs.append({"f": EGY_DIR + str(fn2), "k": k, "t": t})
 	# قطع الشارع اللي كانت موجودة
 	defs.append({"f": "res://models/street/prop_containers.glb", "k": "cont", "t": ["port", "ind"]})
 	defs.append({"f": "res://models/street/prop_crates_a.glb", "k": "crate", "t": ["port", "ind", "market"]})
-	print("USED pack=egyptian files=%d placed_at=districts(16) src=dir_scan" % defs.size())
+	# ٣٠-١٢ (main): تفصيل البول بالفئة — عشان يبان إن house جاي من المباني الكاملة بس.
+	var _pk: Dictionary = {}
+	for _d0 in defs:
+		var _kk: String = str(_d0["k"])
+		_pk[_kk] = int(_pk.get(_kk, 0)) + 1
+	var _pk_line: Array = []
+	for _kk2 in _pk.keys():
+		_pk_line.append("%s=%d" % [str(_kk2), int(_pk[_kk2])])
+	print("USED pack=egyptian files=%d placed_at=districts(16) src=dir_scan pool=" % defs.size(), ", ".join(_pk_line))
 	var names: Array = []
 	var meshes: Array = []
 	var dims: Array = []

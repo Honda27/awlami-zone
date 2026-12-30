@@ -164,6 +164,30 @@ BYTES=$(stat -c%s "$SHOT" 2>/dev/null || echo 0)
 "$ADB" shell dumpsys gfxinfo "$PKG" > "$OUT/gfx.txt" 2>/dev/null || true
 kill "$EMU" >/dev/null 2>&1 || true
 
+# ---------- ٦) ليه التطبيق بيقفل — من اللوج نفسه ----------
+# ٣٠-١٢ (مهند): «الجيم بيقفل لوحده». البند ده بيسبق أي حاجة تانية، فالسطر ده إلزامي.
+CLOSE_REASON="none"
+CLOSE_STAGE="none"
+if grep -qE 'FATAL EXCEPTION' "$LOG"; then CLOSE_REASON="fatal_exception"
+elif grep -qE 'ANR in com\.awlami\.zone' "$LOG"; then CLOSE_REASON="anr"
+elif grep -qE 'signal 11|SIGSEGV' "$LOG"; then CLOSE_REASON="sigsegv"
+elif grep -qE 'signal 6|SIGABRT' "$LOG"; then CLOSE_REASON="sigabrt"
+elif grep -qE 'lowmemorykiller|lmkd.*Kill' "$LOG"; then CLOSE_REASON="lowmemorykiller"
+elif grep -qE 'OutOfMemoryError|java\.lang\.OutOfMemory' "$LOG"; then CLOSE_REASON="out_of_memory"
+elif grep -qE 'Process com\.awlami\.zone.*has died|Force finishing activity.*com\.awlami\.zone' "$LOG"; then CLOSE_REASON="process_died"
+elif grep -qE 'E/Godot|ERROR:.*Godot' "$LOG"; then CLOSE_REASON="godot_error"
+fi
+if [ "$MATCH_MS" -lt 0 ]; then CLOSE_STAGE="before_match"
+elif [ "$AIR" = "plane" ]; then CLOSE_STAGE="in_plane"
+elif [ "$AIR" = "fall" ] || [ "$AIR" = "chute" ]; then CLOSE_STAGE="in_air"
+elif [ "$AIR" = "ground" ]; then CLOSE_STAGE="in_match_ground"
+else CLOSE_STAGE="after_match_start_air_${AIR}"
+fi
+RSS_MB=$(grep -oE 'rss_mb=[0-9]+' "$LOG" | tail -1 | cut -d= -f2)
+RSS_MB=${RSS_MB:-unknown}
+grep -nE 'FATAL EXCEPTION|ANR in com\.awlami\.zone|signal 11|SIGSEGV|SIGABRT|lowmemorykiller|OutOfMemoryError|E/Godot|has died' "$LOG" | head -12 > "$OUT/close_lines.txt" 2>/dev/null || true
+echo "CLOSE reason=$CLOSE_REASON at=$CLOSE_STAGE ms=$DISP_MS rss_mb=$RSS_MB"
+
 echo "APKSHOT displayed_ms=$DISP_MS match_start_ms=$MATCH_MS air=$AIR frames=$FRAMES shot_bytes=$BYTES sha=$SHA"
 if [ "$BYTES" -lt 1000 ]; then
   echo "APKSHOT ok=false why=empty_screenshot"
