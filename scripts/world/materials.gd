@@ -136,6 +136,9 @@ func make_materials():
 		" sand_gain=", tm.get_shader_parameter("sand_gain"),
 		" tint_sand=", tm.get_shader_parameter("tint_sand"),
 		" macro_amount=", tm.get_shader_parameter("macro_amount"))
+	# ٣٠-١٢: التلاتة دول ماكروهات في الشيدر (`#define scale_dirt scale_w.y` …)، مش
+	# uniforms — فالسطور دي مابتعملش حاجة. اللي بيحكم فعلًا هو `scale_w` من
+	# scenery.gd:559 (0.16 · 0.12 · 0.085 · 0.16). مسيبة زي ما هي (مفيش مسح).
 	tm.set_shader_parameter("scale_dirt", 0.35)
 	tm.set_shader_parameter("scale_rock", 0.50)
 	tm.set_shader_parameter("scale_sand", 0.50)

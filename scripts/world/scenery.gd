@@ -557,7 +557,9 @@ func tune_ground(mat: Material = null) -> void:
 		g.set_shader_parameter("tint_grass", Color(0.37, 0.33, 0.24))
 		# ٢٩-١٢ (main ١٠:٢٩): المقاسات بقت vec4 واحد — الشيدر كان بيعدّي حد GLES3.
 		g.set_shader_parameter("scale_w", Vector4(0.16, 0.12, 0.085, 0.16))
-		g.set_shader_parameter("detail_amount", 0.34)
+		# ٣٠-١٢ (main): ٠٫٣٤ كان رقم `macro_amount` محطوط على `detail_amount` بالغلط.
+		# الرقم المقصود للتفصيلة القريبة هو ٠٫٦٦ من materials.gd:102.
+		g.set_shader_parameter("detail_amount", 0.66)
 		# ٣٠-١٢ (main): ٠٫١٠ كان بيسيب طبقة الماكرو الإجرائية عند ±٥٪ — مش باينة.
 		# ٠٫٣٤ هو الرقم اللي materials.gd بيطلبه أصلًا، بس ده الملف اللي بيكسب.
 		# الطبقة نفسها مقاساتها صح في الشيدر (0.011 ⇒ ٩٠م · 0.047 ⇒ ٢١م).

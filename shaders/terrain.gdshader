@@ -202,7 +202,9 @@ void fragment() {
 	}
 	vec3 _mc = texture(macro_alb, wpos.xz * scale_macro).rgb;
 	float _ml = dot(_mc, vec3(0.299, 0.587, 0.114));
-	albedo *= mix(1.0, 0.72 + 0.62 * _ml, macro_blend);
+	// ٣٠-١٢ (main، فيديو مهند): طبقة الماكرو تكسلها ٢٤ سم وتغطي ٨٣–٢٥٠ متر — من على
+	// الأرض بتتحوّل خطوط أفقية طويلة. بتتطبق بس على البعيد: بتدخل تدريجيًا من ٦٠ لـ٢٠٠ م.
+	albedo *= mix(1.0, 0.72 + 0.62 * _ml, macro_blend * smoothstep(60.0, 200.0, cam_dn));
 	// ٣٠-١٢: سقف أمان للألبيدو — الأرض مش ممكن تطلع ٢٥٥,٢٥٥,٢٥٥ من أي تركيبة طبقات.
 	albedo = min(albedo, vec3(0.92));
 	ALBEDO = mix(albedo, vec3(1.0, 0.0, 1.0), debug_mag);

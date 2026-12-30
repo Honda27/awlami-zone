@@ -331,6 +331,69 @@ func _live_terrain_mats() -> Array:
 	return out
 
 
+func _block_std(img: Image, x0: int, x1: int, y0: int, y1: int, b: int) -> float:
+	var means: Array = []
+	for by in range(y0, y1 - b + 1, b):
+		for bx in range(x0, x1 - b + 1, b):
+			var ssum := 0.0
+			var cnt := 0
+			for y in range(by, by + b):
+				for x in range(bx, bx + b):
+					ssum += img.get_pixel(x, y).get_luminance() * 255.0
+					cnt += 1
+			means.append(ssum / maxf(float(cnt), 1.0))
+	if means.is_empty():
+		return 0.0
+	var m := 0.0
+	for v in means:
+		m += float(v)
+	m /= float(means.size())
+	var v2 := 0.0
+	for v in means:
+		v2 += (float(v) - m) * (float(v) - m)
+	return sqrt(v2 / float(means.size()))
+
+
+func _cam_shot(tag: String, h: float) -> void:
+	# ٣٠-١٢ (main): كادر من ارتفاع اللعب مش من فوق. مهند بيلعب من على الأرض،
+	# وكل كوادر النهاردة كانت نادير — فما شفناش الشد اللي هو شافه.
+	if _player == null or not is_instance_valid(_player):
+		return
+	var wp: Vector3 = (_player as Node3D).global_position
+	var cam := Camera3D.new()
+	cam.global_transform = Transform3D(Basis(), wp + Vector3(0, h, 0))
+	cam.fov = 70.0
+	cam.far = 3000.0
+	var hn := _hud_node()
+	var was := true
+	if hn != null and is_instance_valid(hn):
+		was = bool((hn as CanvasItem).visible)
+		(hn as CanvasItem).visible = false
+	get_tree().current_scene.add_child(cam)
+	cam.current = true
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	cam.current = false
+	cam.queue_free()
+	if hn != null and is_instance_valid(hn):
+		(hn as CanvasItem).visible = was
+	if img == null:
+		print(tag, " err=no_image")
+		return
+	var path := "%s/frame_%s.png" % [OUT, tag.to_lower()]
+	img.save_png(path)
+	var w := img.get_width()
+	var hh := img.get_height()
+	var x0 := int(w * 0.25)
+	var x1 := int(w * 0.75)
+	var y0 := int(hh * 0.25)
+	var y1 := int(hh * 0.75)
+	_img_stats(tag, img, x0, x1, y0, y1, 2,
+		" cam_h=" + str(h) + " fov=70 std_block16=" + str(snappedf(_block_std(img, x0, x1, y0, y1, 16), 0.01))
+		+ " std_block32=" + str(snappedf(_block_std(img, x0, x1, y0, y1, 32), 0.01)) + " rect=central50 step2")
+
+
 func _terrain_live_dump() -> void:
 	var lm := _live_terrain_mats()
 	print("TERRAIN_LIVE n=", lm.size(), " group=terrain_chunk")
@@ -391,6 +454,9 @@ func _nadir() -> void:
 	# مرسوم. قبل أي استنتاج: هل أنا بظبط المادة اللي بترسم فعلًا؟ NADIR5 بيحط
 	# tint_sand بنفسجي على نفس المواد — لو الكادر ما بقاش بنفسجي، المواد مش هي المرسومة.
 	await _nadir_shot("NADIR5", 0.004, -1.0, 0.34, Color(1.0, 0.0, 1.0))
+	# ٣٠-١٢ (main): من ارتفاع اللعب ومن ١٠٠ م — الشد بيبان من تحت مش من فوق.
+	await _cam_shot("EYE", 1.7)
+	await _cam_shot("CAM100", 100.0)
 
 
 func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, macro_amount: float = -1.0, tint_probe: Color = Color(-1, -1, -1)) -> void:
