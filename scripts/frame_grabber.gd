@@ -314,6 +314,40 @@ func _ml_probe() -> void:
 		" mean=", snappedf(sum / 8.0, 0.001), " scale_macro=", snappedf(s_macro, 0.001), " radius_m=300", txt)
 
 
+func _live_terrain_mats() -> Array:
+	# ٣٠-١٢ (main): المواد اللي بترسم فعلًا هي `material_override` على نودات جروب
+	# `terrain_chunk` (main.gd:4721 بيعيّنها لكل شانك). البحث في الشجرة كان بيلاقي
+	# مواد تانية بنفس الشيدر — فكل القياسات دي كانت بتتحط على مادة مش هي المرسومة.
+	var out: Array = []
+	for n in get_tree().get_nodes_in_group("terrain_chunk"):
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		var m: Material = mi.material_override
+		if m == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			m = mi.get_active_material(0)
+		if m is ShaderMaterial and not out.has(m):
+			out.append(m)
+	return out
+
+
+func _terrain_live_dump() -> void:
+	var lm := _live_terrain_mats()
+	print("TERRAIN_LIVE n=", lm.size(), " group=terrain_chunk")
+	for i in mini(3, lm.size()):
+		var m := lm[i] as ShaderMaterial
+		var ma = m.get_shader_parameter("macro_alb")
+		print("TERRAIN_LIVE mat=", i, " shader=", (String(m.shader.resource_path) if m.shader != null else "null"),
+			" tint_sand=", m.get_shader_parameter("tint_sand"),
+			" macro_amount=", m.get_shader_parameter("macro_amount"),
+			" macro_blend=", m.get_shader_parameter("macro_blend"),
+			" sand_gain=", m.get_shader_parameter("sand_gain"),
+			" scale_macro=", m.get_shader_parameter("scale_macro"),
+			" force_sand=", m.get_shader_parameter("force_sand"),
+			" macro_alb=", ("ok" if ma != null else "null"),
+			" sand_alb=", ("ok" if m.get_shader_parameter("sand_alb") != null else "null"))
+
+
 func _terrain_mats() -> Array:
 	# ٣٠-١٢: العالم مقسوم ٣٣ مادة أرض. أول نسخة واحدة بس كانت بتتظبط، فالقياس كان
 	# بيغيّر ١ من ٣٣ ويسيب الباقي — وده سبب إن الكادرين طلعوا متطابقين.
@@ -362,7 +396,9 @@ func _nadir() -> void:
 func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, macro_amount: float = -1.0, tint_probe: Color = Color(-1, -1, -1)) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
-	var mats := _terrain_mats()
+	var mats := _live_terrain_mats()
+	if mats.is_empty():
+		mats = _terrain_mats()
 	var prev_vals: Array = []
 	var prev_blend: Array = []
 	if macro_scale > 0.0:
@@ -794,6 +830,7 @@ func _grab(nm: String, air: String) -> void:
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
 	if nm == "ground":
 		_ground_uniforms()
+		_terrain_live_dump()
 		_ml_probe()
 		# ٣٠-١٢: قناع السعف متوقف. تلات محاولات: فلتر اسم غلط · ضجيج المشهد · الكوروتين
 		# بيقف عند أول await بعد time_scale=0 (ومعاه خطر إن الوقت يفضل مجمّد للرن كله).
