@@ -2059,11 +2059,19 @@ func shot_now(path: String) -> bool:
 			var fwd: Vector3 = -pl.global_transform.basis.z
 			fwd.y = 0.0
 			fwd = fwd.normalized()
-			_shot_cam.global_position = pl.global_position + Vector3(0.0, 14.0, 0.0) - fwd * 20.0
-			var look: Vector3 = pl.global_position + Vector3(0.0, 6.0, 0.0) + fwd * 45.0
+			# ٣٠-١٢ (main/مهند): الافتراضي مستوى عين اللاعب — الزاوية اللي بيتلعب بيها.
+			# الكاميرا المرفوعة (١٤ م ورا ٢٠ م) بقت اختيارية بـ--shot=elev لكادرات بس.
+			var _elev := OS.get_cmdline_user_args().has("--shot=elev")
+			var look: Vector3
+			if _elev:
+				_shot_cam.global_position = pl.global_position + Vector3(0.0, 14.0, 0.0) - fwd * 20.0
+				look = pl.global_position + Vector3(0.0, 6.0, 0.0) + fwd * 45.0
+			else:
+				_shot_cam.global_position = pl.global_position + Vector3(0.0, 1.7, 0.0)
+				look = pl.global_position + Vector3(0.0, 1.6, 0.0) + fwd * 10.0
 			_shot_cam.look_at(look, Vector3.UP)
 			_shot_cam.fov = 70.0
-			print("LW_SHOT_SETUP cam=player pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
+			print("LW_SHOT_SETUP cam=", ("elev" if _elev else "eye"), " pos=", _shot_cam.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
 				" look=", look.snapped(Vector3(0.1, 0.1, 0.1)), " player=", pl.global_position.snapped(Vector3(0.1, 0.1, 0.1)))
 		else:
 			_shot_cam.global_position = Vector3(0.0, 12.0, 100.0)

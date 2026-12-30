@@ -20,6 +20,8 @@ var _prev_nadir: Image = null
 var _prev_tag := ""
 # ٣٠-١٢ (main): لحظة أول air=plane — كادر الطيارة بقى مربوط بيها مش برقم ثابت.
 var _plane_t0 := -1.0
+# ٣٠-١٢ (main): كادر مستوى العين — كاميرا مؤقتة، ومؤشر عشان ما يتناداش مرتين.
+var _eye_busy := false
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -60,6 +62,10 @@ func _process(delta: float) -> void:
 		print("FRAME_GROUND_T0 t=", snappedf(_t, 0.1))
 	if not _done.has("ground") and ((_ground_t0 > 0.0 and _t - _ground_t0 >= 3.0) or _t >= 600.0):
 		_grab("ground", air)
+	# ٣٠-١٢ (main): كادر من مستوى عين اللاعب بالظبط (١٫٧ م) — قاعدة مهند إن كل قياس
+	# لازم فيه كادر من مستوى اللعب، مش من فوق بس. كاميرا مؤقتة، وبعدها بترجع الأصلية.
+	if _done.has("ground") and not _done.has("eyecam") and not _eye_busy:
+		_grab_eye(air)
 	if _t - _last_tick >= 10.0:
 		_last_tick = _t
 		var _py := -999.0
@@ -85,10 +91,10 @@ func _process(delta: float) -> void:
 				print("HEROSHOT plane_y=", snappedf((pl as Node3D).global_position.y, 0.1), " dist_to_player=", snappedf(d, 0.1))
 	# ٣٠-١٢: سقف زمني — لو كادر واحد ما جاش (زي heroshot من غير طيارة) العملية تقف
 	# وتقول الناقص، بدل ما تفضل شغالة لحد ما الرن يتقطع بالتايم أوت.
-	if _done.size() >= 6 or _t >= 150.0:
+	if _done.size() >= 7 or _t >= 150.0:
 		set_process(false)
 		var miss := []
-		for n in ["lobby", "plane", "chute", "ground", "charshot", "heroshot"]:
+		for n in ["lobby", "plane", "chute", "ground", "charshot", "heroshot", "eyecam"]:
 			if not _done.has(n):
 				miss.append(n)
 		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1), " missing=", ",".join(miss))
@@ -695,6 +701,41 @@ func _proof(nm: String) -> String:
 				f2.close()
 		sha = h.substr(0, 12)
 	return "FRAME_PROOF name=%s scene=%s commit=%s game_s=%.2f" % [nm, scn, sha, GameClock.elapsed_s(_t0_ms)]
+
+
+# ٣٠-١٢ (main): كاميرا عند راس اللاعب (١٫٧ م) بتبص ١٠ م للأمام، fov 70 — نفس أرقام
+# لوج ٢٩ ديسمبر اللي مهند طلبها. بتترجع كاميرا اللعب بعد الكادر.
+func _grab_eye(air: String) -> void:
+	_eye_busy = true
+	if _player == null or not is_instance_valid(_player):
+		_eye_busy = false
+		return
+	var pl: Node3D = _player as Node3D
+	var prev = _player.get("cam")
+	var ec := Camera3D.new()
+	ec.name = "EYE_ShotCam"
+	var host: Node = get_tree().current_scene
+	if host == null:
+		host = self
+	host.add_child(ec)
+	var fwd: Vector3 = -pl.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	ec.global_position = pl.global_position + Vector3(0.0, 1.7, 0.0)
+	ec.look_at(pl.global_position + Vector3(0.0, 1.6, 0.0) + fwd * 10.0, Vector3.UP)
+	ec.fov = 70.0
+	ec.current = true
+	print("EYESHOT cam=", ec.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
+		" player=", pl.global_position.snapped(Vector3(0.1, 0.1, 0.1)),
+		" h_above_player_m=", snappedf(ec.global_position.y - pl.global_position.y, 0.01),
+		" fov=", snappedf(ec.fov, 0.1))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_grab("eyecam", air)
+	ec.queue_free()
+	if prev is Camera3D and is_instance_valid(prev):
+		(prev as Camera3D).current = true
+	_eye_busy = false
 
 
 func _grab(nm: String, air: String) -> void:
