@@ -875,6 +875,7 @@ var _btn_fill_dbg_done := false
 # الشكوى إن الأزرار واخدة من مساحة اللعب نفسها.
 var _hud_btn_area := 0.0
 var _hud_btn_n := 0
+var _hud_btn_c: Array = []
 var _joy_draws := 0
 var _hud_area_reported := false
 # 23-12 (بند ٤ — الحقيبة): شاشة محتويات بتفتح من زرار «حقيبة».
@@ -2164,6 +2165,7 @@ func _draw():
 				lbl = "افتح"
 			_hud_btn_area += PI * br * br
 			_hud_btn_n += 1
+			_hud_btn_c.append([at, br])
 			var lw: float = _text_size(lbl, 24).x
 			var lfs: float = clampf(24.0 * (btn_r(b) * 2.0 * 0.86) / maxf(lw, 1.0), 12.0, 24.0)
 			_text(at + Vector2(0, lfs * 0.33), lbl, lfs, Color.WHITE, true, 2.4)
@@ -2172,6 +2174,29 @@ func _draw():
 			_hud_area_reported = true
 			var _sw: float = size.x * size.y
 			print("HUDAREA btn_px=", int(_hud_btn_area), " screen_px=", int(_sw), " pct=", snappedf(100.0 * _hud_btn_area / maxf(_sw, 1.0), 0.01), " n=", _hud_btn_n)
+			# ٣٠-١٢ (main ٤:٤٠): تغطية منطقة التصويب — مستطيل متمركز ٥٠٪×٥٠٪ من الشاشة.
+			# الشبكة ٨ بكسل: الرقم ±٠٫٢٪، وكفاية للحكم (الحد ٥٪).
+			var _cw: float = size.x * 0.5
+			var _ch: float = size.y * 0.5
+			var _cx0: float = size.x * 0.5 - _cw * 0.5
+			var _cy0: float = size.y * 0.5 - _ch * 0.5
+			var _ccells := 0
+			var _hit := 0
+			var _step := 8.0
+			var _gy := _cy0
+			while _gy < _cy0 + _ch:
+				var _gx := _cx0
+				while _gx < _cx0 + _cw:
+					_ccells += 1
+					var _pt := Vector2(_gx + _step * 0.5, _gy + _step * 0.5)
+					for _bc in _hud_btn_c:
+						if _pt.distance_to(_bc[0]) <= float(_bc[1]):
+							_hit += 1
+							break
+					_gx += _step
+				_gy += _step
+			var _cell_px: float = _step * _step
+			print("HUDCENTER covered_px=", int(_hit * _cell_px), " center_px=", int(_cw * _ch), " pct=", snappedf(100.0 * float(_hit) / maxf(float(_ccells), 1.0), 0.01), " rect=", Vector2(_cw, _ch))
 		# ٣٠-١٢ (main ٤:٣٩): عدّاد رسم العصا — عشان نعرف كام مرة بتترسم في الفريم.
 		_joy_draws = 0
 		if stick_finger >= 0:
