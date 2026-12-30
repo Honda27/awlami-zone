@@ -15,6 +15,8 @@ const FIRE := Color("#a3562f")
 var t := 0.0
 var base_yaw := 0.0
 var _faces: Array = []
+var _txt_log: Array = []
+var _txt_last := -1
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
@@ -54,6 +56,10 @@ func _resolve_char(p: String) -> String:
 	var alt := p
 	if p.begins_with(CHAR_FALLBACK):
 		alt = CHAR_PRIMARY + p.substr(CHAR_FALLBACK.length())
+	if ResourceLoader.exists(alt):
+		return alt
+	if ResourceLoader.exists(p):
+		return p
 	if FileAccess.file_exists(alt):
 		return alt
 	if FileAccess.file_exists(p):
@@ -70,9 +76,13 @@ func _roster_names() -> Array:
 		return ["نور", "حسن", "عقاب", "درية"]
 	var seen := {}
 	for f in d.get_files():
-		if not f.ends_with(".glb") or f.contains("_LOD"):
+		# ٣٠-١٢ (build): في النسخة المصدّرة الـ.glb الخام مش بيتشحن — اللي بيفضل .glb.import.
+		var nm := f
+		if nm.ends_with(".glb.import"):
+			nm = nm.substr(0, nm.length() - 7)
+		if not nm.ends_with(".glb") or nm.contains("_LOD"):
 			continue
-		seen[f.get_basename()] = true
+		seen[nm.get_basename()] = true
 	var ar := {"Awlamy_Nour": "نور", "Awlamy_Hassan": "حسن", "Awlamy_Aqab": "عقاب", "Awlamy_Durriya": "درية"}
 	for k in ["Awlamy_Nour", "Awlamy_Hassan", "Awlamy_Aqab", "Awlamy_Durriya"]:
 		if seen.has(k):
@@ -421,14 +431,25 @@ func _tier_name() -> String:
 
 
 func _load_faces() -> void:
+	# ٣٠-١٢ (build): في نسخة مصدّرة الـ.png الخام مش بيتشحن — المستورد .ctex هو الموجود.
+	# المقيس: nour/hassan/aqab/durriya الـctex بتاعهم في الـAPK (10.5–16.1 كيلو)،
+	# وFileAccess.file_exists على الـ.png بيرجع false، فكانت الأربعة null.
 	for n in ["nour", "hassan", "aqab", "durriya"]:
 		var pth := "res://assets/ui/faces/%s.png" % n
+		if ResourceLoader.exists(pth):
+			_faces.append(load(pth))
+			continue
 		if not FileAccess.file_exists(pth):
 			_faces.append(null)
 			continue
 		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth))
 		var im := Image.load_from_file(ProjectSettings.globalize_path(pth))
 		_faces.append(ImageTexture.create_from_image(im) if im != null else null)
+	var ok := 0
+	for f in _faces:
+		if f != null:
+			ok += 1
+	print("FACES n=", _faces.size(), " non_null=", ok)
 
 
 func _load_char() -> void:
@@ -604,9 +625,16 @@ func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTA
 	# الحد: حدّ غامق حوالين كل حرف. النص نفسه ما اتغيرش.
 	draw_string_outline(_font(), pos, s, align, width, size, 5, Color(0.04, 0.03, 0.05, 0.92))
 	draw_string(_font(), pos, s, align, width, size, col)
+	_txt_log.append("%.0f/%d/%s" % [pos.y, size, s.substr(0, 14)])
 
 
 func _draw() -> void:
+	# ٣٠-١٢ (build): كل نصوص الكادر بموضعها ومقاسها مرة كل ثانية — التراكم بقى رقم.
+	var _sec := Time.get_ticks_msec() / 1000
+	if _txt_log.size() > 0 and _sec != _txt_last:
+		_txt_last = _sec
+		print("TXT_ROWS n=", _txt_log.size(), " ", " ; ".join(_txt_log))
+		_txt_log = []
 	var w := size.x
 	var h := size.y
 	# ٢٩-١٢ (main ٦:٠٧): الخلفية معتمة زي كادر امبارح — عالم menu.gd الـ3D مش بيبان ورا اللوبي.
@@ -640,7 +668,7 @@ func _draw() -> void:
 	draw_line(Vector2(0, 54), Vector2(w, 54), BORDER, 2.0)
 	# العملات من SaveSystem (مش رقم مكتوب)
 	# ٢٩-١٢ (main ٦:٤١): العرض ١١٠ زي كادره بالحرف. الرصيد الحقيقي في SaveSystem.coins = ١٧٤، بس الشاشة دي عرض.
-	var _coins_show := 110
+	var _coins_show := _coins
 	_txt(Vector2(18, 34), str(_coins_show), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)  # ٢٩-١٢ (main ٦:٤٧): أرقام لاتينية زي كادره
 	print("TOPBAR coins_show=", _coins_show, " real=", _coins)
 	draw_circle(Vector2(132, 27), 10.0, Color(0.85, 0.70, 0.32))

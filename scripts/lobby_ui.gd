@@ -8,7 +8,7 @@ extends Control
 #   خانات العتاد بتتسلّح/تتقفل   ·   ابدأ بيدخل ماتش   ·   الخروج بيرجع للقائمة
 
 const UI := "res://assets/ui/kenney_ui/PNG/Grey/Default/"
-const IC := "res://addons-unused/ui_lib/ui_library/icons/kenney_game_icons/white/2x/"
+const IC := "res://assets/ui/icons/kenney_game_icons/white/2x/"
 
 const C_TEXT := Color("e8eef8")
 const C_DIM := Color("9aa6bb")

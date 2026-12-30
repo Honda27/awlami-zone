@@ -250,9 +250,9 @@ const GROUPS := {
 	"vehicle_plane": {
 		"role": "vehicle",
 		"textures": [
-			"res://addons-unused/unlicensed/models/plane/mintplane_diffuse.jpg",
-			"res://addons-unused/unlicensed/models/plane/mintplane_normal.jpg",
-			"res://addons-unused/unlicensed/models/plane/mintplane_orm.jpg",
+			"res://assets/plane/mintplane_diffuse.jpg",
+			"res://assets/plane/mintplane_normal.jpg",
+			"res://assets/plane/mintplane_orm.jpg",
 		],
 	},
 	"textures_pbr": {
