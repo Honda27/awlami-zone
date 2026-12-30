@@ -9,6 +9,15 @@ var _wdt := 0.0
 var _wall_last_ms := 0
 var _spectate_until_ms := 0
 var _reset_until_ms := 0
+# ٣٠-١٢: عربية واحدة على الخريطة بتتسوق + عدّاد الفيزياء بالمسافة
+var car: VehicleBody3D = null
+var _car_mod = null
+var _car_in := false
+var _car_t := 0.0
+var _car_best := 0.0
+var _car_start := Vector3.ZERO
+var _lod_enablers := 0
+var _lod_bodies := 0
 
 
 func _wall_dt() -> float:
@@ -2604,6 +2613,8 @@ func _ready():
 		seed(_fixed_seed)
 		print("SEED fixed=", _fixed_seed, " (applied before spawn/scatter)")
 	_spawn_fighters()
+	_spawn_car()
+	_apply_physics_lod()
 	_make_fx_pool()
 	seed(Net.match_seed + 1)
 	_scatter_loot()
@@ -3426,6 +3437,7 @@ var _rss_tick_n := 0
 
 
 func _process(delta):
+	_car_tick(delta)
 	# شرط التشغيل: --rsspost بس. نبضة كل ثانيتين — بتوريك الرام بتطلع فين قبل الموت.
 	# شرط التشغيل: --lwshotnow بس. نداءين: الأول warming والتاني بيكتب الملف.
 	# شرط التشغيل: --shot-ground=x,z بس. كاميرا أرضية ثابتة في النقطة دي — مش محتاجة اللاعب ينزل.
@@ -5802,6 +5814,100 @@ func _retune_ground_live() -> void:
 		" sand_gain=", _live.get_shader_parameter("sand_gain"),
 		" detail_amount=", _live.get_shader_parameter("detail_amount"),
 		" macro_alb=", ("ok" if _live.get_shader_parameter("macro_alb") != null else "null"))
+
+
+# ── عربية واحدة على الخريطة، بتتسوق ───────────────────────────────────────────
+func _spawn_car() -> void:
+	if car != null and is_instance_valid(car):
+		return
+	_car_mod = load("res://scripts/vehicle_rig.gd")
+	var gp: Vector3 = random_ground_point(Vector2.ZERO, HALF * 0.25)
+	var gy: float = height_at(gp.x, gp.z)
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.2, 0.45, 2.2)
+	body.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.52, 0.47, 0.38)
+	body.material_override = mat
+	car = _car_mod.build(body, null, 1.0)
+	car.position = Vector3(gp.x, gy + 0.6, gp.z)
+	add_child(car)
+	_car_start = car.global_position
+	var wheels := 0
+	for c in car.get_children():
+		if c is VehicleWheel3D:
+			wheels += 1
+	print("VEHICLE_GAME spawned=1 wheels=", wheels, " pos=", snappedf(car.position.x, 0.1), ",",
+		snappedf(car.position.y, 0.1), ",", snappedf(car.position.z, 0.1), " ground_y=", snappedf(gy, 0.1))
+
+
+func _car_tick(delta: float) -> void:
+	if car == null or not is_instance_valid(car) or player == null or not is_instance_valid(player):
+		return
+	if player.dead:
+		return
+	var d: float = player.global_position.distance_to(car.global_position)
+	if not _car_in:
+		if d <= 3.5 and Input.is_action_just_pressed("jump"):
+			_car_in = true
+			print("VEHICLE_BOARD dist_m=", snappedf(d, 0.01))
+		return
+	var steer: float = Input.get_axis("move_left", "move_right")
+	var thr: float = Input.get_axis("move_back", "move_forward")
+	_car_mod.drive(car, steer, thr, false)
+	# اللاعب راكب: بيمشي مع العربية بدل ما يتحرك لوحده.
+	player.global_position = car.global_position + Vector3(0.0, 1.35, 0.0)
+	player.velocity = car.linear_velocity
+	_car_t += delta
+	if _car_t >= 5.0:
+		_car_t = 0.0
+		var spd: float = car.linear_velocity.length()
+		_car_best = maxf(_car_best, spd)
+		var contacts := 0
+		for c in car.get_children():
+			if c is VehicleWheel3D and (c as VehicleWheel3D).is_in_contact():
+				contacts += 1
+		print("VEHICLE_DRIVE speed_mps=", snappedf(spd, 0.01), " kmh=", snappedf(spd * 3.6, 0.1),
+			" best_mps=", snappedf(_car_best, 0.01), " travelled_m=", snappedf(car.global_position.distance_to(_car_start), 0.1),
+			" contacts=", contacts)
+
+
+# ── فيزياء بالمسافة: VisibleOnScreenEnabler3D + نوم الأجسام المدمج ────────────
+func _apply_physics_lod() -> void:
+	var bodies: Array = []
+	_collect_rigid(self, bodies)
+	for b in bodies:
+		if not (b is RigidBody3D):
+			continue
+		var en := VisibleOnScreenEnabler3D.new()
+		en.name = "LODEnabler"
+		en.enable_node_path = NodePath("..")
+		en.enable_mode = VisibleOnScreenEnabler3D.ENABLE_MODE_ALWAYS
+		b.add_child(en)
+		_lod_enablers += 1
+	_lod_bodies = bodies.size()
+	print("PHYS_LOD bodies=", _lod_bodies, " enablers=", _lod_enablers,
+		" disabled_now=", _lod_disabled(), " sleep_linear=", ProjectSettings.get_setting("physics/3d/sleep_threshold_linear", -1.0),
+		" sleep_angular=", ProjectSettings.get_setting("physics/3d/sleep_threshold_angular", -1.0),
+		" time_before_sleep=", ProjectSettings.get_setting("physics/3d/time_before_sleep", -1.0))
+
+
+func _lod_disabled() -> int:
+	var n := 0
+	var bodies: Array = []
+	_collect_rigid(self, bodies)
+	for b in bodies:
+		if b is RigidBody3D and (b as RigidBody3D).process_mode == Node.PROCESS_MODE_DISABLED:
+			n += 1
+	return n
+
+
+func _collect_rigid(n: Node, out: Array) -> void:
+	if n is RigidBody3D:
+		out.append(n)
+	for c in n.get_children():
+		_collect_rigid(c, out)
 
 
 func _spawn_fighters():

@@ -55,6 +55,20 @@ static func build(body_mesh: Node3D = null, wheel_mesh: PackedScene = null, scal
 			wm.name = "Mesh"
 			wm.scale = Vector3.ONE * scale
 			w.add_child(wm)
+		else:
+			# عجلة مرئية من غير أي ملف خارجي — أسطوانة المحرك نفسها.
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = WHEEL_RADIUS * scale
+			cyl.bottom_radius = WHEEL_RADIUS * scale
+			cyl.height = 0.18 * scale
+			var wmi := MeshInstance3D.new()
+			wmi.name = "Mesh"
+			wmi.mesh = cyl
+			wmi.rotation_degrees = Vector3(0, 0, 90)
+			var wmat := StandardMaterial3D.new()
+			wmat.albedo_color = Color(0.12, 0.12, 0.13)
+			wmi.material_override = wmat
+			w.add_child(wmi)
 		car.add_child(w)
 		i += 1
 	return car

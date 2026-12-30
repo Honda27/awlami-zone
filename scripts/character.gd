@@ -751,6 +751,8 @@ func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool
 		if attacker != null and attacker is Node3D:
 			_dm = (attacker as Node3D).global_position.distance_to(global_position)
 		print("DEATH who=", name, " by=", _dn, " dist_m=", snappedf(_dm, 0.1), " t=", snappedf(float(Time.get_ticks_msec()) / 1000.0, 0.1))
+		# ٣٠-١٢: راجدول بعقد المحرك نفسها (PhysicalBoneSimulator3D + PhysicalBone3D) لما الشخصية تموت.
+		_ragdoll_die()
 		game.on_death(self, attacker)
 
 
@@ -1031,3 +1033,32 @@ func _tag_layers_later() -> void:
 	for _m2 in rig.find_children("*", "MeshInstance3D", true, false):
 		if _m2.mesh != null:
 			_m2.layers = 1 | 8
+
+
+# ── الراجدول عند الموت ────────────────────────────────────────────────────────
+var _ragdoll_sim = null
+
+func _ragdoll_die() -> void:
+	if _ragdoll_sim != null and is_instance_valid(_ragdoll_sim):
+		return
+	if rig == null or not is_instance_valid(rig):
+		print("RAGDOLL_GAME char=", name, " bodies=0 reason=no_rig")
+		return
+	var sk: Skeleton3D = null
+	if rig.get("skel") != null:
+		sk = rig.skel
+	if sk == null or not is_instance_valid(sk):
+		print("RAGDOLL_GAME char=", name, " bodies=0 reason=no_skeleton")
+		return
+	# الأنيميشن بيوقف عشان مايجاذبش العظام الفيزيائية.
+	if rig.get("anim") != null and rig.anim is AnimationPlayer:
+		(rig.anim as AnimationPlayer).stop()
+	_ragdoll_sim = load("res://scripts/ragdoll.gd").attach(sk)
+	_ragdoll_sim.physical_bones_start_simulation()
+	var bodies := 0
+	for c in _ragdoll_sim.get_children():
+		if c is PhysicalBone3D:
+			bodies += 1
+	print("RAGDOLL_GAME char=", name, " bones=", sk.get_bone_count(), " bodies=", bodies,
+		" simulating=", _ragdoll_sim.is_simulating_physics(),
+		" pos=", snappedf(global_position.x, 0.1), ",", snappedf(global_position.y, 0.1), ",", snappedf(global_position.z, 0.1))

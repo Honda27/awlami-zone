@@ -68,6 +68,9 @@ pointing/emulate_mouse_from_touch=true
 [physics]
 
 3d/physics_engine="Jolt Physics"
+3d/sleep_threshold_linear=0.1
+3d/sleep_threshold_angular=0.139626
+3d/time_before_sleep=0.5
 
 [rendering]
 
