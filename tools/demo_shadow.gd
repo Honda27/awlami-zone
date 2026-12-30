@@ -1,4 +1,17 @@
 extends Node
+# ٣٠-١٢ (main): الـawait على إشارة الرندر القديمة كان بيعلّق للأبد لو مفيش رندر فعلي.
+# عدّاد فريمات بسقف زمني، وبيرجع false بصوت عالي بدل تعليق صامت.
+func _wait_frames(n: int, cap_ms: int = 4000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var f0 := Engine.get_frames_drawn()
+	while Engine.get_frames_drawn() - f0 < n:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - t0 > cap_ms:
+			print("FRAME_WAIT_TIMEOUT want=", n, " got=", Engine.get_frames_drawn() - f0, " ms=", Time.get_ticks_msec() - t0)
+			return false
+	return true
+
+
 var g_ref = null
 const BotScript = preload("res://scripts/bot.gd")
 const RigScript = preload("res://scripts/rig.gd")
@@ -2294,13 +2307,13 @@ func _run():
 		c2.current = true
 		cam = c2
 	pp.hp = 100.0
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(1)
+	await _wait_frames(1)
 	pp.hp = 100.0
 	if g.hud != null:
 		g.hud.hurt = 0.0
 		g.hud.visible = false
-	await RenderingServer.frame_post_draw
+	await _wait_frames(1)
 	var sks = pp.find_children("*", "Skeleton3D", true, false)
 	if sks.size() > 0:
 		var s3 = sks[0]
@@ -2417,8 +2430,8 @@ func _run():
 		print("MEASURE player_px=", snappedf(absf(pb.y - pa.y), 1.0), " screen_h=", sh, " pct=", snappedf(absf(pb.y - pa.y) / sh * 100.0, 1), " model_h_m=", snappedf(mx2.y - mn2.y, 0.01))
 	get_viewport().get_texture().get_image().save_png("/workspace/shots/shadow-on.png")
 	g.env_node.sun.shadow_enabled = false
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _wait_frames(1)
+	await _wait_frames(1)
 	get_viewport().get_texture().get_image().save_png("/workspace/shots/shadow-off.png")
 	if OS.get_cmdline_user_args().has("--noglow"):
 		g.env_node.world_env.environment.glow_enabled = false
@@ -2526,7 +2539,7 @@ func _sil():
 		c.cull_mask = 0xFFFFF & ~(1 << 19)
 		c.current = true
 		for i in 4:
-			await RenderingServer.frame_post_draw
+			await _wait_frames(1)
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("/workspace/shots/sil_%s.png" % v[0])
 		print("SIL saved ", v[0])
@@ -5514,7 +5527,7 @@ func _litab() -> void:
 	env.ssao_enabled = false
 	env.ssil_enabled = false
 	for i in 6:
-		await RenderingServer.frame_post_draw
+		await _wait_frames(1)
 	get_viewport().get_texture().get_image().save_png("/workspace/shots/lit_before.png")
 	print("LITAB before_ms=", Time.get_ticks_msec() - t0, " viewport=", get_viewport().get_visible_rect().size)
 	sun.shadow_enabled = true
@@ -5526,7 +5539,7 @@ func _litab() -> void:
 	env.ssao_intensity = 2.2
 	env.ssao_power = 1.5
 	for i in 6:
-		await RenderingServer.frame_post_draw
+		await _wait_frames(1)
 	get_viewport().get_texture().get_image().save_png("/workspace/shots/lit_after.png")
 	print("LITAB after_ms=", Time.get_ticks_msec() - t0, " shadow=", sun.shadow_enabled, " ssao=", env.ssao_enabled)
 	get_tree().quit()

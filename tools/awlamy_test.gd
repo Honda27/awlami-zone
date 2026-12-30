@@ -1,4 +1,17 @@
 extends SceneTree
+# ٣٠-١٢ (main): الـawait على إشارة الرندر القديمة كان بيعلّق للأبد لو مفيش رندر فعلي.
+# عدّاد فريمات بسقف زمني، وبيرجع false بصوت عالي بدل تعليق صامت.
+func _wait_frames(n: int, cap_ms: int = 4000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var f0 := Engine.get_frames_drawn()
+	while Engine.get_frames_drawn() - f0 < n:
+		await process_frame
+		if Time.get_ticks_msec() - t0 > cap_ms:
+			print("FRAME_WAIT_TIMEOUT want=", n, " got=", Engine.get_frames_drawn() - f0, " ms=", Time.get_ticks_msec() - t0)
+			return false
+	return true
+
+
 # ٢٩-١٢ (main ٠٢:٢١): «مشهد اختبار» لمبانٍ أولامي — ٩ مبانٍ + كوليدرها + كاميرا على باب واحد.
 # مش اللعبة ومش «شاشة»: الهدف إثبات المبانٍ والأبواب على صورة.
 var vp: SubViewport
@@ -116,7 +129,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	frames += 1
 	if frames == 45:
-		await RenderingServer.frame_post_draw
+		await _wait_frames(1)
 		var img := vp.get_texture().get_image()
 		if img != null:
 			img.save_png("/workspace/shots/awlamy_door.png")
