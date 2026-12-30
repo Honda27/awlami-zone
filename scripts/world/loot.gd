@@ -421,6 +421,9 @@ func tick_loot():
 	for kind in H.loot_kinds:
 		_loot_live += int(counts[kind])
 	_loot_virtual = virtual_n
+	# عدّادات الكتابة في الميش: بتتحسب هنا لأن سطر LOOT_RENDER فوق حلقة الكتابة.
+	var written := 0
+	var overflow := 0
 	for kind in H.loot_kinds:
 		# 26-12 (main ٨:٠٥): المفاتيح بتتعمل في make_loot_renderers — أي نوع لسه
 		# مالوش MultiMesh بيتخطى بدل ما يرمي «Invalid access to key» ١٧ مرة.
@@ -431,9 +434,6 @@ func tick_loot():
 			H.loot_detail[kind].instance_count = counts[kind]
 		if H.loot_beam.has(kind):
 			H.loot_beam[kind].instance_count = counts[kind]
-	if Time.get_ticks_msec() - _loot_print_ms > 1000:
-		_loot_print_ms = Time.get_ticks_msec()
-		print("LOOT_RENDER live=%d virtual=%d total=%d r=%.0f" % [_loot_live, _loot_virtual, H.game.loot.size(), _live_r])
 	var seen = {}
 	for kind in H.loot_kinds:
 		seen[kind] = 0
@@ -441,8 +441,6 @@ func tick_loot():
 		var kind = item["kind"]
 		if not H.loot_mm.has(kind):
 			continue
-		var i = seen[kind]
-		seen[kind] = i + 1
 		var node = item["node"]
 		# ٢٦-١٢ (كراش signal 11 بعد ~١٣ ث من اللعب — اتقاس: بيختفي مع --skiploot ويرجع
 		# مع بناء اللوت، والحراسة دي بتمنعه): العقدة ممكن تكون اتحررت (العنصر اتلمّ)
@@ -453,6 +451,16 @@ func tick_loot():
 		# ٣٠-١٢: البعيد مش بيتحط في الميش خالص (LOD) — والالتقاط بيقرا من السجل.
 		if (_cpos - p).length() > _live_r:
 			continue
+		# ٣٠-١٢ (main ٠٦:٥٢): العدّاد كان بيزيد قبل فلتر الـLOD، فالعناصر الحيّة كانت
+		# بتتكتب على فهارس محسوبة على (حي + بعيد) بينما instance_count = الحيّ بس.
+		# أي فهرس ≥ instance_count بيتجاهله المحرك ⇒ عنصر حيّ مش بيتعرض = عنصر ضايع.
+		# الفهرس بقى بيتحسب بعد كل الفلاتر، فالتعبئة كثيفة من 0 لـcounts[kind]-1.
+		var i = seen[kind]
+		seen[kind] = i + 1
+		if i >= int(counts[kind]):
+			overflow += 1
+			continue
+		written += 1
 		var bob = sin(H._t * 2.4 + float(item["id"])) * 0.07
 		var ang: float = 0.0 if H.loot_freeze_spin else H._t * 1.6 + float(item["id"])
 		var b = Basis(Vector3.UP, ang)
@@ -474,3 +482,11 @@ func tick_loot():
 			if bc != null and (p - bc.global_position).length() < 4.5:
 				bb2 = Basis.IDENTITY.scaled(Vector3(0.001, 0.001, 0.001))
 			H.loot_beam[kind].set_instance_transform(i, Transform3D(bb2, p + Vector3(0, 1.4, 0)))
+
+	# ٣٠-١٢: الطباعة بقت بعد حلقة الكتابة — قبلها written/overflow كانوا دايماً صفر،
+	# فـlost كان بيطلع = live ويقول إن كل الغنايم ضايعة وهي مش كده.
+	if Time.get_ticks_msec() - _loot_print_ms > 1000:
+		_loot_print_ms = Time.get_ticks_msec()
+		print("LOOT_RENDER live=%d virtual=%d total=%d r=%.0f written=%d overflow=%d lost=%d" % [
+			_loot_live, _loot_virtual, H.game.loot.size(), _live_r, written, overflow,
+			_loot_live - written])
