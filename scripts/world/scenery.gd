@@ -4333,11 +4333,11 @@ func _bd_tick() -> void:
 # + صبّار في الرملة. النخيل ١٩٠–٣٣٦ مثلث، والصبار ١٨٦ — رخيص جدًا مقارنة بالصنوبر ٦٦٤.
 func make_vegetation() -> void:
 	var t0 := Time.get_ticks_msec()
-	var palm_a := _glb_mesh("res://addons-unused/nature/tree_palmTall.glb")
-	var palm_b := _glb_mesh("res://addons-unused/nature/tree_palmBend.glb")
-	var palm_c := _glb_mesh("res://addons-unused/nature/tree_palmDetailedTall.glb")
-	var cac_t := _glb_mesh("res://addons-unused/nature/cactus_tall.glb")
-	var cac_s := _glb_mesh("res://addons-unused/nature/cactus_short.glb")
+	var palm_a := _glb_mesh("res://assets/library/nature-polyy/tree_palmTall.glb")
+	var palm_b := _glb_mesh("res://assets/library/nature-polyy/tree_palmBend.glb")
+	var palm_c := _glb_mesh("res://assets/library/nature-polyy/tree_palmDetailedTall.glb")
+	var cac_t := _glb_mesh("res://assets/library/nature-polyy/cactus_tall.glb")
+	var cac_s := _glb_mesh("res://assets/library/nature-polyy/cactus_short.glb")
 	if palm_a == null or cac_t == null:
 		print("VEG missing palm=", palm_a != null, " cactus=", cac_t != null)
 		return
