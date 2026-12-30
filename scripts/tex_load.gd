@@ -5,6 +5,10 @@ extends RefCounted
 # نفسه (png/jpg/webp) وتبني ImageTexture. الكاش مرة واحدة لكل مسار.
 
 static var _cache: Dictionary = {}
+# ٣٠-١٢ (main): مين اتظبط بأي طريقة — import / file / ctex / fallback.
+# الفرق بينهم هو الفرق بين «الاستيراد شغال» و«اللعبة بتنجّي نفسها».
+static var _via: Dictionary = {}
+static var _order: Array = []
 static var _ctex_index: Dictionary = {}
 static var _ctex_scanned := false
 
@@ -32,13 +36,31 @@ static func tex(path: String) -> Texture2D:
 		img.fill(Color(0.5, 0.5, 0.5))
 		t = ImageTexture.create_from_image(img)
 		_cache[path] = t
-		print("TEX_FALLBACK path=", path, " (١×١ رمادي — الأصل مش في الحزمة)")
+		_via[path] = "fallback"
+		_order.append(path)
+		print("TEX_FALLBACK path=", path, " via=fallback (١×١ رمادي — الأصل مش في الحزمة)")
 		return t
 	if t == null:
 		print("TEX_MISSING path=", path)
 	else:
 		print("TEX_OK path=", path, " via=", via, " px=", t.get_width(), "x", t.get_height())
+	_via[path] = via
+	_order.append(path)
 	return t
+
+
+static func dump_last(n: int) -> void:
+	# ٣٠-١٢ (main): آخر n تكستشر اتحمّلوا — بالمسار والطريقة والمقاس، سطر لكل واحد.
+	var start: int = maxi(_order.size() - n, 0)
+	for i in range(start, _order.size()):
+		var p2: String = String(_order[i])
+		var t2 = _cache.get(p2)
+		var px := -1
+		var py := -1
+		if t2 != null and t2 is Texture2D:
+			px = (t2 as Texture2D).get_width()
+			py = (t2 as Texture2D).get_height()
+		print("TEX_PARAM ", p2.get_file(), " path=", p2, " via=", String(_via.get(p2, "?")), " px=", px, "x", py)
 
 
 static func _from_file(path: String) -> Texture2D:

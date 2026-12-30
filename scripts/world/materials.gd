@@ -134,6 +134,8 @@ func make_materials():
 	tm.set_shader_parameter("scale_dirt", 0.35)
 	tm.set_shader_parameter("scale_rock", 0.50)
 	tm.set_shader_parameter("scale_sand", 0.50)
+	# ٣٠-١٢ (main): آخر ١٢ تحميل = اللي السطح ده اتربط بيهم، بالطريقة اللي اتحمّلوا بيها.
+	TexL.dump_last(12)
 	print("GROUND_PBR albedo=", TexL.tex("res://textures/terrain/Grass004_color.jpg") != null,
 		" dirt=", TexL.tex("res://textures/terrain/Ground037_color.jpg") != null,
 		" rock=", TexL.tex("res://textures/terrain/Rock030_color.jpg") != null,
