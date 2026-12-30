@@ -54,7 +54,7 @@ func _make_sky():
 	# ٢٨-١٢ (main ٤:١٥): بقعة بيضا فوق في الكادر — فيلمِك بدل ACES + exposure ١٫٠
 	# ٢٨-١٢ (مهند): ACES بدل فيلمِك — ده اللي بيقتل الغسيل ويرجّع التباين.
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.25
+	env.tonemap_exposure = 1.05
 	env.tonemap_white = 2.5
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -91,7 +91,7 @@ func _make_sky():
 	env.glow_intensity = 0.3
 	env.glow_strength = 1.1
 	env.glow_bloom = 0.12
-	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_threshold = 1.6
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	# ٢٩-١٢ (main ٨:٤٠): الضباب الحجمي مش مدعوم على gl_compatibility (توثيق جودت ٤.٤:
 	# Forward+ بس)، فمفيش سطر volumetric_fog هنا خالص. الضباب اللي بيبان هو fog_mode DEPTH اللي فوق.

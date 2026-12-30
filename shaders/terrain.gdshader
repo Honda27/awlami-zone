@@ -28,10 +28,10 @@ uniform float scale_detail = 1.35;
 uniform sampler2D macro_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform float scale_macro = 0.012;
 const float macro_blend = 0.95;
-uniform vec3 tint_grass : source_color = vec3(0.80, 0.90, 0.62);
-uniform vec3 tint_dirt : source_color = vec3(0.76, 0.72, 0.60);
+uniform vec3 tint_grass : source_color = vec3(0.42, 0.52, 0.30);
+uniform vec3 tint_dirt : source_color = vec3(0.48, 0.45, 0.38);
 uniform vec3 tint_rock : source_color = vec3(0.78, 0.78, 0.74);
-uniform vec3 tint_sand : source_color = vec3(0.72, 0.70, 0.56);
+uniform vec3 tint_sand : source_color = vec3(0.46, 0.44, 0.36);
 // ٢٨-١٢ (main ٣:٢٢): تكستشر الرمل متوسطه (146,133,104) — غامق؛ محتاج مكسب.
 uniform float sand_gain = 0.82;
 const float force_sand = 0.0;
