@@ -1,6 +1,8 @@
 extends Node3D
 const DiagLog = preload("res://scripts/diag_log.gd")
 const FusionCfg = preload("res://scripts/fusion_config.gd")
+# ٣٠-١٢: سقف المستوى من المصدر الواحد — نفس اللي main.gd واللوبي بيقراه.
+const XPRules = preload("res://scripts/xp_rules.gd")
 
 const ZP = preload("res://scripts/zone_pick.gd")
 # الشاشة الرئيسية — نفس مواد اللعبة: سما HDRI، أرض عشب PBR، شجر بلحاء وورق حقيقي،
@@ -2599,9 +2601,10 @@ func _rank_name(level: int) -> String:
 			names = []
 			for _row in _d["ladder"]:
 				names.append(str((_row as Dictionary).get("name", "")))
-	var _maxlvl := 21
-	if _d is Dictionary and _d.has("max_level"):
-		_maxlvl = int(_d["max_level"])
+	# ٣٠-١٢: سقف المستوى من المصدر الواحد (zone_season.json عبر scripts/xp_rules.gd).
+	# قبل كده: كان بيقرا max_level من zone_modes.json، والمفتاح ده مش موجود فيها خالص،
+	# فالسقف كان بيثبت على ٢١ — والسلم (٧ أسماء) بيتحسب على ٢١ بدل ١٠٠.
+	var _maxlvl: int = XPRules.max_level()
 	var span := maxi(1, int(ceil(float(_maxlvl) / maxf(1.0, float(names.size())))))
 	var idx := clampi((level - 1) / span, 0, names.size() - 1)
 	return str(names[idx]) + " " + str(clampi(((level - 1) % span) + 1, 1, span))
