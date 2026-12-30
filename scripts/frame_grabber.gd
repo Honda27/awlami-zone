@@ -76,6 +76,17 @@ func _grab(nm: String, air: String) -> void:
 	var sz := -1
 	if err == OK and FileAccess.file_exists(p):
 		sz = FileAccess.get_file_as_bytes(p).size()
+	if nm == "ground" and _player != null and is_instance_valid(_player):
+		# ٣٠-١٢: الرقم اللي بيحكم إذا كان اللاعب تحت الأرض ولا لأ.
+		var _g = null
+		var _cs := get_tree().current_scene
+		if _cs != null:
+			_g = _cs.get("game")
+		if _g != null:
+			var _pos: Vector3 = _player.global_position
+			var _h: float = _g.height_at(_pos.x, _pos.z)
+			print("FRAME_GROUND_Y y=", snappedf(_pos.y, 0.1), " ground_y=", snappedf(_h, 0.1),
+				" diff=", snappedf(_pos.y - _h, 0.1), " x=", snappedf(_pos.x, 0.1), " z=", snappedf(_pos.z, 0.1))
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
