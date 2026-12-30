@@ -2378,6 +2378,8 @@ func _ready():
 			Net.start_match()
 			if OS.get_cmdline_user_args().has("--frames4"):
 				_frames4()
+			if OS.get_cmdline_user_args().has("--bot"):
+				_bot()
 			return
 		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate") or OS.get_cmdline_user_args().has("--planeprobe"):
 			Net.start_match()
@@ -4098,6 +4100,22 @@ func _frames4() -> void:
 	fg.name = "FrameGrabber"
 	tr.root.add_child.call_deferred(fg)
 	print("FRAME_PLAN armed=4 node=root at_ms=", Time.get_ticks_msec())
+
+
+func _bot() -> void:
+	# ٣٠-١٢: لاعب مكتوب بالكود — عقدة تحت root (زي الـFrameGrabber) عشان تعيش بعد reload المشهد.
+	var tr := get_tree()
+	if tr == null:
+		print("BOT_ARM armed=0 why=no_tree")
+		return
+	if Engine.get_meta("awlamy_bot_armed", false):
+		print("BOT_ARM armed=0 why=already")
+		return
+	Engine.set_meta("awlamy_bot_armed", true)
+	var bp: Node = load("res://scripts/bot_player.gd").new()
+	bp.name = "BotPlayer"
+	tr.root.add_child.call_deferred(bp)
+	print("BOT_ARM armed=1 node=root at_ms=", Time.get_ticks_msec())
 
 
 func _save_frame(nm: String) -> void:
