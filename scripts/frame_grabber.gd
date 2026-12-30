@@ -347,9 +347,13 @@ func _nadir() -> void:
 	await _nadir_shot("NADIR2", 0.004, -1.0, 0.10)
 	await _nadir_shot("NADIR3", 0.004, 0.0, 0.10)
 	await _nadir_shot("NADIR4", 0.004, -1.0, 0.34)
+	# ٣٠-١٢ (main): NADIR4 طلع مطابق لـNADIR2 بالبكسل — يعني macro_amount مالوش أثر
+	# مرسوم. قبل أي استنتاج: هل أنا بظبط المادة اللي بترسم فعلًا؟ NADIR5 بيحط
+	# tint_sand بنفسجي على نفس المواد — لو الكادر ما بقاش بنفسجي، المواد مش هي المرسومة.
+	await _nadir_shot("NADIR5", 0.004, -1.0, 0.34, Color(1.0, 0.0, 1.0))
 
 
-func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, macro_amount: float = -1.0) -> void:
+func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, macro_amount: float = -1.0, tint_probe: Color = Color(-1, -1, -1)) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var mats := _terrain_mats()
@@ -364,6 +368,11 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, mac
 		for m in mats:
 			prev_blend.append((m as ShaderMaterial).get_shader_parameter("macro_blend"))
 			(m as ShaderMaterial).set_shader_parameter("macro_blend", macro_blend)
+	var prev_tint: Array = []
+	if tint_probe.r >= 0.0:
+		for m in mats:
+			prev_tint.append((m as ShaderMaterial).get_shader_parameter("tint_sand"))
+			(m as ShaderMaterial).set_shader_parameter("tint_sand", tint_probe)
 	var prev_amt: Array = []
 	if macro_amount >= 0.0:
 		for m in mats:
@@ -398,6 +407,9 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, mac
 	if macro_amount >= 0.0:
 		for i in mats.size():
 			(mats[i] as ShaderMaterial).set_shader_parameter("macro_amount", prev_amt[i])
+	if tint_probe.r >= 0.0:
+		for i in mats.size():
+			(mats[i] as ShaderMaterial).set_shader_parameter("tint_sand", prev_tint[i])
 	if img == null:
 		print(tag, " err=no_image")
 		return
