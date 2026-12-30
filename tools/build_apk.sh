@@ -176,14 +176,23 @@ run_chunk() {
   return 0
 }
 
-run_chunk 1 "models/char"
-run_chunk 2 "models"
-run_chunk 3 "assets"
-run_chunk 4 $REST_KEEP
+CHUNK_FAILS=0
+run_chunk 1 "models/char" || CHUNK_FAILS=$((CHUNK_FAILS+1))
+run_chunk 2 "models" || CHUNK_FAILS=$((CHUNK_FAILS+1))
+run_chunk 3 "assets" || CHUNK_FAILS=$((CHUNK_FAILS+1))
+run_chunk 4 $REST_KEEP || CHUNK_FAILS=$((CHUNK_FAILS+1))
+echo "IMPORT_CHUNKS fails=$CHUNK_FAILS"
 
 # ---------- ٢) لفة كاملة أخيرة: لازم تكون سريعة لأن كله متستورد ----------
 cleanup
 T0=$(date +%s)
+# ٣١-١٢ (مقيس في 52845391645): اللفة الأخيرة وصلت rss=15,208 ميجا على رانر ١٦ جيجا
+# فالهوست قتلها (rc=143) بعد ٩٠٧ ث — وهي أصلاً إعادة تحقق لكل اللي اتستورد في اللفّات.
+# اللفّات الأربعة بتغطي الشجرة كلها، فلو كلها نجحت بنتخطاها ونطبع الرقم.
+if [ "$CHUNK_FAILS" -eq 0 ] && [ "${IMPORT_FINAL_PASS:-0}" != "1" ]; then
+  echo "IMPORT_FINAL skipped=chunks_ok files=$(nfiles) chunks=4"
+  echo "IMPORT_END rc=0 total_s=0 files=$(nfiles) final=skipped_chunks_ok"
+else
 echo "CHUNK_START n=final keep=[ALL] t=$(date +%s) timeout_s=$CHUNK_TIMEOUT"
 "$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
 PID=$!
@@ -203,6 +212,7 @@ ITOT=$(( $(date +%s) - T0 ))
 if [ "$IRC" -eq 124 ]; then echo "CHUNK_TIMEOUT n=final limit_s=$CHUNK_TIMEOUT"; fi
 echo "CHUNK_END n=final rc=$IRC t_s=$ITOT files_after=$(nfiles)"
 echo "IMPORT_END rc=$IRC total_s=$ITOT files=$(nfiles)"
+fi
 # ٣٠-١٢ (main): الكاش بيقلّل الاستيراد المتكرر. الأرقام المرجعية المقيسة بلا كاش:
 # 901 ثانية (رن 52821344112) و842 ثانية (رن 52829152558) — من لوجاتهم.
 # أي فشل في الكاش = miss=error والبناء بيكمّل باستيراد كامل عادي.
