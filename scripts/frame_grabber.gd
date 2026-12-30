@@ -516,7 +516,7 @@ func _hud_pix(img: Image) -> void:
 		print("HUD_PIX name=", id, " r=", snappedf(r, 0.1),
 			" in_lum=", snappedf(inl, 0.1), " out_lum=", snappedf(outl, 0.1),
 			" delta=", snappedf(inl - outl, 0.1), " n_in=", inn, " n_out=", outn,
-			" filled=", (inl - outl <= -6.0))
+			" filled=", (absf(inl - outl) > 10.0))
 
 
 func _proof(nm: String) -> String:
@@ -745,7 +745,10 @@ func _grab(nm: String, air: String) -> void:
 	if nm == "ground":
 		_ground_uniforms()
 		_ml_probe()
-		_palm_mask(img)
+		# ٣٠-١٢: قناع السعف متوقف. تلات محاولات: فلتر اسم غلط · ضجيج المشهد · الكوروتين
+		# بيقف عند أول await بعد time_scale=0 (ومعاه خطر إن الوقت يفضل مجمّد للرن كله).
+		# القياس هيتعمل بطريقة تانية (لون السعف من البكسلات) في رن لوحده، مش على حساب الأرض.
+		# _palm_mask(img)
 		_nadir()
 	if nm == "ground":
 		var _e2: Environment = get_viewport().get_world_3d().environment
