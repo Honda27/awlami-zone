@@ -172,6 +172,10 @@ ITOT=$(( $(date +%s) - T0 ))
 if [ "$IRC" -eq 124 ]; then echo "CHUNK_TIMEOUT n=final limit_s=$CHUNK_TIMEOUT"; fi
 echo "CHUNK_END n=final rc=$IRC t_s=$ITOT files_after=$(nfiles)"
 echo "IMPORT_END rc=$IRC total_s=$ITOT files=$(nfiles)"
+# ٣٠-١٢ (main): الكاش بيقلّل الاستيراد المتكرر. الأرقام المرجعية المقيسة بلا كاش:
+# 901 ثانية (رن 52821344112) و842 ثانية (رن 52829152558) — من لوجاتهم.
+IMPORT_BASE_S="${IMPORT_CACHE_BASE_S:-842}"
+echo "IMPORT_CACHE hit=${IMPORT_CACHE_HIT:-unknown} matched=${IMPORT_CACHE_MATCHED:-none} key=${IMPORT_CACHE_KEY:-none} import_s=$ITOT saved_s=$(( IMPORT_BASE_S - ITOT )) base_s=$IMPORT_BASE_S"
 echo "GDI_LEFTOVER $(git status --porcelain 2>/dev/null | grep -c '\.gdignore')"
 if [ "$IRC" -ne 0 ]; then
   echo "BUILDAPK ok=false why=import_failed rc=$IRC"
