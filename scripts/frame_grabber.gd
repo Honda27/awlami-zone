@@ -491,7 +491,9 @@ func _grab(nm: String, air: String) -> void:
 	var sz := -1
 	if err == OK and FileAccess.file_exists(p):
 		sz = FileAccess.get_file_as_bytes(p).size()
-	if nm == "lobby":
+	# ٣٠-١٢: كان على كادر اللوبي — والـHUD لسه مش موجود ساعتها (err=no_hud_node في
+	# تلات رنّات). بقى على كادر الأرض، والـHUD موجود ومقيس فيه HUD_BTN.
+	if nm == "ground":
 		_hud_pix(img)
 	if nm == "ground" and _player != null and is_instance_valid(_player):
 		# ٣٠-١٢: الرقم اللي بيحكم إذا كان اللاعب تحت الأرض ولا لأ.
