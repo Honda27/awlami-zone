@@ -1,4 +1,17 @@
 extends SceneTree
+# ٣٠-١٢ (main): الـawait على إشارة الرندر القديمة كان بيعلّق للأبد لو مفيش رندر فعلي.
+# عدّاد فريمات بسقف زمني، وبيرجع false بصوت عالي بدل تعليق صامت.
+func _wait_frames(n: int, cap_ms: int = 4000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var f0 := Engine.get_frames_drawn()
+	while Engine.get_frames_drawn() - f0 < n:
+		await process_frame
+		if Time.get_ticks_msec() - t0 > cap_ms:
+			print("FRAME_WAIT_TIMEOUT want=", n, " got=", Engine.get_frames_drawn() - f0, " ms=", Time.get_ticks_msec() - t0)
+			return false
+	return true
+
+
 # ٢٩-١٢ (main ٨:٣٠): القوالب من كِت addons-unused/models-buildings طالعة سودا بعد الدمج.
 # الكادر ده بيوري كل قطعة بـMeshInstance3D لوحدها بمادتها الأصلية (مفيش دمج) + سطر TPL لكل قطعة.
 var vp: SubViewport
@@ -94,7 +107,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	frames += 1
 	if frames == 45:
-		await RenderingServer.frame_post_draw
+		await _wait_frames(1)
 		var img := vp.get_texture().get_image()
 		img.save_png("/downloads/tpl-kit.png")
 		print("TPL_SHOT /downloads/tpl-kit.png ", img.get_width(), "x", img.get_height())

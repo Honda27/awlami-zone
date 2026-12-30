@@ -1,7 +1,20 @@
 extends Node
+# ٣٠-١٢ (main): الـawait على إشارة الرندر القديمة كان بيعلّق للأبد لو مفيش رندر فعلي.
+# عدّاد فريمات بسقف زمني، وبيرجع false بصوت عالي بدل تعليق صامت.
+func _wait_frames(n: int, cap_ms: int = 4000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var f0 := Engine.get_frames_drawn()
+	while Engine.get_frames_drawn() - f0 < n:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - t0 > cap_ms:
+			print("FRAME_WAIT_TIMEOUT want=", n, " got=", Engine.get_frames_drawn() - f0, " ms=", Time.get_ticks_msec() - t0)
+			return false
+	return true
+
+
 # 26-12: قياس أوامر مهند 219 (فيزياء) · 263 (أول فريم) · 323 (بقع غامقة).
 func _shot(p: String) -> void:
-	await RenderingServer.frame_post_draw
+	await _wait_frames(1)
 	get_viewport().get_texture().get_image().save_png(p)
 
 func _ready() -> void:
@@ -15,7 +28,7 @@ func _ready() -> void:
 	# استنى أول فريم مرسوم فعليًا بعد بدء الماتش
 	var first_ms := -1
 	for i in 90:
-		await RenderingServer.frame_post_draw
+		await _wait_frames(1)
 		if first_ms < 0 and RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) > 5:
 			first_ms = Time.get_ticks_msec() - t0
 			break
