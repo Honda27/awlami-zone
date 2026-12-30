@@ -227,9 +227,12 @@ func _ground_uniforms() -> void:
 		var t_sand: Color = sm2.get_shader_parameter("tint_sand") if sm2.get_shader_parameter("tint_sand") != null else Color(0.46, 0.44, 0.36)
 		var gain: float = float(sm2.get_shader_parameter("sand_gain")) if sm2.get_shader_parameter("sand_gain") != null else 0.82
 		var mblend: float = float(sm2.get_shader_parameter("macro_blend")) if sm2.get_shader_parameter("macro_blend") != null else 0.95
-		var cs: Color = _tex_sample(sa as Texture2D, Vector2(wp.x, wp.z) * s_sand)
-		var cd: Color = _tex_sample(da as Texture2D, Vector2(wp.x, wp.z) * s_dirt) if da is Texture2D else Color(0, 0, 0, 1)
-		var cm: Color = _tex_sample(ma as Texture2D, Vector2(wp.x, wp.z) * s_macro)
+		# ٣٠-١٢ (main): الشيدر بياخد التكستشر كـ`source_color` يعني بيحوّل sRGB⇒linear قبل
+	# أي حساب. النسخة القديمة ضربت قيمة sRGB على طول، فـalbedo_before طلع ٠٫٣٠٠ بدل
+	# ٠٫٢٢٥ (فرق ١٫٣٣ = التحويل الغايب). مش ضرب مكرر — تحويل ناقص.
+	var cs: Color = (_tex_sample(sa as Texture2D, Vector2(wp.x, wp.z) * s_sand) as Color).srgb_to_linear()
+		var cd: Color = (_tex_sample(da as Texture2D, Vector2(wp.x, wp.z) * s_dirt) as Color).srgb_to_linear() if da is Texture2D else Color(0, 0, 0, 1)
+		var cm: Color = (_tex_sample(ma as Texture2D, Vector2(wp.x, wp.z) * s_macro) as Color).srgb_to_linear()
 		var ml: float = 0.299 * cm.r + 0.587 * cm.g + 0.114 * cm.b
 		var fac: float = lerpf(1.0, 0.72 + 0.62 * ml, mblend)
 		var sand_lin: Vector3 = Vector3(cs.r * t_sand.r * gain, cs.g * t_sand.g * gain, cs.b * t_sand.b * gain)
@@ -297,7 +300,7 @@ func _ml_probe() -> void:
 		var ang: float = TAU * float(i) / 8.0
 		var rad: float = 300.0 if i > 0 else 0.0
 		var p := Vector3(wp.x + cos(ang) * rad, 0.0, wp.z + sin(ang) * rad)
-		var c: Color = _tex_sample(ma as Texture2D, Vector2(p.x, p.z) * s_macro)
+		var c: Color = (_tex_sample(ma as Texture2D, Vector2(p.x, p.z) * s_macro) as Color).srgb_to_linear()
 		var l: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
 		vals.append(l)
 		txt += " p%d=%.3f" % [i, l]
