@@ -7541,8 +7541,10 @@ func _planeprobe() -> void:
 		var _q := PhysicsRayQueryParameters3D.create(_hp, _hp + _back * 6.0, 1, [player.get_rid()])
 		var _hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q)
 		var _clear: float = 6.0 if not _hit.has("position") else _hp.distance_to(_hit["position"])
-		print("PLANE t=%.1f y=%.1f air=%s rig_visible=%s plane=%s" % [
-			_t, player.global_position.y, player.air, str(player.rig.visible),
+		# ٣٠-١٢ (طلب main): t ده من بداية المسبار. plane_time ده من _plane_t0_ms
+		# (player.gd:744) وده اللي PLANE_MAX_SEC=8.0 بيتقاس عليه. الاتنين لازم يظهروا.
+		print("PLANE t=%.1f plane_time=%.1f y=%.1f air=%s rig_visible=%s plane=%s" % [
+			_t, float(player.plane_time), player.global_position.y, player.air, str(player.rig.visible),
 			("yes" if (plane != null and plane.visible) else "no")])
 		print("CAMGAP value=%.2f clear_len=%.2f aspect=%.2f fpp=%s rig_visible=%s" % [
 			_gap, _clear, _aspect, str(player.first_person), str(player.rig.visible)])

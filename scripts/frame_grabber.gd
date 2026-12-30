@@ -213,6 +213,22 @@ func _grab(nm: String, air: String) -> void:
 		print("SANDCLIP px=", _n, " clip250=", _clip, " pct=", snappedf(_pct, 0.1),
 			" mean_lum=", snappedf(_mean, 0.1), " median_lum=", snappedf(_med, 0.1),
 			" rect=x310..760 y245..310 step2")
+	# ٣٠-١٢ (طلب main): PALE — البكسلات الفاتحة (luminance>200 و sat<30) في مستطيل الأرض.
+	# clip_pct بيعدّ ٢٥٥ بس، فالكثبان الكريمي ~220-240 بتمر منه. ده الرقم اللي بيمسكها.
+	if nm == "ground":
+		var _pn := 0
+		var _pale := 0
+		for _py in range(245, 311, 2):
+			for _px in range(310, 761, 2):
+				var _pc: Color = img.get_pixel(_px, _py)
+				var _p8: Vector3 = Vector3(_pc.r * 255.0, _pc.g * 255.0, _pc.b * 255.0)
+				var _pl: float = 0.2126 * _p8.x + 0.7152 * _p8.y + 0.0722 * _p8.z
+				var _psat: float = maxf(maxf(_p8.x, _p8.y), _p8.z) - minf(minf(_p8.x, _p8.y), _p8.z)
+				_pn += 1
+				if _pl > 200.0 and _psat < 30.0:
+					_pale += 1
+		print("PALE pct=", snappedf(100.0 * float(_pale) / maxf(float(_pn), 1.0), 0.1),
+			" pale_px=", _pale, " of=", _pn, " rule=lum>200 sat<30 rect=x310..760 y245..310 step2")
 	# ٣٠-١٢ (طلب main): ROADPX — لمعان الأسفلت نفسه، مش الأرض كلها.
 	# شريط في نص الكادر التحتاني، والبكسلات «الرملادية» بس (فرق قنوات < 25) عشان
 	# نستثني الرمل الدافي والمباني البرتقالي.
