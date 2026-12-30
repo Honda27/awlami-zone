@@ -5769,10 +5769,16 @@ func _spawn_fighters():
 		Sfx.announce("countdown")
 	plane = Node3D.new()
 	# 29-12: الطيارة كانت بتقلع من بره الحاجز (±655) فاللاعب بينزل بره المربع.
-	var _plane_x: float = -(HALF - 520.0)
+	# ٣٠-١٢ (main): النزول بقى فوق البلدة. 127 + 30×8 = 367، والنزول 367-42 = 325
+	# = _town_cx (scenery.gd:3167). قبل كده -(HALF-520) = -515 ⇒ النزول عند -317،
+	# يعني ٦٤٢ م غرب البلدة. PLANE_MAX_SEC=8.0 (player.gd:15) وسرعة 30 م/ث (main.gd:3574) ما اتغيروش.
+	var _plane_x: float = 127.0
 	plane.position = Vector3(_plane_x, 165.0, randf_range(-60.0, 60.0))
 	_make_plane_body()
 	add_child(plane)
+	# ٣٠-١٢ (main): سطر واحد مضمون بيقول أي أصل اتحمّل فعلًا — قبل كده PLANE_MODEL/PLANESIZE
+	# ما ظهروش في ولا لوج، فمكانش معروف هل اللي بيترسم الـglb ولا البدن الاحتياطي.
+	print("PLANE_ASSET path=", PLANE_MODEL, " exists=", ResourceLoader.exists(PLANE_MODEL), " children=", plane.get_child_count())
 	for _pm in plane.find_children("*", "MeshInstance3D", true, false):
 		(_pm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 23-12: قياس طول الطيارة بالمتر مقابل اللاعب (١٫٨ م).
