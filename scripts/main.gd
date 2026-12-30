@@ -60,8 +60,7 @@ var ZONE_DMG_MIN := 0.0
 var ZONE_DMG_MAX := 0.0
 # 28-12 (main): كان ٥٠+٤٠ — الماتش بيفضل ساكت لحد t=١٢٠ والموت كله في الآخر.
 const WAIT_TIME = 30.0
-# 28-12 (main): الانتظار بعد كل تقليص — بيكبر مع المراحل عشان النهاية ما تبقاش مذبحة.
-const WAIT_BY_STAGE = [30.0, 35.0, 45.0, 60.0, 60.0]
+# ٣٠-١٢ (عيب ١٧): الجدول الثابت (٦٩٠ ث) اتشال — الانتظار بقى من جدول النمط في الداتا.
 const SHRINK_TIME = 35.0
 # 27-12 (main): ضرر الزون — نسبة من الصحة القصوى (١٠٠) كل ثانية، لكل مرحلة.
 # 28-12 (main): كانت [0.5, 1, 2, 4, 7, 12] = ٥٠ صحة/ث في أول مرحلة — اللي بره الدايرة
@@ -6947,6 +6946,19 @@ func _load_zone_cfg() -> void:
 		" dmg_min=", snappedf(ZONE_DMG_MIN, 0.1), " dmg_max=", snappedf(ZONE_DMG_MAX, 0.1))
 
 
+# ٣٠-١٢ (عيب ١٧): مدة الانتظار بين مرحلة والتالية = فرق at_seconds في جدول النمط ناقص وقت التقليص.
+func _stage_wait(i: int) -> float:
+	if i + 1 < ZONE_TABLE.size():
+		var a: int = int((ZONE_TABLE[i] as Dictionary).get("at_seconds", 0))
+		var b: int = int((ZONE_TABLE[i + 1] as Dictionary).get("at_seconds", 0))
+		var w := float(b - a) - SHRINK_TIME
+		if w > 0.0:
+			return w
+	if ZONE_TOTAL_S > 0 and RADII.size() > 1:
+		return maxf(5.0, float(ZONE_TOTAL_S) / float(RADII.size()) - SHRINK_TIME)
+	return 30.0
+
+
 func _print_zone_stage() -> void:
 	var _r: float = float(RADII[clampi(zone_stage, 0, RADII.size() - 1)])
 	var _at := 0
@@ -6956,7 +6968,7 @@ func _print_zone_stage() -> void:
 	# ٢٩-١٢ (main): نفس المصفوفة اللي بتطبّق — مصدر واحد للطبع والضرر.
 	if zone_stage < ZONE_DMG.size():
 		_dmg = float(ZONE_DMG[zone_stage])
-	print("ZONE_STAGE i=", zone_stage, " radius_m=", snappedf(_r, 0.1), " at_s=", _at, " dmg=", snappedf(_dmg, 0.1))
+	print("ZONE_STAGE i=", zone_stage, " radius_m=", snappedf(_r, 0.1), " at_s=", _at, " wait_s=", snappedf(_stage_wait(zone_stage), 0.1), " dmg=", snappedf(_dmg, 0.1))
 
 
 func _plan_next_circle():
@@ -6993,7 +7005,7 @@ func _update_zone(delta):
 				shrinking = false
 				zone_stage += 1
 				_print_zone_stage()
-				zone_timer = float(WAIT_BY_STAGE[clampi(zone_stage, 0, WAIT_BY_STAGE.size() - 1)])
+				zone_timer = _stage_wait(zone_stage)
 				_plan_next_circle()
 		elif zone_timer <= 0.0:
 			shrinking = true

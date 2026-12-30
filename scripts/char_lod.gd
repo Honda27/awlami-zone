@@ -9,6 +9,8 @@ var _lo_path := ""
 var _far := 35.0
 var _t := 0.0
 var _swaps := 0
+# ٣٠-١٢: تجاهل صريح بسطر واحد — الشخصيات اللي مالهاش LOD بـ.import بتتجمّع وتتطبع مرة واحدة.
+static var _missing: Array = []
 
 func setup(r: Node3D, base_path: String) -> bool:
 	rig = r
@@ -19,7 +21,10 @@ func setup(r: Node3D, base_path: String) -> bool:
 			_lo_path = c
 			break
 	if _lo_path == "":
-		print("CHARLOD missing base=", base_path.get_file(), " lod=0 why=no_LOD1_or_LOD2_with_import")
+		var nm := base_path.get_file().get_basename()
+		if not _missing.has(nm):
+			_missing.append(nm)
+			print("CHARLOD missing n=", _missing.size(), " chars=", _missing, " why=no_LOD_with_import (مفيش .import ⇒ مش بيتصدّر)")
 		return false
 	var ps: PackedScene = load(_lo_path)
 	if ps == null:
