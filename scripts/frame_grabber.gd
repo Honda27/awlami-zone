@@ -117,6 +117,10 @@ func _grab(nm: String, air: String) -> void:
 					var _ln := str(_n.name).to_lower()
 					if _n is Node3D and (_ln.begins_with("chunk") or _ln.begins_with("terrain") or _ln.begins_with("ground")):
 						_chunks.append(_n)
+			# ٣٠-١٢: الشانكات بتتسمّى MeshInstance3D، فبنضم مجموعة terrain_chunk للقايمة.
+			for _g4 in get_tree().get_nodes_in_group("terrain_chunk"):
+				if not _chunks.has(_g4):
+					_chunks.append(_g4)
 			var _rows: Array = []
 			for _c in _chunks:
 				_rows.append([_player.global_position.distance_to((_c as Node3D).global_position), str(_c.name), (_c as Node3D).global_position])
@@ -126,6 +130,28 @@ func _grab(nm: String, air: String) -> void:
 				_txt += " | %s at %s d=%.1f" % [_rows[_i][1], str(_rows[_i][2]), _rows[_i][0]]
 			print("WORLDCOUNT meshes=", _meshes, " visible=", _vis, " inview=", _inview,
 				" chunknodes=", _chunks.size(), _txt)
+			# ٣٠-١٢ (طلب main): أصل الشانك + مدى الرؤية + الظهور — الإصلاح وصل للمسار اللي بيرسم؟
+			var _grp := get_tree().get_nodes_in_group("terrain_chunk")
+			var _zero := 0
+			for _g2 in _grp:
+				if (_g2 as Node3D).global_position.is_equal_approx(Vector3.ZERO):
+					_zero += 1
+			print("CHUNKINFO group=", _grp.size(), " origin_zero=", _zero)
+			for _i2 in range(min(3, _rows.size())):
+				var _nd = null
+				for _g3 in _grp:
+					if (_g3 as Node3D).global_position.is_equal_approx(_rows[_i2][2]):
+						_nd = _g3
+						break
+				if _nd == null:
+					print("CHUNK at ", str(_rows[_i2][2]), " d=%.1f no_node" % _rows[_i2][0])
+				else:
+					print("CHUNK at ", str((_nd as Node3D).global_position), " d=%.1f" % _rows[_i2][0],
+						" vis=", (_nd as GeometryInstance3D).is_visible_in_tree(),
+						" vr=", snappedf((_nd as GeometryInstance3D).visibility_range_begin, 0.1),
+						"..", snappedf((_nd as GeometryInstance3D).visibility_range_end, 0.1),
+						" in_frustum=", (_cam != null and _cam.is_position_in_frustum((_nd as Node3D).global_position)),
+						" aabb_in=", (_cam != null and (_nd as GeometryInstance3D).get_aabb().has_point(Vector3.ZERO) == false))
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
