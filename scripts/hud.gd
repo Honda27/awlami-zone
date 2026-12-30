@@ -1615,7 +1615,12 @@ func _draw():
 				var _r2: Rect2 = _rects[_keys[_j]]
 				if _r1.size.y > 0.0 and _r2.size.y > 0.0 and _r1.intersects(_r2):
 					_pairs += 1
-					print("HUD_OVERLAP_PAIR ", _keys[_i], " x ", _keys[_j], " ", _r1, " ", _r2)
+					# ٣٠-١٢ (طلب main): كل زوج بالاسم + نسبة التغطية = مساحة التقاطع / أصغر مساحة.
+					var _ov := _r1.intersection(_r2)
+					var _oa: float = maxf(_ov.size.x, 0.0) * maxf(_ov.size.y, 0.0)
+					var _ma: float = minf(_r1.size.x * _r1.size.y, _r2.size.x * _r2.size.y)
+					var _cov: float = 100.0 * _oa / maxf(_ma, 1.0)
+					print("HUD_OVERLAP_PAIR ", _keys[_i], " x ", _keys[_j], " cov=", snappedf(_cov, 0.1), "% ", _r1, " ", _r2)
 		print("HUD_OVERLAP pairs=", _pairs, " vp=", dsize)
 		print("HUDDBG canvas=", dsize, " scale=", get_viewport().get_visible_rect().size, " ammo_panel=", ax, " bar=", bar, " hp_text_baseline=", bar.position.y + 22, " info_panel=", _info_panel, " feed_n=", feed.size())
 

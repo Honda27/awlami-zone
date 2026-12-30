@@ -37,11 +37,40 @@ echo "FRAME_FILES $(ls -1 /tmp/run-out/frame_*.png 2>/dev/null | wc -l)"
 # ==== pass B: نسبة تليفون مهند 2340x1080 — نتأكد إن الكانفس بيطلع 844x390 ====
 echo "== pass B: 2340x1080 =="
 LOG2=/tmp/frames4-probe.log
-FRAME_OUT=/tmp/run-out-probe timeout 90 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 2340x1080 \
-  -- --mode=solo --perf --frames4 --seed=12345 > "$LOG2" 2>&1
+FRAME_OUT=/tmp/run-out-probe timeout 120 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 2340x1080 \
+  -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG2" 2>&1
 echo "PROBE_WALL rc=$?"
 grep -aE 'FRAME_VP|FRAME_PLAN|FRAME_SAVED' "$LOG2" | head -6
 echo "PROBE_FILES $(ls -1 /tmp/run-out-probe/frame_*.png 2>/dev/null | wc -l)"
+
+# ==== pass C: ١٦:٩ — بوابة تخطيط الـHUD على نسبة تالتة ====
+echo "== pass C: 1280x720 (16:9) =="
+LOG3=/tmp/frames4-169.log
+FRAME_OUT=/tmp/run-out-169 timeout 120 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 1280x720 \
+  -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG3" 2>&1
+echo "PROBE169_WALL rc=$?"
+grep -aE 'HUDDBG canvas=|HUD_OVERLAP|HUDDBG buttons ' "$LOG3" | head -12
+
+# ==== بوابة تخطيط الـHUD: أي تراكب = الرن فاشل (طلب main) ====
+_hud_gate() {
+  local f="$1" tag="$2"
+  [ -f "$f" ] || { echo "HUDGATE tag=$tag log_missing"; return 1; }
+  local pairs btn
+  pairs=$(grep -acE 'HUD_OVERLAP .* x .*' "$f" 2>/dev/null); pairs=${pairs:-0}
+  btn=$(grep -aoE 'overlaps=[0-9]+' "$f" 2>/dev/null | tail -1 | cut -d= -f2); btn=${btn:-0}
+  echo "HUDGATE tag=$tag pairs=$pairs btn_overlaps=$btn"
+  if [ "$pairs" -gt 0 ] || [ "$btn" -gt 0 ]; then
+    grep -aE 'HUD_OVERLAP .* x .*' "$f" | head -10
+    return 1
+  fi
+  return 0
+}
+HUD_RC=0
+_hud_gate "$LOG" "844x390" || HUD_RC=1
+_hud_gate "$LOG2" "2340x1080" || HUD_RC=1
+_hud_gate "$LOG3" "1280x720" || HUD_RC=1
+if [ "$HUD_RC" -ne 0 ]; then echo "HUDGATE FAIL — تراكب في تخطيط الـHUD"; exit 1; fi
+echo "HUDGATE PASS — صفر تراكب على التلات نسب"
 
 # ==== بوابة التصريف (٣٠-١٢): اللعبة بتشتغل نصها واللوج فيه Parse Error والرن يقول success.
 # العالم كله اختفى مرة كده والبوابة عدّت. أي خطأ تصريف = الرن فاشل.
