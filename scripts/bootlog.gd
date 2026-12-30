@@ -54,6 +54,21 @@ func clean_exit() -> void:
 
 # 26-12: أي خروج من اللعبة لازم يطبع سببه الأول — "Force quitting Godot instance" من غير سطر
 # QUIT_REASON معناها إن حد نادى quit من غير ما نسجل ليه دليل.
+# ٣٠-١٢ (main): الذاكرة المقيمة للعملية من /proc — نفس مصدر main.gd:_proc_kb.
+# -1 معناها مش مقروء (مش صفر).
+static func _rss_mb() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1
+	while not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS:"):
+			var parts := l.split(" ", false)
+			if parts.size() >= 2:
+				return int(float(parts[1]) / 1024.0)
+	return -1
+
+
 static func q(tree: SceneTree, reason: String) -> void:
 	var _sc0 := ""
 	if tree != null and tree.current_scene != null:
@@ -71,7 +86,8 @@ static func q(tree: SceneTree, reason: String) -> void:
 		sc = tree.current_scene.scene_file_path
 	print("QUIT_CALLED from=", reason, " scene=", sc, " frame=", Engine.get_process_frames(),
 		" t_ms=", Time.get_ticks_msec())
+	# ٣٠-١٢ (main): rss_mb على نفس السطر — لو التطبيق اتقتل بنفاد ذاكرة، الرقم ده هو الدليل.
 	print("QUIT_REASON code=", reason, " scene=", sc, " frame=", Engine.get_process_frames(),
-		" t_ms=", Time.get_ticks_msec())
+		" t_ms=", Time.get_ticks_msec(), " rss_mb=", _rss_mb())
 	if tree != null:
 		tree.quit()

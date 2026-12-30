@@ -752,7 +752,16 @@ func _phys_body(delta):
 			return
 		global_position = game.plane.global_position + Vector3(-42.0, -2.0, 0)
 		rig.visible = false
-		if plane_time >= PLANE_MAX_SEC or game.plane.global_position.x > game.HALF - 30.0:
+		# ٣٠-١٢ (main): النزول بقى بموضع الطيارة، مش بالساعة. الطيارة بتتحرك بـdelta
+		# (بيتقص عند سقف خطوات الفيزيك) والنزول كان بيتقرر بـTime الحقيقي ⇒ على محاكي
+		# ٣ إطار/ثانية الطيارة بتسافر ~٣٥ م والعداد بيقول ٢٦ ثانية، فاللاعب بينزل عند نقطة
+		# الإقلاع. بقى النزول عند x=367 (اللاعب عندها 325 = مركز البلدة) على أي إطار،
+		# و٦٠ ثانية سقف أمان بس لو الطيارة وقفت.
+		if game.plane.global_position.x >= 367.0 or plane_time >= 60.0:
+			print("PLANE_EXIT at_x=", snappedf(game.plane.global_position.x, 0.1),
+				" plane_time=", snappedf(plane_time, 0.1),
+				" frame=", Engine.get_frames_drawn(),
+				" by=", ("x" if game.plane.global_position.x >= 367.0 else "time"))
 			jump_from_plane()
 		return
 	if vehicle != null:
