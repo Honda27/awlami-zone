@@ -2290,6 +2290,7 @@ func _init() -> void:
 
 
 func _ready():
+	call_deferred("_physbench")
 	RunLog.boot()
 	call_deferred("_show_prev_log")
 	print("BUILD_TAG ", BuildTag.TAG)
@@ -7694,3 +7695,21 @@ func _plane_shot(path: String) -> void:
 		return
 	var _err := _img.save_png(path)
 	print("PLANESHOT saved=", path, " size=", _img.get_size(), " err=", _err)
+
+# ---------- PHYSBENCH: محرك الفيزيا اللي شغال فعلاً + زمنه ----------
+# ٣٠-١٢ (main): «الإعداد موجود» مش دليل. السطر ده بيتطبع في كل رن من جوه اللعبة
+# نفسها: اسم المحرك المقروء من إعدادات المشروع وقت التشغيل، وعدد أجسام الفيزيا،
+# ومتوسط زمن خطوة الفيزيا على ٦٠ خطوة حقيقية.
+func _physbench() -> void:
+	var sum := 0.0
+	var n := 0
+	for _i in 60:
+		await get_tree().physics_frame
+		sum += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		n += 1
+	var bodies := 0
+	for b in get_tree().get_root().find_children("*", "RigidBody3D", true, false):
+		bodies += 1
+	print("PHYSBENCH engine=", ProjectSettings.get_setting("physics/3d/physics_engine", "GodotPhysics3D"),
+		" frames=", n, " avg_ms=", snappedf(sum / float(maxi(1, n)) * 1000.0, 0.01),
+		" rigid_bodies=", bodies, " phys_ticks=", Engine.physics_ticks_per_second)

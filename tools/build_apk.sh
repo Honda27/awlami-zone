@@ -283,6 +283,8 @@ BRC=$?
 BFATAL=$(grep -acE 'SCRIPT ERROR|FATAL|Parse Error' "$OUT/boot.log" 2>/dev/null || true)
 echo "BOOTCHECK rc=$BRC total_s=$(( $(date +%s) - B0 )) fatal=$BFATAL"
 grep -aE 'SCRIPT ERROR|FATAL|Parse Error' "$OUT/boot.log" 2>/dev/null | head -5
+# ٣٠-١٢ (main): سطور الإثبات بتتطبع في لوج الرن نفسه — مش مجرد موجودة في boot.log.
+grep -aE 'PHYSBENCH|PHYSLOD|RAGDOLL|VEHICLE|VEH_|FPSPROBE|FPSRANGE' "$OUT/boot.log" 2>/dev/null | head -12
 
 # ---------- ٤) إيه اللي جوه الـAPK بالظبط ----------
 unzip -l "$APK" > "$OUT/apk_contents.txt" 2>/dev/null || true
