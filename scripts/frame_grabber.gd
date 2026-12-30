@@ -90,6 +90,81 @@ func _ready() -> void:
 		OUT = e
 	DirAccess.make_dir_recursive_absolute(OUT)
 
+func _palm_nodes() -> Array:
+	# ٣٠-١٢ (main): قناع السعف = الفرق بين كادر والسعف ظاهر وكادر و`visible=false`.
+	# مش فلتر «أخضر»: الفلتر ده عدّى ٧٦٪ سما. النخيل في العالم اسمه Palms_Belt/Canal/Oasis.
+	var out: Array = []
+	for n in get_tree().root.find_children("Palms*", "", true, false):
+		if n is GeometryInstance3D:
+			out.append(n)
+	return out
+
+
+func _palm_mask(a: Image) -> void:
+	# كادر تاني بالعالم زي ما هو (شاهد) — بيقيس ضجيج الحركة/السوينج لوحده.
+	var nodes := _palm_nodes()
+	if nodes.is_empty():
+		print("PALM_MASK err=no_palm_nodes")
+		return
+	var c_img: Image = get_viewport().get_texture().get_image()
+	for n in nodes:
+		(n as GeometryInstance3D).visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var b: Image = get_viewport().get_texture().get_image()
+	for n in nodes:
+		(n as GeometryInstance3D).visible = true
+	await RenderingServer.frame_post_draw
+	var c2: Image = get_viewport().get_texture().get_image()
+	if a == null or b == null or c2 == null:
+		print("PALM_MASK err=no_image")
+		return
+	var w := a.get_width()
+	var h := a.get_height()
+	var n_mask := 0
+	var n_noise := 0
+	var rs := 0.0
+	var gs := 0.0
+	var bs := 0.0
+	var ls := 0.0
+	var noise_rs := 0.0
+	var noise_gs := 0.0
+	var noise_bs := 0.0
+	var n_noise_col := 0
+	for y in range(0, h, 2):
+		for x in range(0, w, 2):
+			var pa: Color = a.get_pixel(x, y)
+			var pb: Color = b.get_pixel(x, y)
+			var pc: Color = c2.get_pixel(x, y)
+			var d: float = maxf(maxf(absf(pa.r - pb.r), absf(pa.g - pb.g)), absf(pa.b - pb.b)) * 255.0
+			var dn: float = maxf(maxf(absf(pa.r - pc.r), absf(pa.g - pc.g)), absf(pa.b - pc.b)) * 255.0
+			if dn > 10.0:
+				n_noise += 1
+				noise_rs += pc.r * 255.0
+				noise_gs += pc.g * 255.0
+				noise_bs += pc.b * 255.0
+				n_noise_col += 1
+			if d > 10.0:
+				n_mask += 1
+				rs += pa.r * 255.0
+				gs += pa.g * 255.0
+				bs += pa.b * 255.0
+				ls += pa.get_luminance() * 255.0
+	var total := 0
+	for _i in range(0, h, 2):
+		for _j in range(0, w, 2):
+			total += 1
+	print("PALM_NODES n=", nodes.size(), " names=", ", ".join(nodes.slice(0, 4).map(func(z): return String(z.name))))
+	print("PALM_MASK n=", n_mask, " pct=", snappedf(100.0 * float(n_mask) / maxf(float(total), 1.0), 2),
+		" mean_rgb=(", snappedf(rs / maxf(float(n_mask), 1.0), 0), ",", snappedf(gs / maxf(float(n_mask), 1.0), 0), ",",
+		snappedf(bs / maxf(float(n_mask), 1.0), 0), ") mean_lum=", snappedf(ls / maxf(float(n_mask), 1.0), 0),
+		" of=", total, " step2 rule=maxdiff>10 (يشمل ظل السعف)")
+	print("PALM_NOISE n=", n_noise, " pct=", snappedf(100.0 * float(n_noise) / maxf(float(total), 1.0), 2),
+		" mean_rgb=(", snappedf(noise_rs / maxf(float(n_noise_col), 1.0), 0), ",",
+		snappedf(noise_gs / maxf(float(n_noise_col), 1.0), 0), ",", snappedf(noise_bs / maxf(float(n_noise_col), 1.0), 0),
+		") — كادرين والسعف ظاهر (سوينج/حركة بس)")
+
+
 func _ground_uniforms() -> void:
 	# ٣٠-١٢ (main): الرقم اللي بيحكم على الأرض هو قيم المادة اللي بترسم فعلاً وقت الكادر،
 	# مش اللي مكتوب في الكود. بنلاقي المادة اللي شيدرها terrain.gdshader وبنطبع قيمها.
@@ -466,6 +541,7 @@ func _grab(nm: String, air: String) -> void:
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
 	if nm == "ground":
 		_ground_uniforms()
+		_palm_mask(img)
 		_nadir()
 	if nm == "ground":
 		var _e2: Environment = get_viewport().get_world_3d().environment
