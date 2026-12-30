@@ -1,4 +1,5 @@
 extends Node
+const GameClock = preload("res://scripts/game_clock.gd")
 # ٣٠-١٢: الكوادر من جوه اللعبة بعد إعادة تحميل المشهد.
 # Net.start_match() بينده reload_current_scene، فـmain.gd بيتحرّر — وأي مؤقت مربوط
 # بيه بيروح على instance ميت (ده سبب صفر FRAME_SAVED في رنّين متتاليين).
@@ -7,6 +8,7 @@ extends Node
 # وفي وقت احتياطي لو الحالة ما جاتش.
 
 var OUT := "/tmp/run-out"
+var _t0_ms := 0
 
 var _t := 0.0
 var _done := {}
@@ -26,7 +28,7 @@ func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		var cs := get_tree().current_scene
 		if cs != null:
-			var p = cs.get("player")
+			var p: Node = cs.get("player")
 			if p != null and is_instance_valid(p):
 				_player = p
 	var air := ""
@@ -54,18 +56,55 @@ func _process(delta: float) -> void:
 		if _player != null and is_instance_valid(_player):
 			_py = _player.global_position.y
 		print("FRAME_TICK t=", snappedf(_t, 0.1), " air=", air, " floor=", on_floor, " y=", snappedf(_py, 0.1), " done=", _done.size())
-	if _done.size() >= 4:
+	# ٣٠-١٢: كادر الشخصية واقفة + كادر الطيارة فوق البلدة.
+	if _done.has("ground") and not _done.has("charshot") and _t - _ground_t0 >= 2.0:
+		var rig_vis := false
+		if _player != null and is_instance_valid(_player):
+			var r: Node = _player.get("rig")
+			if r != null and is_instance_valid(r):
+				rig_vis = bool((r as Node3D).visible)
+		_grab("charshot", air)
+		print("CHARSHOT rig_visible=", rig_vis, " air=", air)
+	if not _done.has("heroshot") and air == "plane" and _player != null and is_instance_valid(_player):
+		var g: Node = _player.get("game")
+		if g != null:
+			var pl: Node = g.get("plane")
+			if pl != null and is_instance_valid(pl):
+				var d: float = (pl as Node3D).global_position.distance_to(_player.global_position)
+				_grab("heroshot", air)
+				print("HEROSHOT plane_y=", snappedf((pl as Node3D).global_position.y, 0.1), " dist_to_player=", snappedf(d, 0.1))
+	if _done.size() >= 6:
 		set_process(false)
 		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1))
 
 func _ready() -> void:
+	_t0_ms = Time.get_ticks_msec()
 	var e := OS.get_environment("FRAME_OUT")
 	if e != "":
 		OUT = e
 	DirAccess.make_dir_recursive_absolute(OUT)
 
+func _proof(nm: String) -> String:
+	# ٣٠-١٢: كل كادر بيثبت إنه من اللعبة الحقيقية: المشهد + الكوميت + وقت اللعبة.
+	var cs: Node = get_tree().current_scene if get_tree() != null else null
+	var scn: String = str(cs.name) if cs != null else "none"
+	var sha := "unknown"
+	var f: FileAccess = FileAccess.open(ProjectSettings.globalize_path("res://.git/HEAD"), FileAccess.READ)
+	if f != null:
+		var h: String = f.get_as_text().strip_edges()
+		f.close()
+		if h.begins_with("ref: "):
+			var f2: FileAccess = FileAccess.open(ProjectSettings.globalize_path("res://.git/" + h.substr(5)), FileAccess.READ)
+			if f2 != null:
+				h = f2.get_as_text().strip_edges()
+				f2.close()
+		sha = h.substr(0, 12)
+	return "FRAME_PROOF name=%s scene=%s commit=%s game_s=%.2f" % [nm, scn, sha, GameClock.elapsed_s(_t0_ms)]
+
+
 func _grab(nm: String, air: String) -> void:
 	_done[nm] = true
+	print(_proof(nm))
 	var vp := get_viewport()
 	var img: Image = vp.get_texture().get_image() if vp != null else null
 	if img == null:
@@ -277,6 +316,17 @@ func _grab(nm: String, air: String) -> void:
 			int(_p1.r * 255.0), int(_p1.g * 255.0), int(_p1.b * 255.0),
 			int(_p2.r * 255.0), int(_p2.g * 255.0), int(_p2.b * 255.0),
 			int(_p3.r * 255.0), int(_p3.g * 255.0), int(_p3.b * 255.0)])
+	if nm == "chute" and _player != null and is_instance_valid(_player):
+		# ٣٠-١٢: البرشوت — معدل الهبوط والقبة ظاهرة ولا لأ.
+		var vy: float = float((_player as CharacterBody3D).velocity.y) if _player is CharacterBody3D else 0.0
+		var canopy := false
+		for n in _player.find_children("*", "MeshInstance3D", true, false):
+			var nnm := String((n as Node).name).to_lower()
+			if nnm.contains("chute") or nnm.contains("canopy") or nnm.contains("parachut"):
+				if (n as MeshInstance3D).is_visible_in_tree():
+					canopy = true
+					break
+		print("CHUTE sink_mps=", snappedf(-vy, 0.1), " canopy_visible=", canopy, " air=", air)
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))

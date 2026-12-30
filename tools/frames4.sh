@@ -25,7 +25,7 @@ echo "FRAMES_WALL rc=$RC"
 # ٣٠-١٢: LOOT_RENDER بيطبع كل ثانية فكان بياكل الـhead كله ويخفي CHUNKINFO — فصلته لوحده.
 grep -aE 'LOOT_RENDER |LOOT_ ' "$LOG" | tail -3
 # ٣٠-١٢: قسمته تلات قوايم — الـhead الواحد كان بيقص GROUNDPX وFRAME_GROUND_Y.
-grep -aE 'PALE |ROADPX |PLANEDBG |PLANE |CAMGAP |PLANEPROBE |PLANESHOT |SANDCLIP |FOG |GROUNDHIT |GROUNDPX |TERRAIN |WORLDCOUNT |CHUNKINFO |CHUNK at |WORLD_BUILD |SITE |FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK|FRAME_VP|FRAME_GROUND_T0|FRAME_GROUND_Y|PALM_MAT|GFX ' "$LOG" | head -30
+grep -aE 'FRAME_PROOF |CHUTE |CHARSHOT |HEROSHOT |PALE |ROADPX |PLANEDBG |PLANE |CAMGAP |PLANEPROBE |PLANESHOT |SANDCLIP |FOG |GROUNDHIT |GROUNDPX |TERRAIN |WORLDCOUNT |CHUNKINFO |CHUNK at |WORLD_BUILD |SITE |FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK|FRAME_VP|FRAME_GROUND_T0|FRAME_GROUND_Y|PALM_MAT|GFX ' "$LOG" | head -30
 grep -aE 'WARNBOX |HUDDBG |HUD_OVERLAP' "$LOG" | head -25
 grep -aE 'USER_ARGS|AUTO_START|AUTOSTART|PLANE |PLAYER air=|SFX_BANK_LOAD|SFX_MISSING_TOTAL|PERF fps=' "$LOG" | head -24
 # ٣٠-١٢ (طلب main): «Animation not found» بتاعة المحرك مش بتحمل اسم الملف — بنطبع
@@ -42,7 +42,7 @@ if [ "$ANIM_N" -gt 0 ]; then
 fi
 echo "LOG_LINES $(wc -l < "$LOG" 2>/dev/null || echo 0)"
 echo "== files =="
-for f in lobby plane chute ground; do
+for f in lobby plane chute ground charshot heroshot; do
   p="/tmp/run-out/frame_$f.png"
   if [ -s "$p" ]; then echo "FRAME $f bytes=$(stat -c%s "$p")"; else echo "FRAME $f MISSING"; fi
 done
