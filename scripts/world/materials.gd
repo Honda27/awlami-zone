@@ -114,6 +114,11 @@ func make_materials():
 	tm.set_shader_parameter("rock_nrm", TexL.tex("res://textures/terrain/Rock030_normal.jpg"))
 	tm.set_shader_parameter("sand_nrm", TexL.tex("res://textures/terrain/Ground037_normal.jpg"))
 	tm.set_shader_parameter("detail_alb", TexL.tex("res://textures/terrain/Gravel023_color.jpg"))
+	# ٣٠-١٢ (build): `macro_alb` و`road_alb` مكانوش مربوطين خالص في مسار اللعبة —
+	# مربوطين بس في مسار الكوادر (kit_assets). sampler مش مربوط بيرجّع أبيض في جودت،
+	# فـ`road_c = أبيض × 1.80` ⇒ الأرض بتقفل أبيض. بنربطهم هنا بنفس مسارات مسار الكوادر.
+	tm.set_shader_parameter("macro_alb", TexL.tex("res://textures/terrain/Ground037_color.jpg"))
+	tm.set_shader_parameter("road_alb", TexL.tex("res://textures/terrain/Asphalt012_color.jpg"))
 	tm.set_shader_parameter("scale_dirt", 0.35)
 	tm.set_shader_parameter("scale_rock", 0.50)
 	tm.set_shader_parameter("scale_sand", 0.50)

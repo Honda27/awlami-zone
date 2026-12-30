@@ -187,6 +187,9 @@ void fragment() {
 			vec3 road_c = rtex * 1.80;
 			road_c *= mix(0.90, 1.06, det2.g);
 			road_c = max(road_c, vec3(0.045));
+			// ٣٠-١٢ (main ٩:١٠): لو road_alb ناقص، texture() بترجع أبيض ⇒ 1.80 = أبيض ٢٥٥.
+			// سقف صلب: الطريق عمره ما يبقى أفتح من ٠٫٥٥ مهما كانت التكستشر.
+			road_c = min(road_c, vec3(0.55));
 			albedo = mix(albedo, road_c, road_k);
 			albedo = mix(albedo, vec3(0.40, 0.36, 0.30), curb_k);
 		}
@@ -194,6 +197,8 @@ void fragment() {
 	vec3 _mc = texture(macro_alb, wpos.xz * scale_macro).rgb;
 	float _ml = dot(_mc, vec3(0.299, 0.587, 0.114));
 	albedo *= mix(1.0, 0.72 + 0.62 * _ml, macro_blend);
+	// ٣٠-١٢: سقف أمان للألبيدو — الأرض مش ممكن تطلع ٢٥٥,٢٥٥,٢٥٥ من أي تركيبة طبقات.
+	albedo = min(albedo, vec3(0.92));
 	ALBEDO = mix(albedo, vec3(1.0, 0.0, 1.0), debug_mag);
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_strength;

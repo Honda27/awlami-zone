@@ -1089,6 +1089,17 @@ func run(g):
 		H.add_child(_lw)
 		H.set_meta("lw", _lw)
 		await _step("living_world", _lw.build.bind(H))
+	# ٣٠-١٢ (main ٩:١٠): الأرض بقت أبيض ٢٥٥,٢٥٥,٢٥٥. الميكانيزم: لو road_mask مش محمّل،
+	# texture() بترجع أبيض ⇒ rm=1 ⇒ road_k=1 على كل الخريطة، ولو road_alb كمان ناقص ⇒
+	# road_c=1.8 أبيض. الحراسة: مسار الطريق يقفل لو أي واحد من الاتنين ناقص.
+	var _gmG = H.mats.get("ground")
+	if _gmG is ShaderMaterial:
+		var _maskG = (_gmG as ShaderMaterial).get_shader_parameter("road_mask")
+		var _albG = (_gmG as ShaderMaterial).get_shader_parameter("road_alb")
+		var _onG = (_gmG as ShaderMaterial).get_shader_parameter("road_on")
+		if _maskG == null or _albG == null:
+			(_gmG as ShaderMaterial).set_shader_parameter("road_on", 0.0)
+		print("ROAD_GUARD mask=", ("ok" if _maskG != null else "null"), " alb=", ("ok" if _albG != null else "null"), " road_on_before=", _onG, " road_on_after=", (_gmG as ShaderMaterial).get_shader_parameter("road_on"))
 	if OS.get_cmdline_user_args().has("--siteprobe"):
 		await _step("siteprobe", _kit_mod.siteprobe)
 		H.game.get_tree().quit()
