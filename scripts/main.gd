@@ -2379,7 +2379,7 @@ func _ready():
 			if OS.get_cmdline_user_args().has("--frames4"):
 				_frames4()
 			return
-		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate"):
+		if OS.get_cmdline_user_args().has("--shots3") or OS.get_cmdline_user_args().has("--match60") or OS.get_cmdline_user_args().has("--play60") or OS.get_cmdline_user_args().has("--loottest") or OS.get_cmdline_user_args().has("--combattest") or OS.get_cmdline_user_args().has("--movetest") or OS.get_cmdline_user_args().has("--walktest") or OS.get_cmdline_user_args().has("--kitshow") or OS.get_cmdline_user_args().has("--recvid") or OS.get_cmdline_user_args().has("--botmove") or OS.get_cmdline_user_args().has("--shots10") or OS.get_cmdline_user_args().has("--botshot") or OS.get_cmdline_user_args().has("--botanim") or OS.get_cmdline_user_args().has("--hudshot") or OS.get_cmdline_user_args().has("--mapshot") or OS.get_cmdline_user_args().has("--loadingshot") or OS.get_cmdline_user_args().has("--closeshot") or OS.get_cmdline_user_args().has("--endshot") or OS.get_cmdline_user_args().has("--sdcap") or OS.get_cmdline_user_args().has("--shadowcast") or OS.get_cmdline_user_args().has("--mmclass") or OS.get_cmdline_user_args().has("--spawnprobe") or OS.get_cmdline_user_args().has("--lootgate") or OS.get_cmdline_user_args().has("--planeprobe"):
 			Net.start_match()
 			if _dbg_flag("sidex") or _dbg_flag("anim"):
 				_sidex.call_deferred()
@@ -2542,6 +2542,8 @@ func _ready():
 		_borderprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--texshot"):
 		_texshot.call_deferred()
+	if OS.get_cmdline_user_args().has("--planeprobe"):
+		_planeprobe.call_deferred()
 	if OS.get_cmdline_user_args().has("--topperiod"):
 		_topperiod.call_deferred()
 	if OS.get_cmdline_user_args().has("--screensize"):
@@ -7509,3 +7511,61 @@ func _lobby_flat_only() -> void:
 	_lf0.size = Vector2(get_viewport().get_visible_rect().size)
 	_lf0.position = Vector2.ZERO
 	print("FLATLOBBY only=1 world=none")
+
+# ٣٠-١٢ (main): مسبار الطيارة والكاميرا — --planeprobe
+# الكوادر بتتحفظ في /tmp/run-out عشان تطلع في الـartifact.
+func _planeprobe() -> void:
+	var _t := 0.0
+	var _frames := 0
+	var _last := -1.0
+	var _shot1 := false
+	var _shot7 := false
+	while _frames < 1800:
+		await get_tree().process_frame
+		_frames += 1
+		_t += get_process_delta_time()
+		if player == null or not is_instance_valid(player):
+			continue
+		if _t - _last < 0.5:
+			continue
+		_last = _t
+		var _vp: Vector2 = get_viewport().get_visible_rect().size
+		var _aspect: float = _vp.x / maxf(_vp.y, 1.0)
+		var _gap: float = player.cam.global_position.distance_to(player.global_position + Vector3(0, 1.8, 0))
+		var _back: Vector3 = player.cam.global_transform.basis.z
+		_back.y = 0.0
+		if _back.length() < 0.01:
+			_back = Vector3(0, 0, 1)
+		_back = _back.normalized()
+		var _hp: Vector3 = player.global_position + Vector3(0, 1.8, 0)
+		var _q := PhysicsRayQueryParameters3D.create(_hp, _hp + _back * 6.0, 1, [player.get_rid()])
+		var _hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q)
+		var _clear: float = 6.0 if not _hit.has("position") else _hp.distance_to(_hit["position"])
+		print("PLANE t=%.1f y=%.1f air=%s rig_visible=%s plane=%s" % [
+			_t, player.global_position.y, player.air, str(player.rig.visible),
+			("yes" if (plane != null and plane.visible) else "no")])
+		print("CAMGAP value=%.2f clear_len=%.2f aspect=%.2f fpp=%s rig_visible=%s" % [
+			_gap, _clear, _aspect, str(player.first_person), str(player.rig.visible)])
+		if not _shot1 and _t >= 1.0:
+			_shot1 = true
+			_plane_shot("/tmp/run-out/plane_t1.png")
+		if not _shot7 and _t >= 7.0:
+			_shot7 = true
+			_plane_shot("/tmp/run-out/plane_t7.png")
+		if player.air != "plane" and _t > 2.0:
+			print("PLANEPROBE drop t=%.1f air=%s rig_visible=%s" % [_t, player.air, str(player.rig.visible)])
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_plane_shot("/tmp/run-out/plane_drop.png")
+			break
+	print("PLANEPROBE done frames=%d t=%.1f" % [_frames, _t])
+	get_tree().quit()
+
+
+func _plane_shot(path: String) -> void:
+	var _img := get_viewport().get_texture().get_image()
+	if _img == null:
+		print("PLANESHOT null=", path)
+		return
+	var _err := _img.save_png(path)
+	print("PLANESHOT saved=", path, " size=", _img.get_size(), " err=", _err)
