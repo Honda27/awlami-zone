@@ -5757,6 +5757,10 @@ func _make_plane_body():
 # السبب المقيس: `TUNE_GROUND skipped=no_world` — بلوك _make_materials بيشتغل قبل
 # `world = World.new()` (main.gd:2472)، فـtune_ground عمرها ما وصلت للميش.
 func _retune_ground_live() -> void:
+	# ٣٠-١٢ (main): رقم الفريم اللي الريتيون حصل فيه — بيتقارن بـFRAME_AT عشان يبان
+	# من اللوج إن كادر الأرض اتقص بعده، مش قبله.
+	print("TUNE_RETUNE at_frame=", Engine.get_frames_drawn(),
+		" air=", (String(player.air) if player != null else "no_player"))
 	var _live: ShaderMaterial = null
 	var _src := "none"
 	for _n in get_tree().get_nodes_in_group("terrain_chunk"):

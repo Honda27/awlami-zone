@@ -700,6 +700,9 @@ func _proof(nm: String) -> String:
 func _grab(nm: String, air: String) -> void:
 	_done[nm] = true
 	print(_proof(nm))
+	# ٣٠-١٢ (main): فريم الكادر نفسه — يتقارن بـTUNE_RETUNE at_frame عشان ترتيب
+	# «الضبط ثم الصورة» يبان من اللوج، مش يتفترض.
+	print("FRAME_AT name=", nm, " frames=", Engine.get_frames_drawn(), " air=", air)
 	var vp := get_viewport()
 	var img: Image = vp.get_texture().get_image() if vp != null else null
 	if img == null:
