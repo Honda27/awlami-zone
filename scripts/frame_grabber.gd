@@ -16,6 +16,8 @@ var _player: Node = null
 var _last_tick := 0.0
 var _vp_printed := false
 var _ground_t0 := -1.0
+var _prev_nadir: Image = null
+var _prev_tag := ""
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -345,6 +347,10 @@ func _nadir() -> void:
 	# NADIR4 : scale_macro 0.004 · macro_amount 0.34 (الباتش الجديد)
 	await _nadir_shot("NADIR", 0.012, -1.0, 0.10)
 	await _nadir_shot("NADIR2", 0.004, -1.0, 0.10)
+	# ٣٠-١٢ (main): شاهد — نفس الإعدادات بالظبط مرتين. الفرق بينهم = حركة المشهد بس.
+	# أي فرق بين كادرين متتاليين لازم يتقارن بالشاهد ده، وإلا مش عارفين الفرق من الـuniform
+	# ولا من إن اللعبة بتتحرك (الرن بيمشي على ~١ إطار/ثانية).
+	await _nadir_shot("NADIR2B", 0.004, -1.0, 0.10)
 	await _nadir_shot("NADIR3", 0.004, 0.0, 0.10)
 	await _nadir_shot("NADIR4", 0.004, -1.0, 0.34)
 	# ٣٠-١٢ (main): NADIR4 طلع مطابق لـNADIR2 بالبكسل — يعني macro_amount مالوش أثر
@@ -423,6 +429,28 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, mac
 	if img == null:
 		print(tag, " err=no_image")
 		return
+	if _prev_nadir != null:
+		var w0 := img.get_width()
+		var h0 := img.get_height()
+		var w1 := _prev_nadir.get_width()
+		var h1 := _prev_nadir.get_height()
+		if w0 == w1 and h0 == h1:
+			var changed := 0
+			var acc := 0.0
+			var cnt := 0
+			for yy in range(int(h0 * 0.25), int(h0 * 0.75), 2):
+				for xx in range(int(w0 * 0.25), int(w0 * 0.75), 2):
+					var c1: Color = img.get_pixel(xx, yy)
+					var c0: Color = _prev_nadir.get_pixel(xx, yy)
+					var d1: float = maxf(maxf(absf(c1.r - c0.r), absf(c1.g - c0.g)), absf(c1.b - c0.b)) * 255.0
+					if d1 > 2.0:
+						changed += 1
+					acc += d1
+					cnt += 1
+			print("NADIR_DIFF from=", _prev_tag, " to=", tag, " changed_px=", changed, " of=", cnt,
+				" mean_abs=", snappedf(acc / maxf(float(cnt), 1.0), 0.01))
+	_prev_nadir = img.duplicate()
+	_prev_tag = tag
 	var path := "%s/frame_%s.png" % [OUT, tag.to_lower()]
 	var err := img.save_png(path)
 	var bytes := -1
