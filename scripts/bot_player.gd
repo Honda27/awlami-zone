@@ -389,13 +389,19 @@ func _step_drop() -> void:
 	var ctx: Dictionary = await _begin("drop")
 	var t_in := float(_player.get("plane_time"))
 	var y0 := _pos().y
+	# النزول الأوتوماتيك بقى بموضع الطيارة (x>=367) مش بالساعة — الدليل على إن النزول
+	# كان بضغطة هو إن الضغطة حصلت والطيارة لسه بعيدة عن نقطة النزول الأوتوماتيك.
+	var x0 := -9999.0
+	var pl = _game.get("plane")
+	if pl != null and is_instance_valid(pl):
+		x0 = (pl as Node3D).global_position.x
 	var tapped: bool = await _tap("jump")
 	await _wait(1.2)
 	var air := _air()
 	var y1 := _pos().y
-	var manual: bool = t_in < 8.0
+	var manual: bool = x0 < 347.0 and t_in < 60.0
 	var ok: bool = tapped and (air == "fall" or air == "chute") and manual and (y0 - y1) > 1.0
-	await _end(ctx, "tap=jump air=%s plane_t=%.2f<8 dy=%.1f" % [air, t_in, y0 - y1], ok)
+	await _end(ctx, "tap=jump air=%s plane_x_at_tap=%.1f<347 plane_t=%.2f dy=%.1f" % [air, x0, t_in, y0 - y1], ok)
 
 
 func _step_chute() -> void:
