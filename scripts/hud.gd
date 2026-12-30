@@ -871,6 +871,11 @@ const KUI := "res://assets/ui/kenney_ui/PNG/"
 var _kt_cache := {}
 # ٣٠-١٢: قياس تعبئة الأزرار — مرة واحدة بس، مش كل فريم.
 var _btn_fill_dbg_done := false
+# ٣٠-١٢ (main ٤:٣٧): قياس مساحة الأزرار من الشاشة — الـgate كان بيقيس تراكب بس.
+# الشكوى إن الأزرار واخدة من مساحة اللعب نفسها.
+var _hud_btn_area := 0.0
+var _hud_btn_n := 0
+var _hud_area_reported := false
 # 23-12 (بند ٤ — الحقيبة): شاشة محتويات بتفتح من زرار «حقيبة».
 var bag_open := false
 
@@ -2154,10 +2159,16 @@ func _draw():
 			# 28-12 (مهند): لما يكون في صندوق في المتناول، زرار الالتقاط بيتسمى «افتح».
 			if b[0] == "pickup" and p != null and not p.dead and game != null and game.loot_in_reach(p.global_position) != null:
 				lbl = "افتح"
+			_hud_btn_area += PI * br * br
+			_hud_btn_n += 1
 			var lw: float = _text_size(lbl, 24).x
 			var lfs: float = clampf(24.0 * (btn_r(b) * 2.0 * 0.86) / maxf(lw, 1.0), 12.0, 24.0)
 			_text(at + Vector2(0, lfs * 0.33), lbl, lfs, Color.WHITE, true, 2.4)
 		_btn_fill_dbg_done = true
+		if not _hud_area_reported and _hud_btn_area > 0.0:
+			_hud_area_reported = true
+			var _sw: float = size.x * size.y
+			print("HUDAREA btn_px=", int(_hud_btn_area), " screen_px=", int(_sw), " pct=", snappedf(100.0 * _hud_btn_area / maxf(_sw, 1.0), 0.01), " n=", _hud_btn_n)
 		if stick_finger >= 0:
 			# 23-12 (قاعدة «كل شئ بمصادره»): العصاية من Kenney — قاعدة دائرية + مقبض.
 			var jb := _kt("Grey/Default/button_round_border.png")
