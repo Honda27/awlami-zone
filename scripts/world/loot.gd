@@ -403,6 +403,9 @@ func tick_loot():
 			_live_r = float(str(_a0).split("=")[1])
 	var counts = {}
 	var virtual_n := 0
+	# ٣٠-١٢ (build ٠٨:٠٠): نفصل السببين — عقدة مش موجودة (nulln) ولا موجودة وبعيدة (farn).
+	var null_n := 0
+	var far_n := 0
 	for kind in H.loot_kinds:
 		counts[kind] = 0
 	for item in H.game.loot:
@@ -412,9 +415,11 @@ func tick_loot():
 		var nd0 = item["node"]
 		if nd0 == null or not is_instance_valid(nd0):
 			virtual_n += 1
+			null_n += 1
 			continue
 		if (_cpos - (nd0 as Node3D).position).length() > _live_r:
 			virtual_n += 1
+			far_n += 1
 			continue
 		counts[kind] += 1
 	_loot_live = 0
@@ -487,6 +492,6 @@ func tick_loot():
 	# فـlost كان بيطلع = live ويقول إن كل الغنايم ضايعة وهي مش كده.
 	if Time.get_ticks_msec() - _loot_print_ms > 1000:
 		_loot_print_ms = Time.get_ticks_msec()
-		print("LOOT_RENDER live=%d virtual=%d total=%d r=%.0f written=%d overflow=%d lost=%d" % [
-			_loot_live, _loot_virtual, H.game.loot.size(), _live_r, written, overflow,
+		print("LOOT_RENDER live=%d virtual=%d nulln=%d farn=%d total=%d r=%.0f written=%d overflow=%d lost=%d" % [
+			_loot_live, _loot_virtual, null_n, far_n, H.game.loot.size(), _live_r, written, overflow,
 			_loot_live - written])
