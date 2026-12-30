@@ -23,7 +23,9 @@ echo "RUN renderer=opengl3 display=$DISP"
 timeout 720 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 844x390 \
   -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG" 2>&1
 RC=$?
-kill "$XPID" 2>/dev/null || true
+# ٣٠-١٢: `kill $XPID` كان هنا — فباس B وC كانوا بيشتغلوا والشاشة ميتة
+# ("Unable to create DisplayServer, all display drivers failed"), والبوابة كانت
+# بتطلع measurement_missing على نسبتين. الشاشة بتتقفل بعد آخر باس.
 echo "FRAMES_WALL rc=$RC"
 # ٣٠-١٢: LOOT_RENDER بيطبع كل ثانية فكان بياكل الـhead كله ويخفي CHUNKINFO — فصلته لوحده.
 grep -aE 'LOOT_RENDER |LOOT_ ' "$LOG" | tail -3
@@ -73,6 +75,8 @@ if [ "$P169" != "0" ]; then echo "PROBE169_TAIL:"; tail -6 "$LOG3" | cut -c1-200
 grep -aE 'HUDDBG canvas=|HUD_OVERLAP|HUDDBG buttons ' "$LOG3" | head -12
 # ٣٠-١٢: نفس سطر اللاعب على ١٦:٩ — cam_gap/visible للمقارنة مع ٢٫١٦:١
 grep -aE 'PLAYER air=|CAMGAP ' "$LOG3" | tail -3
+
+kill "$XPID" 2>/dev/null || true
 
 # ==== بوابة تخطيط الـHUD: أي تراكب = الرن فاشل (طلب main) ====
 _hud_gate() {

@@ -155,11 +155,11 @@ func _palm_mask(a: Image) -> void:
 		for _j in range(0, w, 2):
 			total += 1
 	print("PALM_NODES n=", nodes.size(), " names=", ", ".join(nodes.slice(0, 4).map(func(z): return String(z.name))))
-	print("PALM_MASK n=", n_mask, " pct=", snappedf(100.0 * float(n_mask) / maxf(float(total), 1.0), 2),
+	print("PALM_MASK n=", n_mask, " pct=", snappedf(100.0 * float(n_mask) / maxf(float(total), 1.0), 0.01),
 		" mean_rgb=(", snappedf(rs / maxf(float(n_mask), 1.0), 0), ",", snappedf(gs / maxf(float(n_mask), 1.0), 0), ",",
 		snappedf(bs / maxf(float(n_mask), 1.0), 0), ") mean_lum=", snappedf(ls / maxf(float(n_mask), 1.0), 0),
 		" of=", total, " step2 rule=maxdiff>10 (يشمل ظل السعف)")
-	print("PALM_NOISE n=", n_noise, " pct=", snappedf(100.0 * float(n_noise) / maxf(float(total), 1.0), 2),
+	print("PALM_NOISE n=", n_noise, " pct=", snappedf(100.0 * float(n_noise) / maxf(float(total), 1.0), 0.01),
 		" mean_rgb=(", snappedf(noise_rs / maxf(float(n_noise_col), 1.0), 0), ",",
 		snappedf(noise_gs / maxf(float(n_noise_col), 1.0), 0), ",", snappedf(noise_bs / maxf(float(n_noise_col), 1.0), 0),
 		") — كادرين والسعف ظاهر (سوينج/حركة بس)")
@@ -268,12 +268,17 @@ func _nadir() -> void:
 
 
 func _hud_node() -> Node:
-	if _player == null or not is_instance_valid(_player):
-		return null
-	var g: Node = _player.get("game")
-	if g == null:
-		return null
-	var h: Node = g.get("hud")
+	# ٣٠-١٢: `player.game` بيبقى null في اللوبي (اللاعب لسه مش في ماتش)، فـHUD_PIX
+	# طلع err=no_hud_node. الـhud مملوك للمشهد نفسه (main.gd: `var hud`)، فبناخده من هناك.
+	var h: Node = null
+	if _player != null and is_instance_valid(_player):
+		var g: Node = _player.get("game")
+		if g != null and is_instance_valid(g):
+			h = g.get("hud")
+	if h == null or not is_instance_valid(h):
+		var cs := get_tree().current_scene
+		if cs != null:
+			h = cs.get("hud")
 	if h == null or not is_instance_valid(h):
 		return null
 	return h

@@ -2137,7 +2137,7 @@ func _draw():
 				var fa_m: float = 0.80 if bt != null else 0.46
 				print("HUD_BTN name=", String(b[0]), " r=", snappedf(br, 0.1),
 					" bg_texture=", ("kenney" if bt != null else "null"),
-					" fill_alpha=", snappedf(fa_m, 2),
+					" fill_alpha=", snappedf(fa_m, 0.01),
 					" fill_area_px=", int(PI * br * br),
 					" ring_only=", (fa_m < 0.1))
 			if bt != null:
@@ -2154,10 +2154,10 @@ func _draw():
 			# 28-12 (مهند): لما يكون في صندوق في المتناول، زرار الالتقاط بيتسمى «افتح».
 			if b[0] == "pickup" and p != null and not p.dead and game != null and game.loot_in_reach(p.global_position) != null:
 				lbl = "افتح"
-			_btn_fill_dbg_done = true
 			var lw: float = _text_size(lbl, 24).x
 			var lfs: float = clampf(24.0 * (btn_r(b) * 2.0 * 0.86) / maxf(lw, 1.0), 12.0, 24.0)
 			_text(at + Vector2(0, lfs * 0.33), lbl, lfs, Color.WHITE, true, 2.4)
+		_btn_fill_dbg_done = true
 		if stick_finger >= 0:
 			# 23-12 (قاعدة «كل شئ بمصادره»): العصاية من Kenney — قاعدة دائرية + مقبض.
 			var jb := _kt("Grey/Default/button_round_border.png")
