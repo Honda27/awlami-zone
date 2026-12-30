@@ -187,6 +187,15 @@ func _layout_buttons() -> void:
 		var fj := i
 		b5.pressed.connect(func() -> void: _toggle_hide_friend(fj))
 		_hide_btns.append(b5)
+		# ٣٠-١٢ (main): حجز مكان للصاحب في الفريق، وطرده منه — زرارين لكل صف، مفيش زرار بيتشال.
+		var br := _mk_btn(Rect2(266.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "احجز")
+		var fr := i
+		br.pressed.connect(func() -> void: _on_reserve(fr))
+		_hide_btns.append(br)
+		var bk := _mk_btn(Rect2(330.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "اطرد")
+		var fk := i
+		bk.pressed.connect(func() -> void: _on_kick(fk))
+		_hide_btns.append(bk)
 	# إخفاء نفسك — تظهر أوفلاين لأصحابك وانت موجود.
 	var b6 := _mk_btn(Rect2(22.0, 78.0, 96, 22), ("أنا مخفي" if _hidden_self else "أنا ظاهر"))
 	b6.pressed.connect(_toggle_hide_self)
@@ -318,11 +327,42 @@ func _on_friend(i: int) -> void:
 	if iid == "":
 		print("FRIEND_INVITE result=rejected to=", to, " party=", _party_id, " members=", _party_members.size())
 		return
+	# لو فيه حجز مسبق للصاحب ده، القبول بيحوّل الحجز لعضوية بدل ما ياخد مكان جديد.
+	if Invites.is_reserved(_party_id, to):
+		Invites.reserve_confirm(_party_id, to, now)
 	var joined: bool = Invites.accept(iid, now)
 	_party_members = Invites.party_members(_party_id)
 	Net.roster = _party_members.duplicate()
 	print("FRIEND_INVITE result=", ("joined" if joined else "failed"), " to=", to, " invite=", iid,
 		" party=", _party_id, " members=", _party_members.size(), " roster=", Net.roster)
+	queue_redraw()
+
+
+func _on_reserve(i: int) -> void:
+	# حجز: مكان باسم الصاحب في الفريق قبل ما يدخل — بسطر رقم.
+	if _party_id == "":
+		_party_id = Invites.create_party("local")
+	var to := "friend%d" % (i + 1)
+	var now := Time.get_ticks_msec()
+	var slot: int = Invites.reserve_slot(_party_id, to, now)
+	_party_members = Invites.party_members(_party_id)
+	print("RESERVE_UI friend=", to, " slot=", slot, " held=", Invites.held_count(_party_id, now),
+		" members=", _party_members.size(), " capacity=", Invites.party_size(), " party=", _party_id)
+	queue_redraw()
+
+
+func _on_kick(i: int) -> void:
+	# طرد: صاحب الفريق بيطرد عضو أو بيفكّ حجز — بسطر رقم.
+	var to := "friend%d" % (i + 1)
+	if _party_id == "":
+		print("KICK_UI result=no_party friend=", to)
+		return
+	var now := Time.get_ticks_msec()
+	var ok: bool = Invites.kick(_party_id, "local", to, now)
+	_party_members = Invites.party_members(_party_id)
+	Net.roster = _party_members.duplicate()
+	print("KICK_UI result=", ("kicked" if ok else "rejected"), " friend=", to,
+		" members=", _party_members.size(), " held=", Invites.held_count(_party_id, now), " party=", _party_id)
 	queue_redraw()
 
 
@@ -846,7 +886,7 @@ func _draw() -> void:
 		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
 	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_LEFT, 236)
-	print("FRIENDS_PANEL state=live party=", (_party_id if _party_id != "" else "-"), " members=", _party_members.size(), " buttons=", _friend_btns.size(), " hidden_self=", (1 if _hidden_self else 0), " hidden_friends=", _hidden_count())
+	print("FRIENDS_PANEL state=live party=", (_party_id if _party_id != "" else "-"), " members=", _party_members.size(), " buttons=", _friend_btns.size(), " hidden_self=", (1 if _hidden_self else 0), " hidden_friends=", _hidden_count(), " held=", (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0))
 	print("LOBBY_GEOM friends_row0=", Rect2(fx, fy, 236, 54), " face_tex=", (_faces[0] != null if _faces.size() > 0 else false))
 	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json

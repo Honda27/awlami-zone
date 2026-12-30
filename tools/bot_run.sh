@@ -6,4 +6,20 @@
 # فبنشغّل نفس اللفّات الأربعة اللي البناء بيعملها، وبعدها bot_play.sh مباشرة.
 # الاستخدام من run.yml:  script=tools/bot_run.sh · import=false
 set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PROJ="$(cd "$HERE/.." && pwd)"
+G="${G:-/workspace/godot44/Godot_v4.4-stable_linux.x86_64}"
+
+# ٣٠-١٢: قياسات الفريق والفيزيا بتتنفذ في نفس الرن قبل اللاعب — كل سطر رقم من الرد.
+if [ -x "$G" ]; then
+  echo "PROBES start godot=$($G --version 2>/dev/null | head -1)"
+  timeout 300 "$G" --headless --path "$PROJ" --script res://tools/party_unit.gd 2>&1 | grep -E "PARTY_UNIT|INVITE_DATA|SCRIPT ERROR" || echo "PROBES party_unit rc=$?"
+  timeout 300 "$G" --headless --path "$PROJ" --script res://tools/lobby_party_probe.gd 2>&1 | grep -E "LOBBY_PROBE|FRIEND_INVITE|RESERVE_UI|KICK_UI|FRIENDS_HIDE|SCRIPT ERROR" || echo "PROBES lobby rc=$?"
+  timeout 300 "$G" --headless --path "$PROJ" --script res://tools/ragdoll_build.gd -- res://models/char/roster/Awlamy_Aqab.glb 2>&1 | grep -E "RAGDOLL|SCRIPT ERROR" || echo "PROBES ragdoll rc=$?"
+  timeout 300 "$G" --headless --path "$PROJ" --script res://tools/vehicle_build.gd 2>&1 | grep -E "VEHICLE|SCRIPT ERROR" || echo "PROBES vehicle rc=$?"
+  echo "PROBES done"
+else
+  echo "PROBES skipped godot_missing=$G"
+fi
+
 exec bash "$(dirname "$0")/build_apk.sh" bot
