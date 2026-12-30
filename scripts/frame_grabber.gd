@@ -96,6 +96,36 @@ func _grab(nm: String, air: String) -> void:
 				" diff=", snappedf(_pos.y - _h, 0.1), " pitch=", snappedf(_pitch, 0.1),
 				" on_floor=", _of, " cam=", _cam != null,
 				" x=", snappedf(_pos.x, 0.1), " z=", snappedf(_pos.z, 0.1))
+			# ٣٠-١٢ (طلب main): عدّ الجيومتري وقت الكادر — الشانكات موجودة؟ قريبة؟ جوه frustum؟
+			var _meshes := 0
+			var _vis := 0
+			var _inview := 0
+			var _chunks: Array = []
+			var _tree := get_tree()
+			if _tree != null:
+				var _stack: Array = [_tree.root]
+				while not _stack.is_empty():
+					var _n: Node = _stack.pop_back()
+					for _c in _n.get_children():
+						_stack.append(_c)
+					if _n is MeshInstance3D:
+						_meshes += 1
+						if (_n as MeshInstance3D).is_visible_in_tree():
+							_vis += 1
+							if _cam != null and _cam.is_position_in_frustum((_n as Node3D).global_position):
+								_inview += 1
+					var _ln := str(_n.name).to_lower()
+					if _n is Node3D and (_ln.begins_with("chunk") or _ln.begins_with("terrain") or _ln.begins_with("ground")):
+						_chunks.append(_n)
+			var _rows: Array = []
+			for _c in _chunks:
+				_rows.append([_player.global_position.distance_to((_c as Node3D).global_position), str(_c.name), (_c as Node3D).global_position])
+			_rows.sort_custom(func(a, b): return a[0] < b[0])
+			var _txt := ""
+			for _i in range(min(3, _rows.size())):
+				_txt += " | %s at %s d=%.1f" % [_rows[_i][1], str(_rows[_i][2]), _rows[_i][0]]
+			print("WORLDCOUNT meshes=", _meshes, " visible=", _vis, " inview=", _inview,
+				" chunknodes=", _chunks.size(), _txt)
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
