@@ -41,6 +41,11 @@ grep -nE '^architectures/(arm64-v8a|x86_64)=' "$PROJ/export_presets.cfg" | head 
 if ! python3 "$PROJ/gate/asset_paths.py" > "$OUT/asset_paths.log" 2>&1; then
   cat "$OUT/asset_paths.log"
 
+  echo "BUILDAPK ok=false why=asset_paths_gate"
+  exit 1
+fi
+cat "$OUT/asset_paths.log"
+
 # ---------- ٠-ب) كاش .godot/imported بين الرنّات ----------
 # المفتاح من محتوى الأصول نفسه (blob shas من الكوميت) + إصدار جودت + البريسِت —
 # يعني تغيير كود مش بيبطّل الكاش، وتغيير أصل بيبطّله. الكاش عمره ما يوقف البناء.
@@ -52,10 +57,7 @@ grep -aq 'status=hit' "$OUT/import_cache_restore.log" && CACHE_HIT=1
 CACHE_MATCHED=$(grep -ao 'matched=[^ ]*' "$OUT/import_cache_restore.log" | tail -1 | cut -d= -f2)
 grep -aq 'status=error' "$OUT/import_cache_restore.log" && CACHE_ERR=$(grep -ao 'reason=[^ ]*' "$OUT/import_cache_restore.log" | tail -1)
 echo "IMPORT_CACHE_STATE hit=$CACHE_HIT key=$CACHE_KEY matched=${CACHE_MATCHED:-none} ${CACHE_ERR:-}"
-  echo "BUILDAPK ok=false why=asset_paths_gate"
-  exit 1
-fi
-cat "$OUT/asset_paths.log"
+
 
 # ---------- ٠) .gdignore مؤقت: يتنضف مهما حصل ----------
 CHUNK_TIMEOUT="${CHUNK_TIMEOUT:-900}"
