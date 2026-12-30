@@ -22,6 +22,7 @@ var _game: Node = null
 var _player: Node = null
 var _hud: Control = null
 var _noise_pct := -1.0
+var _grab_warned := false
 var _stick_down := false
 var _look_down := false
 
@@ -38,7 +39,7 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	# حرس زمني: العملية كلها لازم تخلص في ٧ دقايق، وإلا الرن بيتقطع بلا حكم.
-	if _t0_ms > 0 and Time.get_ticks_msec() - _t0_ms > 420000:
+	if _t0_ms > 0 and Time.get_ticks_msec() - _t0_ms > 300000:
 		print("BOT_TIMEOUT t_s=", snappedf((Time.get_ticks_msec() - _t0_ms) / 1000.0, 0.1))
 		_finish(2)
 		set_process(false)
@@ -263,14 +264,34 @@ func _wait_until(cond: Callable, timeout: float, poll := 0.1) -> bool:
 
 
 func _grab() -> Image:
-	await RenderingServer.frame_post_draw
+	# ٣٠-١٢: `await RenderingServer.frame_post_draw` علّقت الرن الأول للأبد — الإشارة دي
+	# مابتوصلش لو مفيش رندر (رن بلا شاشة)، والنتيجة كانت steps=0 و BOT_FRAMES 0 واللعبة عاشت
+	# ٤٢٣ ثانية. بقى بنستنى فريمين يتارسموا بعدّاد المحرك، ولو مفيش رندر بنرجّع null
+	# وبنسجّل السبب — الخطوة تفشل بصوت عالي بدل ما الرن يعلّق.
 	var vp := get_viewport()
 	if vp == null:
+		print("BOT_GRAB why=no_viewport")
+		return null
+	var f0 := Engine.get_frames_drawn()
+	var t := 0.0
+	while t < 1.5 and Engine.get_frames_drawn() < f0 + 2:
+		await get_tree().create_timer(0.05, true, false, true).timeout
+		t += 0.05
+	if Engine.get_frames_drawn() < f0 + 2:
+		if not _grab_warned:
+			_grab_warned = true
+			print("BOT_GRAB no_draw frames=", Engine.get_frames_drawn(), " ds=", DisplayServer.get_name(),
+				" win=", DisplayServer.window_get_size(), " vp=", vp.get_visible_rect().size,
+				" tex=", (vp.get_texture() != null))
 		return null
 	var tex := vp.get_texture()
 	if tex == null:
+		print("BOT_GRAB why=no_texture")
 		return null
-	return tex.get_image()
+	var img := tex.get_image()
+	if img == null:
+		print("BOT_GRAB why=no_image")
+	return img
 
 
 func _save(img: Image, nm: String) -> int:
@@ -352,9 +373,15 @@ func _run() -> void:
 		return
 	print("BOT_GAME scene=", _game.name, " player=", _player.name, " hud=", _hud.name,
 		" touch=", bool(_hud.get("touch")))
+	# ٣٠-١٢: بصمة البيئة قبل أي خطوة — لو الرن بلا رندر، السطر ده هو اللي بيقولها.
+	print("BOT_PROBE ds=", DisplayServer.get_name(), " win=", DisplayServer.window_get_size(),
+		" vp=", get_viewport().get_visible_rect().size, " frames=", Engine.get_frames_drawn(),
+		" tex=", (get_viewport().get_texture() != null), " fps=", Engine.get_frames_per_second(),
+		" adapter=", RenderingServer.get_video_adapter_name())
 
 	# ضجيج الطيارة — معلوماتي بس. مش أرضية الحكم: الكاميرا في الطيارة بتتحرك بسرعة،
 	# فالرقم هنا كبير ومش بيمثل الوقوف على الأرض.
+	print("BOT_TRACE phase=noise_plane_start frames=", Engine.get_frames_drawn())
 	var a: Image = await _grab()
 	await _wait(0.45)
 	var b: Image = await _grab()
