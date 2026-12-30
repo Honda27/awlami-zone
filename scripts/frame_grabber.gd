@@ -380,6 +380,14 @@ func _hud_node() -> Node:
 		if cs != null:
 			h = cs.get("hud")
 	if h == null or not is_instance_valid(h):
+		# ٣٠-١٢: `get("hud")` رجّع null في اللوبي برضه. الحل اللي مش بيعتمد على
+		# ملكية ولا اسم: أي نود سكريبتها hud.gd.
+		for n in get_tree().root.find_children("*", "", true, false):
+			var sc = n.get_script()
+			if sc != null and String((sc as Script).resource_path).ends_with("hud.gd"):
+				h = n
+				break
+	if h == null or not is_instance_valid(h):
 		return null
 	return h
 
