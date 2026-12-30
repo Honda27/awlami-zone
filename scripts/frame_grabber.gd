@@ -188,6 +188,17 @@ func _grab(nm: String, air: String) -> void:
 					_walk = _walk.get_parent()
 				print("GROUNDHIT d=", snappedf(_from2.distance_to(_h2.get("position")), 0.1), " collider=", _node,
 					" mesh=", _meshpath, " mat=", _mat)
+	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
+	if nm == "ground":
+		var _e2: Environment = get_world_3d().environment
+		if _e2 == null:
+			print("FOG env=null")
+		else:
+			print("FOG fog_enabled=", _e2.fog_enabled, " fog_light_color=", _e2.fog_light_color,
+				" fog_density=", snappedf(_e2.fog_density, 0.0001), " fog_sky_affect=", snappedf(_e2.fog_sky_affect, 0.01),
+				" fog_aerial_perspective=", snappedf(_e2.fog_aerial_perspective, 0.01), " fog_mode=", _e2.fog_mode,
+				" bg=", _e2.background_mode, " bg_color=", _e2.background_color, " glow=", _e2.glow_enabled,
+				" glow_thr=", snappedf(_e2.glow_hdr_threshold, 0.01), " exposure=", snappedf(_e2.tonemap_exposure, 0.01))
 	# ٣٠-١٢ (طلب main): لون الأرض نفسه — ٣ بكسلات من النص التحتاني. قبل/بعد باتش الألوان.
 	if nm == "ground":
 		var _p1: Color = img.get_pixel(120, 330)
