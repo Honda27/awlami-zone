@@ -188,6 +188,31 @@ func _grab(nm: String, air: String) -> void:
 					_walk = _walk.get_parent()
 				print("GROUNDHIT d=", snappedf(_from2.distance_to(_h2.get("position")), 0.1), " collider=", _node,
 					" mesh=", _meshpath, " mat=", _mat)
+	# ٣٠-١٢ (طلب main): SAND_CLIP و mean_lum — نسبة البكسلات اللي فوق ٢٥٠ ومتوسط الإضاءة.
+	# المستطيل: يمين لوحة الدائرة (لحد x=301) وشمال الميني-ماب، وفوق شريط الذخيرة (من y=312).
+	if nm == "ground":
+		var _n := 0
+		var _clip := 0
+		var _sum := 0.0
+		var _lums: Array = []
+		for _yy in range(245, 311, 2):
+			for _xx in range(310, 761, 2):
+				var _c: Color = img.get_pixel(_xx, _yy)
+				var _l: float = (0.2126 * _c.r + 0.7152 * _c.g + 0.0722 * _c.b) * 255.0
+				_n += 1
+				_sum += _l
+				_lums.append(_l)
+				if _c.r > 0.9803 and _c.g > 0.9803 and _c.b > 0.9803:
+					_clip += 1
+		_lums.sort()
+		var _med: float = 0.0
+		if _lums.size() > 0:
+			_med = float(_lums[_lums.size() / 2])
+		var _mean: float = _sum / maxf(float(_n), 1.0)
+		var _pct: float = 100.0 * float(_clip) / maxf(float(_n), 1.0)
+		print("SANDCLIP px=", _n, " clip250=", _clip, " pct=", snappedf(_pct, 0.1),
+			" mean_lum=", snappedf(_mean, 0.1), " median_lum=", snappedf(_med, 0.1),
+			" rect=x310..760 y245..310 step2")
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
 	if nm == "ground":
 		var _e2: Environment = get_world_3d().environment
