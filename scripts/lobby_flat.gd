@@ -41,6 +41,12 @@ func _ready() -> void:
 
 
 var _btn_start: Button = null
+# ٣٠-١٢ (أولوية صفر): قياس زرار «ابدأ اللعب» — حقن لمسة حقيقية في مكانه وقراءة النتيجة.
+var _sp_touch_at := -1.0
+var _sp_mouse_at := -1.0
+var _sp_done := false
+var _sp_fired := false
+var _sp_which := ""
 
 # ٣٠-١٢ (main): اللمس الحقيقي أول مرة بيتقاس. الهارنس بيدوس بالكود، فالزر «شغال» عنده
 # ومش شغال على الجهاز. السطور دي بتقول مين اللي واقف فوق الزر ومين اللي بيلقط اللمس.
@@ -284,7 +290,8 @@ func _press_test() -> void:
 		_btn_start.emit_signal("pressed")
 
 func _on_start() -> void:
-	print("FLAT_START pressed")
+	_sp_fired = true
+	print("FLAT_START pressed which=", _sp_which)
 	Sfx.flat("ui/confirm", -3.0)
 	Net.start_match()
 
@@ -749,11 +756,60 @@ func _process(delta: float) -> void:
 		_last_w = size.x
 		_last_h = size.y
 		_layout_buttons()
+	_startprobe_tick()
 	if player_model != null:
 		# ٢٩-١٢ (main ٠٠:٢٩): كانت بتلف ٣٦٠° فبتدّي الضهر للكاميرا. دلوقتي الوش ثابت
 		# ناحية الكاميرا مع تمايل خفيف ±20° بس.
 		player_model.rotation.y = base_yaw + sin(t * 0.4) * 0.35
 	queue_redraw()
+
+
+func _startprobe_tick() -> void:
+	if not OS.get_cmdline_user_args().has("--startprobe"):
+		return
+	if _btn_start == null or not is_instance_valid(_btn_start):
+		return
+	var r: Rect2 = _btn_start.get_global_rect()
+	var ctr: Vector2 = r.get_center()
+	if _sp_touch_at < 0.0 and t > 8.0:
+		_sp_touch_at = t
+		_dump_input()
+		_sp_which = "touch"
+		var ev := InputEventScreenTouch.new()
+		ev.index = 0
+		ev.position = ctr
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		var ev2 := InputEventScreenTouch.new()
+		ev2.index = 0
+		ev2.position = ctr
+		ev2.pressed = false
+		Input.parse_input_event(ev2)
+		print("STARTBTN_TOUCH at=", ctr, " rect=", r, " fired=", int(_sp_fired))
+		return
+	if not _sp_fired and _sp_mouse_at < 0.0 and _sp_touch_at > 0.0 and t > _sp_touch_at + 2.0:
+		_sp_mouse_at = t
+		_sp_which = "mouse"
+		var m1 := InputEventMouseButton.new()
+		m1.button_index = MOUSE_BUTTON_LEFT
+		m1.pressed = true
+		m1.position = ctr
+		Input.parse_input_event(m1)
+		var m2 := InputEventMouseButton.new()
+		m2.button_index = MOUSE_BUTTON_LEFT
+		m2.pressed = false
+		m2.position = ctr
+		Input.parse_input_event(m2)
+		print("STARTBTN_MOUSE at=", ctr, " fired=", int(_sp_fired))
+		return
+	if not _sp_done and _sp_touch_at > 0.0 and t > _sp_touch_at + 4.0:
+		_sp_done = true
+		var scene_now := ""
+		if get_tree() != null and get_tree().current_scene != null:
+			scene_now = get_tree().current_scene.name
+		print("STARTBTN_RESULT fired=", int(_sp_fired), " which=", _sp_which, " scene=", scene_now,
+			" net_mode=", Net.mode, " t=", snappedf(t, 0.1))
+		get_tree().quit(0 if _sp_fired else 2)
 
 
 func _box(r: Rect2, col: Color, r2: int = 0) -> void:

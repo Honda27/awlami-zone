@@ -19,6 +19,7 @@ SKIP_DIRS = ('.godot', 'addons-unused', '.git')
 # «مستخدم» حتى لو اسمه مش مكتوب في الكود — استبعاده بيخلي البول ناقص في النسخة.
 # المقيس: ٢٩ مبنى مصري (٣.٣ ميجا) كانوا مستبعدين وهم أساس شكل البلدة.
 KEEP_ALWAYS = (
+    'models/',              # ٣٠-١٢: كل مجلد models بيدخل — مفيش موديل بيتشال من النسخة
     'models/buildings/',   # scenery.gd EGY_DIR + demo_shadow
     'models/city/',        # city.gd kenney-city-commercial
     'models/char/',        # char_select SCAN_DIRS + LIBRARY_DIRS + lobby_flat + main

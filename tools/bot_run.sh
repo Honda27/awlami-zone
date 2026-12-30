@@ -17,6 +17,7 @@ if [ -x "$G" ]; then
   timeout 300 "$G" --headless --path "$PROJ" --script res://tools/lobby_party_probe.gd 2>&1 | grep -E "LOBBY_PROBE|FRIEND_INVITE|RESERVE_UI|KICK_UI|FRIENDS_HIDE|SCRIPT ERROR" || echo "PROBES lobby rc=$?"
   timeout 300 "$G" --headless --path "$PROJ" --script res://tools/ragdoll_build.gd -- res://models/char/roster/Awlamy_Aqab.glb 2>&1 | grep -E "RAGDOLL|SCRIPT ERROR" || echo "PROBES ragdoll rc=$?"
   timeout 300 "$G" --headless --path "$PROJ" --script res://tools/vehicle_build.gd 2>&1 | grep -E "VEHICLE|SCRIPT ERROR" || echo "PROBES vehicle rc=$?"
+  timeout 200 bash "$HERE/lobby_start_probe.sh" 2>&1 | grep -aE "STARTBTN|OVERLAY|FLAT_START|FACES|TOPBAR|LOBBY_RP|LOBBY_PROBE_WALL|DISPLAY_CHECK" || echo "PROBES lobby_start rc=$?"
   echo "PROBES done"
 else
   echo "PROBES skipped godot_missing=$G"
