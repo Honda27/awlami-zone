@@ -213,6 +213,32 @@ func _grab(nm: String, air: String) -> void:
 		print("SANDCLIP px=", _n, " clip250=", _clip, " pct=", snappedf(_pct, 0.1),
 			" mean_lum=", snappedf(_mean, 0.1), " median_lum=", snappedf(_med, 0.1),
 			" rect=x310..760 y245..310 step2")
+	# ٣٠-١٢ (طلب main): ROADPX — لمعان الأسفلت نفسه، مش الأرض كلها.
+	# شريط في نص الكادر التحتاني، والبكسلات «الرملادية» بس (فرق قنوات < 25) عشان
+	# نستثني الرمل الدافي والمباني البرتقالي.
+	if nm == "ground":
+		var _rn := 0
+		var _rsum := 0.0
+		var _rmax := 0.0
+		var _rp: Array = []
+		for _ry in range(235, 286, 2):
+			for _rx in range(150, 471, 2):
+				var _rc: Color = img.get_pixel(_rx, _ry)
+				var _r8: Vector3 = Vector3(_rc.r * 255.0, _rc.g * 255.0, _rc.b * 255.0)
+				var _sat: float = maxf(maxf(_r8.x, _r8.y), _r8.z) - minf(minf(_r8.x, _r8.y), _r8.z)
+				if _sat > 25.0:
+					continue
+				var _rl: float = 0.2126 * _r8.x + 0.7152 * _r8.y + 0.0722 * _r8.z
+				if _rl < 40.0:
+					continue
+				_rn += 1
+				_rsum += _rl
+				_rmax = maxf(_rmax, _rl)
+				if _rp.size() < 3:
+					_rp.append("%d,%d,%d" % [int(_r8.x), int(_r8.y), int(_r8.z)])
+		print("ROADPX n=", _rn, " mean=", snappedf(_rsum / maxf(float(_rn), 1.0), 0.1),
+			" max=", snappedf(_rmax, 0.1), " samples=[", ", ".join(_rp), "]",
+			" rect=x150..470 y235..285 sat<25")
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
 	if nm == "ground":
 		var _e2: Environment = get_viewport().get_world_3d().environment
