@@ -39,11 +39,16 @@ func _process(delta: float) -> void:
 		_grab("plane", air)
 	if not _done.has("chute") and (air == "chute" or _t >= 30.0):
 		_grab("chute", air)
-	if not _done.has("ground") and ((air == "ground" and on_floor) or _t >= 600.0):
+	# ٣٠-١٢: air=="ground" بيتحط بالملامسة (character.gd:805) — is_on_floor() بيفضل false
+	# بعد ما السرعة تتصفّر، فشرط الأرض ما كانش بيتحقق أبدًا. الشرط بقى air بس.
+	if not _done.has("ground") and (air == "ground" or _t >= 600.0):
 		_grab("ground", air)
-	if _t - _last_tick >= 60.0:
+	if _t - _last_tick >= 10.0:
 		_last_tick = _t
-		print("FRAME_TICK t=", snappedf(_t, 0.1), " air=", air, " floor=", on_floor, " done=", _done.size())
+		var _py := -999.0
+		if _player != null and is_instance_valid(_player):
+			_py = _player.global_position.y
+		print("FRAME_TICK t=", snappedf(_t, 0.1), " air=", air, " floor=", on_floor, " y=", snappedf(_py, 0.1), " done=", _done.size())
 	if _done.size() >= 4:
 		set_process(false)
 		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1))

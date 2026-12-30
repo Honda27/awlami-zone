@@ -809,7 +809,8 @@ func _map_rect() -> Rect2:
 
 
 func hud_panels() -> Array:
-	return [["ammo", Rect2(0, size.y - 92.0, size.x, 78.0)], ["info", _info_rect()], ["map", _map_rect()]]
+	# ٣٠-١٢ (main): الشريط الغامق كان واخد ٧٨ من ٣٩٠ = ٢٠٪ من الشاشة. بقى ٤٨ والحرف السفلي ثابت.
+	return [["ammo", Rect2(0, size.y - 62.0, size.x, 48.0)], ["info", _info_rect()], ["map", _map_rect()]]
 
 
 # 23-12 (قاعدة مهند: «كل شئ بمصادره، بلاش كود»): لوحات الـHUD بقت من Kenney UI Pack
@@ -1405,6 +1406,8 @@ func _draw():
 		# ⇒ تلامس ٠٫١ بكسل. بقى بيبدأ بعد اللوحة بـ٨ بكسل حقيقي على أي مقاس.
 		var _pgap: float = 8.0 / maxf(_real_scale(), 0.01)
 		var _pill_x: float = maxf(mid.x - 150.0, _info_panel.position.x + _info_panel.size.x + _pgap)
+		# ٣٠-١٢: كان بيتحصر من الشمال بس، فطرفه اليمين بيدخل تحت الميني ماب على ٨٤٤×٣٩٠.
+		_pill_x = minf(_pill_x, _map_rect().position.x - _pgap - 300.0)
 		_panel(Rect2(_pill_x, 84, 300, 44), 0.42, 18)
 		_text(Vector2(_pill_x + 150.0, 112), label, 26, Color(0.85, 0.95, 1.0), true)
 		if OS.get_cmdline_user_args().has("--huddbg"):
@@ -2117,7 +2120,8 @@ func _draw_hp_bar(p) -> void:
 		print("HPGAP bar_y=", snappedf(bar.position.y, 0.1), " circle_bottom=", snappedf(_circle_rect.position.y + _circle_rect.size.y, 0.1), " gap=", snappedf(_cg, 0.1))
 	# ٢٩-١٢ (main ٣:٣٧): رقم الصحة جنب الشريط — اللاعب يعرف صحته من نظرة
 	if p != null:
-		_text(Vector2(bar.position.x + bar.size.x + 10.0, bar.position.y + bar.size.y - 3.0), str(int(p.hp)), 24, Color(1, 1, 1), false, 3.0)
+		# ٣٠-١٢: الرقم كان بره الشريط على ١٠ وحدات، فطرف الشريط بيغطيه على ٨٤٤. بقى جوه الشريط.
+		_text(Vector2(bar.position.x + bar.size.x - 20.0, bar.position.y + bar.size.y - 6.0), str(int(p.hp)), 24, Color(1, 1, 1), true, 3.0)
 	# 23-12 (قاعدة «كل شئ بمصادره»): خلفية شريط الصحة والتعبئة بقت من Kenney بدل draw_rect.
 	var bar_tex := _kt("Grey/Default/button_rectangle_depth_flat.png")
 	if bar_tex != null:
