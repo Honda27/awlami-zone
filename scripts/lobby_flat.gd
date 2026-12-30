@@ -81,7 +81,14 @@ func _dump_input() -> void:
 	var top: Control = null
 	if stack.size() > 0:
 		top = stack[stack.size() - 1]
-	print("INPUT_TOP at=", ctr, " hit=", (String(top.get_path()) if top != null else "<none>"),
+	# ٣٠-١٢ (main): نسبة على أنهي كادر؟ الكادر = 844×390، والشاشة فيها letterbox.
+	# السطر ده بيحوّل بينهم مرة واحدة وبالرقم، عشان أي مقارنة بكسليّة تبقى على نفس الأساس.
+	var _xf := get_viewport().get_final_transform()
+	print("CANVAS vp=", vp, " screen=", DisplayServer.window_get_size(),
+		" scale=", _xf.get_scale(), " origin=", _xf.origin)
+	print("STARTBTN_SCREEN rect=", _xf * r)
+	print("INPUT_TOP at_canvas=", ctr, " at_screen=", _xf * ctr,
+		" hit=", (String(top.get_path()) if top != null else "<none>"),
 		" candidates=", stack.size())
 	for i in range(maxi(0, stack.size() - 6), stack.size()):
 		var c2: Control = stack[i]
