@@ -4757,14 +4757,15 @@ func _make_materials():
 			" macro_blend=", _tm3.get_shader_parameter("macro_blend"),
 			" sand_gain=", _tm3.get_shader_parameter("sand_gain"),
 			" macro_alb=", ("ok" if _tm3.get_shader_parameter("macro_alb") != null else "null"))
+		# ٣٠-١٢ (main): البلوك ده بيتنادى قبل ما `world` يتعمل (main.gd:2472) ⇒ كان بيطبع
+		# `skipped=no_world` وtune_ground عمرها ما اتنفذت على المادة الحية. الضبط الحقيقي
+		# بقى في `_retune_ground_live()` بعد بناء العالم. هنا بنسجّل الحالة بس، مش بنحكم.
 		if world != null:
 			var _sc = world.get("_scenery")
-			if _sc != null:
-				_sc.tune_ground(_tm3)
-			else:
-				print("TUNE_GROUND skipped=no_scenery")
+			if _sc == null:
+				print("TUNE_GROUND deferred=no_scenery_at_materials")
 		else:
-			print("TUNE_GROUND skipped=no_world")
+			print("TUNE_GROUND deferred=world_not_ready")
 		print("TERRAIN_LIVE phase=after mat_id=", _tm3.get_instance_id(),
 			" tint_sand=", _tm3.get_shader_parameter("tint_sand"),
 			" macro_amount=", _tm3.get_shader_parameter("macro_amount"),
@@ -5752,6 +5753,50 @@ func _make_plane_body():
 
 # ---------- اللاعبين واللوت ----------
 
+# ٣٠-١٢ (main): الأرض بتتضبط على المادة اللي بترسم فعلًا، بعد ما العالم اتبنى.
+# السبب المقيس: `TUNE_GROUND skipped=no_world` — بلوك _make_materials بيشتغل قبل
+# `world = World.new()` (main.gd:2472)، فـtune_ground عمرها ما وصلت للميش.
+func _retune_ground_live() -> void:
+	var _live: ShaderMaterial = null
+	var _src := "none"
+	for _n in get_tree().get_nodes_in_group("terrain_chunk"):
+		var _mi := _n as MeshInstance3D
+		if _mi == null:
+			continue
+		if _mi.material_override is ShaderMaterial:
+			_live = _mi.material_override
+			_src = "override"
+		elif _mi.mesh != null and _mi.mesh.get_surface_count() > 0 and _mi.get_active_material(0) is ShaderMaterial:
+			_live = _mi.get_active_material(0)
+			_src = "surface"
+		if _live != null:
+			break
+	if _live == null:
+		print("TUNE_GROUND live=missing group=terrain_chunk")
+		return
+	print("TERRAIN_LIVE phase=before mat_id=", _live.get_instance_id(), " mat_source=", _src,
+		" tint_sand=", _live.get_shader_parameter("tint_sand"),
+		" macro_amount=", _live.get_shader_parameter("macro_amount"),
+		" macro_blend=", _live.get_shader_parameter("macro_blend"),
+		" sand_gain=", _live.get_shader_parameter("sand_gain"),
+		" detail_amount=", _live.get_shader_parameter("detail_amount"),
+		" macro_alb=", ("ok" if _live.get_shader_parameter("macro_alb") != null else "null"))
+	var _sc2 = null
+	if world != null:
+		_sc2 = world.get("_scenery")
+	if _sc2 == null:
+		print("TUNE_GROUND skipped=no_scenery_live")
+	else:
+		_sc2.tune_ground(_live)
+	print("TERRAIN_LIVE phase=after mat_id=", _live.get_instance_id(), " mat_source=", _src,
+		" tint_sand=", _live.get_shader_parameter("tint_sand"),
+		" macro_amount=", _live.get_shader_parameter("macro_amount"),
+		" macro_blend=", _live.get_shader_parameter("macro_blend"),
+		" sand_gain=", _live.get_shader_parameter("sand_gain"),
+		" detail_amount=", _live.get_shader_parameter("detail_amount"),
+		" macro_alb=", ("ok" if _live.get_shader_parameter("macro_alb") != null else "null"))
+
+
 func _spawn_fighters():
 	# 24-12: _process كان بيتقفل في مسار المنيو (set_process(false)) وما بيترجعش —
 	# فعدّاد الأنيميشن والتايمرات ما كانوش بيشتغلوا في الماتش.
@@ -5767,6 +5812,9 @@ func _spawn_fighters():
 		Sfx.enter_scene("plane")
 		Sfx.music_stop()
 		Sfx.announce("countdown")
+	# ٣٠-١٢ (main): العالم اتبنى خلاص هنا (WORLD_BUILD بيطبع قبل PLANE exists) ⇒ ده المكان
+	# الصح لضبط الأرض على المادة الحية.
+	_retune_ground_live()
 	plane = Node3D.new()
 	# 29-12: الطيارة كانت بتقلع من بره الحاجز (±655) فاللاعب بينزل بره المربع.
 	# ٣٠-١٢ (main): النزول بقى فوق البلدة. 127 + 30×8 = 367، والنزول 367-42 = 325

@@ -18,6 +18,8 @@ var _vp_printed := false
 var _ground_t0 := -1.0
 var _prev_nadir: Image = null
 var _prev_tag := ""
+# ٣٠-١٢ (main): لحظة أول air=plane — كادر الطيارة بقى مربوط بيها مش برقم ثابت.
+var _plane_t0 := -1.0
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -40,9 +42,15 @@ func _process(delta: float) -> void:
 		on_floor = bool(_player.is_on_floor())
 	if not _done.has("lobby") and _t >= 3.0:
 		_grab("lobby", air)
-	if not _done.has("plane") and (air == "plane" or _t >= 12.0):
+	# ٣٠-١٢ (main): كان `or _t >= 12.0` بيقص الكادر والعالم لسه بيتبني (WORLD_BUILD ~27 ث)
+	# ⇒ لقطة «الطيارة» كانت شاشة تحميل (uniq=641 مقابل 659 للوبي). بقى بعد ثانية كاملة
+	# من air=plane. و«chute» كمان بقى بشرطه بس، من غير سقف زمني بيكسر الترتيب.
+	if air == "plane" and _plane_t0 < 0.0:
+		_plane_t0 = _t
+		print("FRAME_PLANE_T0 t=", snappedf(_t, 0.1))
+	if not _done.has("plane") and _plane_t0 > 0.0 and _t - _plane_t0 >= 1.0:
 		_grab("plane", air)
-	if not _done.has("chute") and (air == "chute" or _t >= 30.0):
+	if not _done.has("chute") and air == "chute":
 		_grab("chute", air)
 	# ٣٠-١٢: air=="ground" بيتحط بالملامسة (character.gd:805) — is_on_floor() بيفضل false
 	# بعد ما السرعة تتصفّر، فشرط الأرض ما كانش بيتحقق أبدًا. الشرط بقى air بس.
@@ -67,7 +75,7 @@ func _process(delta: float) -> void:
 				rig_vis = bool((r as Node3D).visible)
 		_grab("charshot", air)
 		print("CHARSHOT rig_visible=", rig_vis, " air=", air)
-	if not _done.has("heroshot") and air == "plane" and _player != null and is_instance_valid(_player):
+	if not _done.has("heroshot") and _plane_t0 > 0.0 and _t - _plane_t0 >= 1.5 and _player != null and is_instance_valid(_player):
 		var g: Node = _player.get("game")
 		if g != null:
 			var pl: Node = g.get("plane")
@@ -77,7 +85,7 @@ func _process(delta: float) -> void:
 				print("HEROSHOT plane_y=", snappedf((pl as Node3D).global_position.y, 0.1), " dist_to_player=", snappedf(d, 0.1))
 	# ٣٠-١٢: سقف زمني — لو كادر واحد ما جاش (زي heroshot من غير طيارة) العملية تقف
 	# وتقول الناقص، بدل ما تفضل شغالة لحد ما الرن يتقطع بالتايم أوت.
-	if _done.size() >= 6 or _t >= 90.0:
+	if _done.size() >= 6 or _t >= 150.0:
 		set_process(false)
 		var miss := []
 		for n in ["lobby", "plane", "chute", "ground", "charshot", "heroshot"]:
