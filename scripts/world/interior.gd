@@ -970,8 +970,8 @@ func make_type(kind: String, origin: Vector3, tag: String = "", name_override: S
 	_cs.append([origin.x, origin.y - 0.25, origin.z, W, D])
 	_cs_house += 1
 	var wall := _tex("res://textures/Bricks105_color.jpg", 0.35, Color(0.92, 0.90, 0.86))
-	var inner := _tex("res://assets/textures/interior/plaster_d.res", 0.45, Color(0.94, 0.92, 0.88))
-	var floor_m := _tex("res://assets/textures/interior/concrete_d.res", 0.5, Color(0.62, 0.58, 0.54))
+	var inner := _tex("res://assets/textures/wall_plaster.png", 0.45, Color(0.94, 0.92, 0.88))
+	var floor_m := _tex("res://assets/textures/roof_concrete.png", 0.5, Color(0.62, 0.58, 0.54))
 	var T := 0.3
 	var glass := glass_mat
 	var frame := frame_mat
