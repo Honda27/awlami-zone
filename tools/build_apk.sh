@@ -25,8 +25,8 @@ cd "$PROJ" || { echo "BUILDAPK ok=false why=no_proj $PROJ"; exit 1; }
 # ---------- ٠) البوابات — بتشتغل جوه السكربت مش في الوركفلو ----------
 # ٣٠-١٢ (main): التوكن مالوش workflow scope، فأي ملف في .github/workflows بيترفض دفعه.
 # فالبوابات بقت هنا: مسارات مكسورة = الرن يقف، وبوابة حزم = بعد النشر.
-if [ -f gate/check_refs.py ]; then
-  python3 gate/check_refs.py > "$OUT/refs.log" 2>&1
+if [ -f tools/check_refs.py ]; then
+  python3 tools/check_refs.py > "$OUT/refs.log" 2>&1
   RRC=$?
   grep -aE '^REFS |^BROKEN |^UNREAD ' "$OUT/refs.log" | head -8
   if [ "$RRC" -ne 0 ]; then
@@ -36,7 +36,7 @@ if [ -f gate/check_refs.py ]; then
   fi
   echo "GATE_OK refs"
 else
-  echo "GATE_SKIP refs missing=gate/check_refs.py"
+  echo "GATE_SKIP refs missing=tools/check_refs.py"
 fi
 
 MODE="${1:-build}"

@@ -8,8 +8,8 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # ٣٠-١٢: نفس بوابة المسارات قبل أي حاجة — أي مسار مكسور يوقف الرن هنا كمان.
-if [ -f gate/check_refs.py ]; then
-  python3 gate/check_refs.py > /tmp/refs_bot.log 2>&1
+if [ -f tools/check_refs.py ]; then
+  python3 tools/check_refs.py > /tmp/refs_bot.log 2>&1
   RRC=$?
   grep -aE '^REFS |^BROKEN ' /tmp/refs_bot.log | head -5
   if [ "$RRC" -ne 0 ]; then echo "GATE_FAIL refs rc=$RRC"; tail -5 /tmp/refs_bot.log; exit 1; fi

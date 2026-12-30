@@ -843,7 +843,7 @@ func _load_faces() -> void:
 			if im != null:
 				tex = ImageTexture.create_from_image(im)
 		_faces.append(tex)
-		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth), " loaded=", tex != null)
+		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth), " loaded=", tex != null)  # ALLOW_SOURCE_PATH: سطر تشخيص بعد ResourceLoader.exists
 	var ok := 0
 	for f in _faces:
 		if f != null:
