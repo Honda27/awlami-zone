@@ -833,6 +833,8 @@ func make_districts() -> void:
 	# موديلات: اسم الملف + النوع اللي بيستخدمه + الوزن
 	# ٢٩-١٢ (main ١٠:٠٨): كل الـ٤٤ موديل مصري اللي على الديسك بيدخلوا البلدة —
 	# قبل كده كان ١١ بس والباقي مركّب ومش مستخدم. التصنيف من اسم الملف.
+	# ٣٠-١٢ (main): أوزان الفئات — المجموع ١٠٠.
+	var _cat_w := {"house": 60.0, "ruin": 25.0, "market": 15.0}
 	var defs: Array = []
 	var _dd := DirAccess.open(EGY_DIR)
 	if _dd != null:
@@ -918,25 +920,44 @@ func make_districts() -> void:
 			while t < ln * 0.5 - 5.0:
 				var side: int = 1 if rng.randf() < 0.5 else -1
 				var pick: int = -1
-				var rr: float = rng.randf()
-				var acc: float = 0.0
+				# ٣٠-١٢ (main): الاختيار بالفئة بالوزن (٦٠ بيت · ٢٥ خرابة · ١٥ سوق)، وبعدها
+				# عشوائي جوه الفئة. قبل كده كان متساوي على كل الملفات — و٧٠٪ من مجلد المباني
+				# بقى «خرابة» بأسماء فيها wall/door/ruin، فالبلدة كانت حيطان مبعثرة.
+				var _cats: Array = []
 				for mi in meshes.size():
 					if not (types_of[mi] as Array).has(ty):
 						continue
-					acc += 1.0
-				if acc <= 0.0:
+					var _k: String = str(kinds_of[mi])
+					if not _cats.has(_k):
+						_cats.append(_k)
+				if _cats.is_empty():
 					break
-				var target: float = rng.randf() * acc
-				var run: float = 0.0
+				var _tot: float = 0.0
+				for _k2 in _cats:
+					_tot += float(_cat_w.get(_k2, 0.0))
+				var _chosen := ""
+				if _tot <= 0.0:
+					_chosen = str(_cats[rng.randi_range(0, _cats.size() - 1)])
+				else:
+					var _tgt: float = rng.randf() * _tot
+					var _run: float = 0.0
+					for _k3 in _cats:
+						_run += float(_cat_w.get(_k3, 0.0))
+						if _tgt <= _run:
+							_chosen = str(_k3)
+							break
+					if _chosen == "":
+						_chosen = str(_cats[_cats.size() - 1])
+				var _pool: Array = []
 				for mi in meshes.size():
 					if not (types_of[mi] as Array).has(ty):
 						continue
-					run += 1.0
-					if target <= run:
-						pick = mi
-						break
-				if pick < 0:
+					if str(kinds_of[mi]) != _chosen:
+						continue
+					_pool.append(mi)
+				if _pool.is_empty():
 					break
+				pick = int(_pool[rng.randi_range(0, _pool.size() - 1)])
 				var dd: Vector2 = dims[pick] as Vector2
 				var w: float = dd.x * rng.randf_range(0.95, 1.1)
 				var dep: float = dd.y
@@ -957,6 +978,20 @@ func make_districts() -> void:
 				var kk: String = str(kinds_of[pick])
 				tally[ty + ":" + kk] = int(tally.get(ty + ":" + kk, 0)) + 1
 		print("DISTRICT i=", ci, " type=", ty, " at=(", snappedf(c.x, 0.1), ",", snappedf(c.y, 0.1), ") objects=", cnt_here)
+	# ٣٠-١٢ (main): التحقق إن التوزيع الموزون شغال فعلًا — الأعداد الفعلية مش المقصودة.
+	var _cat_tot: Dictionary = {}
+	var _all_cat := 0
+	for _key in tally.keys():
+		var _parts: PackedStringArray = str(_key).split(":")
+		if _parts.size() < 2:
+			continue
+		var _cc: String = str(_parts[1])
+		_cat_tot[_cc] = int(_cat_tot.get(_cc, 0)) + int(tally[_key])
+		_all_cat += int(tally[_key])
+	var _cat_line: Array = []
+	for _c2 in _cat_tot.keys():
+		_cat_line.append("%s=%d(%.1f%%)" % [str(_c2), int(_cat_tot[_c2]), 100.0 * float(_cat_tot[_c2]) / maxf(float(_all_cat), 1.0)])
+	print("DISTRICT_CATS placed=", _all_cat, " ", ", ".join(_cat_line))
 	var nodes := 0
 	for mi in meshes.size():
 		var arr: Array = buckets[mi]
