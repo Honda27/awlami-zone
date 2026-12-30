@@ -3274,6 +3274,18 @@ func _rb_fix_materials(model: Node3D, res_path: String) -> void:
 func _rebind_lib_to_model(model: Node3D, ap: AnimationPlayer, lib_name: String, res_path: String) -> void:
 	var _rb_res: Resource = load(res_path)
 	var lib: AnimationLibrary = _rb_res as AnimationLibrary
+	# ٣٠-١٢ (main): المكتبة كانت null بصمت — الشخصية بتتحرك من غير أنيميشن.
+	# السطر ده بيحوّل الصمت لرقم: ok=0 أو anims=0 = المحتوى ناقص، مش «اشتغل».
+	var _an := 0
+	var _first := "-"
+	if lib != null:
+		var _al: PackedStringArray = lib.get_animation_list()
+		_an = _al.size()
+		if _an > 0:
+			_first = str(_al[0])
+	print("ANIMLIB char=", res_path.get_file().get_basename(), " ok=", int(lib != null),
+		" libs=", ap.get_animation_library_list().size() if ap != null else 0,
+		" anims=", _an, " first=", _first)
 	if lib == null:
 		print("REBIND_LIB_MISSING ", res_path)
 		return
