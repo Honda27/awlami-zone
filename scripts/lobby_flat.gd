@@ -22,6 +22,9 @@ var _mode_icon_n := 0
 var _store_open := false
 var _skins: Array = []
 var _store_btns: Array = []
+# ٣٠-١٢: الست عمليات (إضافة · طلب · قبول · حجب · رفع حجب · حذف) على بيانات محلية.
+var _fbook: Variant = null
+var _id_input: LineEdit = null
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
@@ -200,19 +203,43 @@ func _layout_buttons() -> void:
 		b5.pressed.connect(func() -> void: _toggle_hide_friend(fj))
 		_hide_btns.append(b5)
 		# ٣٠-١٢ (main): حجز مكان للصاحب في الفريق، وطرده منه — زرارين لكل صف، مفيش زرار بيتشال.
-		var br := _mk_btn(Rect2(266.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "احجز")
-		var fr := i
-		br.pressed.connect(func() -> void: _on_reserve(fr))
-		_hide_btns.append(br)
-		var bk := _mk_btn(Rect2(330.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "اطرد")
-		var fk := i
-		bk.pressed.connect(func() -> void: _on_kick(fk))
-		_hide_btns.append(bk)
+		# ٣٠-١٢: لو فيه أصحاب مسجّلين، الصف بياخد عملياتهم. ولو مفيش، حجز/طرد زي ما كان.
+		if _fbook != null and _fbook.count() > 0:
+			var bb := _mk_btn(Rect2(266.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "حجب/رفع")
+			var fb := i
+			bb.pressed.connect(func() -> void: _on_block_toggle(fb))
+			_hide_btns.append(bb)
+			var bd := _mk_btn(Rect2(330.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "حذف")
+			var fd := i
+			bd.pressed.connect(func() -> void: _on_friend_delete(fd))
+			_hide_btns.append(bd)
+			if i == 0:
+				var ba := _mk_btn(Rect2(394.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "حذف الكل")
+				ba.pressed.connect(_on_friend_delete_all)
+				_hide_btns.append(ba)
+		else:
+			var br := _mk_btn(Rect2(266.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "احجز")
+			var fr2 := i
+			br.pressed.connect(func() -> void: _on_reserve(fr2))
+			_hide_btns.append(br)
+			var bk := _mk_btn(Rect2(330.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "اطرد")
+			var fk := i
+			bk.pressed.connect(func() -> void: _on_kick(fk))
+			_hide_btns.append(bk)
 	# إخفاء نفسك — تظهر أوفلاين لأصحابك وانت موجود.
 	var b6 := _mk_btn(Rect2(22.0, 78.0, 96, 22), ("أنا مخفي" if _hidden_self else "أنا ظاهر"))
 	b6.pressed.connect(_toggle_hide_self)
 	_hide_btns.append(b6)
 	# ٣٠-١٢ (عيب ٢١): زرار المتجر — بيفتح قايمة السكنات وأسعارها.
+	if _id_input == null:
+		_id_input = LineEdit.new()
+		_id_input.placeholder_text = "اسم أو Character ID"
+		_id_input.position = Vector2(22, 48)
+		_id_input.size = Vector2(176, 22)
+		add_child(_id_input)
+	var badd := _mk_btn(Rect2(202.0, 48.0, 56, 22), "إضافة")
+	badd.pressed.connect(_on_friend_add)
+	_hide_btns.append(badd)
 	var b7 := _mk_btn(Rect2(126.0, 78.0, 96, 22), ("اقفل المتجر" if _store_open else "المتجر"))
 	b7.pressed.connect(_toggle_store)
 	_store_btns.append(b7)
@@ -368,6 +395,54 @@ func _on_friend(i: int) -> void:
 	Net.roster = _party_members.duplicate()
 	print("FRIEND_INVITE result=", ("joined" if joined else "failed"), " to=", to, " invite=", iid,
 		" party=", _party_id, " members=", _party_members.size(), " roster=", Net.roster)
+	queue_redraw()
+
+
+func _friend_id(i: int) -> String:
+	if _fbook == null or i < 0 or i >= _fbook.count():
+		return ""
+	return String(((_fbook.list()[i]) as Dictionary).get("id", ""))
+
+
+func _on_friend_add() -> void:
+	if _fbook == null:
+		return
+	var txt := _id_input.text if _id_input != null else ""
+	if _fbook.request(txt.strip_edges(), txt.strip_edges()):
+		_layout_buttons()
+		_fbook.summary()
+		queue_redraw()
+
+
+func _on_block_toggle(i: int) -> void:
+	var id := _friend_id(i)
+	if id == "":
+		return
+	if _fbook.state_of(id) == "blocked":
+		_fbook.unblock(id)
+	else:
+		_fbook.block(id)
+	_layout_buttons()
+	_fbook.summary()
+	queue_redraw()
+
+
+func _on_friend_delete(i: int) -> void:
+	var id := _friend_id(i)
+	if id == "":
+		return
+	_fbook.remove(id)
+	_layout_buttons()
+	_fbook.summary()
+	queue_redraw()
+
+
+func _on_friend_delete_all() -> void:
+	if _fbook == null:
+		return
+	_fbook.remove_all()
+	_layout_buttons()
+	_fbook.summary()
 	queue_redraw()
 
 
@@ -582,6 +657,9 @@ func _make_viewport() -> void:
 	_load_progress()
 	_load_cards()
 	_load_skins()
+	_fbook = load("res://scripts/friends.gd").new()
+	print("FRIENDS_LOAD n=", _fbook.load_list())
+	_fbook.summary()
 	_load_char()
 
 
@@ -1096,10 +1174,18 @@ func _draw() -> void:
 			draw_arc(Vector2(fx + 27, fy + 27 + float(i) * 62.0), 18, 0, TAU, 32, BORDER, 1.5)
 		else:
 			draw_circle(Vector2(fx + 27, fy + 27 + float(i) * 62.0), 18, Color(0.22, 0.20, 0.17))
-		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), str(_rn0[i]), 17, TEXT)
+		var _row_name := str(_rn0[i])
+		var _row_state := ""
+		if _fbook != null and _fbook.count() > 0 and i < _fbook.count():
+			var _e: Dictionary = _fbook.list()[i]
+			_row_name = String(_e.get("name", _e.get("id", "?")))
+			_row_state = String(_e.get("state", ""))
+		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), _row_name, 17, TEXT)
 		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
 		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
 		var _st_txt: String = ("مخفي" if _hid else ("في الفريق" if _in_party else "ادعُه"))
+		if _row_state != "":
+			_st_txt = _row_state
 		var _st_col: Color = (Color(0.5, 0.5, 0.5) if _hid else (Color(0.55, 0.85, 0.55) if _in_party else Color(0.62, 0.45, 0.35)))
 		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.

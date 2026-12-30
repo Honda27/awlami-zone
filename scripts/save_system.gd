@@ -294,6 +294,21 @@ func apply_cloud(state: Dictionary) -> bool:
 	return true
 
 
+# ٣٠-١٢: قايمة الأصحاب في نفس المحفظة (ملف واحد، مفيش تخزين موازي).
+func friends_list() -> Array:
+	var w := _wallet()
+	var a: Array = w.get("friends", [])
+	return a.duplicate(true)
+
+
+func friends_save(arr: Array) -> void:
+	var w := _wallet()
+	w["friends"] = arr.duplicate(true)
+	w["updated_at"] = int(Time.get_unix_time_from_system())
+	_wallet_cache = w
+	_wallet_flush()
+
+
 func owns(id: String) -> bool:
 	var owned: Array = _wallet().get("unlocked_skins", [])
 	return id in owned
