@@ -228,9 +228,9 @@ func _ground_uniforms() -> void:
 		var gain: float = float(sm2.get_shader_parameter("sand_gain")) if sm2.get_shader_parameter("sand_gain") != null else 0.82
 		var mblend: float = float(sm2.get_shader_parameter("macro_blend")) if sm2.get_shader_parameter("macro_blend") != null else 0.95
 		# ٣٠-١٢ (main): الشيدر بياخد التكستشر كـ`source_color` يعني بيحوّل sRGB⇒linear قبل
-	# أي حساب. النسخة القديمة ضربت قيمة sRGB على طول، فـalbedo_before طلع ٠٫٣٠٠ بدل
-	# ٠٫٢٢٥ (فرق ١٫٣٣ = التحويل الغايب). مش ضرب مكرر — تحويل ناقص.
-	var cs: Color = (_tex_sample(sa as Texture2D, Vector2(wp.x, wp.z) * s_sand) as Color).srgb_to_linear()
+		# أي حساب. النسخة القديمة ضربت قيمة sRGB على طول، فـalbedo_before طلع ٠٫٣٠٠ بدل
+		# ٠٫٢٢٥ (فرق ١٫٣٣ = التحويل الغايب). مش ضرب مكرر — تحويل ناقص.
+		var cs: Color = (_tex_sample(sa as Texture2D, Vector2(wp.x, wp.z) * s_sand) as Color).srgb_to_linear()
 		var cd: Color = (_tex_sample(da as Texture2D, Vector2(wp.x, wp.z) * s_dirt) as Color).srgb_to_linear() if da is Texture2D else Color(0, 0, 0, 1)
 		var cm: Color = (_tex_sample(ma as Texture2D, Vector2(wp.x, wp.z) * s_macro) as Color).srgb_to_linear()
 		var ml: float = 0.299 * cm.r + 0.587 * cm.g + 0.114 * cm.b
