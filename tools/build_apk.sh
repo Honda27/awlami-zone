@@ -16,6 +16,13 @@ PROJ="${ZONE_PROJ:-$PWD}"
 APK="$OUT/out.apk"
 
 SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo none)
+# ٣٠-١٢ (main): قدرة الرانر نفسه من أول سطر، والرام/الديسك كل ٦٠ ثانية — عشان
+# آخر ٣ سطور قبل الموت تقول السبب بالرقم مش بالتخمين.
+mem_mb() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
+rss_mb() { awk '/VmRSS/{print int($2/1024)}' "/proc/$1/status" 2>/dev/null || echo 0; }
+disk_free_mb() { df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $4}'; }
+disk_used_mb() { df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $3}'; }
+echo "RUNNER nproc=$(nproc) mem_mb=$(mem_mb) disk_mb=$(disk_free_mb)"
 echo "BUILDAPK begin sha=$SHA proj=$PROJ t=$(date -u +%H:%M:%S)"
 grep -nE '^architectures/(arm64-v8a|x86_64)=' "$PROJ/export_presets.cfg" | head -4
 
@@ -26,7 +33,7 @@ PID=$!
 while kill -0 "$PID" 2>/dev/null; do
   sleep 60
   kill -0 "$PID" 2>/dev/null || break
-  echo "IMPORT t=$(( $(date +%s) - T0 ))s files=$(ls "$PROJ/.godot/imported" 2>/dev/null | wc -l)"
+  echo "IMPORT t=$(( $(date +%s) - T0 ))s files=$(ls "$PROJ/.godot/imported" 2>/dev/null | wc -l) rss_mb=$(rss_mb "$PID") disk_free_mb=$(disk_free_mb) disk_used_mb=$(disk_used_mb)"
 done
 wait "$PID"
 IRC=$?
