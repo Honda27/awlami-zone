@@ -367,6 +367,9 @@ func revive_candidate() -> Node:
 			continue
 		if not bool(f.get("downed")):
 			continue
+		# ٣٠-١٢: الإنعاش للزميل بس — الفرق بقت موجودة، فالخصم المنهار مش هدف.
+		if game != null and bool(game.get("teams_active")) and int(f.get("team")) != team:
+			continue
 		if bool(f.get("dead")):
 			continue
 		var d: float = global_position.distance_to((f as Node3D).global_position)

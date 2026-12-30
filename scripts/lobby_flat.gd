@@ -428,6 +428,28 @@ func _on_slot(i: int) -> void:
 	queue_redraw()
 
 
+func _attach_anim_driver(mdl: Node3D) -> void:
+	if mdl == null:
+		return
+	var ap: AnimationPlayer = null
+	var sk: Skeleton3D = null
+	for n in mdl.find_children("*", "AnimationPlayer", true, false):
+		ap = n
+		break
+	for n in mdl.find_children("*", "Skeleton3D", true, false):
+		sk = n
+		break
+	if ap == null:
+		print("ANIMDRV lobby_skip reason=no_player")
+		return
+	var drv = load("res://scripts/anim_driver.gd").new()
+	drv.name = "AnimDriver"
+	drv.ap = ap
+	drv.sk = sk
+	mdl.add_child(drv)
+	print("ANIMDRV lobby_attached clips=", ap.get_animation_list().size(), " skel=", int(sk != null))
+
+
 func _attach_gun() -> void:
 	# ٣٠-١٢ (main ١١:٢٤): المرجع (Flomob PUBG) بيعرض الشخصية **وفي إيدها سلاح**.
 	# اللوبي عندنا كان بلا سلاح — البندقية كانت في اللعب بس.
@@ -787,6 +809,13 @@ func _load_char() -> void:
 		player_model.add_child(scn)
 		_attach_gun.call_deferred()
 		_vp.add_child(player_model)
+		# ٣٠-١٢: مشغّل الأنيميشن وقياس الأداء كانوا بيتندبوا من lobby_design (صفر مراجع).
+		# اتوصلوا من المسار الشغال: مشغّل الأنيميشن على موديل اللوبي، والقياس مع --perf بس.
+		_attach_anim_driver(player_model)
+		if OS.get_cmdline_user_args().has("--perf"):
+			var _pc = load("res://perf_cycle.gd").new()
+			_pc.name = "PerfCycle"
+			add_child(_pc)
 		# ٢٨-١٢: مشهد الجندي فيه أكتر من جسم متباعد — بنقيس **أكبر ميش** بس (مش الـAABB كله).
 		var best: MeshInstance3D = null
 		var best_t := 0

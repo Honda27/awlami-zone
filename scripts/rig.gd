@@ -570,8 +570,13 @@ var char_lod = null
 
 
 func _attach_char_lod() -> void:
+	# ٣٠-١٢: كان بيرجع صامت لو مفيش اختيار من char_select (Settings.character_path فاضية).
+	# دلوقتي بياخد الموديل الفعلي اللي اتركّب.
 	var base := human_override
 	if base == "":
+		base = String(MODEL_PATH)
+	if base == "":
+		print("CHARLOD skip reason=no_base")
 		return
 	var script: Script = load("res://scripts/char_lod.gd")
 	if script == null:

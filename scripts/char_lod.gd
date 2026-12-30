@@ -19,7 +19,7 @@ func setup(r: Node3D, base_path: String) -> bool:
 			_lo_path = c
 			break
 	if _lo_path == "":
-		print("CHARLOD missing base=", base_path.get_file(), " lod=0")
+		print("CHARLOD missing base=", base_path.get_file(), " lod=0 why=no_LOD1_or_LOD2_with_import")
 		return false
 	var ps: PackedScene = load(_lo_path)
 	if ps == null:
