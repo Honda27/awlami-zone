@@ -595,6 +595,13 @@ func action(what: String):
 				air = "ground"
 			else:
 				game.pickup_near(self)
+		"revive":
+			# ٣٠-١٢ (عيب ١٩): الزر بينادي على أقرب زميل منهار — مش بيضيع صامت.
+			var _who = revive_candidate()
+			if _who == null:
+				print("REVIVE fail reason=no_target range_m=", REVIVE_RANGE_M)
+			elif not start_revive(_who):
+				print("REVIVE fail reason=start_refused who=", _who.name)
 		"heal":
 			heal()
 		"switch":

@@ -454,8 +454,11 @@ func _btn_live(id: String, p) -> bool:
 	if id == "heal":
 		return p.medkits > 0
 	if id == "revive":
-		# 23-12: بيظهر بس وقت الانهيار — مش زرار دايم على الشاشة.
-		return p.downed
+		# ٣٠-١٢ (عيب ١٩): الزرار بيظهر لما يكون فيه زميل منهار في المتناول وانت واقف —
+		# مش لما تكون انت منهار (المنهار مايقدرش ينعش نفسه).
+		if p.downed:
+			return false
+		return p.revive_candidate() != null
 	return true
 
 

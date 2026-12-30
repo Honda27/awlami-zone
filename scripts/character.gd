@@ -132,6 +132,7 @@ const REVIVE_RANGE_M := 2.5
 const REVIVE_SECONDS := 5.0
 var revive_left := 0.0
 var revive_target = null
+var _revive_tick_log := 0
 # 27-12: كل المؤقتات بقت مواعيد على الساعة الحقيقية (game_clock.gd) بدل delta.
 # المتغيرات القديمة (reload_left/cooldown/heal_left/down_timer/revive_left) فاضلة زي ما هي
 # عشان الواجهة والشبكة بيقروا منها — بس قيمتها بقت محسوبة من الموعد.
@@ -353,6 +354,27 @@ func tick_recoil(_delta: float) -> void:
 		recoil_peak = move_toward(recoil_peak, 0.0, RECOIL_RECOVER_DPS * wd)
 
 
+# ٣٠-١٢ (عيب ١٩): زر الإنعاش كان بيضيع صامت لأن action("revive") مكانش موجود،
+# وstart_revive كانت متعمولة بصفر نداء. دي أقرب زميل منهار في المتناول.
+func revive_candidate() -> Node:
+	if game == null or not game.get("fighters"):
+		return null
+	var best = null
+	var bd := 1e9
+	for f in game.fighters:
+		if f == null or f == self or not is_instance_valid(f):
+			continue
+		if not bool(f.get("downed")):
+			continue
+		if bool(f.get("dead")):
+			continue
+		var d: float = global_position.distance_to((f as Node3D).global_position)
+		if d <= REVIVE_RANGE_M and d < bd:
+			bd = d
+			best = f
+	return best
+
+
 func start_revive(who) -> bool:
 	if who == null or not is_instance_valid(who):
 		return false
@@ -377,11 +399,15 @@ func tick_revive(_delta: float) -> bool:
 		return false
 	revive_left = GameClock.remaining_s(_revive_until_ms)
 	if revive_left > 0.0:
+		_revive_tick_log += 1
+		if _revive_tick_log % 30 == 1:
+			print("REVIVE_TICK who=", revive_target.name, " left_s=", snappedf(revive_left, 0.1))
 		return false
 	revive_target.downed = false
 	revive_target.down_timer = 0.0
 	revive_target.hp = 40.0
 	print("TEAMMATE_REVIVED by=", name, " who=", revive_target.name, " hp=", revive_target.hp)
+	print("REVIVE_DONE by=", name, " who=", revive_target.name, " downed=0 hp=", revive_target.hp)
 	revive_target = null
 	return true
 
