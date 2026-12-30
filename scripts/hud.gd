@@ -620,6 +620,12 @@ func _zone_rects(vp: Vector2) -> Array:
 	# منطقة محجوزة هناك وبيتحط جوه الشريط. بقى بيحجز الشريط بعرض الشاشة زي ما بيترسم.
 	z.append(Rect2(Vector2(0.0, vp.y - 78.0), Vector2(vp.x, 78.0)).grow(8.0))
 	z.append(Rect2(Vector2(0.0, vp.y * 0.55), Vector2(vp.x * 0.38, vp.y * 0.45)).grow(8.0))
+	# ٣٠-١٢ (HUDGATE 844×390: info x grenade cov=70.7% · info x lobby cov=86.9%):
+	# لوحة المعلومات وصندوق الدائرة مكانوش محجوزين خالص، فزرارين اتحطوا فوقهم
+	# في أعلى الشمال. بقوا مناطق محجوزة زي الميني ماب والشريط.
+	z.append((_info_panel as Rect2).grow(8.0))
+	if _circle_rect.size.y > 0.0:
+		z.append((_circle_rect as Rect2).grow(8.0))
 	return z
 
 
