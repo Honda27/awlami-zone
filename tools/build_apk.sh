@@ -171,12 +171,17 @@ run_chunk() {
   if [ "$rc" -eq 124 ]; then
     echo "CHUNK_TIMEOUT n=$idx keep=[$name] t_s=$(( $(date +%s) - t0 )) limit_s=$CHUNK_TIMEOUT"
   fi
-  echo "CHUNK_END n=$idx keep=[$name] rc=$rc t_s=$(( $(date +%s) - t0 )) files_before=$f0 files_after=$(nfiles) rss_peak_mb=$peak"
+  local t_s=$(( $(date +%s) - t0 ))
+  CHUNK_TOTAL=$(( CHUNK_TOTAL + t_s ))
+  echo "CHUNK_END n=$idx keep=[$name] rc=$rc t_s=$t_s files_before=$f0 files_after=$(nfiles) rss_peak_mb=$peak"
   cleanup
   return 0
 }
 
 CHUNK_FAILS=0
+CHUNK_TOTAL=0
+IRC=0
+ITOT=0
 run_chunk 1 "models/char" || CHUNK_FAILS=$((CHUNK_FAILS+1))
 run_chunk 2 "models" || CHUNK_FAILS=$((CHUNK_FAILS+1))
 run_chunk 3 "assets" || CHUNK_FAILS=$((CHUNK_FAILS+1))
@@ -190,8 +195,15 @@ T0=$(date +%s)
 # فالهوست قتلها (rc=143) بعد ٩٠٧ ث — وهي أصلاً إعادة تحقق لكل اللي اتستورد في اللفّات.
 # اللفّات الأربعة بتغطي الشجرة كلها، فلو كلها نجحت بنتخطاها ونطبع الرقم.
 if [ "$CHUNK_FAILS" -eq 0 ] && [ "${IMPORT_FINAL_PASS:-0}" != "1" ]; then
+  # ٣١-١٢ (مقيس في 52851813158): اللفة الأخيرة لما بتتخطى، IRC وITOT مكانوش
+  # بيتحطوا خالص، و`set -u` كان بيقتل السكربت عند أول استخدام
+  # (`line 227: ITOT: unbound variable`) بعد استيراد ناجح ٤/٤ — يعني الاستيراد
+  # خلص والبناء مات على متغير فاضي. الاتنين بقوا متحطين قبل الفرع،
+  # والزمن بقى مجموع اللفّات نفسها مش صفر.
+  IRC=0
+  ITOT=$CHUNK_TOTAL
   echo "IMPORT_FINAL skipped=chunks_ok files=$(nfiles) chunks=4"
-  echo "IMPORT_END rc=0 total_s=0 files=$(nfiles) final=skipped_chunks_ok"
+  echo "IMPORT_END rc=0 total_s=$ITOT files=$(nfiles) final=skipped_chunks_ok"
 else
 echo "CHUNK_START n=final keep=[ALL] t=$(date +%s) timeout_s=$CHUNK_TIMEOUT"
 "$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
