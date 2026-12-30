@@ -17,6 +17,7 @@ var base_yaw := 0.0
 var _faces: Array = []
 var _txt_log: Array = []
 var _txt_last := -1
+var _mode_icon_n := 0
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
@@ -382,6 +383,66 @@ func _on_slot(i: int) -> void:
 	queue_redraw()
 
 
+func _attach_gun() -> void:
+	# ٣٠-١٢ (main ١١:٢٤): المرجع (Flomob PUBG) بيعرض الشخصية **وفي إيدها سلاح**.
+	# اللوبي عندنا كان بلا سلاح — البندقية كانت في اللعب بس.
+	if player_model == null:
+		return
+	var sk: Skeleton3D = null
+	for n in player_model.find_children("*", "Skeleton3D", true, false):
+		sk = n
+		break
+	if sk == null:
+		print("GUN no_skeleton")
+		return
+	var hand := ""
+	for nm in ["mixamorig:RightHand", "mixamorig_RightHand", "RightHand", "hand_r", "Bip01 R Hand"]:
+		if sk.find_bone(nm) >= 0:
+			hand = nm
+			break
+	if hand == "":
+		print("GUN no_hand bones=", sk.get_bone_count())
+		return
+	var gp := "res://models/guns/Rifle.glb"
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(gp), st, 0, gp.get_base_dir()) != OK:
+		print("GUN load_fail=", gp)
+		return
+	var gun: Node3D = doc.generate_scene(st)
+	var ba := BoneAttachment3D.new()
+	ba.name = "GunSocket"
+	ba.bone_name = hand
+	sk.add_child(ba)
+	var bb := AABB()
+	var first := true
+	for mi in gun.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = (mi as MeshInstance3D).get_aabb()
+		bb = a if first else bb.merge(a)
+		first = false
+	var L: float = maxf(maxf(bb.size.x, bb.size.y), bb.size.z)
+	var k: float = 0.90 / maxf(L, 0.0001)
+	var pivot := Node3D.new()
+	pivot.name = "GunPivot"
+	pivot.scale = Vector3.ONE * k
+	pivot.position = Vector3(0, 0, -0.10)
+	pivot.rotation_degrees = Vector3(-90, 0, 0)
+	ba.add_child(pivot)
+	pivot.add_child(gun)
+	# بنادق الريبو كلها بلا تكستشر (with_tex=0 لكل الخمسة) ⇒ أبيض مسطّح. معدن بدله.
+	for mi2 in gun.find_children("*", "MeshInstance3D", true, false):
+		var m2 := (mi2 as MeshInstance3D)
+		for si in m2.mesh.get_surface_count():
+			var mat2: Material = m2.get_active_material(si)
+			if mat2 is StandardMaterial3D and (mat2 as StandardMaterial3D).albedo_texture == null:
+				var sm2: StandardMaterial3D = (mat2 as StandardMaterial3D).duplicate()
+				sm2.albedo_color = Color(0.10, 0.11, 0.12)
+				sm2.metallic = 0.85
+				sm2.roughness = 0.45
+				m2.set_surface_override_material(si, sm2)
+	print("GUN attached=1 bone=", hand, " len_raw=", snappedf(L, 0.001), " scale=", snappedf(k, 0.0001))
+
+
 func _make_viewport() -> void:
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(560, 640)
@@ -609,9 +670,17 @@ func _load_faces() -> void:
 		if not FileAccess.file_exists(pth):  # ALLOW_SOURCE_PATH
 			_faces.append(null)
 			continue
-		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth))  # ALLOW_SOURCE_PATH: سطر تشخيص للشجرة بس
-		var im := Image.load_from_file(ProjectSettings.globalize_path(pth))
-		_faces.append(ImageTexture.create_from_image(im) if im != null else null)
+		# ٣٠-١٢ (main ١٠:٢٦): في الـAPK الملف جوه الـpck — globalize_path بيدّي مسار
+		# مش موجود على القرص، فالصورة بترجع null والوش بيطلع فاضي. load() بيقرا من الـpck.
+		var tex: Texture2D = null
+		if ResourceLoader.exists(pth):
+			tex = load(pth) as Texture2D
+		if tex == null:
+			var im := Image.load_from_file(ProjectSettings.globalize_path(pth))
+			if im != null:
+				tex = ImageTexture.create_from_image(im)
+		_faces.append(tex)
+		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth), " loaded=", tex != null)
 	var ok := 0
 	for f in _faces:
 		if f != null:
@@ -653,6 +722,7 @@ func _load_char() -> void:
 		var scn: Node = doc.generate_scene(st)
 		player_model = Node3D.new()
 		player_model.add_child(scn)
+		_attach_gun.call_deferred()
 		_vp.add_child(player_model)
 		# ٢٨-١٢: مشهد الجندي فيه أكتر من جسم متباعد — بنقيس **أكبر ميش** بس (مش الـAABB كله).
 		var best: MeshInstance3D = null
@@ -958,6 +1028,21 @@ func _draw() -> void:
 		# ٢٩-١٢ (main ٦:٠٧): نصوص فيها أرقام لازم RIGHT بعرض صريح — وإلا بترجع لشمال نقطة الرسم.
 		_txt(Vector2(mx + 12, cy2 + 20), str(cd.get("name", "")), 16, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 		_txt(Vector2(mx + 12, cy2 + 38), str(cd.get("sub", "")), 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 210)
+		# ٣٠-١٢ (main ١٠:٢٦): كارت الوضع كان بلا أيقونة — عنوان ونص بس. أيقونة هندسية
+		# لكل وضع (مفيش أصل جديد): دايرة/مربع/مثلث/نجمة على ١٨ بكسل يسار الكارت.
+		var _ic := Vector2(mx + 20, cy2 + 25)
+		var _icc := GOLD if i == _sel_card else Color(0.55, 0.52, 0.46)
+		match i % 4:
+			0:
+				draw_circle(_ic, 7.0, _icc)
+			1:
+				draw_rect(Rect2(_ic - Vector2(6, 6), Vector2(12, 12)), _icc, true)
+			2:
+				draw_colored_polygon(PackedVector2Array([_ic + Vector2(0, -7), _ic + Vector2(7, 6), _ic + Vector2(-7, 6)]), _icc)
+			_:
+				draw_arc(_ic, 7.0, 0, TAU, 24, _icc, 2.5)
+		_mode_icon_n += 1
+	print("MODE_ICONS drawn=", _mode_icon_n, " of=", _nm)
 	print("MODE_CARDS drawn=", _nm, " total=", _cards.size(), " card0=", Rect2(mx, 108.0, 236, 50), " pitch=56 h=50")
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 108.0 + 4.0 * 56.0 + 6.0
