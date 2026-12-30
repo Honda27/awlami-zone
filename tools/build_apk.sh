@@ -22,6 +22,7 @@ PROJ="${ZONE_PROJ:-$PWD}"
 APK="$OUT/out.apk"
 cd "$PROJ" || { echo "BUILDAPK ok=false why=no_proj $PROJ"; exit 1; }
 
+MODE="${1:-build}"
 SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo none)
 mem_mb() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 rss_mb() { awk '/VmRSS/{print int($2/1024)}' "/proc/$1/status" 2>/dev/null || echo 0; }
@@ -176,6 +177,20 @@ if [ "$IRC" -ne 0 ]; then
   echo "BUILDAPK ok=false why=import_failed rc=$IRC"
   tail -10 "$OUT/import_final.log"
   exit 1
+fi
+
+# ---------- ١-ب) وضع «البوت»: نفس الاستيراد اللي فوق، بعدين اللاعب، بدون تصدير ----------
+# ٣٠-١٢ (main): رن البوت 52829289976 مات في خطوة «Import (optional)» بتاعة run.yml
+# (exit 143 + «shutdown signal» عند t=1073s) — لأنها استيراد لفة واحدة، وده مقيس عندنا
+# بـrss 15136 ميجا على رانر ١٦ جيجا، فاللي قتل الرامر الذاكرة. الوضع ده بيعيد استخدام
+# اللفّات الأربعة نفسها اللي البناء بيعملها، فالرقم واحد والمسار واحد.
+if [ "$MODE" = "bot" ]; then
+  echo "BOT_AFTER begin sha=$SHA t=$(date -u +%H:%M:%S)"
+  bash "$PROJ/tools/bot_play.sh" 2>&1 | tee "$OUT/bot.log"
+  BRC=${PIPESTATUS[0]}
+  echo "BOT_AFTER rc=$BRC"
+  echo "BUILDBOT done rc=$BRC sha=$SHA import_s=$ITOT"
+  exit "$BRC"
 fi
 
 # ---------- ٢-ب) بوابة التكستشرات: كل .import لازم يلاقي الـremap بتاعه في الكاش ----------
