@@ -16,6 +16,8 @@ var _car_in := false
 var _car_t := 0.0
 var _car_best := 0.0
 var _car_start := Vector3.ZERO
+var teams_active := false
+var _team_n := 1
 var _lod_enablers := 0
 var _lod_bodies := 0
 
@@ -2616,6 +2618,7 @@ func _ready():
 	# مرجعه الوحيد tools/input_test.gd) ومستبعد من التصدير — عشان مفيش مصدرين للحركة.
 	print("MOVE_SRC keyboard=player.gd joystick=hud.gd touch_controls=excluded callers=0")
 	_spawn_fighters()
+	_assign_teams()
 	_spawn_car()
 	_apply_physics_lod()
 	_make_fx_pool()
@@ -2745,6 +2748,14 @@ func _mlog(delta: float) -> void:
 	if not _mlog_started:
 		_mlog_started = true
 		print("MATCH start fighters=", fighters.size(), " zone_r0=", snappedf(float(zone_radius), 0.1))
+	# ٣٠-١٢ (عيب ٢٢): الماتش بينتهي لما مدة النمط تخلص — مش بس لما يفضل واحد حي.
+	if not over and director != null and director.is_ready():
+		var _secs: int = director.match_seconds()
+		if _secs > 0 and float(match_time) >= float(_secs):
+			print("MATCH_TIMEOUT t=", snappedf(float(match_time), 0.1), " limit_s=", _secs,
+				" alive=", alive_count(), " stage=", zone_stage)
+			_finish(player != null and not player.dead, place)
+			return
 	_mlog_t += delta
 	# 27-12: نبضة كل ٥ ثواني بدل ١٠ — التجربة محتاجة عيّنات أكتر.
 	if _mlog_t < 5.0:
@@ -5819,6 +5830,46 @@ func _retune_ground_live() -> void:
 		" macro_alb=", ("ok" if _live.get_shader_parameter("macro_alb") != null else "null"))
 
 
+# ── إسناد الفريق من data/zone_modes (teams) — FFA لما teams <= 1 ──────────────
+func _assign_teams() -> void:
+	teams_active = false
+	_team_n = 1
+	if director != null and director.is_ready():
+		var t: int = director.team_count()
+		if t >= 2 and t <= 50:
+			_team_n = t
+	# ٣٠-١٢: `teams` في الملف = عدد الفرق في ماتش ١٠٠ لاعب (duo 50 · squad 25)،
+	# مش حجم الفريق في ماتش ٣٠. فحجم الفريق بيتحدد من نمط اللعب نفسه.
+	var _size := 1
+	var _mid := String(director.mode_id()) if director != null else ""
+	match _mid:
+		"duo": _size = 2
+		"squad": _size = 4
+		"arena": _size = 2
+		_: _size = 1
+	if _size <= 1:
+		teams_active = false
+		for i in fighters.size():
+			if fighters[i] != null:
+				fighters[i].team = i
+		print("TEAM assign=ffa team_size=1 fighters=", fighters.size(), " mode=", _mid, " teams_field=", (director.team_count() if director != null else 0))
+		return
+	_team_n = int(ceil(float(fighters.size()) / float(_size)))
+	teams_active = true
+	for i in fighters.size():
+		if fighters[i] != null:
+			fighters[i].team = i / _size
+	var mine := -1
+	if player != null:
+		mine = int(player.team)
+	var mem: Array = []
+	for f in fighters:
+		if f != null and int(f.team) == mine:
+			mem.append(String(f.name))
+	print("TEAM assign=teams teams=", _team_n, " team_size=", _size, " fighters=", fighters.size(), " mode=", _mid)
+	print("SQUAD team=", mine, " members=", mem.size(), " names=", mem.slice(0, 8))
+
+
 # ── عربية واحدة على الخريطة، بتتسوق ───────────────────────────────────────────
 func _spawn_car() -> void:
 	if car != null and is_instance_valid(car):
@@ -6858,7 +6909,18 @@ func _load_zone_cfg() -> void:
 	if fmts.is_empty():
 		print("ZONE_CFG no_formats")
 		return
-	var circ: Dictionary = (fmts[0] as Dictionary).get("circles", {})
+	# ٣٠-١٢: كان بيقرا formats[0] دايمًا (سولو) — فالسكواد ١٨ دقيقة كان بياخد جدول السولو.
+	var _want := ""
+	if director != null and director.is_ready():
+		_want = String(director.mode_id())
+	if _want == "":
+		_want = str(Engine.get_meta("awlamy_mode", ""))
+	var _fmt: Dictionary = fmts[0]
+	for _f in fmts:
+		if String((_f as Dictionary).get("id", "")) == _want:
+			_fmt = _f
+			break
+	var circ: Dictionary = _fmt.get("circles", {})
 	var tbl: Array = circ.get("table", [])
 	if tbl.is_empty():
 		print("ZONE_CFG no_table")

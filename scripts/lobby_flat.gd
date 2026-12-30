@@ -312,6 +312,13 @@ func _on_start() -> void:
 	_sp_fired = true
 	print("FLAT_START pressed which=", _sp_which)
 	Sfx.flat("ui/confirm", -3.0)
+	# ٣٠-١٢ (عيب ٢٢): ابدأ اللعب بيعدّي على اختيار الشخصية الأول، وبعد التأكيد
+	# char_select بيحط awlamy_start_match ويرجع main — مش بندخل بالافتراضي.
+	if ResourceLoader.exists("res://char_select.tscn"):
+		print("FLAT_START route=char_select")
+		get_tree().change_scene_to_file("res://char_select.tscn")
+		return
+	print("FLAT_START route=direct why=no_char_select")
 	Net.start_match()
 
 func _on_card(i: int) -> void:

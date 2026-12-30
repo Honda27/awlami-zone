@@ -131,6 +131,7 @@ var _recoil_idle := 0.0
 const REVIVE_RANGE_M := 2.5
 const REVIVE_SECONDS := 5.0
 var revive_left := 0.0
+var team := -1          # ٣٠-١٢: إسناد الفريق من main (FFA لو team = رقم الفرد)
 var revive_target = null
 var _revive_tick_log := 0
 # 27-12: كل المؤقتات بقت مواعيد على الساعة الحقيقية (game_clock.gd) بدل delta.
@@ -723,6 +724,11 @@ func _buzz(ms: int, what: String) -> void:
 
 
 func take_damage(amount: float, attacker, ignore_armor: bool = false, head: bool = false):
+	# ٣٠-١٢ (عيب الفريق): لو الفرق شغالة والضارب من نفس الفريق — الضربة مبتتحسبش.
+	if attacker != null and attacker != self and game != null and bool(game.get("teams_active")) \
+			and int(attacker.get("team")) == team and team >= 0:
+		print("FFACHECK blocked=1 shooter=", attacker.name, " target=", name, " team=", team, " dmg=", snappedf(amount, 0.1))
+		return
 	if dead or not Net.is_authority():
 		return
 	if not ignore_armor:

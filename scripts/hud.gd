@@ -3,7 +3,7 @@ extends Control
 const SHOW_END_PANEL := false
 const RunLog = preload("res://scripts/run_log.gd")
 
-const SHOW_SQUAD_PANEL := false
+const SHOW_SQUAD_PANEL := true  # ٣٠-١٢: الفرق بقت شغالة فالبانل بيتفعّل
 
 # 22-12: معامل تحجيم الـHUD كله (٣.٣٪ → ٥٪ من ارتفاع الشاشة زي PUBG)
 # 23-12 (قرار main 5:16): المقياس بقى محسوب من ارتفاع الشاشة الفعلي، مش رقم ثابت.
