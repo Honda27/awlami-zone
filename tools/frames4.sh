@@ -64,6 +64,8 @@ FRAME_OUT=/tmp/run-out-169 timeout 120 "$G" --path "$PROJ" --rendering-driver op
   -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG3" 2>&1
 echo "PROBE169_WALL rc=$?"
 grep -aE 'HUDDBG canvas=|HUD_OVERLAP|HUDDBG buttons ' "$LOG3" | head -12
+# ٣٠-١٢: نفس سطر اللاعب على ١٦:٩ — cam_gap/visible للمقارنة مع ٢٫١٦:١
+grep -aE 'PLAYER air=|CAMGAP ' "$LOG3" | tail -3
 
 # ==== بوابة تخطيط الـHUD: أي تراكب = الرن فاشل (طلب main) ====
 _hud_gate() {
