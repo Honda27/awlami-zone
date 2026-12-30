@@ -119,13 +119,21 @@ run_chunk() {
   # ٣٠-١٢ (main): مهلة صريحة لكل لفّة — لفّة معلّقة تقتل نفسها وتطبع سطرها
   # بدل ما تعلّق الرن كله ١٢٠ دقيقة وتقفل طابور الـconcurrency.
   echo "CHUNK_START n=$idx keep=[$name] t=$t0 timeout_s=$CHUNK_TIMEOUT"
-  timeout "$CHUNK_TIMEOUT" "$G" --headless --path "$PROJ" --import > "$OUT/import_$idx.log" 2>&1 &
+  # ٣٠-١٢: من غير `timeout` — كان بيخلي $! هو PID الغلاف، فقراءة الذاكرة كانت
+  # بتقرا 7 ميجا بدل ذاكرة جودت. المهلة بقت في الحلقة نفسها على PID المحرك.
+  "$G" --headless --path "$PROJ" --import > "$OUT/import_$idx.log" 2>&1 &
   pid=$!
+  local deadline=$(( t0 + CHUNK_TIMEOUT ))
   while kill -0 "$pid" 2>/dev/null; do
     sleep 30
     kill -0 "$pid" 2>/dev/null || break
     r=$(rss_mb "$pid"); [ "$r" -gt "$peak" ] 2>/dev/null && peak=$r
     echo "IMPORT t=$(( $(date +%s) - t0 ))s files=$(nfiles) rss_mb=$r disk_free_mb=$(disk_free_mb) disk_used_mb=$(disk_used_mb)"
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "CHUNK_TIMEOUT n=$idx keep=[$name] t_s=$(( $(date +%s) - t0 )) limit_s=$CHUNK_TIMEOUT rss_peak_mb=$peak"
+      kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL "$pid" 2>/dev/null
+      break
+    fi
   done
   wait "$pid"; local rc=$?
   if [ "$rc" -eq 124 ]; then
@@ -145,12 +153,17 @@ run_chunk 4 $REST_KEEP
 cleanup
 T0=$(date +%s)
 echo "CHUNK_START n=final keep=[ALL] t=$(date +%s) timeout_s=$CHUNK_TIMEOUT"
-timeout "$CHUNK_TIMEOUT" "$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
+"$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
 PID=$!
 while kill -0 "$PID" 2>/dev/null; do
   sleep 30
   kill -0 "$PID" 2>/dev/null || break
   echo "IMPORT_FINAL t=$(( $(date +%s) - T0 ))s files=$(nfiles) rss_mb=$(rss_mb "$PID") disk_free_mb=$(disk_free_mb)"
+  if [ "$(date +%s)" -ge "$(( T0 + CHUNK_TIMEOUT ))" ]; then
+    echo "CHUNK_TIMEOUT n=final limit_s=$CHUNK_TIMEOUT"
+    kill -TERM "$PID" 2>/dev/null; sleep 5; kill -KILL "$PID" 2>/dev/null
+    break
+  fi
 done
 wait "$PID"
 IRC=$?

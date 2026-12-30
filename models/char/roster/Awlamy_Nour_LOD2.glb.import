@@ -12,4 +12,4 @@ dest_files=["res://.godot/imported/Awlamy_Nour_LOD2.glb-67543f1eff06c0af1f0adc1a
 
 [params]
 
-gltf/embedded_image_handling=2
+gltf/embedded_image_handling=1

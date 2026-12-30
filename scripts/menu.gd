@@ -817,7 +817,8 @@ func _make_hero():
 				print("HERO lib_clips=", lib.get_animation_list().size())
 	# 27-12: مكتبة UAL الكاملة (٦١ كليب) — Military_Rig جواه ١٥ بس، والـ.res مش بيتحمّل خالص.
 	if ap != null and ResourceLoader.exists("res://models/char/rocketbox/Male_Adult_06.glb"):
-		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/rocketbox/Female_Adult_01.glb")
+		var _ul_res: Resource = ResourceLoader.load("res://models/char/rocketbox/Female_Adult_01.glb")
+		var ulib: AnimationLibrary = _ul_res as AnimationLibrary
 		if ulib != null and not ap.has_animation_library("ual"):
 			ap.add_animation_library("ual", ulib)
 			print("HERO_UAL bound clips=", ap.get_animation_list().size())

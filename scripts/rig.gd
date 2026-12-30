@@ -3079,7 +3079,10 @@ func _build_human():
 			human_prefix = "rb/"
 			human_cur = ""
 		if path == HUMAN_MILITARY and not _rb_used and ResourceLoader.exists(MIL_ANIMS):
-			var lib: AnimationLibrary = load(MIL_ANIMS)
+			# ٣٠-١٢ (build): load على .glb بيرجّع PackedScene — الإسناد لـAnimationLibrary
+			# بيرمي «Trying to assign value of type PackedScene» وقت التشغيل. بنحوّل بأمان.
+			var _mil_res: Resource = load(MIL_ANIMS)
+			var lib: AnimationLibrary = _mil_res as AnimationLibrary
 			if lib != null:
 				human_anim.add_animation_library("mil", lib)
 				human_prefix = "mil/"
@@ -3269,7 +3272,8 @@ func _rb_fix_materials(model: Node3D, res_path: String) -> void:
 
 
 func _rebind_lib_to_model(model: Node3D, ap: AnimationPlayer, lib_name: String, res_path: String) -> void:
-	var lib: AnimationLibrary = load(res_path)
+	var _rb_res: Resource = load(res_path)
+	var lib: AnimationLibrary = _rb_res as AnimationLibrary
 	if lib == null:
 		print("REBIND_LIB_MISSING ", res_path)
 		return

@@ -603,7 +603,8 @@ func _build_world() -> void:
 		anim.name = "AnimPlayer"
 		soldier.add_child(anim)
 	if not _hero_is_army and skel0 != null and ResourceLoader.exists("res://models/char/rocketbox/Male_Adult_01.glb"):
-		var ulib: AnimationLibrary = ResourceLoader.load("res://models/char/rocketbox/Male_Adult_02.glb")
+		var _ul_res: Resource = ResourceLoader.load("res://models/char/rocketbox/Male_Adult_02.glb")
+		var ulib: AnimationLibrary = _ul_res as AnimationLibrary
 		if ulib != null and not anim.has_animation_library("ual"):
 			var rel0 := String(soldier.get_path_to(skel0))
 			# 27-12: الكليبات اتعملت على هيكل soldier_animated_v1 — لازم فرق الـrest
