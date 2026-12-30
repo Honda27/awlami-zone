@@ -554,7 +554,11 @@ func tune_ground() -> void:
 		g.set_shader_parameter("scale_w", Vector4(0.16, 0.12, 0.085, 0.16))
 		g.set_shader_parameter("detail_amount", 0.34)
 		g.set_shader_parameter("macro_amount", 0.10)
-		g.set_shader_parameter("sand_gain", 0.70)
+		# ٣٠-١٢ (main): رقم واحد لكل المسارات — الشيدر معرّف 0.82، والـ0.70 هنا كان
+		# بيغيّر سطوع نفس الشيدر حسب المسار من غير سبب مسجّل. بقى 0.82 في الاتنين.
+		g.set_shader_parameter("sand_gain", 0.82)
+		if g.get_shader_parameter("macro_alb") == null:
+			g.set_shader_parameter("macro_blend", 0.0)
 		# ٢٩-١٢ (main ١٠:٣٢): بوابة الكادر — لازم رقم تكستشرات الأرض قبل أي صورة.
 		# لو الرقم صفر، الكادر مش دليل على أي حاجة (البوكس مش بيحمّل تكستشرات).
 		var _tnames: Array = ["grass_alb", "grass_nrm", "dirt_alb", "dirt_nrm", "rock_alb",

@@ -1100,10 +1100,12 @@ func run(g):
 		if _maskG == null or _albG == null:
 			(_gmG as ShaderMaterial).set_shader_parameter("road_on", 0.0)
 		# ٣٠-١٢: نفس المشكلة في طبقة الماكرو: لو macro_alb ناقص، _ml=1 ⇒ ×1.34 تفتيح.
+		# ٣٠-١٢ (main): الحراسة كانت على macro_amount — وده uniform تاني خالص (ضجيج
+		# الماكرو)، فمبارحش الطبقة اللي بتفتّح ×1.323. اللي بيتحرّس بقى macro_blend.
 		var _macG = (_gmG as ShaderMaterial).get_shader_parameter("macro_alb")
 		if _macG == null:
-			(_gmG as ShaderMaterial).set_shader_parameter("macro_amount", 0.0)
-		print("MACRO_GUARD macro_alb=", ("ok" if _macG != null else "null"), " macro_amount_after=", (_gmG as ShaderMaterial).get_shader_parameter("macro_amount"))
+			(_gmG as ShaderMaterial).set_shader_parameter("macro_blend", 0.0)
+		print("MACRO_GUARD macro_alb=", ("ok" if _macG != null else "null"), " macro_blend_after=", (_gmG as ShaderMaterial).get_shader_parameter("macro_blend"))
 		print("ROAD_GUARD mask=", ("ok" if _maskG != null else "null"), " alb=", ("ok" if _albG != null else "null"), " road_on_before=", _onG, " road_on_after=", (_gmG as ShaderMaterial).get_shader_parameter("road_on"))
 	if OS.get_cmdline_user_args().has("--wallprobe"):
 		await _step("wallprobe", _kit_mod.wallprobe)

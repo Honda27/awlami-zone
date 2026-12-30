@@ -27,7 +27,9 @@ uniform float scale_detail = 1.35;
 // فالرمل بيبان مسطّح من ١٨ م. طبقة على ٨٣ م بتدّي تباين على المدى الطويل.
 uniform sampler2D macro_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform float scale_macro = 0.012;
-const float macro_blend = 0.95;
+// ٣٠-١٢: كانت const — فالحراسة عليها كانت مستحيلة (set_shader_parameter على const
+// مابيعملش حاجة). بقت uniform عشان تتقفل لو macro_alb مش مربوط (sampler فاضي = أبيض ⇒ ×1.323).
+uniform float macro_blend = 0.95;
 uniform vec3 tint_grass : source_color = vec3(0.42, 0.52, 0.30);
 uniform vec3 tint_dirt : source_color = vec3(0.48, 0.45, 0.38);
 uniform vec3 tint_rock : source_color = vec3(0.78, 0.78, 0.74);

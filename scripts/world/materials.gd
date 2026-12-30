@@ -119,6 +119,18 @@ func make_materials():
 	# فـ`road_c = أبيض × 1.80` ⇒ الأرض بتقفل أبيض. بنربطهم هنا بنفس مسارات مسار الكوادر.
 	tm.set_shader_parameter("macro_alb", TexL.tex("res://textures/terrain/Ground037_color.jpg"))
 	tm.set_shader_parameter("road_alb", TexL.tex("res://textures/terrain/Asphalt012_color.jpg"))
+	# ٣٠-١٢ (main): الطبقة مقفولة **لأن أصلها مش موجود** — لو macro_alb رجع null
+	# (تكستشر مش مستورد/مش موجود)، sampler فاضي بيرجّع أبيض في جودت ⇒ _ml=1 ⇒
+	# albedo *= 1.323 على الأرض كلها. الحراسة على macro_blend نفسها (مش macro_amount،
+	# وده كان الـuniform الغلط)، والـuniform ده بقى قابل للضبط في الشيدر.
+	if tm.get_shader_parameter("macro_alb") == null:
+		tm.set_shader_parameter("macro_blend", 0.0)
+	print("GROUND_UNIFORMS macro_alb=", ("ok" if tm.get_shader_parameter("macro_alb") != null else "null"),
+		" sand_alb=", ("ok" if tm.get_shader_parameter("sand_alb") != null else "null"),
+		" macro_blend=", tm.get_shader_parameter("macro_blend"),
+		" sand_gain=", tm.get_shader_parameter("sand_gain"),
+		" tint_sand=", tm.get_shader_parameter("tint_sand"),
+		" macro_amount=", tm.get_shader_parameter("macro_amount"))
 	tm.set_shader_parameter("scale_dirt", 0.35)
 	tm.set_shader_parameter("scale_rock", 0.50)
 	tm.set_shader_parameter("scale_sand", 0.50)

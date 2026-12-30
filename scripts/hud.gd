@@ -865,6 +865,8 @@ func hud_panels() -> Array:
 # بدل ما الشاشة تطلع فاضية.
 const KUI := "res://assets/ui/kenney_ui/PNG/"
 var _kt_cache := {}
+# ٣٠-١٢: قياس تعبئة الأزرار — مرة واحدة بس، مش كل فريم.
+var _btn_fill_dbg_done := false
 # 23-12 (بند ٤ — الحقيبة): شاشة محتويات بتفتح من زرار «حقيبة».
 var bag_open := false
 
@@ -2122,6 +2124,18 @@ func _draw():
 			# ٢٩-١٢ (main ٥:٤٦): رجعنا للأصل — الزرار بياخد صورته من Kenney نفسها
 			# (`button_round_depth_flat.png`، ٦٤×٦٤، قرص مليان) مش دايرة مرسومة بالكود.
 			var bt := _kt("Grey/Default/button_round_depth_flat.png")
+			# ٣٠-١٢ (طلب main: «الخلفية المليانة رجعت ولا لأ؟»): الرقم اللي بيحكم على
+			# خلفية الزرار هو اللي بيترسم فعلاً — لا الأيقونة ولا `area=9.0%`.
+			# fill_alpha = شفافية التعبئة اللي بترسم، fill_area_px = مساحة القرص المليان،
+			# bg_texture = هل تكستشر Kenney اتحمّل ولا الكود رجع للرسم القديم،
+			# ring_only = مفيش تعبئة (حلقة بس) — ده اللي مهند شافه بعينه.
+			if OS.get_cmdline_user_args().has("--huddbg") and not _btn_fill_dbg_done:
+				var fa_m: float = 0.80 if bt != null else 0.46
+				print("HUD_BTN name=", String(b[0]), " r=", snappedf(br, 0.1),
+					" bg_texture=", ("kenney" if bt != null else "null"),
+					" fill_alpha=", snappedf(fa_m, 2),
+					" fill_area_px=", int(PI * br * br),
+					" ring_only=", (fa_m < 0.1))
 			if bt != null:
 				draw_texture_rect(bt, Rect2(at - Vector2(br, br), Vector2(br * 2.0, br * 2.0)), false, Color(0.10, 0.11, 0.12, 0.80))
 			else:
@@ -2136,6 +2150,7 @@ func _draw():
 			# 28-12 (مهند): لما يكون في صندوق في المتناول، زرار الالتقاط بيتسمى «افتح».
 			if b[0] == "pickup" and p != null and not p.dead and game != null and game.loot_in_reach(p.global_position) != null:
 				lbl = "افتح"
+			_btn_fill_dbg_done = true
 			var lw: float = _text_size(lbl, 24).x
 			var lfs: float = clampf(24.0 * (btn_r(b) * 2.0 * 0.86) / maxf(lw, 1.0), 12.0, 24.0)
 			_text(at + Vector2(0, lfs * 0.33), lbl, lfs, Color.WHITE, true, 2.4)

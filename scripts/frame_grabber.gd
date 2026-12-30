@@ -90,6 +90,162 @@ func _ready() -> void:
 		OUT = e
 	DirAccess.make_dir_recursive_absolute(OUT)
 
+func _ground_uniforms() -> void:
+	# ٣٠-١٢ (main): الرقم اللي بيحكم على الأرض هو قيم المادة اللي بترسم فعلاً وقت الكادر،
+	# مش اللي مكتوب في الكود. بنلاقي المادة اللي شيدرها terrain.gdshader وبنطبع قيمها.
+	var found := 0
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var m: Material = mi.material_override
+		if m == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			m = mi.get_active_material(0)
+		if m is ShaderMaterial:
+			var sm := m as ShaderMaterial
+			if sm.shader != null and String(sm.shader.resource_path).ends_with("terrain.gdshader"):
+				found += 1
+				if found <= 2:
+					print("GROUND_LIVE mat=", found, " node=", mi.name,
+						" sand_alb=", ("ok" if sm.get_shader_parameter("sand_alb") != null else "null"),
+						" macro_alb=", ("ok" if sm.get_shader_parameter("macro_alb") != null else "null"),
+						" macro_blend=", sm.get_shader_parameter("macro_blend"),
+						" sand_gain=", sm.get_shader_parameter("sand_gain"),
+						" tint_sand=", sm.get_shader_parameter("tint_sand"),
+						" macro_amount=", sm.get_shader_parameter("macro_amount"),
+						" road_on=", sm.get_shader_parameter("road_on"))
+	print("GROUND_LIVE total=", found)
+
+
+func _horizon_y() -> int:
+	# صف الأفق على الشاشة: نقطة بعيدة في نفس ارتفاع الكاميرا، مسقوطة بالكاميرا الحالية.
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return 0
+	var fwd: Vector3 = -cam.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.001:
+		return 0
+	var far_p: Vector3 = cam.global_position + fwd.normalized() * 5000.0
+	far_p.y = cam.global_position.y
+	return int(cam.unproject_position(far_p).y)
+
+
+func _nadir() -> void:
+	# ٣٠-١٢ (main): كاميرا نادير مضبوطة — basis متعامد بالأيدي مش look_at، لأن
+	# look_at مع اتجاه عمودي بالظبط بيدور حوالين نفسه وبيطلّع الكادر مقلوب/عشوائي.
+	# الكاميرا بتبص لتحت (-Z = -Y) و«فوق» الكادر = +Z العالمي، فالصورة مش بتلف.
+	if _player == null or not is_instance_valid(_player):
+		return
+	var wp: Vector3 = (_player as Node3D).global_position
+	var cam := Camera3D.new()
+	var bs := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
+	cam.global_transform = Transform3D(bs, wp + Vector3(0, 60, 0))
+	cam.fov = 60.0
+	cam.far = 3000.0
+	var h := _hud_node()
+	var hud_was := true
+	if h != null and is_instance_valid(h):
+		hud_was = bool((h as CanvasItem).visible)
+		(h as CanvasItem).visible = false
+	get_tree().current_scene.add_child(cam)
+	cam.current = true
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	cam.current = false
+	cam.queue_free()
+	if h != null and is_instance_valid(h):
+		(h as CanvasItem).visible = hud_was
+	if img == null:
+		print("NADIR err=no_image")
+		return
+	var path := "%s/frame_nadir.png" % OUT
+	var err := img.save_png(path)
+	var bytes := -1
+	if err == OK and FileAccess.file_exists(path):
+		bytes = FileAccess.get_file_as_bytes(path).size()
+	var w := img.get_width()
+	var hh := img.get_height()
+	var x0 := int(w * 0.25)
+	var x1 := int(w * 0.75)
+	var y0 := int(hh * 0.25)
+	var y1 := int(hh * 0.75)
+	var n := 0
+	var sum := 0.0
+	var pale := 0
+	var clip := 0
+	for yy in range(y0, y1, 3):
+		for xx in range(x0, x1, 3):
+			var c: Color = img.get_pixel(xx, yy)
+			var v := Vector3(c.r * 255.0, c.g * 255.0, c.b * 255.0)
+			var lum: float = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z
+			var sat: float = maxf(maxf(v.x, v.y), v.z) - minf(minf(v.x, v.y), v.z)
+			n += 1
+			sum += lum
+			if lum > 200.0 and sat < 30.0:
+				pale += 1
+			if v.x > 250.0 and v.y > 250.0 and v.z > 250.0:
+				clip += 1
+	print("NADIR_SAVED bytes=", bytes, " px=", w, "x", hh, " cam_h=60.0 fov=60 basis=ortho_explicit")
+	print("NADIR n=", n, " mean_lum=", snappedf(sum / maxf(float(n), 1.0), 0.1),
+		" pale_pct=", snappedf(100.0 * float(pale) / maxf(float(n), 1.0), 1),
+		" clip250_pct=", snappedf(100.0 * float(clip) / maxf(float(n), 1.0), 1),
+		" rect=central50 step3")
+
+
+func _hud_node() -> Node:
+	if _player == null or not is_instance_valid(_player):
+		return null
+	var g: Node = _player.get("game")
+	if g == null:
+		return null
+	var h: Node = g.get("hud")
+	if h == null or not is_instance_valid(h):
+		return null
+	return h
+
+
+func _hud_pix(img: Image) -> void:
+	# ٣٠-١٢ (طلب main: «الخلفية المليانة رجعت ولا لأ؟»): قياس من البكسلات نفسها،
+	# مش من الكود. لكل زرار: وسط القرص (0.45r) مقابل حلقة بره القرص (1.35r).
+	# لو في خلفية مليانة، الوسط أغمق من بره بفرق واضح. لو حلقة رفيع بس، الفرق ≈ 0.
+	var h := _hud_node()
+	if h == null:
+		print("HUD_PIX err=no_hud_node")
+		return
+	var w := img.get_width()
+	var hh := img.get_height()
+	for b in h.BUTTONS:
+		var id := String(b[0])
+		if not bool(h._btn_live(id, _player)):
+			continue
+		var c: Vector2 = h.btn_pos(b)
+		var r: float = h.btn_r(b)
+		var insum := 0.0
+		var inn := 0
+		for d in [Vector2(0, 0), Vector2(0.45, 0), Vector2(-0.45, 0), Vector2(0, 0.45), Vector2(0, -0.45)]:
+			var px: Vector2 = c + d * r
+			if px.x < 0.0 or px.y < 0.0 or px.x >= float(w) or px.y >= float(hh):
+				continue
+			var col: Color = img.get_pixel(int(px.x), int(px.y))
+			insum += col.get_luminance() * 255.0
+			inn += 1
+		var outsum := 0.0
+		var outn := 0
+		for d in [Vector2(0, -1.35), Vector2(1.35, 0), Vector2(-1.35, 0), Vector2(0, 1.35)]:
+			var px2: Vector2 = c + d * r
+			if px2.x < 0.0 or px2.y < 0.0 or px2.x >= float(w) or px2.y >= float(hh):
+				continue
+			var col2: Color = img.get_pixel(int(px2.x), int(px2.y))
+			outsum += col2.get_luminance() * 255.0
+			outn += 1
+		var inl: float = insum / maxf(float(inn), 1.0)
+		var outl: float = outsum / maxf(float(outn), 1.0)
+		print("HUD_PIX name=", id, " r=", snappedf(r, 0.1),
+			" in_lum=", snappedf(inl, 0.1), " out_lum=", snappedf(outl, 0.1),
+			" delta=", snappedf(inl - outl, 0.1), " n_in=", inn, " n_out=", outn,
+			" filled=", (inl - outl <= -6.0))
+
+
 func _proof(nm: String) -> String:
 	# ٣٠-١٢: كل كادر بيثبت إنه من اللعبة الحقيقية: المشهد + الكوميت + وقت اللعبة.
 	var cs: Node = get_tree().current_scene if get_tree() != null else null
@@ -121,6 +277,8 @@ func _grab(nm: String, air: String) -> void:
 	var sz := -1
 	if err == OK and FileAccess.file_exists(p):
 		sz = FileAccess.get_file_as_bytes(p).size()
+	if nm == "lobby":
+		_hud_pix(img)
 	if nm == "ground" and _player != null and is_instance_valid(_player):
 		# ٣٠-١٢: الرقم اللي بيحكم إذا كان اللاعب تحت الأرض ولا لأ.
 		# الـgame بنجيبه من اللاعب نفسه — current_scene.get("game") رجّع null في الرن اللي فات.
@@ -261,9 +419,14 @@ func _grab(nm: String, air: String) -> void:
 	# ٣٠-١٢ (طلب main): PALE — البكسلات الفاتحة (luminance>200 و sat<30) في مستطيل الأرض.
 	# clip_pct بيعدّ ٢٥٥ بس، فالكثبان الكريمي ~220-240 بتمر منه. ده الرقم اللي بيمسكها.
 	if nm == "ground":
+		# ٣٠-١٢ (main): الرقم من غير n مرفوض، والسماء فوق خط الأفق مش أرض.
+		# خط الأفق بيتقاس من الكاميرا نفسها: نقطة على ٥ كم في نفس ارتفاع العين ⇒
+		# إسقاطها على الشاشة هو صف الأفق. البكسلات تحته بس هي اللي بتتحسب.
+		var _hy: int = _horizon_y()
 		var _pn := 0
 		var _pale := 0
-		for _py in range(245, 311, 2):
+		var _top: int = maxi(245, _hy + 2)
+		for _py in range(_top, 311, 2):
 			for _px in range(310, 761, 2):
 				var _pc: Color = img.get_pixel(_px, _py)
 				var _p8: Vector3 = Vector3(_pc.r * 255.0, _pc.g * 255.0, _pc.b * 255.0)
@@ -272,8 +435,8 @@ func _grab(nm: String, air: String) -> void:
 				_pn += 1
 				if _pl > 200.0 and _psat < 30.0:
 					_pale += 1
-		print("PALE pct=", snappedf(100.0 * float(_pale) / maxf(float(_pn), 1.0), 0.1),
-			" pale_px=", _pale, " of=", _pn, " rule=lum>200 sat<30 rect=x310..760 y245..310 step2")
+		print("PALE n=", _pn, " pale_px=", _pale, " pct=", snappedf(100.0 * float(_pale) / maxf(float(_pn), 1.0), 0.1),
+			" horizon_y=", _hy, " rule=lum>200 sat<30 rect=x310..760 y=", _top, "..310 step2 (تحت الأفق بس)")
 	# ٣٠-١٢ (طلب main): ROADPX — لمعان الأسفلت نفسه، مش الأرض كلها.
 	# شريط في نص الكادر التحتاني، والبكسلات «الرملادية» بس (فرق قنوات < 25) عشان
 	# نستثني الرمل الدافي والمباني البرتقالي.
@@ -301,6 +464,9 @@ func _grab(nm: String, air: String) -> void:
 			" max=", snappedf(_rmax, 0.1), " samples=[", ", ".join(_rp), "]",
 			" rect=x150..470 y235..285 sat<25")
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
+	if nm == "ground":
+		_ground_uniforms()
+		_nadir()
 	if nm == "ground":
 		var _e2: Environment = get_viewport().get_world_3d().environment
 		if _e2 == null:
