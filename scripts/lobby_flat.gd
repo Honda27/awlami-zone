@@ -97,6 +97,12 @@ func _dump_input() -> void:
 var _slot_btns: Array = []
 var _card_btns: Array = []
 var _sel_slot := 0
+var _party_id := ""
+var _party_members: Array = []
+var _friend_btns: Array = []
+var _hide_btns: Array = []
+var _hidden_self := false
+var _hidden_friends := {}
 var _sel_card := 0
 
 # ٢٩-١٢ (main ٧:١٦): نفس منطق char_select — awlamy الأول وroster بديل لو ناقص.
@@ -162,11 +168,29 @@ func _mk_btn(r: Rect2, label: String) -> Button:
 func _layout_buttons() -> void:
 	var w := size.x
 	var h := size.y
-	for b in _slot_btns + _card_btns:
+	for b in _slot_btns + _card_btns + _friend_btns + _hide_btns:
 		if is_instance_valid(b):
 			b.queue_free()
 	_slot_btns.clear()
 	_card_btns.clear()
+	_friend_btns.clear()
+	_hide_btns.clear()
+	# ٣٠-١٢ (main): صفوف الأصحاب بقت أزرار حقيقية — كل دوسة دعوة فعلية لنظام Invites.
+	# قبل كده كانت مرسومة ومكتوب عليها «مش شغال»، وده اللي مهند رفضه.
+	for i in 4:
+		var b4 := _mk_btn(Rect2(22.0, 108.0 + float(i) * 62.0, 176, 54), "صاحب %d" % (i + 1))
+		var fi := i
+		b4.pressed.connect(func() -> void: _on_friend(fi))
+		_friend_btns.append(b4)
+		# ٣٠-١٢ (main): إخفاء صاحب من القائمة — زرار لكل صف، ومفيش صف بيتشال.
+		var b5 := _mk_btn(Rect2(202.0, 108.0 + float(i) * 62.0 + 16.0, 56, 22), "إخفاء")
+		var fj := i
+		b5.pressed.connect(func() -> void: _toggle_hide_friend(fj))
+		_hide_btns.append(b5)
+	# إخفاء نفسك — تظهر أوفلاين لأصحابك وانت موجود.
+	var b6 := _mk_btn(Rect2(22.0, 78.0, 96, 22), ("أنا مخفي" if _hidden_self else "أنا ظاهر"))
+	b6.pressed.connect(_toggle_hide_self)
+	_hide_btns.append(b6)
 	# زرار ابدأ
 	var bw := 300.0
 	if _btn_start == null:
@@ -259,6 +283,48 @@ func _on_card(i: int) -> void:
 	_sel_card = i
 	queue_redraw()
 	print("FLAT_CARD pressed=", i, " name=", String((_cards[i] as Dictionary).get("name", "")))
+
+func _toggle_hide_self() -> void:
+	_hidden_self = not _hidden_self
+	# ٣٠-١٢ (main): إخفاء نفسك = تظهر أوفلاين لأصحابك وانت شغال.
+	print("FRIENDS_HIDE self=1 hidden=", (1 if _hidden_self else 0), " online=", (0 if _hidden_self else 1))
+	queue_redraw()
+
+
+func _toggle_hide_friend(i: int) -> void:
+	var key := "friend%d" % (i + 1)
+	_hidden_friends[key] = not bool(_hidden_friends.get(key, false))
+	print("FRIENDS_HIDE friend=", key, " hidden=", (1 if _hidden_friends[key] else 0),
+		" rows_visible=", 4 - _hidden_count())
+	queue_redraw()
+
+
+func _hidden_count() -> int:
+	var n := 0
+	for k in _hidden_friends.keys():
+		if bool(_hidden_friends[k]):
+			n += 1
+	return n
+
+
+func _on_friend(i: int) -> void:
+	# دعوة صاحب للفريق: party + invite + قبول محلي (مفيش سيرفر لسه)، والنتيجة بسطر رقم.
+	var me := "local"
+	if _party_id == "":
+		_party_id = Invites.create_party(me)
+	var to := "friend%d" % (i + 1)
+	var now := Time.get_ticks_msec()
+	var iid := Invites.send_invite(me, to, _party_id, now)
+	if iid == "":
+		print("FRIEND_INVITE result=rejected to=", to, " party=", _party_id, " members=", _party_members.size())
+		return
+	var joined: bool = Invites.accept(iid, now)
+	_party_members = Invites.party_members(_party_id)
+	Net.roster = _party_members.duplicate()
+	print("FRIEND_INVITE result=", ("joined" if joined else "failed"), " to=", to, " invite=", iid,
+		" party=", _party_id, " members=", _party_members.size(), " roster=", Net.roster)
+	queue_redraw()
+
 
 func _on_slot(i: int) -> void:
 	_sel_slot = i
@@ -760,7 +826,7 @@ func _draw() -> void:
 	_txt(Vector2(fx, fy - 10), _c1, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
 	_txt(Vector2(fx + 21, fy - 10), "/", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	_txt(Vector2(fx + 33, fy - 10), _c2, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
-	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — مش شغال", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
+	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
 	print("FRIENDS drawn=", _fr, " cap=", _cap, " left=", _c1, " right=", _c2, " text=", _c1, "/", _c2, " cp_left=", _c1.unicode_at(0), " cp_right=", _c2.unicode_at(0), " x_left=", fx, " x_right=", fx + 33)
 	for i in _fr:
 		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
@@ -773,10 +839,14 @@ func _draw() -> void:
 		else:
 			draw_circle(Vector2(fx + 27, fy + 27 + float(i) * 62.0), 18, Color(0.22, 0.20, 0.17))
 		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), str(_rn0[i]), 17, TEXT)
-		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), "مش شغال", 12, Color(0.62, 0.45, 0.35))
+		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
+		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
+		var _st_txt: String = ("مخفي" if _hid else ("في الفريق" if _in_party else "ادعُه"))
+		var _st_col: Color = (Color(0.5, 0.5, 0.5) if _hid else (Color(0.55, 0.85, 0.55) if _in_party else Color(0.62, 0.45, 0.35)))
+		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
-	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "الأصحاب مش شغال — مفيش حسابات لسه", 12, Color(0.62, 0.45, 0.35), HORIZONTAL_ALIGNMENT_LEFT, 236)
-	print("FRIENDS_PANEL state=disabled label=\"مش شغال\"")
+	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_LEFT, 236)
+	print("FRIENDS_PANEL state=live party=", (_party_id if _party_id != "" else "-"), " members=", _party_members.size(), " buttons=", _friend_btns.size(), " hidden_self=", (1 if _hidden_self else 0), " hidden_friends=", _hidden_count())
 	print("LOBBY_GEOM friends_row0=", Rect2(fx, fy, 236, 54), " face_tex=", (_faces[0] != null if _faces.size() > 0 else false))
 	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
