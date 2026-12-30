@@ -7,7 +7,8 @@ ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 GODOT="${GODOT_BIN:-/workspace/godot44/Godot_v4.4-stable_linux.x86_64}"
 RUNS="${P0_RUNS:-3}"; SECS="${P0_SECS:-90}"
 OUT="${P0_OUT:-/tmp/p0-logs}"; mkdir -p "$OUT"
-[ -x "$GODOT" ] || { echo "FAIL: godot binary not found at $GODOT"; exit 1; }
+# ٣٠-١٢: محرك مش موجود = ماتقاستش (exit 2) — مش فشل كود ومش PASS.
+[ -x "$GODOT" ] || { echo "NOMEASURE: godot binary not found at $GODOT"; exit 2; }
 fail=0
 for i in $(seq 1 "$RUNS"); do
   LOG="$OUT/p0-run$i.log"

@@ -1,6 +1,10 @@
 {
   "version": 2,
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
+  "_contract_note": "عقد الروستر: الأرقام دي هي اللي gate/anim_check.sh بيقيسها. clips_expected = عدد الأنيميشن في كل ملف شخصية · characters_expected = عدد الشخصيات · min_runtime_clips = أقل عدد كليبات مختلفة لازم تظهر في تشغيل حقيقي.",
+  "clips_expected": 12,
+  "characters_expected": 4,
+  "min_runtime_clips": 3,
   "characters": [
     {
       "n": 1,

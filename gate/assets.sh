@@ -5,8 +5,11 @@ set -u
 ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
 echo "== assets gate: $ROOT"
-missing=$(python3 "$(dirname "$0")/paths.py" "$ROOT")
-if [ -n "$missing" ]; then
+missing=$(python3 "$(dirname "$0")/paths.py" "$ROOT"); prc=$?
+# ٣٠-١٢: لو المساعد نفسه وقع، «مفيش ناقص» مش نتيجة — القياس ماتمّش.
+if [ "$prc" -ne 0 ]; then
+  echo "FAIL: paths.py رجع $prc — القياس ماتمّش (مش معناها إن كل المسارات سليمة)"; fail=1
+elif [ -n "$missing" ]; then
   echo "FAIL: code references res:// paths that do not exist:"
   echo "$missing" | head -40
   fail=1
