@@ -18,6 +18,10 @@
 | water | Godot water shader (MIT) | MIT |
 | sky | Poly Haven HDRIs (polyhaven.com) | CC0 1.0 |
 | fonts | IBM Plex Sans Arabic (OFL) + Noto Sans Arabic (OFL) | SIL OFL 1.1 |
+| egypt-props | Egyptian Boat by anybody (sketchfab.com/3d-models/egyptian-boat-e1fe51efcfaf4c0da17b9ccd505691f5) | CC BY 4.0 — «Egyptian Boat by anybody» |
+| egypt-props | Poly Haven ceramic_pot (polyhaven.com/a/ceramic_pot) | CC0 1.0 |
+| animals | camel_slim.glb + donkey_slim.glb (grab3d، عبر وكيل المصادر) | CC0 1.0 |
+| textures | Poly Haven coast_sand_01 (polyhaven.com/a/coast_sand_01) | CC0 1.0 |
 
 ### Shared audio library
 

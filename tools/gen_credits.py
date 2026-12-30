@@ -61,6 +61,25 @@ def main():
         "note": "٧٣ مؤثر من مصادر CC0، و٦ نداءات معلّق عربي مولّدة تحت شروط Gemini API — مش CC0",
     })
 
+    # ٤) كل عائلة ترخيصها CC BY بيلزمها سطر نسبة معروض (زي موديلات Sketchfab).
+    # قبل كده كانت بتتسجل في families بس، والنسبة الواجبة مكانتش بتظهر في الشاشة.
+    for f in fams:
+        if "CC BY" not in f["license"].upper():
+            continue
+        m = re.search(r"\(([^)]+)\)", f["source"])
+        url = ""
+        if m:
+            u = m.group(1).strip()
+            url = u if u.startswith("http") else ("https://" + u if "." in u else "")
+        title = f["source"].split("(")[0].strip()
+        required.append({
+            "title": title,
+            "detail": f["source"],
+            "license": f["license"],
+            "url": url,
+            "note": "نسبة واجبة: " + title + " — " + f["license"],
+        })
+
     out = {
         "version": 1,
         "generated_from": "ASSET-LICENSES.md",

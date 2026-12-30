@@ -22,6 +22,13 @@
    "license": "CC0 1.0 + شروط Gemini",
    "url": "https://ai.google.dev/gemini-api/terms",
    "note": "٧٣ مؤثر من مصادر CC0، و٦ نداءات معلّق عربي مولّدة تحت شروط Gemini API — مش CC0"
+  },
+  {
+   "title": "Egyptian Boat by anybody",
+   "detail": "Egyptian Boat by anybody (sketchfab.com/3d-models/egyptian-boat-e1fe51efcfaf4c0da17b9ccd505691f5)",
+   "license": "CC BY 4.0 — «Egyptian Boat by anybody»",
+   "url": "https://sketchfab.com/3d-models/egyptian-boat-e1fe51efcfaf4c0da17b9ccd505691f5",
+   "note": "نسبة واجبة: Egyptian Boat by anybody — CC BY 4.0 — «Egyptian Boat by anybody»"
   }
  ],
  "families": [
@@ -104,6 +111,26 @@
    "family": "fonts",
    "source": "IBM Plex Sans Arabic (OFL) + Noto Sans Arabic (OFL)",
    "license": "SIL OFL 1.1"
+  },
+  {
+   "family": "egypt-props",
+   "source": "Egyptian Boat by anybody (sketchfab.com/3d-models/egyptian-boat-e1fe51efcfaf4c0da17b9ccd505691f5)",
+   "license": "CC BY 4.0 — «Egyptian Boat by anybody»"
+  },
+  {
+   "family": "egypt-props",
+   "source": "Poly Haven ceramic_pot (polyhaven.com/a/ceramic_pot)",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "animals",
+   "source": "camel_slim.glb + donkey_slim.glb (grab3d، عبر وكيل المصادر)",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "textures",
+   "source": "Poly Haven coast_sand_01 (polyhaven.com/a/coast_sand_01)",
+   "license": "CC0 1.0"
   },
   {
    "family": "roster",
