@@ -35,7 +35,9 @@ func _process(delta: float) -> void:
 		if _walk_clip == "":
 			_walk_clip = _pick_walk()
 		if _walk_clip != "none":
-			ap.play(_walk_clip)
+			# ٣٠-١٢: عبر البوابة — أي كليب ناقص بيتسجل بالملف والسطر ويفشّل الرن.
+			# ملاحظة ملكية: الملف ده مش من قايمة ملفاتي؛ الباتش للباني وهو يقرر.
+			AnimGate.play(ap, _walk_clip, "civilian.gd:38")
 
 
 func _pick_walk() -> String:
