@@ -329,6 +329,7 @@ func _nadir_shot(tag: String, macro_scale: float) -> void:
 func _img_stats(tag: String, img: Image, x0: int, x1: int, y0: int, y1: int, step: int, extra: String) -> void:
 	var n := 0
 	var sum := 0.0
+	var sum2 := 0.0
 	var pale := 0
 	var bright := 0
 	var clip := 0
@@ -343,6 +344,7 @@ func _img_stats(tag: String, img: Image, x0: int, x1: int, y0: int, y1: int, ste
 			var sat: float = maxf(maxf(v.x, v.y), v.z) - minf(minf(v.x, v.y), v.z)
 			n += 1
 			sum += lum
+			sum2 += lum * lum
 			rs += v.x
 			gs += v.y
 			bs2 += v.z
@@ -353,7 +355,11 @@ func _img_stats(tag: String, img: Image, x0: int, x1: int, y0: int, y1: int, ste
 			if v.x > 250.0 and v.y > 250.0 and v.z > 250.0:
 				clip += 1
 	var dn: float = maxf(float(n), 1.0)
-	print(tag, " n=", n, " mean_lum=", snappedf(sum / dn, 0.1),
+	# ٣٠-١٢ (main): std = التباين. التنبؤ: ٠٫٠٠٤ لازم يرفع الـstd عن ٠٫٠١٢ ويسيب pale_pct
+	# زي ما هو (التوزيع بيتغير، اللون لأ). لو pale_pct اتغير مع الرقم، الفهم غلط.
+	var _mean: float = sum / dn
+	var _var: float = maxf(sum2 / dn - _mean * _mean, 0.0)
+	print(tag, " n=", n, " mean_lum=", snappedf(_mean, 0.1), " std_lum=", snappedf(sqrt(_var), 0.01),
 		" mean_rgb=(", snappedf(rs / dn, 0.1), ",", snappedf(gs / dn, 0.1), ",", snappedf(bs2 / dn, 0.1), ")",
 		" pale_pct=", snappedf(100.0 * float(pale) / dn, 0.01),
 		" BRIGHT_pct=", snappedf(100.0 * float(bright) / dn, 0.01),
