@@ -38,3 +38,23 @@ FRAME_OUT=/tmp/run-out-probe timeout 90 "$G" --path "$PROJ" --rendering-driver o
 echo "PROBE_WALL rc=$?"
 grep -aE 'FRAME_VP|FRAME_PLAN|FRAME_SAVED' "$LOG2" | head -6
 echo "PROBE_FILES $(ls -1 /tmp/run-out-probe/frame_*.png 2>/dev/null | wc -l)"
+
+# ==== بوابة التصريف (٣٠-١٢): اللعبة بتشتغل نصها واللوج فيه Parse Error والرن يقول success.
+# العالم كله اختفى مرة كده والبوابة عدّت. أي خطأ تصريف = الرن فاشل.
+_gate_log() {
+  local f="$1"
+  [ -f "$f" ] || { echo "GATE $f MISSING"; return 1; }
+  local n
+  n=$(grep -acE 'Parse Error|Compilation failed|Failed to load script' "$f" 2>/dev/null)
+  n=${n:-0}
+  echo "GATE_ERRORS file=$f n=$n"
+  if [ "$n" -gt 0 ]; then
+    grep -aE 'Parse Error|Compilation failed|Failed to load script' "$f" | head -5
+    return 1
+  fi
+  return 0
+}
+_gate_log "$LOG" || GATE_RC=1
+[ -f "$LOG2" ] && { _gate_log "$LOG2" || GATE_RC=1; }
+if [ "${GATE_RC:-0}" -ne 0 ]; then echo "GATE FAIL — أخطاء تصريف، الرن مش ناجح"; exit 1; fi
+echo "GATE PASS — صفر أخطاء تصريف"
