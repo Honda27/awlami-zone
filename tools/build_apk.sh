@@ -169,6 +169,39 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   exit 1
 fi
 
+# ---------- ٣-ب) تصدير الويب من نفس الاستيراد ----------
+# قوالب الويب مش بتيجي مع رن: run.yml بيفك `templates/android_*` بس من /tmp/templates.tpz.
+# بنفك قوالب الويب من نفس الملف هنا — من غير أي تعديل على الوركفلو.
+TPL="$HOME/.local/share/godot/export_templates/4.4.stable"
+if [ ! -f "$TPL/web_release.zip" ] && [ -f /tmp/templates.tpz ]; then
+  unzip -oq /tmp/templates.tpz -d /tmp/tpl 'templates/web_*' && cp /tmp/tpl/templates/web_* "$TPL/"
+  echo "WEBTPL installed $(ls "$TPL" | grep -c web)"
+fi
+WEBDIR="$OUT/web"
+rm -rf "$WEBDIR"; mkdir -p "$WEBDIR"
+W0=$(date +%s)
+"$G" --headless --path "$PROJ" --export-release Web "$WEBDIR/index.html" > "$OUT/web.log" 2>&1
+WRC=$?
+echo "WEB_END rc=$WRC total_s=$(( $(date +%s) - W0 ))"
+if [ "$WRC" -ne 0 ] || [ ! -f "$WEBDIR/index.wasm" ]; then
+  echo "WEB ok=false"
+  grep -aiE '^ERROR|failed|no export template' "$OUT/web.log" | grep -viE 'fusion|DPITexture' | head -20
+else
+  WTOT=$(du -sb "$WEBDIR" | awk '{print $1}')
+  echo "WEB ok=true total_bytes=$WTOT files=$(ls "$WEBDIR" | wc -l)"
+  for f in index.html index.js index.wasm index.pck index.audio.worklet.js index.icon.png; do
+    if [ -f "$WEBDIR/$f" ]; then echo "WEBFILE $f $(stat -c%s "$WEBDIR/$f")"; fi
+  done
+fi
+
+# ---------- ٣-ج) فحص الإقلاع: اللعبة بتفتح فعلًا ولا لأ ----------
+B0=$(date +%s)
+timeout 300 "$G" --headless --path "$PROJ" --quit-after 300 > "$OUT/boot.log" 2>&1
+BRC=$?
+BFATAL=$(grep -acE 'SCRIPT ERROR|FATAL|Parse Error' "$OUT/boot.log" 2>/dev/null || true)
+echo "BOOTCHECK rc=$BRC total_s=$(( $(date +%s) - B0 )) fatal=$BFATAL"
+grep -aE 'SCRIPT ERROR|FATAL|Parse Error' "$OUT/boot.log" 2>/dev/null | head -5
+
 # ---------- ٤) إيه اللي جوه الـAPK بالظبط ----------
 unzip -l "$APK" > "$OUT/apk_contents.txt" 2>/dev/null || true
 echo "--- APK by top folder (bytes) ---"
