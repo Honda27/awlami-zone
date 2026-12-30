@@ -77,8 +77,11 @@ MG=$(stat -c%s scripts/main.gd); [ "$MG" -ge 134660 ] || fail "gate-main.gd" "si
 GLB=$(find . -name '*.glb' | wc -l); [ "$GLB" -gt 0 ] || fail "gate-models" "glb=$GLB"
 [ -d textures/pbr ] || fail "gate-textures" "textures/pbr missing"
 [ -f docs/audio-hooks.md ] || fail "gate-audiodoc" "docs/audio-hooks.md missing"
-miss="$(python3 /tmp/path_gate.py "$WT" 2>/dev/null)"
-[ -z "$miss" ] || fail "gate-res-paths" "$(echo "$miss" | head -5 | tr '\n' ' ')"
+# ٣٠-١٢: نفس العيب — /tmp/path_gate.py مش موجود، والخطأ كان بيتكتم بـ2>/dev/null.
+if [ ! -f "$WT/tools/check_refs.py" ]; then
+  fail "gate-res-paths" "tools/check_refs.py missing"
+fi
+python3 "$WT/tools/check_refs.py" "$WT" > /tmp/refs_integrate.log 2>&1 || fail "gate-res-paths" "$(grep -aE '^BROKEN ' /tmp/refs_integrate.log | head -5 | tr '\n' ' ')"
 [ -x gate/export_cover.py ] || [ -f gate/export_cover.py ] || fail "gate-cover" "gate/export_cover.py missing"
 git add -A
 git -c user.email=build@awlami -c user.name=awlami-build commit -q -m "integrate: $(grep -c '^[0-9]' "$MAN") steps from manifest (base ${BASE:0:7})"

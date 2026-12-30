@@ -126,7 +126,7 @@ var zone_center = Vector2.ZERO
 var zone_radius = RADII[0]
 var next_center = Vector2.ZERO
 var zone_stage = 0
-var zone_timer = WAIT_TIME
+var zone_timer = WAIT_TIME  # بيتظبط من جدول النمط بعد _load_zone_cfg()
 var shrinking = false
 var from_center = Vector2.ZERO
 var from_radius = RADII[0]
@@ -2321,6 +2321,9 @@ func _ready():
 		" source=", _src, " ok=", NetConfig.state != "failed")
 	# ٢٩-١٢: إعدادات الدائرة من الملف قبل أي استخدام لـRADII
 	_load_zone_cfg()
+	# ٣٠-١٢ (عيب ١٧): أول تقليص من جدول النمط — الجدول بقى محمّل دلوقتي، مش ٣٠ ث ثابتة.
+	zone_timer = _stage_wait(0)
+	print("ZONE_TIMER_INIT wait0_s=", snappedf(zone_timer, 0.1), " stages=", RADII.size(), " total_s=", ZONE_TOTAL_S)
 	zone_radius = float(RADII[0])
 	from_radius = zone_radius
 	_print_zone_stage()

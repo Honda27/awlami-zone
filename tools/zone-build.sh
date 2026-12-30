@@ -83,13 +83,20 @@ if [ "${SKIP_REPO_GATE:-0}" != "1" ]; then
     echo "REPO_GATE REFUSE: $PROJ is not a git checkout - cannot prove the commit is on GitHub"
     exit 5
   fi
-  MISS=$(python3 /tmp/path_gate.py "$PROJ")
-  if [ -n "$MISS" ]; then
-    echo "REPO_GATE REFUSE: code references res:// paths not in the tree:"
-    echo "$MISS" | head -30
+  # ٣٠-١٢: كان بينادي /tmp/path_gate.py — ملف مش في الشجرة، فبايثون يفشل، الليستة تطلع
+  # فاضية، والسكربت يقول «ok». بوابة بتشهد على لا شيء. بقت بوابة الشجرة الحقيقية.
+  REFS_GATE="$PROJ/tools/check_refs.py"
+  if [ ! -f "$REFS_GATE" ]; then
+    echo "REPO_GATE REFUSE: tools/check_refs.py missing — cannot verify res:// paths"
+    exit 5
+  fi
+  if ! python3 "$REFS_GATE" "$PROJ" > /tmp/refs_gate.log 2>&1; then
+    echo "REPO_GATE REFUSE: broken res:// paths:"
+    grep -aE '^BROKEN |^REFS ' /tmp/refs_gate.log | head -30
     echo "Do not build."
     exit 5
   fi
+  grep -aE '^REFS ' /tmp/refs_gate.log | head -1
   echo "repo gate ok: every res:// file path named in scripts/ exists"
 fi
 mode="${1:-}"; shift || true
