@@ -18,6 +18,10 @@ var _faces: Array = []
 var _txt_log: Array = []
 var _txt_last := -1
 var _mode_icon_n := 0
+# ٣٠-١٢ (عيب ٢١): متجر حقيقي — الأسعار من data/skins.json والشراء من SaveSystem.buy_item.
+var _store_open := false
+var _skins: Array = []
+var _store_btns: Array = []
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
@@ -175,13 +179,14 @@ func _mk_btn(r: Rect2, label: String) -> Button:
 func _layout_buttons() -> void:
 	var w := size.x
 	var h := size.y
-	for b in _slot_btns + _card_btns + _friend_btns + _hide_btns:
+	for b in _slot_btns + _card_btns + _friend_btns + _hide_btns + _store_btns:
 		if is_instance_valid(b):
 			b.queue_free()
 	_slot_btns.clear()
 	_card_btns.clear()
 	_friend_btns.clear()
 	_hide_btns.clear()
+	_store_btns.clear()
 	# ٣٠-١٢ (main): صفوف الأصحاب بقت أزرار حقيقية — كل دوسة دعوة فعلية لنظام Invites.
 	# قبل كده كانت مرسومة ومكتوب عليها «مش شغال»، وده اللي مهند رفضه.
 	for i in 4:
@@ -207,6 +212,19 @@ func _layout_buttons() -> void:
 	var b6 := _mk_btn(Rect2(22.0, 78.0, 96, 22), ("أنا مخفي" if _hidden_self else "أنا ظاهر"))
 	b6.pressed.connect(_toggle_hide_self)
 	_hide_btns.append(b6)
+	# ٣٠-١٢ (عيب ٢١): زرار المتجر — بيفتح قايمة السكنات وأسعارها.
+	var b7 := _mk_btn(Rect2(126.0, 78.0, 96, 22), ("اقفل المتجر" if _store_open else "المتجر"))
+	b7.pressed.connect(_toggle_store)
+	_store_btns.append(b7)
+	if _store_open:
+		for si in mini(_skins.size(), 4):
+			var sk: Dictionary = _skins[si]
+			var nm := String(sk.get("name", "?"))
+			var pr := int(sk.get("price", 0))
+			var bs := _mk_btn(Rect2(430.0, 108.0 + float(si) * 62.0 + 16.0, 150, 22), "%s · %d" % [nm, pr])
+			var idx := si
+			bs.pressed.connect(func() -> void: _on_buy(idx))
+			_store_btns.append(bs)
 	# زرار ابدأ
 	var bw := 300.0
 	if _btn_start == null:
@@ -343,6 +361,26 @@ func _on_friend(i: int) -> void:
 	Net.roster = _party_members.duplicate()
 	print("FRIEND_INVITE result=", ("joined" if joined else "failed"), " to=", to, " invite=", iid,
 		" party=", _party_id, " members=", _party_members.size(), " roster=", Net.roster)
+	queue_redraw()
+
+
+func _toggle_store() -> void:
+	_store_open = not _store_open
+	print("STORE open=", int(_store_open), " items=", _skins.size())
+	_layout_buttons()
+	queue_redraw()
+
+
+func _on_buy(i: int) -> void:
+	if i < 0 or i >= _skins.size():
+		print("WALLET_BUY_UI reject=bad_index idx=", i)
+		return
+	var sk: Dictionary = _skins[i]
+	var id := String(sk.get("name", ""))
+	var price := int(sk.get("price", 0))
+	var ok := SaveSystem.buy_item(id, price)
+	_coins = SaveSystem.coins()
+	print("WALLET_BUY_UI idx=", i, " id=", id, " price=", price, " ok=", int(ok), " coins_after=", _coins)
 	queue_redraw()
 
 
@@ -514,6 +552,7 @@ func _make_viewport() -> void:
 	_load_faces()
 	_load_progress()
 	_load_cards()
+	_load_skins()
 	_load_char()
 
 
@@ -533,6 +572,23 @@ func _ar(x: String) -> String:
 		var i := "0123456789".find(ch)
 		out += "٠١٢٣٤٥٦٧٨٩"[i] if i >= 0 else ch
 	return out
+
+
+func _load_skins() -> void:
+	# ٣٠-١٢ (عيب ٢١): الأسعار من الملف — مفيش سعر مكتوب بالإيد في الكود.
+	var f := FileAccess.open("res://data/skins.json", FileAccess.READ)
+	if f == null:
+		print("STORE skins_missing=res://data/skins.json")
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY or not (d as Dictionary).has("skins"):
+		print("STORE skins_bad_json=1")
+		return
+	_skins = (d as Dictionary)["skins"]
+	var cheapest := 1 << 30
+	for sk in _skins:
+		cheapest = mini(cheapest, int((sk as Dictionary).get("price", 0)))
+	print("STORE_ITEMS n=", _skins.size(), " cheapest=", cheapest, " coins=", _coins)
 
 
 func _load_cards() -> void:
@@ -1012,6 +1068,22 @@ func _draw() -> void:
 		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
 	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_LEFT, 236)
+	# ٣٠-١٢ (عيب ٢١): المتجر — الاسم والسعر من data/skins.json، والمملوك بيتعلّم.
+	if _store_open:
+		_txt(Vector2(430, 96), "المتجر — سكنات", 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 200)
+		var owned_n := 0
+		for si in mini(_skins.size(), 4):
+			var sk: Dictionary = _skins[si]
+			var nm := String(sk.get("name", "?"))
+			var pr := int(sk.get("price", 0))
+			var has_it := SaveSystem.owns(nm)
+			if has_it:
+				owned_n += 1
+			var line := "%s · %d" % [nm, pr]
+			if has_it:
+				line = "%s · مملوك" % nm
+			_txt(Vector2(430, 128 + si * 62), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 200)
+		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
 	print("FRIENDS_PANEL state=live party=", (_party_id if _party_id != "" else "-"), " members=", _party_members.size(), " buttons=", _friend_btns.size(), " hidden_self=", (1 if _hidden_self else 0), " hidden_friends=", _hidden_count(), " held=", (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0))
 	print("LOBBY_GEOM friends_row0=", Rect2(fx, fy, 236, 54), " face_tex=", (_faces[0] != null if _faces.size() > 0 else false))
 	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
