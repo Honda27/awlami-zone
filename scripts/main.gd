@@ -5541,7 +5541,7 @@ func _make_grass():
 # 23-12 (main ١:٣٦): موديل طيارة حقيقي CC0 بدل البديل الهندسي.
 # tevy كان مطلوب (LODs) بس ملفه بـEXT_meshopt_compression وGodot 4.4 مش بيفكّه
 # (import بيرجع valid=false). Mint «Military Cargo Plane» CC0 ١٩٬١٦٨ مثلث بلا إضافات ⇒ بيستورد.
-const PLANE_MODEL := "res://assets/library/plane/mintplane.glb"
+const PLANE_MODEL := "res://assets/library/plane/military-transport-fixed.glb"
 const PLANE_TARGET_LEN := 18.0
 
 func _make_plane_model() -> bool:

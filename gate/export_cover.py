@@ -71,7 +71,7 @@ def main():
         print("UNCOVERED ", p)
     # ٣٠-١٢: فحص أسماء إجباري — أربعة أسماء لازم يكون لها ملف مستورد جوه الـAPK.
     # ده اللي بيمنع APK «نضيف» بيعدّي البوابة وهو فاضي من الموديلات.
-    REQUIRED = [("plane", "mintplane"), ("character", "Awlamy_Aqab"),
+    REQUIRED = [("plane", "military-transport-fixed"), ("character", "Awlamy_Aqab"),
                 ("palm", "tree_palmTall"), ("weapon", "modern_tactical_carbine")]
     missing_named = []
     for label, needle in REQUIRED:
