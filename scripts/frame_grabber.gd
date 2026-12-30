@@ -188,6 +188,63 @@ func _ground_uniforms() -> void:
 						" macro_amount=", sm.get_shader_parameter("macro_amount"),
 						" road_on=", sm.get_shader_parameter("road_on"))
 	print("GROUND_LIVE total=", found)
+	# ٣٠-١٢ (main): الشيدر مش بيطبع، فبنعيد نفس معادلته بالظبط في GDScript على نفس
+	# التكستشرات ونفس الـuniforms ونفس نقطة الأرض تحت اللاعب. المصدر مكتوب في السطر
+	# (src=gdscript_replica) — ده مش قياس من جوه الشيدر، ده نفس الحساب من بره.
+	if _player == null or not is_instance_valid(_player):
+		return
+	for n2 in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi2 := n2 as MeshInstance3D
+		var m2: Material = mi2.material_override
+		if m2 == null and mi2.mesh != null and mi2.mesh.get_surface_count() > 0:
+			m2 = mi2.get_active_material(0)
+		if not (m2 is ShaderMaterial):
+			continue
+		var sm2 := m2 as ShaderMaterial
+		if sm2.shader == null or not String(sm2.shader.resource_path).ends_with("terrain.gdshader"):
+			continue
+		var sa = sm2.get_shader_parameter("sand_alb")
+		var da = sm2.get_shader_parameter("dirt_alb")
+		var ma = sm2.get_shader_parameter("macro_alb")
+		if not (sa is Texture2D) or not (ma is Texture2D):
+			print("GROUND_ALBEDO_FULL err=sand_or_macro_missing")
+			return
+		var wp: Vector3 = (_player as Node3D).global_position
+		var s_sand: float = float(sm2.get_shader_parameter("scale_sand")) if sm2.get_shader_parameter("scale_sand") != null else 0.20
+		var s_dirt: float = float(sm2.get_shader_parameter("scale_dirt")) if sm2.get_shader_parameter("scale_dirt") != null else 0.13
+		var s_macro: float = float(sm2.get_shader_parameter("scale_macro")) if sm2.get_shader_parameter("scale_macro") != null else 0.012
+		var t_sand: Color = sm2.get_shader_parameter("tint_sand") if sm2.get_shader_parameter("tint_sand") != null else Color(0.46, 0.44, 0.36)
+		var gain: float = float(sm2.get_shader_parameter("sand_gain")) if sm2.get_shader_parameter("sand_gain") != null else 0.82
+		var mblend: float = float(sm2.get_shader_parameter("macro_blend")) if sm2.get_shader_parameter("macro_blend") != null else 0.95
+		var cs: Color = _tex_sample(sa as Texture2D, Vector2(wp.x, wp.z) * s_sand)
+		var cd: Color = _tex_sample(da as Texture2D, Vector2(wp.x, wp.z) * s_dirt) if da is Texture2D else Color(0, 0, 0, 1)
+		var cm: Color = _tex_sample(ma as Texture2D, Vector2(wp.x, wp.z) * s_macro)
+		var ml: float = 0.299 * cm.r + 0.587 * cm.g + 0.114 * cm.b
+		var fac: float = lerpf(1.0, 0.72 + 0.62 * ml, mblend)
+		var sand_lin: Vector3 = Vector3(cs.r * t_sand.r * gain, cs.g * t_sand.g * gain, cs.b * t_sand.b * gain)
+		print("GROUND_ALBEDO_FULL src=gdscript_replica node=", mi2.name,
+			" sand_alb_sample=(", snappedf(cs.r * 255.0, 0.1), ",", snappedf(cs.g * 255.0, 0.1), ",", snappedf(cs.b * 255.0, 0.1), ")",
+			" dirt_alb_sample=(", snappedf(cd.r * 255.0, 0.1), ",", snappedf(cd.g * 255.0, 0.1), ",", snappedf(cd.b * 255.0, 0.1), ")",
+			" _ml=", snappedf(ml, 0.001),
+			" tint_sand=(", snappedf(t_sand.r, 0.01), ",", snappedf(t_sand.g, 0.01), ",", snappedf(t_sand.b, 0.01), ")",
+			" sand_gain=", snappedf(gain, 0.01), " macro_blend=", snappedf(mblend, 0.01), " factor=", snappedf(fac, 0.001),
+			" albedo_before=(", snappedf(sand_lin.x, 0.001), ",", snappedf(sand_lin.y, 0.001), ",", snappedf(sand_lin.z, 0.001), ")",
+			" albedo_final=(", snappedf(sand_lin.x * fac, 0.001), ",", snappedf(sand_lin.y * fac, 0.001), ",", snappedf(sand_lin.z * fac, 0.001), ")",
+			" wpos=", wp.snapped(Vector3(1, 1, 1)))
+		return
+
+
+func _tex_sample(t: Texture2D, uv: Vector2) -> Color:
+	var im: Image = t.get_image()
+	if im == null:
+		return Color(0, 0, 0, 1)
+	var w := im.get_width()
+	var h := im.get_height()
+	if w <= 0 or h <= 0:
+		return Color(0, 0, 0, 1)
+	var x: int = int(posmod(uv.x * float(w), float(w)))
+	var y: int = int(posmod(uv.y * float(h), float(h)))
+	return im.get_pixel(x, y)
 
 
 func _horizon_y() -> int:
