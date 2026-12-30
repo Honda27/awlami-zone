@@ -1719,6 +1719,10 @@ void fragment() {
 """
 	var leaf_mat := ShaderMaterial.new()
 	leaf_mat.shader = _sway
+	# ٣٠-١٢ (build ٠٧:٣٤): التصريح كان تحت الاستخدام بسطرين ⇒ Parse Error: Identifier "cbase"
+	# not declared ⇒ scenery.gd مش بيتصرّف ⇒ بناء العالم بيموت عند النخل. اتنقل فوق الاستخدام.
+	var cbase := Color(0.40, 0.52, 0.26)
+	var ctip := Color(0.22, 0.32, 0.15)
 	# ٣٠-١٢: تشخيص — اللون الفعلي اللي الشيدر بيستخدمه، وهل الشيدر اتزرع أصلًا.
 	# ٣٠-١٢: القياس طلع base=<null> — اليونيفورم مش متحدد، فالشيدر بياخد الافتراضي.
 	# بنحدده صريح عشان الرقم يبقى معروف ومقيس مش افتراضي.
@@ -1739,8 +1743,6 @@ void fragment() {
 	var fseg := 6
 	var flen := 2.8
 	var fdrop := 1.15
-	var cbase := Color(0.40, 0.52, 0.26)
-	var ctip := Color(0.22, 0.32, 0.15)
 	for sgi in fseg:
 		var t0: float = float(sgi) / float(fseg)
 		var t1: float = float(sgi + 1) / float(fseg)
