@@ -614,7 +614,11 @@ func _zone_rects(vp: Vector2) -> Array:
 	var z: Array = []
 	z.append((_map_rect() as Rect2).grow(8.0))
 	z.append(Rect2(Vector2(8.0, vp.y - 64.0), Vector2(vp.x * 0.45, 28.0)).grow(8.0))
-	z.append((_ammo_rect() as Rect2).grow(8.0))
+	# ٣٠-١٢ (قياس HUD_OVERLAP ammo x sprint/switch/more): كان بيحجز `_ammo_rect()` —
+	# لوحة ٤٥٠ عرض وy=257 — بينما الشريط المرسوم فعلًا هو `_ammo_rect_cache` بعرض
+	# الشاشة كله وy=288..366. فالزرار اللي بيقع يمين الشريط (x>470) مكانش بيلاقي
+	# منطقة محجوزة هناك وبيتحط جوه الشريط. بقى بيحجز الشريط بعرض الشاشة زي ما بيترسم.
+	z.append(Rect2(Vector2(0.0, vp.y - 78.0), Vector2(vp.x, 78.0)).grow(8.0))
 	z.append(Rect2(Vector2(0.0, vp.y * 0.55), Vector2(vp.x * 0.38, vp.y * 0.45)).grow(8.0))
 	return z
 
