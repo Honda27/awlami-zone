@@ -1909,16 +1909,32 @@ func _draw():
 					mind = gap
 					mind_ids = String(b1[0]) + "-" + String(b2[0])
 		var hits := 0
-		var prs: Array = [["info", _info_panel], ["circle", _circle_rect], ["hp", Rect2(_ammo_rect().position.x + 22, _hp_bar_y(), 250.0, 30.0)], ["map", _map_rect()], ["ammo", Rect2(0, size.y - 78.0, size.x, 78.0)]]
+		# ٣٠-١٢ (كادر 844×390، HUDGATE pairs=146 على زوج واحد): العدّاد كان بيقارن
+		# مستطيلات الأزرار، ودواير نصف قطرها ٣١ ومراكزها ٧٤ بعيد مش بتتقاطع لكن
+		# مستطيليها بيتقاطعوا في الركن ⇒ تراكب وهمي ٤ بكسل. الزرار زرار دايرة،
+		# فالمقارنة بينهم بقت بالمسافة (r1+r2) زي ما الرسم بيعمل. اللوحات مستطيلات فعلاً.
+		var prs: Array = [["info", _info_panel, 0.0], ["circle", _circle_rect, 0.0], ["hp", Rect2(_ammo_rect().position.x + 22, _hp_bar_y(), 250.0, 30.0), 0.0], ["map", _map_rect(), 0.0], ["ammo", Rect2(0, size.y - 78.0, size.x, 78.0), 0.0]]
 		for lr in live_rects:
-			prs.append(lr)
+			prs.append([lr[0], lr[1], (lr[1] as Rect2).size.x * 0.5])
 		for i1 in prs.size():
 			for i2 in range(i1 + 1, prs.size()):
 				var ra: Rect2 = prs[i1][1]
 				var rb: Rect2 = prs[i2][1]
-				if ra.size.x > 0.0 and rb.size.x > 0.0 and ra.intersects(rb):
+				if ra.size.x <= 0.0 or rb.size.x <= 0.0:
+					continue
+				var radu: float = float(prs[i1][2])
+				var rbdu: float = float(prs[i2][2])
+				if radu > 0.0 and rbdu > 0.0:
+					var dd: float = ra.get_center().distance_to(rb.get_center())
+					if dd < radu + rbdu:
+						hits += 1
+						print("HUD_OVERLAP ", prs[i1][0], " x ", prs[i2][0], " circle_gap=", snappedf(dd - radu - rbdu, 0.1), " ", ra, " ", rb)
+				elif ra.intersects(rb):
 					hits += 1
-					print("HUD_OVERLAP ", prs[i1][0], " x ", prs[i2][0], " ", ra, " ", rb)
+					var _ov2 := ra.intersection(rb)
+					var _oa2: float = maxf(_ov2.size.x, 0.0) * maxf(_ov2.size.y, 0.0)
+					var _ma2: float = minf(ra.size.x * ra.size.y, rb.size.x * rb.size.y)
+					print("HUD_OVERLAP ", prs[i1][0], " x ", prs[i2][0], " cov=", snappedf(100.0 * _oa2 / maxf(_ma2, 1.0), 0.1), "% ", ra, " ", rb)
 		print("HUDDBG buttons live=", live5, " area=", snappedf(tot5, 0), " of_canvas=", snappedf(tot5 / maxf(size.x * size.y, 1.0) * 100.0, 1), "% min_gap_px=", snappedf(mind, 0.1), " pair=", mind_ids, " overlaps=", hits, " canvas=", size)
 		var rr := [["info", _info_panel], ["zone", zr], ["ammo", _ammo_rect_cache]]
 		for i5 in range(rr.size()):

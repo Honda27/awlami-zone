@@ -70,7 +70,8 @@ _hud_gate() {
   local f="$1" tag="$2"
   [ -f "$f" ] || { echo "HUDGATE tag=$tag log_missing"; return 1; }
   local pairs btn
-  pairs=$(grep -acE 'HUD_OVERLAP .* x .*' "$f" 2>/dev/null); pairs=${pairs:-0}
+  # عدد الأزواج **المختلفة** مش عدد السطور — الزوج الواحد بيتطبع كل فريم.
+  pairs=$(grep -aoE 'HUD_OVERLAP [^ ]+ x [^ ]+' "$f" 2>/dev/null | sort -u | wc -l); pairs=${pairs:-0}
   btn=$(grep -aoE 'overlaps=[0-9]+' "$f" 2>/dev/null | tail -1 | cut -d= -f2); btn=${btn:-0}
   echo "HUDGATE tag=$tag pairs=$pairs btn_overlaps=$btn"
   if [ "$pairs" -gt 0 ] || [ "$btn" -gt 0 ]; then
