@@ -1,4 +1,8 @@
+
 extends CharacterBody3D
+
+# ٣٠-١٢: أي باقي تايمر أصغر من ملّي ثانية بيتعامل كإنه خلص.
+const FIRE_EPS := 0.001
 const DiagLog = preload("res://scripts/diag_log.gd")
 const TexL = preload("res://scripts/tex_load.gd")
 
@@ -542,8 +546,15 @@ func tick_weapon(delta: float):
 	tick_recoil(delta)
 	tick_revive(delta)
 	cooldown = GameClock.remaining_s(_cooldown_until_ms)
+	# ٣٠-١٢ (main): باقي الميكروثانية بيتقرأ كـ0.0 في اللوج ويمنع الطلقة —
+	# نفس اللي شفناه في FIRE_REJECT cd=0.0. أي باقي أصغر من ملّي ثانية = خلص.
+	if cooldown < FIRE_EPS:
+		cooldown = 0.0
+		_cooldown_until_ms = 0
 	if reload_left > 0.0:
 		reload_left = GameClock.remaining_s(_reload_until_ms)
+		if reload_left < FIRE_EPS:
+			reload_left = 0.0
 		if reload_left <= 0.0:
 			_reload_until_ms = 0
 			var take = min(WEAPONS[weapon]["mag"] - clips[weapon], reserve[weapon])
@@ -558,9 +569,10 @@ func tick_weapon(delta: float):
 func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 	# بند ٢١: نبضة قصيرة مع كل طلقة — أقوى مع القناصة.
 	_buzz(18 if weapon != "sniper" else 40, "fire")
-	if dead or air != "ground" or cooldown > 0.0 or reload_left > 0.0:
+	if dead or air != "ground" or cooldown > FIRE_EPS or reload_left > FIRE_EPS:
 		# ٢٤-١٢: قياس سبب رفض الطلقة — بدل التخمين.
-		print("FIRE_REJECT air=", air, " dead=", dead, " cd=", snappedf(cooldown, 0.01), " reload=", snappedf(reload_left, 0.01))
+		# ٣٠-١٢: بأربع خانات عشرية — عشان الباقي الصغير يبان مش يتقري 0.0.
+		print("FIRE_REJECT air=", air, " dead=", dead, " cd=%.4f" % cooldown, " reload=%.4f" % reload_left)
 		return false
 	if clips[weapon] <= 0:
 		if self == game.player:
