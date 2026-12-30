@@ -28,6 +28,18 @@ grep -aE 'LOOT_RENDER |LOOT_ ' "$LOG" | tail -3
 grep -aE 'SANDCLIP |FOG |GROUNDHIT |GROUNDPX |TERRAIN |WORLDCOUNT |CHUNKINFO |CHUNK at |WORLD_BUILD |SITE |FRAME_PLAN|FRAME_DONE|FRAME_SAVED|FRAME_TICK|FRAME_VP|FRAME_GROUND_T0|FRAME_GROUND_Y|PALM_MAT|GFX ' "$LOG" | head -30
 grep -aE 'WARNBOX |HUDDBG |HUD_OVERLAP' "$LOG" | head -25
 grep -aE 'USER_ARGS|AUTO_START|AUTOSTART|PLANE |PLAYER air=|SFX_BANK_LOAD|SFX_MISSING_TOTAL|PERF fps=' "$LOG" | head -24
+# ٣٠-١٢ (طلب main): «Animation not found» بتاعة المحرك مش بتحمل اسم الملف — بنطبع
+# العدّاد + أول ٣ سطور قبلها و٣ بعدها، عشان السطر اللي قبلها ينسبها لملف.
+ANIM_N=$(grep -ac "Animation not found" "$LOG" 2>/dev/null); ANIM_N=${ANIM_N:-0}
+echo "ANIMERR total=$ANIM_N"
+if [ "$ANIM_N" -gt 0 ]; then
+  FIRST=$(grep -an "Animation not found" "$LOG" | head -1 | cut -d: -f1)
+  FROM=$((FIRST-3)); [ "$FROM" -lt 1 ] && FROM=1
+  TO=$((FIRST+3))
+  echo "ANIMERR ctx first_line=$FIRST range=$FROM..$TO"
+  sed -n "${FROM},${TO}p" "$LOG" | cut -c1-240
+  echo "ANIMERR clips=[$(grep -aoE 'Animation not found[^\"]*' "$LOG" | sort -u | head -5 | tr '\n' ' ')]"
+fi
 echo "LOG_LINES $(wc -l < "$LOG" 2>/dev/null || echo 0)"
 echo "== files =="
 for f in lobby plane chute ground; do
