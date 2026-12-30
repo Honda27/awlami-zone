@@ -78,13 +78,13 @@ func _grab(nm: String, air: String) -> void:
 		sz = FileAccess.get_file_as_bytes(p).size()
 	if nm == "ground" and _player != null and is_instance_valid(_player):
 		# ٣٠-١٢: الرقم اللي بيحكم إذا كان اللاعب تحت الأرض ولا لأ.
-		var _g = null
-		var _cs := get_tree().current_scene
-		if _cs != null:
-			_g = _cs.get("game")
-		if _g != null:
+		# الـgame بنجيبه من اللاعب نفسه — current_scene.get("game") رجّع null في الرن اللي فات.
+		var _g = _player.get("game")
+		if true:
 			var _pos: Vector3 = _player.global_position
-			var _h: float = _g.height_at(_pos.x, _pos.z)
+			var _h: float = -9999.0
+			if _g != null:
+				_h = _g.height_at(_pos.x, _pos.z)
 			var _cam := get_viewport().get_camera_3d()
 			var _pitch := 0.0
 			if _cam != null:
