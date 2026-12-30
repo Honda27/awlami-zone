@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/sky_day.hdr-3f0872e80b39b4191fd0d77f2af4a892.
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

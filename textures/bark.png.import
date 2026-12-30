@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/bark.png-9dc813b30796d3e6c3654934526d13bb.cte
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/sky_day_kloofendal_48d_partly_cloudy_2k.hdr-e
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/Rough_1k.jpg-46ddba32d260f50d35516a3b52b51d2c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
