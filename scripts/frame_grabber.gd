@@ -261,12 +261,35 @@ func _horizon_y() -> int:
 	return int(cam.unproject_position(far_p).y)
 
 
+func _terrain_mat() -> ShaderMaterial:
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var m: Material = mi.material_override
+		if m == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			m = mi.get_active_material(0)
+		if m is ShaderMaterial:
+			var sm := m as ShaderMaterial
+			if sm.shader != null and String(sm.shader.resource_path).ends_with("terrain.gdshader"):
+				return sm
+	return null
+
+
 func _nadir() -> void:
-	# ٣٠-١٢ (main): كاميرا نادير مضبوطة — basis متعامد بالأيدي مش look_at، لأن
-	# look_at مع اتجاه عمودي بالظبط بيدور حوالين نفسه وبيطلّع الكادر مقلوب/عشوائي.
-	# الكاميرا بتبص لتحت (-Z = -Y) و«فوق» الكادر = +Z العالمي، فالصورة مش بتلف.
+	# ٣٠-١٢ (main): كاميرا نادير مضبوطة — basis متعامد بالأيدي مش look_at.
+	# وتجربة مقياس الماكرو: نفس الكاميرا ونفس اللحظة، الفرق الوحيد `scale_macro`.
+	await _nadir_shot("NADIR", -1.0)
+	await _nadir_shot("NADIR2", 0.002)
+
+
+func _nadir_shot(tag: String, macro_scale: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
+	var sm := _terrain_mat()
+	var prev := -1.0
+	if sm != null and macro_scale > 0.0:
+		var cur = sm.get_shader_parameter("scale_macro")
+		prev = float(cur) if cur != null else 0.012
+		sm.set_shader_parameter("scale_macro", macro_scale)
 	var wp: Vector3 = (_player as Node3D).global_position
 	var cam := Camera3D.new()
 	var bs := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -287,41 +310,54 @@ func _nadir() -> void:
 	cam.queue_free()
 	if h != null and is_instance_valid(h):
 		(h as CanvasItem).visible = hud_was
+	if sm != null and macro_scale > 0.0:
+		sm.set_shader_parameter("scale_macro", prev)
 	if img == null:
-		print("NADIR err=no_image")
+		print(tag, " err=no_image")
 		return
-	var path := "%s/frame_nadir.png" % OUT
+	var path := "%s/frame_%s.png" % [OUT, tag.to_lower()]
 	var err := img.save_png(path)
 	var bytes := -1
 	if err == OK and FileAccess.file_exists(path):
 		bytes = FileAccess.get_file_as_bytes(path).size()
 	var w := img.get_width()
 	var hh := img.get_height()
-	var x0 := int(w * 0.25)
-	var x1 := int(w * 0.75)
-	var y0 := int(hh * 0.25)
-	var y1 := int(hh * 0.75)
+	_img_stats(tag, img, int(w * 0.25), int(w * 0.75), int(hh * 0.25), int(hh * 0.75), 3,
+		" bytes=" + str(bytes) + " px=" + str(w) + "x" + str(hh) + " cam_h=60.0 fov=60 scale_macro=" + str(macro_scale) + " rect=central50 step3")
+
+
+func _img_stats(tag: String, img: Image, x0: int, x1: int, y0: int, y1: int, step: int, extra: String) -> void:
 	var n := 0
 	var sum := 0.0
 	var pale := 0
+	var bright := 0
 	var clip := 0
-	for yy in range(y0, y1, 3):
-		for xx in range(x0, x1, 3):
+	var rs := 0.0
+	var gs := 0.0
+	var bs2 := 0.0
+	for yy in range(y0, y1, step):
+		for xx in range(x0, x1, step):
 			var c: Color = img.get_pixel(xx, yy)
 			var v := Vector3(c.r * 255.0, c.g * 255.0, c.b * 255.0)
 			var lum: float = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z
 			var sat: float = maxf(maxf(v.x, v.y), v.z) - minf(minf(v.x, v.y), v.z)
 			n += 1
 			sum += lum
+			rs += v.x
+			gs += v.y
+			bs2 += v.z
 			if lum > 200.0 and sat < 30.0:
 				pale += 1
+			if lum > 195.0:
+				bright += 1
 			if v.x > 250.0 and v.y > 250.0 and v.z > 250.0:
 				clip += 1
-	print("NADIR_SAVED bytes=", bytes, " px=", w, "x", hh, " cam_h=60.0 fov=60 basis=ortho_explicit")
-	print("NADIR n=", n, " mean_lum=", snappedf(sum / maxf(float(n), 1.0), 0.1),
-		" pale_pct=", snappedf(100.0 * float(pale) / maxf(float(n), 1.0), 1),
-		" clip250_pct=", snappedf(100.0 * float(clip) / maxf(float(n), 1.0), 1),
-		" rect=central50 step3")
+	var dn: float = maxf(float(n), 1.0)
+	print(tag, " n=", n, " mean_lum=", snappedf(sum / dn, 0.1),
+		" mean_rgb=(", snappedf(rs / dn, 0.1), ",", snappedf(gs / dn, 0.1), ",", snappedf(bs2 / dn, 0.1), ")",
+		" pale_pct=", snappedf(100.0 * float(pale) / dn, 0.01),
+		" BRIGHT_pct=", snappedf(100.0 * float(bright) / dn, 0.01),
+		" clip250_pct=", snappedf(100.0 * float(clip) / dn, 0.01), extra)
 
 
 func _hud_node() -> Node:
@@ -572,8 +608,11 @@ func _grab(nm: String, air: String) -> void:
 				_pn += 1
 				if _pl > 200.0 and _psat < 30.0:
 					_pale += 1
-		print("PALE n=", _pn, " pale_px=", _pale, " pct=", snappedf(100.0 * float(_pale) / maxf(float(_pn), 1.0), 0.1),
+		print("PALE n=", _pn, " pale_px=", _pale, " pct=", snappedf(100.0 * float(_pale) / maxf(float(_pn), 1.0), 0.01),
 			" horizon_y=", _hy, " rule=lum>200 sat<30 rect=x310..760 y=", _top, "..310 step2 (تحت الأفق بس)")
+		# ٣٠-١٢ (main): PALE بيطلب تشبع <30، ورمل الصحرا تشبعه ~٧١ — فالعدّاد عمره ما
+		# هيشتغل على أرض فاتحة. BRIGHT = سطوع بس، من غير شرط التشبع. بيقاس الأول.
+		_img_stats("BRIGHT", img, 310, 761, _top, 311, 2, " rule=lum>195 rect=x310..760 y=" + str(_top) + "..310 step2 (تحت الأفق)")
 	# ٣٠-١٢ (طلب main): ROADPX — لمعان الأسفلت نفسه، مش الأرض كلها.
 	# شريط في نص الكادر التحتاني، والبكسلات «الرملادية» بس (فرق قنوات < 25) عشان
 	# نستثني الرمل الدافي والمباني البرتقالي.
