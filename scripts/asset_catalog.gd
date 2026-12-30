@@ -83,9 +83,9 @@ const GROUPS := {
 	"weapons_polyy": {
 		"role": "weapon",
 		"models": [
-			"res://models/full/bolt_action_sniper_rifle.glb",
-			"res://models/full/compact_polymer_pistol.glb",
-			"res://models/full/pump_action_shotgun.glb",
+			"res://guns_polyy/full/bolt_action_sniper_rifle.glb",
+			"res://guns_polyy/full/compact_polymer_pistol.glb",
+			"res://guns_polyy/full/pump_action_shotgun.glb",
 		],
 		"textures": [
 			"res://guns_polyy/full/belt_fed_light_machine_gun_0.png",
