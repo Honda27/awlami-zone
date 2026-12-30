@@ -152,6 +152,15 @@ func _grab(nm: String, air: String) -> void:
 						"..", snappedf((_nd as GeometryInstance3D).visibility_range_end, 0.1),
 						" in_frustum=", (_cam != null and _cam.is_position_in_frustum((_nd as Node3D).global_position)),
 						" aabb_in=", (_cam != null and (_nd as GeometryInstance3D).get_aabb().has_point(Vector3.ZERO) == false))
+	# ٣٠-١٢ (طلب main): لون الأرض نفسه — ٣ بكسلات من النص التحتاني. قبل/بعد باتش الألوان.
+	if nm == "ground":
+		var _p1: Color = img.get_pixel(120, 330)
+		var _p2: Color = img.get_pixel(422, 352)
+		var _p3: Color = img.get_pixel(700, 330)
+		print("GROUNDPX p1=%d,%d,%d p2=%d,%d,%d p3=%d,%d,%d" % [
+			int(_p1.r * 255.0), int(_p1.g * 255.0), int(_p1.b * 255.0),
+			int(_p2.r * 255.0), int(_p2.g * 255.0), int(_p2.b * 255.0),
+			int(_p3.r * 255.0), int(_p3.g * 255.0), int(_p3.b * 255.0)])
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
