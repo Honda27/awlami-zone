@@ -10,6 +10,8 @@ OGG=$(ls "$PROJ/.godot/imported" 2>/dev/null | grep -c oggvorbisstr || true)
 SCN=$(ls "$PROJ/.godot/imported" 2>/dev/null | grep -c '\.scn$' || true)
 echo "IMPORT_CHECK oggvorbisstr=$OGG scenes=$SCN"
 [ "${OGG:-0}" -gt 0 ] && [ "${SCN:-0}" -gt 0 ] || { echo "IMPORT_CHECK FAIL — شجرة مش مستوردة"; exit 1; }
+# ٣٠-١٢: عدّاد التكستشرات — في وضع القياس تحذير مش فشل (البوابة الصارمة في zone-build.sh).
+python3 "$PROJ/tools/texchk.py" "$PROJ" --warn 2>/dev/null | head -2 || true
 Xvfb "$DISP" -screen 0 1280x720x24 >/tmp/xvfb.log 2>&1 &
 XPID=$!
 sleep 2

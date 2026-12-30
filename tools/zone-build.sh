@@ -137,6 +137,10 @@ apk)
   # Without it Godot 4.4 fails with "configuration errors:" and an EMPTY error list. Measured 26 Dec 2026.
   # ٢٦-١٢ (main ١٠:٢٥): استيراد قبل التصدير — من غيره بنك الصوت بيطلع clips=0 missing=21
   timeout 300 $G --headless --path "$PROJ" --import 2>&1 | grep -aiE 'SFX_BANK|ERROR: Failed' | head -3 || true
+  # ٣٠-١٢ (main): بوابة التكستشرات — ٢٠١ ملف .import بيطلب s3tc.ctex والكاش كان ناقصه،
+  # فالمادة كانت بتترسم لون فلات. أي null في اللعبة = الرن فاشل (مش تحذير).
+  echo "== TEXCHK"
+  python3 "$PROJ/tools/texchk.py" "$PROJ" || exit 1
   # ٢٦-١٢: الـgltf المستورد مش بيتولد headless — بنبنيه بGLTFDocument قبل التصدير
   if [ -f "$PROJ/tools/import_gltf.gd" ]; then
     timeout 120 $G --headless --path "$PROJ" --script tools/import_gltf.gd 2>&1 | grep -aE 'MOONROCK'
