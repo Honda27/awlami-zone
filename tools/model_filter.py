@@ -76,21 +76,21 @@ def main():
     s, lib_changed = _rewrite_wild(s, 'assets/library/*,assets/library/*/*,assets/library/*/*/*', 'assets/library', 'library')
     s, au_changed = _rewrite_wild(s, 'addons-unused/*', 'addons-unused', 'addons_unused')
     lib_changed = lib_changed or au_changed
-    if 'models/*' in s:
-        # شيل `models/*` من كل فلتر واستبدلها بقايمة اللي مش مستخدم
-        s = s.replace('models/*,', '')
-        extra = ','.join(unused)
-        def fix(m):
-            inner = m.group(1)
-            return 'exclude_filter="' + (inner + (',' + extra if inner else extra)) + '"'
-        s = re.sub(r'exclude_filter="([^"]*)"', fix, s)
+    # ٣٠-١٢: قايمة models/ الصريحة بتتولّد من المراجع المستخدمة كل مرة.
+    # قبل كده الفرع ده كان بيشتغل بس لو لقى `models/*` — والقايمة الصريحة اللي
+    # وكيل تاني كتبها كانت بتفضل بتمنع ٣٠٢٨ موديل، فالـAPK طلع من غير ولا موديل.
+    def _fix_excl(m):
+        inner = m.group(1)
+        items = [x for x in inner.split(',') if x and not x.startswith('models/')]
+        items += unused
+        return 'exclude_filter="' + ','.join(items) + '"'
+    s2 = re.sub(r'exclude_filter="([^"]*)"', _fix_excl, s)
+    models_changed = s2 != s
+    s = s2
+    print(f"MODEL_FILTER models_rewritten={1 if models_changed else 0} unused_paths={len(unused)} kept_paths={len(refs)}")
+    if lib_changed or models_changed:
         open(p, 'w', encoding='utf-8').write(s)
-        print(f"MODEL_FILTER preset_rewritten=1 unused_paths={len(unused)}")
-    else:
-        print("MODEL_FILTER preset_rewritten=0 (models/* not in filter)")
-    if lib_changed:
-        open(p, 'w', encoding='utf-8').write(s)
-        print("MODEL_FILTER library_written=1")
+        print("MODEL_FILTER preset_written=1")
 
     print(f"MODEL_FILTER referenced={len(refs)} unused={len(unused)} "
           f"referenced_bytes={rbytes} unused_bytes={ubytes} missing_refs={len(missing)}")

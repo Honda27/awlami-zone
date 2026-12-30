@@ -51,11 +51,12 @@ def main():
     code_paths = paths - set(preset_only)
     blob = "\n".join(apk_entries(apk))
     dead, uncovered = [], []
-    # ٢٩-١٢: models/* مستبعد من الـAPK بالتصميم في رن الـworkflow (بيتوزع كـ.pck).
-    # فالمقارنة بتتم على الشجرة ناقص models/*، والمستبعد بيتطبع PACKED مش UNCOVERED.
+    # ٣٠-١٢: الاستثناء القديم لـmodels/ اتشال. كان بيفترض إن الموديلات بتتوزّع كـ.pck،
+    # ومفيش .pck بيطلع أصلًا — فالبوابة عدّت على APK مفيهوش ولا موديل واللعبة فاضية.
+    # دلوقتي كل مسار مستخدم لازم يكون جوه الـAPK فعلًا. tools/ بس هي المستثناة (سكربتات تطوير).
     packed = []
     for p in sorted(code_paths):
-        if p.startswith('models/') or p.startswith('tools/'):
+        if p.startswith('tools/'):
             packed.append(p)
             continue
         if in_apk(p, blob):
@@ -68,6 +69,19 @@ def main():
         print("DEAD      ", p)
     for p in uncovered:
         print("UNCOVERED ", p)
+    # ٣٠-١٢: فحص أسماء إجباري — أربعة أسماء لازم يكون لها ملف مستورد جوه الـAPK.
+    # ده اللي بيمنع APK «نضيف» بيعدّي البوابة وهو فاضي من الموديلات.
+    REQUIRED = [("plane", "military-transport"), ("character", "Awlamy_Aqab"),
+                ("palm", "tree_palmTall"), ("weapon", "modern_tactical_carbine")]
+    missing_named = []
+    for label, needle in REQUIRED:
+        hit = [l for l in blob.splitlines() if needle in l and l.strip().endswith(('.scn', '.glb', '.gltf', '.res'))]
+        print(f"EXPORT_COVER need {label}: needle={needle} hits={len(hit)}")
+        if not hit:
+            missing_named.append(label)
+    if missing_named:
+        print("EXPORT_COVER FAIL: أسماء أساسية مش في الـAPK ->", ",".join(missing_named))
+        return 1
     if uncovered:
         print("EXPORT_COVER FAIL: مسارات في الشجرة ومش في الـAPK")
         return 1
