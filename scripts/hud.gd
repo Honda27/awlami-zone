@@ -2118,8 +2118,8 @@ func _draw_hp_bar(p) -> void:
 	if OS.get_cmdline_user_args().has("--hudwarn"):
 		var _cg: float = bar.position.y - (_circle_rect.position.y + _circle_rect.size.y)
 		print("HPGAP bar_y=", snappedf(bar.position.y, 0.1), " circle_bottom=", snappedf(_circle_rect.position.y + _circle_rect.size.y, 0.1), " gap=", snappedf(_cg, 0.1))
-	# ٢٩-١٢ (main ٣:٣٧): رقم الصحة جنب الشريط — اللاعب يعرف صحته من نظرة
-	if p != null:
+	# ٣٠-١٢: البلوك اللي كان هنا اتشال — رقم الصحة بقى في البانل تحت (سطر _hp_right)،
+	# ولو سيبناه فاضي كان بيكسر الملف كله (Expected indented block).
 	# 23-12 (قاعدة «كل شئ بمصادره»): خلفية شريط الصحة والتعبئة بقت من Kenney بدل draw_rect.
 	var bar_tex := _kt("Grey/Default/button_rectangle_depth_flat.png")
 	if bar_tex != null:
