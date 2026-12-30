@@ -161,7 +161,7 @@ func _grab(nm: String, air: String) -> void:
 			var _from2: Vector3 = _cam3.global_position
 			var _dir2: Vector3 = -_cam3.global_transform.basis.z
 			var _q2 := PhysicsRayQueryParameters3D.create(_from2, _from2 + _dir2 * 400.0)
-			var _h2: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q2)
+			var _h2: Dictionary = get_viewport().get_world_3d().direct_space_state.intersect_ray(_q2)
 			if _h2.is_empty():
 				print("GROUNDHIT none from=", _from2, " dir=", _dir2)
 			else:
@@ -215,7 +215,7 @@ func _grab(nm: String, air: String) -> void:
 			" rect=x310..760 y245..310 step2")
 	# ٣٠-١٢ (طلب main): أرقام الضباب — لو لونه أبيض وكثافته عالية، البعيد بيغرق أبيض.
 	if nm == "ground":
-		var _e2: Environment = get_world_3d().environment
+		var _e2: Environment = get_viewport().get_world_3d().environment
 		if _e2 == null:
 			print("FOG env=null")
 		else:
