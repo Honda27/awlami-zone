@@ -389,6 +389,16 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, mac
 	if h != null and is_instance_valid(h):
 		hud_was = bool((h as CanvasItem).visible)
 		(h as CanvasItem).visible = false
+	# ٣٠-١٢ (main): قراءة القيمة **من المادة** بعد ما كتبتها — القيمة اللي الشيدر شايفها،
+	# مش اللي أنا كتبتها. لو راجعة مختلفة، الـuniform مش واصل.
+	if mats.size() > 0:
+		var m0 := mats[0] as ShaderMaterial
+		print("NADIR_PARAMS tag=", tag, " n_mats=", mats.size(),
+			" scale_macro=", m0.get_shader_parameter("scale_macro"),
+			" macro_blend=", m0.get_shader_parameter("macro_blend"),
+			" macro_amount=", m0.get_shader_parameter("macro_amount"),
+			" tint_sand=", m0.get_shader_parameter("tint_sand"),
+			" shader=", String(m0.shader.resource_path) if m0.shader != null else "null")
 	get_tree().current_scene.add_child(cam)
 	cam.current = true
 	await RenderingServer.frame_post_draw
