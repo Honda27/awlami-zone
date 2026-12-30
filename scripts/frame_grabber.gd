@@ -85,8 +85,17 @@ func _grab(nm: String, air: String) -> void:
 		if _g != null:
 			var _pos: Vector3 = _player.global_position
 			var _h: float = _g.height_at(_pos.x, _pos.z)
+			var _cam := get_viewport().get_camera_3d()
+			var _pitch := 0.0
+			if _cam != null:
+				_pitch = _cam.global_rotation_degrees.x
+			var _of := false
+			if _player.has_method("is_on_floor"):
+				_of = bool(_player.is_on_floor())
 			print("FRAME_GROUND_Y y=", snappedf(_pos.y, 0.1), " ground_y=", snappedf(_h, 0.1),
-				" diff=", snappedf(_pos.y - _h, 0.1), " x=", snappedf(_pos.x, 0.1), " z=", snappedf(_pos.z, 0.1))
+				" diff=", snappedf(_pos.y - _h, 0.1), " pitch=", snappedf(_pitch, 0.1),
+				" on_floor=", _of, " cam=", _cam != null,
+				" x=", snappedf(_pos.x, 0.1), " z=", snappedf(_pos.z, 0.1))
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
