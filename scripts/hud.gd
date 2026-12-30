@@ -2120,8 +2120,6 @@ func _draw_hp_bar(p) -> void:
 		print("HPGAP bar_y=", snappedf(bar.position.y, 0.1), " circle_bottom=", snappedf(_circle_rect.position.y + _circle_rect.size.y, 0.1), " gap=", snappedf(_cg, 0.1))
 	# ٢٩-١٢ (main ٣:٣٧): رقم الصحة جنب الشريط — اللاعب يعرف صحته من نظرة
 	if p != null:
-		# ٣٠-١٢: الرقم كان بره الشريط على ١٠ وحدات، فطرف الشريط بيغطيه على ٨٤٤. بقى جوه الشريط.
-		_text(Vector2(bar.position.x + bar.size.x - 20.0, bar.position.y + bar.size.y - 6.0), str(int(p.hp)), 24, Color(1, 1, 1), true, 3.0)
 	# 23-12 (قاعدة «كل شئ بمصادره»): خلفية شريط الصحة والتعبئة بقت من Kenney بدل draw_rect.
 	var bar_tex := _kt("Grey/Default/button_rectangle_depth_flat.png")
 	if bar_tex != null:
@@ -2154,7 +2152,8 @@ func _draw_hp_bar(p) -> void:
 	# بقى ٢٢ جوه قرص داكن جنب الشريط على نفس خطه الرأسي.
 	var _hp_txt: String = ar_digits(str(roundi(p.hp))) + " من " + ar_digits("100")
 	var _hp_w: float = _text_size(_hp_txt, 22).x
-	var _hp_right: float = bar.position.x + bar_w + 22.0 + _hp_w
+		# ٣٠-١٢: ٢٢ وحدة كانت بتخلي نص «١٠٠ من ١٠٠» يخرج من بانله ويغطيه طرف الشريط. بقى ٣٤.
+	var _hp_right: float = bar.position.x + bar_w + 34.0 + _hp_w
 	_panel(Rect2(_hp_right - _hp_w - 9.0, bar.position.y + bar.size.y * 0.5 - 15.0, _hp_w + 18.0, 30.0), 0.72, 10)
 	_num_pair(_hp_right, bar.position.y + bar.size.y * 0.5, roundi(p.hp), 100, 22, Color(1, 1, 1))
 

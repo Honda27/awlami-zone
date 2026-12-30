@@ -1719,6 +1719,9 @@ void fragment() {
 """
 	var leaf_mat := ShaderMaterial.new()
 	leaf_mat.shader = _sway
+	# ٣٠-١٢: تشخيص — اللون الفعلي اللي الشيدر بيستخدمه، وهل الشيدر اتزرع أصلًا.
+	print("PALM_MAT shader_ok=", _sway != null, " base=", leaf_mat.get_shader_parameter("base_color"),
+		" cbase=(0.40,0.52,0.26) instances=", spots.size())
 	var tmm := MultiMesh.new()
 	tmm.transform_format = MultiMesh.TRANSFORM_3D
 	var trunk := CylinderMesh.new()

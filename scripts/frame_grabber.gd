@@ -13,6 +13,7 @@ var _done := {}
 var _player: Node = null
 var _last_tick := 0.0
 var _vp_printed := false
+var _ground_t0 := -1.0
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -41,7 +42,11 @@ func _process(delta: float) -> void:
 		_grab("chute", air)
 	# ٣٠-١٢: air=="ground" بيتحط بالملامسة (character.gd:805) — is_on_floor() بيفضل false
 	# بعد ما السرعة تتصفّر، فشرط الأرض ما كانش بيتحقق أبدًا. الشرط بقى air بس.
-	if not _done.has("ground") and (air == "ground" or _t >= 600.0):
+	# ٣٠-١٢: air=="ground" بيتحط بالملامسة بس البرشوت بيفضل ظاهر لحظة. الكادر بقى بعد ٣ ثواني.
+	if air == "ground" and _ground_t0 < 0.0:
+		_ground_t0 = _t
+		print("FRAME_GROUND_T0 t=", snappedf(_t, 0.1))
+	if not _done.has("ground") and ((_ground_t0 > 0.0 and _t - _ground_t0 >= 3.0) or _t >= 600.0):
 		_grab("ground", air)
 	if _t - _last_tick >= 10.0:
 		_last_tick = _t
