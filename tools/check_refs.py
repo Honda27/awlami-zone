@@ -23,8 +23,18 @@ soft = "--soft" in sys.argv
 show_all = "--list" in sys.argv
 
 
+# ٣٠-١٢: أول أرچومنت ممكن يكون مسار ريبو (زي ما السكربتات بتناديها) مش SHA.
+# قبل كده كانت بتتعامل كـSHA فترجع «مش قادر أقرا شجرة /workspace/zone» وexit 2.
+_repo = None
+if args and os.path.isdir(args[0]):
+    _repo = args.pop(0)
+
+
 def git(*cmd):
-    return subprocess.run(["git", *cmd], capture_output=True, text=True).stdout
+    base = ["git"]
+    if _repo:
+        base += ["-C", _repo]
+    return subprocess.run(base + list(cmd), capture_output=True, text=True).stdout
 
 
 SHA = args[0] if args else "HEAD"
