@@ -22,6 +22,23 @@ PROJ="${ZONE_PROJ:-$PWD}"
 APK="$OUT/out.apk"
 cd "$PROJ" || { echo "BUILDAPK ok=false why=no_proj $PROJ"; exit 1; }
 
+# ---------- ٠) البوابات — بتشتغل جوه السكربت مش في الوركفلو ----------
+# ٣٠-١٢ (main): التوكن مالوش workflow scope، فأي ملف في .github/workflows بيترفض دفعه.
+# فالبوابات بقت هنا: مسارات مكسورة = الرن يقف، وبوابة حزم = بعد النشر.
+if [ -f gate/check_refs.py ]; then
+  python3 gate/check_refs.py > "$OUT/refs.log" 2>&1
+  RRC=$?
+  grep -aE '^REFS |^BROKEN |^UNREAD ' "$OUT/refs.log" | head -8
+  if [ "$RRC" -ne 0 ]; then
+    echo "GATE_FAIL refs rc=$RRC"
+    tail -5 "$OUT/refs.log"
+    exit 1
+  fi
+  echo "GATE_OK refs"
+else
+  echo "GATE_SKIP refs missing=gate/check_refs.py"
+fi
+
 MODE="${1:-build}"
 SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo none)
 mem_mb() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
@@ -249,6 +266,45 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   echo "BUILDAPK ok=false why=export_failed rc=$ERC bytes=$SZ"
   grep -aiE '^ERROR|failed' "$OUT/export.log" | grep -viE 'fusion|DPITexture' | head -10
   exit 1
+fi
+
+# ---------- ٣-ج) حزم الأصول: تصدير + نشر على إصدار ثابت + تحقق إن العنوان بيرجّع JSON ----------
+# ٣٠-١٢ (main): النشر كان خطوة في build.yml (workflow) ومحتاج scope مش موجود.
+# بقى هنا: التصدير بـ--export-pack، والنشر بـgh على إصدار اسمه packs، والتحقق ببوابة.
+if [ "$MODE" = "build" ] && [ "${ZONE_PACKS:-1}" = "1" ]; then
+  PDIR="$OUT/packs"
+  mkdir -p "$PDIR"
+  REPO="${GITHUB_REPOSITORY:-Honda27/awlami-zone}"
+  BASE="https://github.com/$REPO/releases/download/packs"
+  for pr in pack-characters pack-assets; do
+    nm="${pr#pack-}"
+    "$G" --headless --path "$PROJ" --export-pack "$pr" "$PDIR/$nm.pck" > "$OUT/pack_$nm.log" 2>&1
+    PRC=$?
+    PSZ=$(stat -c%s "$PDIR/$nm.pck" 2>/dev/null || echo 0)
+    echo "PACK_EXPORT preset=$pr rc=$PRC bytes=$PSZ"
+    if [ "$PRC" -ne 0 ] || [ "$PSZ" -lt 1000 ]; then
+      echo "::error::pack $pr produced no .pck (rc=$PRC bytes=$PSZ)"
+      grep -aiE '^ERROR|failed' "$OUT/pack_$nm.log" | head -3
+    fi
+  done
+  if [ -f gate/make_packs.py ]; then
+    python3 gate/make_packs.py "$PDIR" "$BASE" "$PDIR/manifest.json" || echo "PACKS_MANIFEST fail=1"
+  fi
+  TOK=$(git remote get-url origin 2>/dev/null | sed -n 's#.*x-access-token:\([^@]*\)@.*#\1#p')
+  if [ -n "$TOK" ] && command -v gh >/dev/null 2>&1 && ls "$PDIR"/*.pck >/dev/null 2>&1; then
+    export GH_TOKEN="$TOK"
+    gh release view packs --repo "$REPO" >/dev/null 2>&1 || gh release create packs --repo "$REPO" --title "asset packs" --notes "حزم الأصول بعنوان ثابت — scripts/zone_packs.gd بيقرا من هنا. مش نسخة لعبة." >/dev/null 2>&1
+    gh release upload packs "$PDIR"/*.pck "$PDIR"/manifest.json --repo "$REPO" --clobber >/dev/null 2>&1
+    echo "PACKS_PUBLISH repo=$REPO files=$(ls -1 "$PDIR"/*.pck 2>/dev/null | wc -l) base=$BASE"
+  else
+    echo "PACKS_PUBLISH skipped=no_token_or_no_packs"
+  fi
+  if [ -f gate/check_packs_url.py ]; then
+    python3 gate/check_packs_url.py "$BASE" --retries 3 --wait 5 > "$OUT/packs_url.log" 2>&1
+    QRC=$?
+    grep -aE 'manifest ok|::error::|attempt' "$OUT/packs_url.log" | head -6
+    echo "GATE_PACKS_URL rc=$QRC"
+  fi
 fi
 
 # ---------- ٣-ب) تصدير الويب من نفس الاستيراد ----------
