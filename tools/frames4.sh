@@ -12,7 +12,10 @@ echo "IMPORT_CHECK oggvorbisstr=$OGG scenes=$SCN"
 [ "${OGG:-0}" -gt 0 ] && [ "${SCN:-0}" -gt 0 ] || { echo "IMPORT_CHECK FAIL — شجرة مش مستوردة"; exit 1; }
 # ٣٠-١٢: عدّاد التكستشرات — في وضع القياس تحذير مش فشل (البوابة الصارمة في zone-build.sh).
 python3 "$PROJ/tools/texchk.py" "$PROJ" --warn 2>/dev/null | head -2 || true
-Xvfb "$DISP" -screen 0 1280x720x24 >/tmp/xvfb.log 2>&1 &
+# ٣٠-١٢: الشاشة كانت 1280x720 — فباس 2340x1080 كان بيموت rc=1 قبل ما يفتح نافذة،
+# والبوابة كانت بتطلع measurement_missing على نسبتين من التلاتة. الشاشة بقت أكبر من
+# أكبر باس (2340x1080)، والمقاس الحقيقي بيتحدد بـ--resolution.
+Xvfb "$DISP" -screen 0 2560x1200x24 >/tmp/xvfb.log 2>&1 &
 XPID=$!
 sleep 2
 export DISPLAY="$DISP"
@@ -53,7 +56,9 @@ echo "== pass B: 2340x1080 =="
 LOG2=/tmp/frames4-probe.log
 FRAME_OUT=/tmp/run-out-probe timeout 120 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 2340x1080 \
   -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG2" 2>&1
-echo "PROBE_WALL rc=$?"
+PRC=$?
+echo "PROBE_WALL rc=$PRC"
+if [ "$PRC" != "0" ]; then echo "PROBE_TAIL:"; tail -6 "$LOG2" | cut -c1-200; fi
 grep -aE 'FRAME_VP|FRAME_PLAN|FRAME_SAVED' "$LOG2" | head -6
 echo "PROBE_FILES $(ls -1 /tmp/run-out-probe/frame_*.png 2>/dev/null | wc -l)"
 
@@ -62,7 +67,9 @@ echo "== pass C: 1280x720 (16:9) =="
 LOG3=/tmp/frames4-169.log
 FRAME_OUT=/tmp/run-out-169 timeout 120 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 1280x720 \
   -- --mode=solo --perf --frames4 --seed=12345 ${ARGS:-} > "$LOG3" 2>&1
-echo "PROBE169_WALL rc=$?"
+P169=$?
+echo "PROBE169_WALL rc=$P169"
+if [ "$P169" != "0" ]; then echo "PROBE169_TAIL:"; tail -6 "$LOG3" | cut -c1-200; fi
 grep -aE 'HUDDBG canvas=|HUD_OVERLAP|HUDDBG buttons ' "$LOG3" | head -12
 # ٣٠-١٢: نفس سطر اللاعب على ١٦:٩ — cam_gap/visible للمقارنة مع ٢٫١٦:١
 grep -aE 'PLAYER air=|CAMGAP ' "$LOG3" | tail -3
