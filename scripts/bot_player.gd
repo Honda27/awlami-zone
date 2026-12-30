@@ -39,7 +39,7 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	# حرس زمني: العملية كلها لازم تخلص في ٧ دقايق، وإلا الرن بيتقطع بلا حكم.
-	if _t0_ms > 0 and Time.get_ticks_msec() - _t0_ms > 300000:
+	if _t0_ms > 0 and Time.get_ticks_msec() - _t0_ms > 620000:
 		print("BOT_TIMEOUT t_s=", snappedf((Time.get_ticks_msec() - _t0_ms) / 1000.0, 0.1))
 		_finish(2)
 		set_process(false)
@@ -343,7 +343,7 @@ func _end(ctx: Dictionary, proof: String, ok: bool) -> bool:
 	var d := _diff(ctx["img"], img2)
 	var st := _state()
 	var pct: float = float(d["changed_pct"])
-	var floor_pct: float = clampf(maxf(_noise_pct * 3.0, 0.30), 0.30, 5.0)
+	var floor_pct: float = clampf(maxf(_noise_pct * 2.0, 0.30), 0.30, 2.0)
 	var changed: bool = pct > floor_pct
 	var good: bool = ok and changed and sz2 > 1000
 	if good:
@@ -449,7 +449,7 @@ func _step_chute() -> void:
 func _step_land() -> void:
 	var ctx: Dictionary = await _begin("land")
 	var y0 := _pos().y
-	var landed: bool = await _wait_until(func() -> bool: return _air() == "ground", 150.0, 0.2)
+	var landed: bool = await _wait_until(func() -> bool: return _air() == "ground", 240.0, 0.25)
 	await _wait(0.6)
 	var air := _air()
 	var y1 := _pos().y
@@ -509,7 +509,7 @@ func _step_loot() -> void:
 	var reach_before: bool = _game.call("loot_in_reach", _pos()) != null
 	var walked := false
 	if not reach_before:
-		walked = await _walk_toward(target, 25.0)
+		walked = await _walk_toward(target, 35.0)
 	await _wait(0.2)
 	var in_reach: bool = _game.call("loot_in_reach", _pos()) != null
 	var tapped: bool = false

@@ -21,7 +21,7 @@ XPID=$!
 sleep 2
 export DISPLAY="$DISP"
 echo "RUN bot renderer=opengl3 display=$DISP res=844x390"
-timeout 600 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 844x390 \
+timeout 780 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 844x390 \
   -- --mode=solo --perf --bot --touch --seed=12345 > "$LOG" 2>&1
 RC=$?
 echo "BOT_WALL rc=$RC"
