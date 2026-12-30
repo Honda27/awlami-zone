@@ -10,6 +10,12 @@ import os, re, sys
 proj = sys.argv[1] if len(sys.argv) > 1 else "."
 strict = "--warn" not in sys.argv[2:]
 
+def _resolve(proj, r):
+    if r.startswith("res://"):
+        r = r[6:]
+    return os.path.join(proj, r.lstrip("/"))
+
+
 live_total = live_ok = 0
 unused_total = unused_ok = 0
 live_null = []
@@ -44,7 +50,10 @@ for root, dirs, files in os.walk(proj):
         if not remaps:
             (unused_null if unused else live_null).append(rel + ":no_remap")
             continue
-        if any(os.path.exists(os.path.join(proj, r)) for r in remaps):
+        # ٣٠-١٢: مسار الـremap في .import مكتوب `res://.godot/imported/...`، وos.path.join
+        # بيلزق الـproj قدامه فيبقى `proj/res://...` — مسار مستحيل، فالعدّاد كان بيطلع
+        # live_ok=0 على ٥٤١٤ تكستشر واللعبة بتعرضها عادي. المسار بيتشال منه res:// الأول.
+        if any(os.path.exists(_resolve(proj, r)) for r in remaps):
             if unused:
                 unused_ok += 1
             else:
