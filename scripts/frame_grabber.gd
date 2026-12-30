@@ -226,9 +226,11 @@ func _grab(nm: String, air: String) -> void:
 				" glow_thr=", snappedf(_e2.glow_hdr_threshold, 0.01), " exposure=", snappedf(_e2.tonemap_exposure, 0.01))
 	# ٣٠-١٢ (طلب main): لون الأرض نفسه — ٣ بكسلات من النص التحتاني. قبل/بعد باتش الألوان.
 	if nm == "ground":
-		var _p1: Color = img.get_pixel(120, 330)
-		var _p2: Color = img.get_pixel(422, 352)
-		var _p3: Color = img.get_pixel(700, 330)
+		# ٣٠-١٢: النقط كانت على y=330/352 — ده جوه شريط الذخيرة (312..390) فكانت بتقيس الـHUD
+		# مش الأرض (طلعت 22,22,21 و49,51,54). بقت جوه مستطيل SANDCLIP نفسه.
+		var _p1: Color = img.get_pixel(340, 262)
+		var _p2: Color = img.get_pixel(520, 285)
+		var _p3: Color = img.get_pixel(720, 268)
 		print("GROUNDPX p1=%d,%d,%d p2=%d,%d,%d p3=%d,%d,%d" % [
 			int(_p1.r * 255.0), int(_p1.g * 255.0), int(_p1.b * 255.0),
 			int(_p2.r * 255.0), int(_p2.g * 255.0), int(_p2.b * 255.0),
