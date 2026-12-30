@@ -27,7 +27,8 @@ def _files(pattern):
 def measure():
     c = {}
     c["البيوت"] = _files("models/buildings/**/*.glb") + _files("models/city/**/*.glb")
-    c["الأصول"] = [p for p in _files("models/**/*") + _files("textures/**/*") + _files("assets/**/*")
+    # ٣٠-١٢: الملفات المؤرشفة بتتحسب برضه — الأرشيف مش حذف، فمفيش رقم ينزل.
+    c["الأصول"] = [p for p in _files("models/**/*") + _files("textures/**/*") + _files("assets/**/*") + _files("archive/**/*")
                    if os.path.splitext(p)[1].lower() in (".glb", ".gltf", ".png", ".jpg", ".webp", ".hdr", ".tga", ".res")]
     c["الصفحات"] = _files("*.tscn") + _files("**/*.tscn")
     c["المسارات"] = _files("scripts/**/*.gd") + _files("shaders/**/*")

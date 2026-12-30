@@ -1,18 +1,12 @@
 #!/bin/bash
-# build_apk.sh — بناء APK أرم٦٤ من جوه run.yml، باستيراد على دفعات.
+# build_apk.sh — بناء APK أرم٦٤ من جوه run.yml.
 #
-# ليه الدفعات: قياس ٣٠-١٢ على رن `52790948368` — الاستيراد في لفة واحدة وصل
-# rss_mb=15136 والرانر عنده ١٦ جيجا، فالهوست قتل الرامر (exit 143 +
-# «shutdown signal») عند t=1233s. الديسك كان سليم (٨٠ جيجا فاضي).
-# ⇒ الذاكرة بتتناسب مع اللي بيتستورد في اللفة، فبنقسّم على لفّات، وكل لفة
-#   عملية godot مستقلة بذاكرتها، وحالة الاستيراد (`.godot/imported`) بتفضل
-#   على الديسك فكل لفة بتستورد الجديد بس.
-#
-# ملاحظة مقيسة: `addons-unused/.gdignore` متتبّع في الريبو من زمان (82e4bef8)،
-# يعني المجلد ده **مش بيتستورد أصلًا** ومش داخل في الـ١٤.٦ جيجا.
+# السبب: build.yml بيموت عند خطوة الاستيراد بعد ~١٨ دقيقة، مرتين، والرسالة
+# «The runner has received a shutdown signal» — يعني إلغاء من برّه، مش timeout.
+# وrun.yml أثبت إنه بيكمّل: نفس الاستيراد خلص فيه ٣٢ دقيقة بنجاح.
 #
 # المخرجات في $OUT_DIR (اللي run.yml بيرفعه كـartifact):
-#   out.apk · import_*.log · import_final.log · export.log · apk_contents.txt
+#   out.apk · import.log · export.log · apk_contents.txt
 set -uo pipefail
 
 OUT="${OUT_DIR:-/tmp/run-out}"
@@ -20,122 +14,38 @@ mkdir -p "$OUT"
 G=/workspace/godot44/Godot_v4.4-stable_linux.x86_64
 PROJ="${ZONE_PROJ:-$PWD}"
 APK="$OUT/out.apk"
-cd "$PROJ" || { echo "BUILDAPK ok=false why=no_proj $PROJ"; exit 1; }
 
 SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo none)
+# ٣٠-١٢ (main): قدرة الرانر نفسه من أول سطر، والرام/الديسك كل ٦٠ ثانية — عشان
+# آخر ٣ سطور قبل الموت تقول السبب بالرقم مش بالتخمين.
 mem_mb() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 rss_mb() { awk '/VmRSS/{print int($2/1024)}' "/proc/$1/status" 2>/dev/null || echo 0; }
 disk_free_mb() { df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $4}'; }
 disk_used_mb() { df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $3}'; }
-nfiles() { ls "$PROJ/.godot/imported" 2>/dev/null | wc -l; }
-
 echo "RUNNER nproc=$(nproc) mem_mb=$(mem_mb) disk_mb=$(disk_free_mb)"
-echo "BUILDAPK begin sha=$SHA proj=$PROJ t=$(date -u +%H:%M:%S) glb=$(find . -name '*.glb' -not -path './.git/*' | wc -l)"
+echo "BUILDAPK begin sha=$SHA proj=$PROJ t=$(date -u +%H:%M:%S)"
 grep -nE '^architectures/(arm64-v8a|x86_64)=' "$PROJ/export_presets.cfg" | head -4
 
-# ---------- ٠) .gdignore مؤقت: يتنضف مهما حصل ----------
-GDI_LIST=/tmp/gdi_list.$$
-: > "$GDI_LIST"
-cleanup() {
-  if [ -s "$GDI_LIST" ]; then
-    while IFS= read -r f; do [ -n "$f" ] && rm -f "$f"; done < "$GDI_LIST"
-  fi
-  : > "$GDI_LIST"
-}
-trap cleanup EXIT INT TERM
-
-# apply_keep <keep-path>... — يحط .gdignore في كل فرع جانبي مش تحت أي keep،
-# ويقف عنده (مش بينزل جواه). ملف .gdignore متتبّع في الريبو مايتلمسش ولا يتسجّل.
-apply_keep() {
-  cleanup
-  python3 - "$@" > "$GDI_LIST" <<'PY'
-import os, sys
-keeps = [k.strip('/') for k in sys.argv[1:] if k.strip('/')]
-root = '.'
-skip = {'.git', '.godot', '.github'}
-made = []
-def walk(rel):
-    base = os.path.join(root, rel) if rel else root
-    try:
-        names = sorted(os.listdir(base))
-    except OSError:
-        return
-    for name in names:
-        full = os.path.join(base, name)
-        if not os.path.isdir(full) or os.path.islink(full):
-            continue
-        if not rel and name in skip:
-            continue
-        p = os.path.join(rel, name) if rel else name
-        inside = any(p == k or p.startswith(k + '/') for k in keeps)
-        prefix = any(k.startswith(p + '/') for k in keeps)
-        if inside or prefix:
-            walk(p)
-            continue
-        g = os.path.join(full, '.gdignore')
-        if os.path.exists(g):
-            continue          # متتبّع في الريبو — مش بتاعنا، مانلمسوش
-        open(g, 'w').close()
-        made.append(g)
-walk('')
-for g in made:
-    print(g)
-PY
-  echo "CHUNK_KEEP [${*:-ALL}] gdignored=$(wc -l < "$GDI_LIST")"
-}
-
-# ---------- ١) الاستيراد على لفّات ----------
-TOP=$(find . -mindepth 1 -maxdepth 1 -type d -not -name '.git' -not -name '.godot' -printf '%f\n' | sort)
-REST_KEEP=$(echo "$TOP" | grep -vx 'models' | grep -vx 'assets' | tr '\n' ' ')
-echo "TOPDIRS $(echo "$TOP" | wc -l)"
-
-run_chunk() {
-  local idx="$1"; shift
-  local name="$*"
-  apply_keep "$@"
-  local t0 f0 peak=0 r pid
-  t0=$(date +%s); f0=$(nfiles)
-  "$G" --headless --path "$PROJ" --import > "$OUT/import_$idx.log" 2>&1 &
-  pid=$!
-  while kill -0 "$pid" 2>/dev/null; do
-    sleep 30
-    kill -0 "$pid" 2>/dev/null || break
-    r=$(rss_mb "$pid"); [ "$r" -gt "$peak" ] 2>/dev/null && peak=$r
-    echo "IMPORT t=$(( $(date +%s) - t0 ))s files=$(nfiles) rss_mb=$r disk_free_mb=$(disk_free_mb) disk_used_mb=$(disk_used_mb)"
-  done
-  wait "$pid"; local rc=$?
-  echo "IMPORT_CHUNK n=$idx keep=[$name] rc=$rc t_s=$(( $(date +%s) - t0 )) files_before=$f0 files_after=$(nfiles) rss_peak_mb=$peak"
-  cleanup
-  return 0
-}
-
-run_chunk 1 "models/char"
-run_chunk 2 "models"
-run_chunk 3 "assets"
-run_chunk 4 "$REST_KEEP"
-
-# ---------- ٢) لفة كاملة أخيرة: لازم تكون سريعة لأن كله متستورد ----------
-cleanup
+# ---------- ١) الاستيراد ----------
 T0=$(date +%s)
-"$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
+"$G" --headless --path "$PROJ" --import > "$OUT/import.log" 2>&1 &
 PID=$!
 while kill -0 "$PID" 2>/dev/null; do
-  sleep 30
+  sleep 60
   kill -0 "$PID" 2>/dev/null || break
-  echo "IMPORT_FINAL t=$(( $(date +%s) - T0 ))s files=$(nfiles) rss_mb=$(rss_mb "$PID") disk_free_mb=$(disk_free_mb)"
+  echo "IMPORT t=$(( $(date +%s) - T0 ))s files=$(ls "$PROJ/.godot/imported" 2>/dev/null | wc -l) rss_mb=$(rss_mb "$PID") disk_free_mb=$(disk_free_mb) disk_used_mb=$(disk_used_mb)"
 done
 wait "$PID"
 IRC=$?
 ITOT=$(( $(date +%s) - T0 ))
-echo "IMPORT_END rc=$IRC total_s=$ITOT files=$(nfiles)"
-echo "GDI_LEFTOVER $(git status --porcelain 2>/dev/null | grep -c '\.gdignore')"
+echo "IMPORT_END rc=$IRC total_s=$ITOT files=$(ls "$PROJ/.godot/imported" 2>/dev/null | wc -l)"
 if [ "$IRC" -ne 0 ]; then
   echo "BUILDAPK ok=false why=import_failed rc=$IRC"
-  tail -10 "$OUT/import_final.log"
+  tail -10 "$OUT/import.log"
   exit 1
 fi
 
-# ---------- ٣) التصدير ----------
+# ---------- ٢) التصدير ----------
 E0=$(date +%s)
 rm -f "$APK"
 "$G" --headless --path "$PROJ" --export-release Android "$APK" > "$OUT/export.log" 2>&1
@@ -149,17 +59,11 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   exit 1
 fi
 
-# ---------- ٤) إيه اللي جوه الـAPK بالظبط ----------
+# ---------- ٣) إيه اللي جوه الـAPK بالظبط ----------
 unzip -l "$APK" > "$OUT/apk_contents.txt" 2>/dev/null || true
 echo "--- APK by top folder (bytes) ---"
 awk 'NR>3 && NF>=4 && $1 ~ /^[0-9]+$/ {n=$4; split(n,a,"/"); k=a[1]; if (k=="") k="(root)"; s[k]+=$1} END {for (k in s) printf "%12d  %s\n", s[k], k}' "$OUT/apk_contents.txt" | sort -rn | head -20
 echo "--- biggest 10 entries ---"
 awk 'NR>3 && NF>=4 && $1 ~ /^[0-9]+$/ {print $1, $4}' "$OUT/apk_contents.txt" | sort -rn | head -10
-
-# مراجع addons-unused: لازم تبقى موجودة كملفات خام جوه الـAPK (الكود بيقراها من الديسك)
-echo "--- addons-unused refs inside apk ---"
-ICONN=$(grep -c 'addons-unused/ui_lib' "$OUT/apk_contents.txt" 2>/dev/null || echo 0)
-PLANEN=$(grep -c 'addons-unused/unlicensed/models/plane' "$OUT/apk_contents.txt" 2>/dev/null || echo 0)
-echo "ADDONREF icons_entries=$ICONN plane_entries=$PLANEN"
 
 echo "BUILDAPK ok=true apk_bytes=$SZ import_s=$ITOT export_s=$ETOT sha=$SHA path=$APK"
