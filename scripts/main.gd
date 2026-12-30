@@ -3149,7 +3149,9 @@ func _rostermeas() -> void:
 	var host := Node3D.new()
 	add_child(host)
 	host.global_position = Vector3(0, 400, 0)
-	for f in d.get_files():
+	for f0 in d.get_files():
+		# ٣٠-١٢ (build): `.glb.import` في النسخة المصدّرة، مش `.glb`.
+		var f := f0.trim_suffix(".import")
 		if not f.ends_with(".glb"):
 			continue
 		var ps := "res://models/char/roster/" + f

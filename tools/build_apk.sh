@@ -33,6 +33,17 @@ echo "RUNNER nproc=$(nproc) mem_mb=$(mem_mb) disk_mb=$(disk_free_mb)"
 echo "BUILDAPK begin sha=$SHA proj=$PROJ t=$(date -u +%H:%M:%S) glb=$(find . -name '*.glb' -not -path './.git/*' | wc -l)"
 grep -nE '^architectures/(arm64-v8a|x86_64)=' "$PROJ/export_presets.cfg" | head -4
 
+# ---------- بوابة مسارات المصدر ----------
+# في النسخة المصدّرة مفيش `.glb` ولا `.png` خام (المقيس في apk vc303: 412 ملف
+# `.glb.import` وصفر `.glb`). أي فحص على امتداد مصدر بيرجع false في النسخة
+# وشغال في الشجرة — وده اللي خلا البلدة والأيقونات والوشوش تختفي عند اللاعب.
+if ! python3 "$PROJ/gate/asset_paths.py" > "$OUT/asset_paths.log" 2>&1; then
+  cat "$OUT/asset_paths.log"
+  echo "BUILDAPK ok=false why=asset_paths_gate"
+  exit 1
+fi
+cat "$OUT/asset_paths.log"
+
 # ---------- ٠) .gdignore مؤقت: يتنضف مهما حصل ----------
 GDI_LIST=/tmp/gdi_list.$$
 : > "$GDI_LIST"

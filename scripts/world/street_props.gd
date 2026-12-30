@@ -55,9 +55,10 @@ func _share_material(m: Material) -> Material:
 func _glb_mesh(path: String) -> Array:
 	# ٢٩-١٢: الحماية قبل `load` — الأصل الغايب بيسيب سطر لوج واحد بدل خطأ محرك.
 	# الاسم بيفضل في الجدول (مفيش حذف)، بس مش بيتحمّل.
-	if not FileAccess.file_exists(path):
+	# ٣٠-١٢ (build): الأصل في النسخة المصدّرة مورد مستورد مش ملف خام.
+	if not ResourceLoader.exists(path):
 		var _lp: String = path.get_basename() + "_lod.glb"
-		if FileAccess.file_exists(_lp):
+		if ResourceLoader.exists(_lp):
 			path = _lp
 		else:
 			print("PROP absent=", path.get_file().get_basename())
@@ -65,7 +66,7 @@ func _glb_mesh(path: String) -> Array:
 	# ٢٨-١٢ (main ٢٠:٤٩): لو فيه نسخة LOD جنب الأصل، نستخدمها — الأصول التقيلة
 	# (مظلة ٢٠ ألف مثلث) مش مكانها في الشارع.
 	var _lod_p: String = path.get_basename() + "_lod.glb"
-	if FileAccess.file_exists(_lod_p):
+	if ResourceLoader.exists(_lod_p):
 		path = _lod_p
 	# ٢٨-١٢ (main ١٤:١٤): مفيش .import للملفات الجديدة، فبنقرا الـGLB وقت التشغيل
 	# بـGLTFDocument بدل خط الاستيراد (بيشتغل على البيلد كمان).

@@ -841,7 +841,11 @@ func make_districts() -> void:
 	var _dd := DirAccess.open(EGY_DIR)
 	if _dd != null:
 		var _files: Array = []
-		for fn in _dd.get_files():
+		for fn0 in _dd.get_files():
+			# ٣٠-١٢ (build): في النسخة المصدّرة مفيش `.glb` خام — اللي بيتشحن `.glb.import`.
+			# المقيس في apk vc303: 412 ملف `.glb.import` و**صفر** `.glb`. من غير السطر ده
+			# بول المباني بيرجع فاضي في النسخة اللي بتنزل، والبلدة كلها تختفي.
+			var fn := fn0.trim_suffix(".import")
 			if fn.ends_with(".glb"):
 				_files.append(fn)
 		_files.sort()
@@ -2306,7 +2310,14 @@ var _egy_atlas_tex: Texture2D = null
 func _egy_atlas() -> Texture2D:
 	if _egy_atlas_tex != null:
 		return _egy_atlas_tex
-	var abs_p := ProjectSettings.globalize_path(EGY_DIR + "_atlas.jpg")
+	var _atlas_res := EGY_DIR + "_atlas.jpg"
+	# ٣٠-١٢ (build): المستورد `.ctex` هو اللي بيتشحن — نجرّبه الأول.
+	if ResourceLoader.exists(_atlas_res):
+		_egy_atlas_tex = load(_atlas_res)
+		if _egy_atlas_tex != null:
+			print("EGY_ATLAS src=resource")
+			return _egy_atlas_tex
+	var abs_p := ProjectSettings.globalize_path(_atlas_res)
 	if not FileAccess.file_exists(abs_p):
 		print("EGY_ATLAS missing=", abs_p)
 		return null

@@ -613,7 +613,7 @@ func _build_world() -> void:
 			var sst := GLTFState.new()
 			# ٢٩-١٢ (main ١:٠٤): الملف مش موجود في الريبو — بنحمي التحميل عشان مايتطبعش
 			# خطأ محرك. مش بنغيّر المسار لـsoldier.glb لأن ده هيكل تاني وممكن يخرّب الريتارجت.
-			var _src_ok: bool = FileAccess.file_exists("res://models/char/rocketbox/Male_Adult_03.glb")
+			var _src_ok: bool = ResourceLoader.exists("res://models/char/rocketbox/Male_Adult_03.glb")
 			if _src_ok and sdoc.append_from_file(ProjectSettings.globalize_path("res://models/char/rocketbox/Male_Adult_04.glb"), sst) == OK:
 				var sscn = sdoc.generate_scene(sst)
 				for sk2 in sscn.find_children("*", "Skeleton3D", true, false):
@@ -993,10 +993,12 @@ func _load_army_hero() -> Node3D:
 					print("LOBBY_DESIGN hero_imported clips=", iap.get_animation_list().size(), " bones=", isk.get_bone_count(), " play=", want0, " layer2=", inode.find_children("*", "MeshInstance3D", true, false).size())
 					return inode
 				print("LOBBY_DESIGN hero_imported_fail skel=", isk != null, " ap=", iap != null)
-	if not FileAccess.file_exists(gp):
+	# ALLOW_SOURCE_PATH: المسار ده بيتقرا خام بـappend_from_file (تصميم وقت التطوير) — الفحص
+	# لازم يبقى على الملف الخام نفسه. المسار المستورد بيتم قبلها في hero_imported.
+	if not FileAccess.file_exists(gp):  # ALLOW_SOURCE_PATH
 		gp = "res://assets/library/quaternius-characters/models__char__quaternius__Suit.glb"
 		internal_clips = false
-	if not FileAccess.file_exists(gp):
+	if not FileAccess.file_exists(gp):  # ALLOW_SOURCE_PATH
 		print("LOBBY_DESIGN army_missing")
 		return null
 	var doc := GLTFDocument.new()

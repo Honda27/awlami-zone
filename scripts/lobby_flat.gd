@@ -439,10 +439,11 @@ func _load_faces() -> void:
 		if ResourceLoader.exists(pth):
 			_faces.append(load(pth))
 			continue
-		if not FileAccess.file_exists(pth):
+		# ALLOW_SOURCE_PATH: ده fallback بعد ResourceLoader.exists فوقه — للشجرة مش للنسخة.
+		if not FileAccess.file_exists(pth):  # ALLOW_SOURCE_PATH
 			_faces.append(null)
 			continue
-		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth))
+		print("FACE src=", pth, " exists=", FileAccess.file_exists(pth))  # ALLOW_SOURCE_PATH: سطر تشخيص للشجرة بس
 		var im := Image.load_from_file(ProjectSettings.globalize_path(pth))
 		_faces.append(ImageTexture.create_from_image(im) if im != null else null)
 	var ok := 0

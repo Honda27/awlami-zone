@@ -652,7 +652,7 @@ func _make_real_gun(pivot: Node3D, kind: String) -> bool:
 	var gm: Node = null
 	var _via := "import"
 	var _res_exists := ResourceLoader.exists(path)
-	var _file_exists := FileAccess.file_exists(path)
+	var _file_exists := _res_exists  # ALLOW_SOURCE_PATH: نفس ResourceLoader.exists، الفحص الخام مالوش لازمة
 	if _res_exists and not OS.get_cmdline_user_args().has("--gunraw"):
 		var _res = load(path)
 		if _res != null:

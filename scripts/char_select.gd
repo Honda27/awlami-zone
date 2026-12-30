@@ -427,7 +427,9 @@ func _scan_roster() -> void:
 		dl.list_dir_begin()
 		var lf: String = dl.get_next()
 		while lf != "":
-			if lf.ends_with(".glb") and not lf.ends_with(".import") and not _skipped(lf.get_basename()):
+			# ٣٠-١٢ (build): النسخة المصدّرة فيها `.glb.import` بس — من غير ده العدد صفر.
+			var _ln := lf.trim_suffix(".import")
+			if _ln.ends_with(".glb") and not _skipped(_ln.get_basename()):
 				lib += 1
 			lf = dl.get_next()
 	print("LIBRARY_ONLY n=", lib, " (not selectable)")
@@ -488,16 +490,17 @@ func _scan_roster() -> void:
 			da.list_dir_begin()
 			var f: String = da.get_next()
 			while f != "":
-				if f.ends_with(".glb") and not f.ends_with(".import") and not _skipped(f.get_basename()) and not _seen.has(f):
+				var _f2 := f.trim_suffix(".import")
+				if _f2.ends_with(".glb") and not _skipped(_f2.get_basename()) and not _seen.has(_f2):
 					# ٢٩-١٢ (main ٠٧:١٧): استبعاد **LOD1 وLOD2 بالاسم الصريح** بس.
 					# الفلتر القديم كان بيستبعد أي حاجة فيها "lod" — يعني LOD0 كمان،
 					# والموديلات المرقّاة كانت هتختفي من الشاشة.
-					var low := f.to_lower()
+					var low := _f2.to_lower()
 					if low.contains("lod1") or low.contains("lod2"):
-						_lod_skipped.append(f)
+						_lod_skipped.append(_f2)
 					else:
-						_seen[f] = true
-						roster.append({"name": _pretty(f.get_basename()), "path": _resolve_char(d + f), "kind": "شخصية", "locked": false, "tex": null})
+						_seen[_f2] = true
+						roster.append({"name": _pretty(_f2.get_basename()), "path": _resolve_char(d + _f2), "kind": "شخصية", "locked": false, "tex": null})
 				f = da.get_next()
 	var _nm: Array = []
 	for _r in roster:
