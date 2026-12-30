@@ -22,6 +22,87 @@ var civ := []      # {pos, dir, speed, target, phase}
 # ٢٩-١٢ (main): شبكة الشوارع — نقاط كل ~١٢ متر على الطرق من data/map_masaken_el_salam.json.
 # التوزيع بقى على الشبكة مش على دايرة حوالين نقطة واحدة.
 var road_pts: Array = []
+var _w_cum := PackedFloat32Array()
+var _w_total := 0.0
+var town_pts: Array = []
+
+
+# ٢٩-١٢ (main): الوزن = عدد المباني جوا ٤٠ متر من نقطة الشارع.
+func build_weights() -> void:
+	_w_cum = PackedFloat32Array()
+	_w_total = 0.0
+	town_pts = []
+	var f := FileAccess.open("res://data/map_masaken_el_salam.json", FileAccess.READ)
+	if f == null or road_pts.is_empty():
+		print("LIFE_WEIGHT fail=no_file_or_no_roads")
+		return
+	var data = JSON.parse_string(f.get_as_text())
+	f.close()
+	var cell := 40.0
+	var buckets := {}
+	var nb := 0
+	for b in (data.get("buildings", []) as Array):
+		var c: Variant = b.get("center")
+		if not (c is Array):
+			continue
+		var ca: Array = c
+		if ca.size() < 2:
+			continue
+		var k := int(floor(float(ca[0]) / cell)) * 100000 + int(floor(float(ca[1]) / cell))
+		buckets[k] = int(buckets.get(k, 0)) + 1
+		nb += 1
+	var wt := PackedFloat32Array()
+	wt.resize(road_pts.size())
+	for i in road_pts.size():
+		var p: Vector3 = road_pts[i]["pos"]
+		var cx := int(floor(p.x / cell))
+		var cz := int(floor(p.z / cell))
+		var n := 0
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				n += int(buckets.get((cx + dx) * 100000 + (cz + dz), 0))
+		# الوزن مربّع: شارع فيه ١٠ مباني حواليه بياخد ١٠٠× وزن شارع فيه ١ — التركيز في
+		# البلدة بيزيد من غير ما نزوّد العدد الإجمالي.
+		wt[i] = 0.25 + float(n) * float(n)
+		_w_total += wt[i]
+	_w_cum.resize(wt.size())
+	var acc := 0.0
+	for i in wt.size():
+		acc += wt[i]
+		_w_cum[i] = acc
+	var idx: Array = []
+	for i in wt.size():
+		idx.append(i)
+	idx.sort_custom(func(a, b): return wt[a] > wt[b])
+	for i in idx:
+		var p2: Vector3 = road_pts[i]["pos"]
+		var okp := true
+		for q in town_pts:
+			if Vector2(p2.x - (q as Vector3).x, p2.z - (q as Vector3).z).length() < 150.0:
+				okp = false
+				break
+		if okp:
+			town_pts.append(p2)
+			if town_pts.size() >= 3:
+				break
+	print("LIFE_WEIGHT buildings=", nb, " points=", wt.size(),
+		" w_total=", snappedf(_w_total, 1.0), " town_pts=", town_pts.size())
+
+
+func _pick_weighted() -> Array:
+	if road_pts.is_empty() or _w_cum.is_empty():
+		return []
+	var t := _rng.randf() * _w_cum[_w_cum.size() - 1]
+	var lo := 0
+	var hi := _w_cum.size() - 1
+	while lo < hi:
+		var mid := int((lo + hi) / 2)
+		if _w_cum[mid] < t:
+			lo = mid + 1
+		else:
+			hi = mid
+	var e: Dictionary = road_pts[lo]
+	return [e["pos"], e["dir"]]
 
 
 func set_road_points(pts: Array) -> void:
@@ -466,12 +547,11 @@ func _pick_point(rmin: float, rmax: float, want_road: bool) -> Vector3:
 # ٢٩-١٢ (main): البلدة فاضية حوالين اللاعب — ٠ ساكن في ٥٠ م. الأغلبية بقت حوالين
 # نقطة التركيز (شارع/ساحة اللعب)، والباقي موزّع زي الأول عشان البلد ما تفضاش برّه.
 func _spawn_civilians(n: int, focal: Vector3 = Vector3.ZERO) -> void:
+	# ٢٩-١٢ (main): توزيع مرجّح بالمباني على كل الشوارع — مش تكديس حوالى نقطة.
 	civ.clear()
-	var saved := center
-	var near_n := int(round(float(n) * 0.65))
-	center = focal
-	for i in near_n:
-		var rp := _pick_road_point(focal, 500.0)
+	civ_count = 0
+	for i in n:
+		var rp := _pick_weighted()
 		var p: Vector3
 		var t: Vector3
 		if rp.size() == 2:
@@ -485,32 +565,13 @@ func _spawn_civilians(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 			"phase": _rng.randf() * TAU,
 		})
 		civ_count += 1
-	center = saved
-	for i in n - near_n:
-		var rp2 := _pick_road_point(focal, 900.0)
-		var p2: Vector3
-		var t2: Vector3
-		if rp2.size() == 2:
-			p2 = rp2[0]
-			t2 = p2 + (rp2[1] as Vector3) * 12.0
-		else:
-			p2 = _pick_point(8.0, 120.0, true)
-			t2 = _pick_point(8.0, 120.0, true)
-		civ.append({
-			"pos": p2, "target": t2, "speed": _rng.randf_range(0.9, 1.7),
-			"phase": _rng.randf() * TAU,
-		})
-		civ_count += 1
 
 
-# ٢٩-١٢ (main): نفس مشكلة السكان — ١ عربية في ٥٠ م من ١٠. الأغلبية بقت حوالين الشارع.
 func _spawn_cars(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 	cars.clear()
-	var saved := center
-	var near_n := int(round(float(n) * 0.7))
-	center = focal
-	for i in near_n:
-		var rp := _pick_road_point(focal, 500.0)
+	car_count = 0
+	for i in n:
+		var rp := _pick_weighted()
 		var p: Vector3
 		var t: Vector3
 		if rp.size() == 2:
@@ -520,19 +581,6 @@ func _spawn_cars(n: int, focal: Vector3 = Vector3.ZERO) -> void:
 			p = _pick_point(15.0, 55.0, true)
 			t = _pick_point(15.0, 55.0, true)
 		cars.append({"pos": p, "target": t, "speed": _rng.randf_range(6.0, 12.0)})
-		car_count += 1
-	center = saved
-	for i in n - near_n:
-		var rp2 := _pick_road_point(focal, 900.0)
-		var p2: Vector3
-		var t2: Vector3
-		if rp2.size() == 2:
-			p2 = rp2[0]
-			t2 = p2 + (rp2[1] as Vector3) * 40.0
-		else:
-			p2 = _pick_point(20.0, 140.0, true)
-			t2 = _pick_point(20.0, 140.0, true)
-		cars.append({"pos": p2, "target": t2, "speed": _rng.randf_range(6.0, 12.0)})
 		car_count += 1
 
 

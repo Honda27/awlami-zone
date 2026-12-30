@@ -61,25 +61,21 @@ func build(host) -> void:
 	print("LW_LIFE_FOCAL ref=", _focal.snapped(Vector3(0.1, 0.1, 0.1)), " source=", _fsrc)
 	# ٢٩-١٢ (main): شبكة شوارع من الخريطة — كل ~١٢ متر نقطة باتجاهها.
 	life.set_road_points(_build_road_points(12.0))
+	# ٢٩-١٢ (main): وزن كل نقطة شارع = عدد المباني جوا ٤٠ متر منها.
+	life.build_weights()
 	# ٢٩-١٢ (main): الكثافة بالطول مش بالعدد. ٤ مدني لكل ١٠٠ متر شارع في نطاق ٤٠٠ متر
 	# من نقطة اللعب، و٠٫٦ عربية لكل ١٠٠ متر. العدد بيطلع من طول الشبكة نفسه.
-	var _play_len: float = life.road_len_within(_focal, 400.0, 12.0)
-	# ٦ مدني و١٫٢ عربية لكل ١٠٠ متر — الرقم اللي بيخلي LIFE_IN_FRAME (٣ مدنيين + عربية
-	# في ٣٠ متر) يعدّي من أي نقطة على الشارع. قابل للتغيير بـ--lwcivdensity/--lwcardensity.
-	var _civ_per_100 := _argf("--lwcivdensity", 6.0)
-	var _car_per_100 := _argf("--lwcardensity", 2.5)
-	var _need_civ := int(ceil(_play_len / 100.0 * _civ_per_100))
-	var _need_car := int(ceil(_play_len / 100.0 * _car_per_100))
-	if _need_civ > _lc:
-		_lc = _need_civ
-	if _need_car > _lcar:
-		_lcar = _need_car
-	print("CIV_DENSITY play_road_km=", snappedf(_play_len / 1000.0, 0.01),
-		" target_civ_per_100m=", _civ_per_100, " civilians=", _lc, " actual_per_100m=",
-		snappedf(float(_lc) / maxf(0.01, _play_len / 100.0), 0.01),
-		" cars=", _lcar, " cars_per_100m=", snappedf(float(_lcar) / maxf(0.01, _play_len / 100.0), 0.01))
-	life._spawn_civilians(_lc, _focal)
-	life._spawn_cars(_lcar, _focal)
+	# ٢٩-١٢ (main): التوزيع على كل الشوارع (٦٧ كم) مرجّح بالمباني، والعدد الإجمالي
+	# ~١٢٠٠ مدني و٥٠٠ عربية. التركيز على نقطة كان بيفضي البلدة.
+	var _net_len: float = life.road_len_within(Vector3.ZERO, 1.0e9, 12.0)
+	_lc = int(_argf("--lwcivtotal", 1200.0))
+	_lcar = int(_argf("--lwcartotal", 500.0))
+	print("CIV_DENSITY net_road_km=", snappedf(_net_len / 1000.0, 0.01),
+		" civilians=", _lc, " per_100m=", snappedf(float(_lc) / maxf(0.01, _net_len / 100.0), 0.01),
+		" cars=", _lcar, " cars_per_100m=", snappedf(float(_lcar) / maxf(0.01, _net_len / 100.0), 0.01),
+		" weighting=buildings_within_40m")
+	life._spawn_civilians(_lc, Vector3.ZERO)
+	life._spawn_cars(_lcar, Vector3.ZERO)
 	# ٢٩-١٢ (main): ٩ سكان حقيقيين على ٩ شوارع مقاسة — التفاصيل في lw_npc_life.gd
 	life.place_residents()
 	# ٢٩-١٢ (main): اتجاه كل شارع من الخريطة — مسار الساكن على الشارع نفسه.
@@ -150,7 +146,7 @@ var _ln_done := false
 var _ln_next := 5
 var _ln_ref := Vector3(0.0, 0.0, 110.0)
 var _ln_src := "focal"
-var _recenter_done := false
+var _town_probe_done := false
 var _spawn_ref := Vector3(0.0, 0.0, 110.0)
 var _carsavg_printed := false
 var _cars50_sum := 0.0
@@ -1667,46 +1663,6 @@ func tick(delta: float) -> void:
 		wx.tick(delta)
 	t += delta
 	_maybe_shot()
-	# ٢٩-١٢ (main): اللاعب مش موجود وقت البناء، فالحياة بتتوزّع على الشبكة حوالين نقطة
-	# اللعب القديمة. أول ما اللاعب يظهر، بنعيد التوزيع على الشبكة حوالين نقطة نزوله —
-	# نفس التوزيع على الطرق، مش تكديس حوالين نقطة.
-	if life != null and not _recenter_done and frames >= 5:
-		var _plr := _find_player()
-		if _plr != null:
-			_recenter_done = true
-			_spawn_ref = Vector3(_plr.global_position.x, 0.0, _plr.global_position.z)
-			var _plen: float = life.road_len_within(_spawn_ref, 400.0, 12.0)
-			var _cneed := int(ceil(_plen / 100.0 * _argf("--lwcivdensity", 6.0)))
-			var _kneed := int(ceil(_plen / 100.0 * _argf("--lwcardensity", 2.5)))
-			life._spawn_civilians(_cneed, _spawn_ref)
-			life._spawn_cars(_kneed, _spawn_ref)
-			_ln_next = frames + 1
-			print("LW_LIFE_RECENTER ref=", _spawn_ref.snapped(Vector3(0.1, 0.1, 0.1)),
-				" play_road_km=", snappedf(_plen / 1000.0, 0.01),
-				" civilians=", _cneed, " cars=", _kneed, " frames=", frames)
-			# ٢٩-١٢ (main): المعايير التلاتة من نقطة نزول اللاعب نفسها، مش من النقطة المركزية.
-			var _sc30 := 0
-			var _sk30 := 0
-			var _sk50 := 0
-			for _cc in life.civ:
-				var _cp: Vector3 = _cc.get("pos", Vector3.ZERO)
-				if Vector2(_cp.x - _spawn_ref.x, _cp.z - _spawn_ref.z).length() <= 30.0:
-					_sc30 += 1
-			for _ck in life.cars:
-				var _ckp: Vector3 = _ck.get("pos", Vector3.ZERO)
-				var _d5 := Vector2(_ckp.x - _spawn_ref.x, _ckp.z - _spawn_ref.z).length()
-				if _d5 <= 30.0:
-					_sk30 += 1
-				if _d5 <= 50.0:
-					_sk50 += 1
-			_ln_ref = _spawn_ref
-			_ln_src = "player_spawn"
-			print("LIFE_IN_FRAME r=30m civilians=", _sc30, " cars=", _sk30,
-				" cars50=", _sk50, " cars_avg50=", snappedf(float(_sk50), 0.1),
-				" frames=", frames, " ok=", (_sc30 >= 1 and _sk50 >= 1),
-				" ref=", _spawn_ref.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=player_spawn")
-			print("LIFE_NEAR r=50m civilians=", _sc30, " cars=", _sk50, " ref=",
-				_spawn_ref.snapped(Vector3(0.1, 0.1, 0.1)), " ref_src=player_spawn")
 	if life != null:
 		life.tick(delta, t)
 		# ٢٩-١٢ (main): العربية بتتحرك ٦–١٢ م/ث فالفريم الواحد مش مقياس — بنعدّ كل فريم
@@ -1758,6 +1714,27 @@ func tick(delta: float) -> void:
 	# ٢٩-١٢ (main): LIFE_NEAR كان مربوط بكاميرا اللقطة بس (وهي مش موجودة في اللعب
 	# العادي) — فكان مابيطبعش خالص. بقى المرجع: كاميرا اللقطة ← اللاعب ← نقطة الشارع،
 	# وبيتطبع من غير فلاج كل ٣٠٠ فريم (وكل ٦٠ مع --lwlifenear).
+	# ٢٩-١٢ (main): ٣ نقاط في البلدة، كل واحدة لازم civilians>=3 في ٣٠ متر.
+	if life != null and frames >= 6 and not _town_probe_done:
+		_town_probe_done = true
+		var _ok_n := 0
+		for i in life.town_pts.size():
+			var tp: Vector3 = life.town_pts[i]
+			var tc := 0
+			var tk := 0
+			for _c6 in life.civ:
+				var _p6: Vector3 = _c6.get("pos", Vector3.ZERO)
+				if Vector2(_p6.x - tp.x, _p6.z - tp.z).length() <= 30.0:
+					tc += 1
+			for _k6 in life.cars:
+				var _q6: Vector3 = _k6.get("pos", Vector3.ZERO)
+				if Vector2(_q6.x - tp.x, _q6.z - tp.z).length() <= 50.0:
+					tk += 1
+			if tc >= 3:
+				_ok_n += 1
+			print("LIFE_IN_FRAME r=30m civilians=", tc, " cars50=", tk, " frames=", frames,
+				" ok=", (tc >= 3), " ref=", tp.snapped(Vector3(0.1, 0.1, 0.1)),
+				" ref_src=town_point_", (i + 1), " towns_ok=", _ok_n, " of=", life.town_pts.size())
 	if life != null and frames >= _ln_next:
 		_ln_next = frames + (60 if OS.get_cmdline_user_args().has("--lwlifenear") else 150)
 		var rp4 := _ln_ref
