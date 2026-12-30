@@ -73,6 +73,11 @@ _hud_gate() {
   [ -f "$f" ] || { echo "HUDGATE tag=$tag log_missing"; return 1; }
   local pairs btn
   # عدد الأزواج **المختلفة** مش عدد السطور — الزوج الواحد بيتطبع كل فريم.
+  # ٣٠-١٢: صفر من غير قياس مش صفر. لازم سطر HUDDBG buttons موجود، وإلا البوابة فاشلة.
+  if ! grep -aqE 'HUDDBG buttons live=' "$f" 2>/dev/null; then
+    echo "HUDGATE tag=$tag measurement_missing (مفيش HUDDBG — الرن مامرّاش --huddbg)"
+    return 1
+  fi
   pairs=$(grep -aoE 'HUD_OVERLAP [^ ]+ x [^ ]+' "$f" 2>/dev/null | sort -u | wc -l); pairs=${pairs:-0}
   btn=$(grep -aoE 'overlaps=[0-9]+' "$f" 2>/dev/null | tail -1 | cut -d= -f2); btn=${btn:-0}
   echo "HUDGATE tag=$tag pairs=$pairs btn_overlaps=$btn"
