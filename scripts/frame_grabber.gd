@@ -101,12 +101,18 @@ func _palm_nodes() -> Array:
 
 
 func _palm_mask(a: Image) -> void:
-	# كادر تاني بالعالم زي ما هو (شاهد) — بيقيس ضجيج الحركة/السوينج لوحده.
+	# ٣٠-١٢ (main): القناع = الفرق بين كادر والسعف ظاهر وكادر و`visible=false`.
+	# القياس الأول كان بايظ: الشاهد (كادرين والسعف ظاهر) طلع ٩٠٫٨٧٪ والقناع ٩٠٫٨٥٪ —
+	# يعني المشهد بيتغير كله بين فريمين (سوينج + سحاب + حركة)، فالضجيج بياكل الإشارة.
+	# الحل: تجميد الزمن قبل التلات كوادر (time_scale=0) عشان الفرق الوحيد يبقى السعف.
 	var nodes := _palm_nodes()
 	if nodes.is_empty():
 		print("PALM_MASK err=no_palm_nodes")
 		return
-	var c_img: Image = get_viewport().get_texture().get_image()
+	Engine.time_scale = 0.0
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var a2: Image = get_viewport().get_texture().get_image()
 	for n in nodes:
 		(n as GeometryInstance3D).visible = false
 	await RenderingServer.frame_post_draw
@@ -115,12 +121,14 @@ func _palm_mask(a: Image) -> void:
 	for n in nodes:
 		(n as GeometryInstance3D).visible = true
 	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	var c2: Image = get_viewport().get_texture().get_image()
-	if a == null or b == null or c2 == null:
+	Engine.time_scale = 1.0
+	if a2 == null or b == null or c2 == null:
 		print("PALM_MASK err=no_image")
 		return
-	var w := a.get_width()
-	var h := a.get_height()
+	var w := a2.get_width()
+	var h := a2.get_height()
 	var n_mask := 0
 	var n_noise := 0
 	var rs := 0.0
@@ -131,9 +139,11 @@ func _palm_mask(a: Image) -> void:
 	var noise_gs := 0.0
 	var noise_bs := 0.0
 	var n_noise_col := 0
+	var total := 0
 	for y in range(0, h, 2):
 		for x in range(0, w, 2):
-			var pa: Color = a.get_pixel(x, y)
+			total += 1
+			var pa: Color = a2.get_pixel(x, y)
 			var pb: Color = b.get_pixel(x, y)
 			var pc: Color = c2.get_pixel(x, y)
 			var d: float = maxf(maxf(absf(pa.r - pb.r), absf(pa.g - pb.g)), absf(pa.b - pb.b)) * 255.0
@@ -150,19 +160,15 @@ func _palm_mask(a: Image) -> void:
 				gs += pa.g * 255.0
 				bs += pa.b * 255.0
 				ls += pa.get_luminance() * 255.0
-	var total := 0
-	for _i in range(0, h, 2):
-		for _j in range(0, w, 2):
-			total += 1
 	print("PALM_NODES n=", nodes.size(), " names=", ", ".join(nodes.slice(0, 4).map(func(z): return String(z.name))))
 	print("PALM_MASK n=", n_mask, " pct=", snappedf(100.0 * float(n_mask) / maxf(float(total), 1.0), 0.01),
-		" mean_rgb=(", snappedf(rs / maxf(float(n_mask), 1.0), 0), ",", snappedf(gs / maxf(float(n_mask), 1.0), 0), ",",
-		snappedf(bs / maxf(float(n_mask), 1.0), 0), ") mean_lum=", snappedf(ls / maxf(float(n_mask), 1.0), 0),
-		" of=", total, " step2 rule=maxdiff>10 (يشمل ظل السعف)")
+		" mean_rgb=(", snappedf(rs / maxf(float(n_mask), 1.0), 0.1), ",", snappedf(gs / maxf(float(n_mask), 1.0), 0.1), ",",
+		snappedf(bs / maxf(float(n_mask), 1.0), 0.1), ") mean_lum=", snappedf(ls / maxf(float(n_mask), 1.0), 0.1),
+		" of=", total, " step2 rule=maxdiff>10 frozen=time_scale0 (يشمل ظل السعف)")
 	print("PALM_NOISE n=", n_noise, " pct=", snappedf(100.0 * float(n_noise) / maxf(float(total), 1.0), 0.01),
-		" mean_rgb=(", snappedf(noise_rs / maxf(float(n_noise_col), 1.0), 0), ",",
-		snappedf(noise_gs / maxf(float(n_noise_col), 1.0), 0), ",", snappedf(noise_bs / maxf(float(n_noise_col), 1.0), 0),
-		") — كادرين والسعف ظاهر (سوينج/حركة بس)")
+		" mean_rgb=(", snappedf(noise_rs / maxf(float(n_noise_col), 1.0), 0.1), ",",
+		snappedf(noise_gs / maxf(float(n_noise_col), 1.0), 0.1), ",", snappedf(noise_bs / maxf(float(n_noise_col), 1.0), 0.1),
+		") — كادرين والسعف ظاهر والزمن مجمّد (لازم ≈ ٠٪)")
 
 
 func _ground_uniforms() -> void:
@@ -238,6 +244,10 @@ func _tex_sample(t: Texture2D, uv: Vector2) -> Color:
 	var im: Image = t.get_image()
 	if im == null:
 		return Color(0, 0, 0, 1)
+	if im.is_compressed():
+		# ٣٠-١٢: صورة مضغوطة (VRAM/BPTC) ⇒ get_pixel بيرجّع أسود. لازم تفك الضغط الأول.
+		if im.decompress() != OK:
+			return Color(0, 0, 0, 1)
 	var w := im.get_width()
 	var h := im.get_height()
 	if w <= 0 or h <= 0:
@@ -261,7 +271,10 @@ func _horizon_y() -> int:
 	return int(cam.unproject_position(far_p).y)
 
 
-func _terrain_mat() -> ShaderMaterial:
+func _terrain_mats() -> Array:
+	# ٣٠-١٢: العالم مقسوم ٣٣ مادة أرض. أول نسخة واحدة بس كانت بتتظبط، فالقياس كان
+	# بيغيّر ١ من ٣٣ ويسيب الباقي — وده سبب إن الكادرين طلعوا متطابقين.
+	var out: Array = []
 	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var m: Material = mi.material_override
@@ -270,8 +283,14 @@ func _terrain_mat() -> ShaderMaterial:
 		if m is ShaderMaterial:
 			var sm := m as ShaderMaterial
 			if sm.shader != null and String(sm.shader.resource_path).ends_with("terrain.gdshader"):
-				return sm
-	return null
+				if not out.has(sm):
+					out.append(sm)
+	return out
+
+
+func _terrain_mat() -> ShaderMaterial:
+	var l := _terrain_mats()
+	return (l[0] as ShaderMaterial) if l.size() > 0 else null
 
 
 func _nadir() -> void:
@@ -285,12 +304,13 @@ func _nadir() -> void:
 func _nadir_shot(tag: String, macro_scale: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
-	var sm := _terrain_mat()
-	var prev := -1.0
-	if sm != null and macro_scale > 0.0:
-		var cur = sm.get_shader_parameter("scale_macro")
-		prev = float(cur) if cur != null else 0.012
-		sm.set_shader_parameter("scale_macro", macro_scale)
+	var mats := _terrain_mats()
+	var prev_vals: Array = []
+	if macro_scale > 0.0:
+		for m in mats:
+			var cur = (m as ShaderMaterial).get_shader_parameter("scale_macro")
+			prev_vals.append(cur)
+			(m as ShaderMaterial).set_shader_parameter("scale_macro", macro_scale)
 	var wp: Vector3 = (_player as Node3D).global_position
 	var cam := Camera3D.new()
 	var bs := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -311,8 +331,9 @@ func _nadir_shot(tag: String, macro_scale: float) -> void:
 	cam.queue_free()
 	if h != null and is_instance_valid(h):
 		(h as CanvasItem).visible = hud_was
-	if sm != null and macro_scale > 0.0:
-		sm.set_shader_parameter("scale_macro", prev)
+	if macro_scale > 0.0:
+		for i in mats.size():
+			(mats[i] as ShaderMaterial).set_shader_parameter("scale_macro", prev_vals[i])
 	if img == null:
 		print(tag, " err=no_image")
 		return
