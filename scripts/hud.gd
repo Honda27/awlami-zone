@@ -2152,7 +2152,7 @@ func _draw_hp_bar(p) -> void:
 	# بقى ٢٢ جوه قرص داكن جنب الشريط على نفس خطه الرأسي.
 	# ٣٠-١٢: بانل منفصل + نص «١٠٠ من ١٠٠» كانوا بيركبوا على طرف الشريط على ٨٤٤×٣٩٠.
 	# الحل: رقم واحد جوه الشريط نفسه — مفيش عنصر تاني يتزاحم معاه.
-	_text(Vector2(bar.position.x + bar.size.x - 12.0, bar.position.y + bar.size.y - 7.0),
+	_text(Vector2(bar.position.x + bar.size.x - 34.0, bar.position.y + bar.size.y - 7.0),
 		ar_digits(str(roundi(p.hp))), 24, Color(1, 1, 1), true, 3.0)
 
 # 22-12 (ملاحظة main): الخريطة كانت مربع أخضر مسطح — مش خريطة.

@@ -16,7 +16,7 @@ sleep 2
 export DISPLAY="$DISP"
 echo "RUN renderer=opengl3 display=$DISP"
 timeout 720 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 844x390 \
-  -- --mode=solo --perf --frames4 > "$LOG" 2>&1
+  -- --mode=solo --perf --frames4 --seed=12345 > "$LOG" 2>&1
 RC=$?
 kill "$XPID" 2>/dev/null || true
 echo "FRAMES_WALL rc=$RC"
@@ -34,7 +34,7 @@ echo "FRAME_FILES $(ls -1 /tmp/run-out/frame_*.png 2>/dev/null | wc -l)"
 echo "== pass B: 2340x1080 =="
 LOG2=/tmp/frames4-probe.log
 FRAME_OUT=/tmp/run-out-probe timeout 90 "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 2340x1080 \
-  -- --mode=solo --perf --frames4 > "$LOG2" 2>&1
+  -- --mode=solo --perf --frames4 --seed=12345 > "$LOG2" 2>&1
 echo "PROBE_WALL rc=$?"
 grep -aE 'FRAME_VP|FRAME_PLAN|FRAME_SAVED' "$LOG2" | head -6
 echo "PROBE_FILES $(ls -1 /tmp/run-out-probe/frame_*.png 2>/dev/null | wc -l)"
