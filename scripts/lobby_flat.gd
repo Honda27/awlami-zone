@@ -41,6 +41,52 @@ func _ready() -> void:
 
 
 var _btn_start: Button = null
+
+# ٣٠-١٢ (main): اللمس الحقيقي أول مرة بيتقاس. الهارنس بيدوس بالكود، فالزر «شغال» عنده
+# ومش شغال على الجهاز. السطور دي بتقول مين اللي واقف فوق الزر ومين اللي بيلقط اللمس.
+var _input_last := -1
+
+func _collect_hits(n: Node, p: Vector2, out: Array) -> void:
+	for ch in n.get_children():
+		if ch is Control:
+			var c := ch as Control
+			if c.is_visible_in_tree() and c.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+				if c.get_global_rect().has_point(p):
+					out.append(c)
+		_collect_hits(ch, p, out)
+
+func _dump_input() -> void:
+	var vp := get_viewport_rect().size
+	var full := Rect2(Vector2.ZERO, vp)
+	for n in get_tree().root.get_children():
+		if n is CanvasLayer:
+			print("OVERLAY name=", n.name, " type=CanvasLayer layer=", (n as CanvasLayer).layer,
+				" visible=", int(n.visible), " children=", n.get_child_count())
+		elif n is Control:
+			var c := n as Control
+			var covers := c.get_global_rect().is_equal_approx(full) or c.size.is_equal_approx(vp)
+			if covers:
+				print("OVERLAY name=", c.name, " type=Control visible=", int(c.is_visible_in_tree()),
+					" mouse_filter=", c.mouse_filter, " z=", c.z_index, " rect=", c.get_global_rect())
+	if _btn_start == null:
+		print("STARTBTN missing")
+		return
+	var r := _btn_start.get_global_rect()
+	print("STARTBTN visible=", int(_btn_start.is_visible_in_tree()), " disabled=", int(_btn_start.disabled),
+		" mouse_filter=", _btn_start.mouse_filter, " rect=", r,
+		" in_tree=", int(_btn_start.is_inside_tree()), " vp=", vp)
+	var ctr := r.get_center()
+	var stack: Array = []
+	_collect_hits(get_tree().root, ctr, stack)
+	var top: Control = null
+	if stack.size() > 0:
+		top = stack[stack.size() - 1]
+	print("INPUT_TOP at=", ctr, " hit=", (String(top.get_path()) if top != null else "<none>"),
+		" candidates=", stack.size())
+	for i in range(maxi(0, stack.size() - 6), stack.size()):
+		var c2: Control = stack[i]
+		print("  HITCAND ", c2.get_path(), " filter=", c2.mouse_filter, " z=", c2.z_index, " rect=", c2.get_global_rect())
+
 var _slot_btns: Array = []
 var _card_btns: Array = []
 var _sel_slot := 0
@@ -632,6 +678,9 @@ func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTA
 func _draw() -> void:
 	# ٣٠-١٢ (build): كل نصوص الكادر بموضعها ومقاسها مرة كل ثانية — التراكم بقى رقم.
 	var _sec := Time.get_ticks_msec() / 1000
+	if _sec != _input_last and _sec > 1:
+		_input_last = _sec
+		_dump_input()
 	if _txt_log.size() > 0 and _sec != _txt_last:
 		_txt_last = _sec
 		print("TXT_ROWS n=", _txt_log.size(), " ", " ; ".join(_txt_log))
