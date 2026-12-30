@@ -48,7 +48,7 @@ trap cleanup EXIT INT TERM
 # ويقف عنده (مش بينزل جواه). ملف .gdignore متتبّع في الريبو مايتلمسش ولا يتسجّل.
 apply_keep() {
   cleanup
-  python3 - "$@" > "$GDI_LIST" <<'PY'
+  if ! python3 - "$@" > "$GDI_LIST" <<'PY'
 import os, sys
 keeps = [k.strip('/') for k in sys.argv[1:] if k.strip('/')]
 root = '.'
@@ -80,7 +80,16 @@ def walk(rel):
 walk('')
 for g in made:
     print(g)
+sys.stdout.flush()
+if keeps and not any(os.path.isdir(os.path.join(root, k)) for k in keeps):
+    sys.stderr.write('no keep path exists: %s\n' % ' '.join(keeps))
+    sys.exit(3)
 PY
+  then
+    echo "CHUNK_KEEP_FAIL no keep path matched: [$*]"
+    cleanup
+    return 1
+  fi
   echo "CHUNK_KEEP [${*:-ALL}] gdignored=$(wc -l < "$GDI_LIST")"
 }
 
@@ -92,7 +101,7 @@ echo "TOPDIRS $(echo "$TOP" | wc -l)"
 run_chunk() {
   local idx="$1"; shift
   local name="$*"
-  apply_keep "$@"
+  apply_keep "$@" || return 1
   local t0 f0 peak=0 r pid
   t0=$(date +%s); f0=$(nfiles)
   "$G" --headless --path "$PROJ" --import > "$OUT/import_$idx.log" 2>&1 &
@@ -112,7 +121,7 @@ run_chunk() {
 run_chunk 1 "models/char"
 run_chunk 2 "models"
 run_chunk 3 "assets"
-run_chunk 4 "$REST_KEEP"
+run_chunk 4 $REST_KEEP
 
 # ---------- ٢) لفة كاملة أخيرة: لازم تكون سريعة لأن كله متستورد ----------
 cleanup
