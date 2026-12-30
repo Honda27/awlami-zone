@@ -534,12 +534,19 @@ func _btn_resolved() -> Dictionary:
 				placed_c.append(c2)
 				placed_r.append(r)
 	# ٢٩-١٢ (main ٣:٤٢): المستطيلات المحجوزة بتتكبر بعد ما الزرار اتحدد — فبنتحقق في الآخر
-	for _pass in 3:
+	# ٣٠-١٢ (build، قياس HUDDBG buttons overlaps=6): الحلقة القديمة كانت (أ) ٣ مرات بس
+	# و(ب) بتستخدم btn_r(_b) بتاع الزرار الحالي لكل الزراير التانية في حساب المسافة،
+	# فزرار كبير جنب زرار صغير كان بيعدّي والمسافة الحقيقية أقل من r1+r2+4.
+	# وبعدها زرار مالوش مكان كان بيرجع لـ_btn_raw اللي ممكن يقع جوه منطقة محجوزة.
+	# دلوقتي: ١٢ مرة، بنصف قطر كل زرار لنفسه، والزرار اللي مالوش مكان بيتساب للـfree_spot
+	# الأخير بدل ما يرجع لـ_btn_raw.
+	for _pass in 12:
 		var _moved := false
-		for _id in out.keys():
+		var _ids: Array = out.keys()
+		for _id in _ids:
 			var _b = null
 			for _bb in live:
-				if String(_bb[0]) == _id:
+				if String(_bb[0]) == String(_id):
 					_b = _bb
 					break
 			if _b == null:
@@ -553,6 +560,19 @@ func _btn_resolved() -> Dictionary:
 					_hit = true
 					break
 			if not _hit:
+				# تداخل زوج: المسافة الحقيقية بين المركزين أقل من r1+r2+4
+				for _o in out.keys():
+					if String(_o) == String(_id):
+						continue
+					var _rb := 0.0
+					for _bb2 in live:
+						if String(_bb2[0]) == String(_o):
+							_rb = btn_r(_bb2)
+							break
+					if _c.distance_to(out[_o]) < _r + _rb + 4.0:
+						_hit = true
+						break
+			if not _hit:
 				continue
 			var _pc: Array = []
 			var _pr: Array = []
@@ -560,7 +580,12 @@ func _btn_resolved() -> Dictionary:
 				if String(_o) == String(_id):
 					continue
 				_pc.append(out[_o])
-				_pr.append(btn_r(_b))
+				var _rb3 := 0.0
+				for _bb3 in live:
+					if String(_bb3[0]) == String(_o):
+						_rb3 = btn_r(_bb3)
+						break
+				_pr.append(_rb3)
 			var _nc = _free_spot(_r, vp, _pc, _pr, zones)
 			if _nc != null:
 				out[_id] = _nc
@@ -576,6 +601,7 @@ func _btn_resolved() -> Dictionary:
 		var c4 = _free_spot(r, vp, placed_c, placed_r, zones)
 		if c4 == null:
 			c4 = _clamp_center(_btn_raw(b), r, vp)
+			print("HUD_BTN_NOSPOT id=", id, " r=", snappedf(r, 0.1), " fell_back_to_raw")
 		out[id] = c4
 		placed_c.append(c4)
 		placed_r.append(r)
