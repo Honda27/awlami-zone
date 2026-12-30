@@ -234,8 +234,12 @@ awk 'NR>3 && NF>=4 && $1 ~ /^[0-9]+$/ {print $1, $4}' "$OUT/apk_contents.txt" | 
 
 # مراجع addons-unused: لازم تبقى موجودة كملفات خام جوه الـAPK (الكود بيقراها من الديسك)
 echo "--- addons-unused refs inside apk ---"
-ICONN=$(grep -c 'addons-unused/ui_lib' "$OUT/apk_contents.txt" 2>/dev/null || echo 0)
-PLANEN=$(grep -c 'addons-unused/unlicensed/models/plane' "$OUT/apk_contents.txt" 2>/dev/null || echo 0)
-echo "ADDONREF icons_entries=$ICONN plane_entries=$PLANEN"
+# ٣٠-١٢: الأيقونات اتنقلت من addons-unused لـassets/ui/icons — الفحص بقى على المسار الجديد.
+ICONN=$(grep -c 'assets/.godot/imported/.*\.ctex' "$OUT/apk_contents.txt" 2>/dev/null || true)
+ICONK=$(grep -c 'assets/assets/ui/icons/kenney_game_icons' "$OUT/apk_contents.txt" 2>/dev/null || true)
+FACES=$(grep -c 'assets/.godot/imported/\(aqab\|hassan\|nour\|durriya\)\.png' "$OUT/apk_contents.txt" 2>/dev/null || true)
+PLANEN=$(grep -c 'assets/.godot/imported/mintplane' "$OUT/apk_contents.txt" 2>/dev/null || true)
+EGYB=$(grep -c 'assets/models/buildings/egyptian/[^ ]*\.glb\.import' "$OUT/apk_contents.txt" 2>/dev/null || true)
+echo "ADDONREF icons_import=$ICONK faces_ctex=$FACES plane_ctex=$PLANEN egy_buildings=$EGYB"
 
 echo "BUILDAPK ok=true apk_bytes=$SZ import_s=$ITOT export_s=$ETOT sha=$SHA path=$APK"

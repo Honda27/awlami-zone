@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/wall_cob_door_m_wood_timber.png-e345e5aad1950
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/wall_cob_door_m_bone_plaster.png-0aff06658df2
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
