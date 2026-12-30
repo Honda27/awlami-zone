@@ -45,6 +45,7 @@ fi
 cat "$OUT/asset_paths.log"
 
 # ---------- ٠) .gdignore مؤقت: يتنضف مهما حصل ----------
+CHUNK_TIMEOUT="${CHUNK_TIMEOUT:-900}"
 GDI_LIST=/tmp/gdi_list.$$
 : > "$GDI_LIST"
 cleanup() {
@@ -115,7 +116,10 @@ run_chunk() {
   apply_keep "$@" || return 1
   local t0 f0 peak=0 r pid
   t0=$(date +%s); f0=$(nfiles)
-  "$G" --headless --path "$PROJ" --import > "$OUT/import_$idx.log" 2>&1 &
+  # ٣٠-١٢ (main): مهلة صريحة لكل لفّة — لفّة معلّقة تقتل نفسها وتطبع سطرها
+  # بدل ما تعلّق الرن كله ١٢٠ دقيقة وتقفل طابور الـconcurrency.
+  echo "CHUNK_START n=$idx keep=[$name] t=$t0 timeout_s=$CHUNK_TIMEOUT"
+  timeout "$CHUNK_TIMEOUT" "$G" --headless --path "$PROJ" --import > "$OUT/import_$idx.log" 2>&1 &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     sleep 30
@@ -124,7 +128,10 @@ run_chunk() {
     echo "IMPORT t=$(( $(date +%s) - t0 ))s files=$(nfiles) rss_mb=$r disk_free_mb=$(disk_free_mb) disk_used_mb=$(disk_used_mb)"
   done
   wait "$pid"; local rc=$?
-  echo "IMPORT_CHUNK n=$idx keep=[$name] rc=$rc t_s=$(( $(date +%s) - t0 )) files_before=$f0 files_after=$(nfiles) rss_peak_mb=$peak"
+  if [ "$rc" -eq 124 ]; then
+    echo "CHUNK_TIMEOUT n=$idx keep=[$name] t_s=$(( $(date +%s) - t0 )) limit_s=$CHUNK_TIMEOUT"
+  fi
+  echo "CHUNK_END n=$idx keep=[$name] rc=$rc t_s=$(( $(date +%s) - t0 )) files_before=$f0 files_after=$(nfiles) rss_peak_mb=$peak"
   cleanup
   return 0
 }
@@ -137,7 +144,8 @@ run_chunk 4 $REST_KEEP
 # ---------- ٢) لفة كاملة أخيرة: لازم تكون سريعة لأن كله متستورد ----------
 cleanup
 T0=$(date +%s)
-"$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
+echo "CHUNK_START n=final keep=[ALL] t=$(date +%s) timeout_s=$CHUNK_TIMEOUT"
+timeout "$CHUNK_TIMEOUT" "$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
 PID=$!
 while kill -0 "$PID" 2>/dev/null; do
   sleep 30
@@ -147,6 +155,8 @@ done
 wait "$PID"
 IRC=$?
 ITOT=$(( $(date +%s) - T0 ))
+if [ "$IRC" -eq 124 ]; then echo "CHUNK_TIMEOUT n=final limit_s=$CHUNK_TIMEOUT"; fi
+echo "CHUNK_END n=final rc=$IRC t_s=$ITOT files_after=$(nfiles)"
 echo "IMPORT_END rc=$IRC total_s=$ITOT files=$(nfiles)"
 echo "GDI_LEFTOVER $(git status --porcelain 2>/dev/null | grep -c '\.gdignore')"
 if [ "$IRC" -ne 0 ]; then
