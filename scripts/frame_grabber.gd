@@ -569,22 +569,29 @@ func _grab(nm: String, air: String) -> void:
 		var vy: float = float((_player as CharacterBody3D).velocity.y) if _player is CharacterBody3D else 0.0
 		# ٣٠-١٢ (main): الفلتر القديم كان بيدوّر على اسم فيه chute/canopy/parachute،
 		# والمظلة في character.gd:272 بتتعمل `MeshInstance3D.new()` باسم افتراضي —
-		# فالعدّاد كان بيقول false والمظلة موجودة. القياس بقى من النود نفسها.
+		# فالعدّاد كان بيقول false والمظلة موجودة. القياس بقى من النود نفسها،
+		# وبنطبع كل ميش تحت اللاعب (اسمه/ظهوره/ارتفاعه) كدليل مش كبديل.
 		var canopy := false
 		var canopy_src := "none"
+		var listed: Array = []
+		for n in _player.find_children("*", "MeshInstance3D", true, false):
+			var mi2 := n as MeshInstance3D
+			var dy2: float = mi2.global_position.y - _player.global_position.y
+			var vis2 := mi2.is_visible_in_tree()
+			listed.append("%s(vis=%s,dy=%.2f)" % [String(mi2.name), str(vis2), dy2])
 		var cm2 = _player.get("chute_mesh")
 		if cm2 != null and is_instance_valid(cm2):
 			canopy = (cm2 as Node3D).is_visible_in_tree()
 			canopy_src = "chute_mesh:" + String((cm2 as Node).name)
 		else:
-			for n in _player.find_children("*", "MeshInstance3D", true, false):
-				var nnm := String((n as Node).name).to_lower()
-				if nnm.contains("chute") or nnm.contains("canopy") or nnm.contains("parachut"):
-					if (n as MeshInstance3D).is_visible_in_tree():
-						canopy = true
-						canopy_src = "name:" + nnm
-						break
-		print("CHUTE sink_mps=", snappedf(-vy, 0.1), " canopy_visible=", canopy, " air=", air, " src=", canopy_src)
+			for n2 in _player.find_children("*", "MeshInstance3D", true, false):
+				var mi3 := n2 as MeshInstance3D
+				if mi3.is_visible_in_tree() and (mi3.global_position.y - _player.global_position.y) > 3.0:
+					canopy = true
+					canopy_src = "dy>3:" + String(mi3.name)
+					break
+		print("CHUTE sink_mps=", snappedf(-vy, 0.1), " canopy_visible=", canopy, " meshes=", listed.size(), " air=", air, " src=", canopy_src)
+		print("CHUTE_MESHES ", " ".join(listed))
 	print("FRAME_SAVED name=", nm, " bytes=", sz, " err=", err,
 		" px=", img.get_width(), "x", img.get_height(),
 		" air=", air, " t=", snappedf(_t, 0.1))
