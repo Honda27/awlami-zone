@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 			_py = _player.global_position.y
 		print("FRAME_TICK t=", snappedf(_t, 0.1), " air=", air, " floor=", on_floor, " y=", snappedf(_py, 0.1), " done=", _done.size())
 	# ٣٠-١٢: كادر الشخصية واقفة + كادر الطيارة فوق البلدة.
-	if _done.has("ground") and not _done.has("charshot") and _t - _ground_t0 >= 2.0:
+	if _done.has("ground") and not _done.has("charshot") and _t - _ground_t0 >= 4.0:
 		var rig_vis := false
 		if _player != null and is_instance_valid(_player):
 			var r: Node = _player.get("rig")
@@ -73,9 +73,15 @@ func _process(delta: float) -> void:
 				var d: float = (pl as Node3D).global_position.distance_to(_player.global_position)
 				_grab("heroshot", air)
 				print("HEROSHOT plane_y=", snappedf((pl as Node3D).global_position.y, 0.1), " dist_to_player=", snappedf(d, 0.1))
-	if _done.size() >= 6:
+	# ٣٠-١٢: سقف زمني — لو كادر واحد ما جاش (زي heroshot من غير طيارة) العملية تقف
+	# وتقول الناقص، بدل ما تفضل شغالة لحد ما الرن يتقطع بالتايم أوت.
+	if _done.size() >= 6 or _t >= 90.0:
 		set_process(false)
-		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1))
+		var miss := []
+		for n in ["lobby", "plane", "chute", "ground", "charshot", "heroshot"]:
+			if not _done.has(n):
+				miss.append(n)
+		print("FRAME_DONE n=", _done.size(), " t=", snappedf(_t, 0.1), " missing=", ",".join(miss))
 
 func _ready() -> void:
 	_t0_ms = Time.get_ticks_msec()
