@@ -338,14 +338,18 @@ func _nadir() -> void:
 	# ٣٠-١٢ (main): كاميرا نادير مضبوطة — basis متعامد بالأيدي مش look_at.
 	# وتجربة مقياس الماكرو: نفس الكاميرا ونفس اللحظة، الفرق الوحيد `scale_macro`.
 	# ٠٫٠١٢ مثبّت صريح (مش الافتراضي) عشان المقارنة تفضل شغالة لو الافتراضي اتغير.
-	await _nadir_shot("NADIR", 0.012)
-	await _nadir_shot("NADIR2", 0.004)
-	# ٣٠-١٢ (main): A/B على طبقة الماكرو نفسها — نفس الكاميرا ونفس اللحظة،
-	# الفرق الوحيد macro_blend من ٠٫٩٥ لـ٠٫٠.
-	await _nadir_shot("NADIR3", 0.004, 0.0)
+	# ٣٠-١٢ (main): أربع كوادر، نفس الكاميرا ونفس اللحظة، كل واحد بيغيّر uniform واحد:
+	# NADIR  : scale_macro 0.012 · macro_amount 0.10 (الوضع القديم)
+	# NADIR2 : scale_macro 0.004 · macro_amount 0.10
+	# NADIR3 : scale_macro 0.004 · macro_blend 0
+	# NADIR4 : scale_macro 0.004 · macro_amount 0.34 (الباتش الجديد)
+	await _nadir_shot("NADIR", 0.012, -1.0, 0.10)
+	await _nadir_shot("NADIR2", 0.004, -1.0, 0.10)
+	await _nadir_shot("NADIR3", 0.004, 0.0, 0.10)
+	await _nadir_shot("NADIR4", 0.004, -1.0, 0.34)
 
 
-func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0) -> void:
+func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0, macro_amount: float = -1.0) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var mats := _terrain_mats()
@@ -360,6 +364,11 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0) -> 
 		for m in mats:
 			prev_blend.append((m as ShaderMaterial).get_shader_parameter("macro_blend"))
 			(m as ShaderMaterial).set_shader_parameter("macro_blend", macro_blend)
+	var prev_amt: Array = []
+	if macro_amount >= 0.0:
+		for m in mats:
+			prev_amt.append((m as ShaderMaterial).get_shader_parameter("macro_amount"))
+			(m as ShaderMaterial).set_shader_parameter("macro_amount", macro_amount)
 	var wp: Vector3 = (_player as Node3D).global_position
 	var cam := Camera3D.new()
 	var bs := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -386,6 +395,9 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0) -> 
 	if macro_blend >= 0.0:
 		for i in mats.size():
 			(mats[i] as ShaderMaterial).set_shader_parameter("macro_blend", prev_blend[i])
+	if macro_amount >= 0.0:
+		for i in mats.size():
+			(mats[i] as ShaderMaterial).set_shader_parameter("macro_amount", prev_amt[i])
 	if img == null:
 		print(tag, " err=no_image")
 		return
@@ -397,7 +409,7 @@ func _nadir_shot(tag: String, macro_scale: float, macro_blend: float = -1.0) -> 
 	var w := img.get_width()
 	var hh := img.get_height()
 	_img_stats(tag, img, int(w * 0.25), int(w * 0.75), int(hh * 0.25), int(hh * 0.75), 3,
-		" bytes=" + str(bytes) + " px=" + str(w) + "x" + str(hh) + " cam_h=60.0 fov=60 scale_macro=" + str(macro_scale) + " macro_blend=" + str(macro_blend) + " rect=central50 step3")
+		" bytes=" + str(bytes) + " px=" + str(w) + "x" + str(hh) + " cam_h=60.0 fov=60 scale_macro=" + str(macro_scale) + " macro_blend=" + str(macro_blend) + " macro_amount=" + str(macro_amount) + " rect=central50 step3")
 
 
 func _img_stats(tag: String, img: Image, x0: int, x1: int, y0: int, y1: int, step: int, extra: String) -> void:

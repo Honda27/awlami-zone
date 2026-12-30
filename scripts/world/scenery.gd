@@ -553,7 +553,10 @@ func tune_ground() -> void:
 		# ٢٩-١٢ (main ١٠:٢٩): المقاسات بقت vec4 واحد — الشيدر كان بيعدّي حد GLES3.
 		g.set_shader_parameter("scale_w", Vector4(0.16, 0.12, 0.085, 0.16))
 		g.set_shader_parameter("detail_amount", 0.34)
-		g.set_shader_parameter("macro_amount", 0.10)
+		# ٣٠-١٢ (main): ٠٫١٠ كان بيسيب طبقة الماكرو الإجرائية عند ±٥٪ — مش باينة.
+		# ٠٫٣٤ هو الرقم اللي materials.gd بيطلبه أصلًا، بس ده الملف اللي بيكسب.
+		# الطبقة نفسها مقاساتها صح في الشيدر (0.011 ⇒ ٩٠م · 0.047 ⇒ ٢١م).
+		g.set_shader_parameter("macro_amount", 0.34)
 		# ٣٠-١٢ (main): رقم واحد لكل المسارات — الشيدر معرّف 0.82، والـ0.70 هنا كان
 		# بيغيّر سطوع نفس الشيدر حسب المسار من غير سبب مسجّل. بقى 0.82 في الاتنين.
 		g.set_shader_parameter("sand_gain", 0.82)
