@@ -152,6 +152,42 @@ func _grab(nm: String, air: String) -> void:
 						"..", snappedf((_nd as GeometryInstance3D).visibility_range_end, 0.1),
 						" in_frustum=", (_cam != null and _cam.is_position_in_frustum((_nd as Node3D).global_position)),
 						" aabb_in=", (_cam != null and (_nd as GeometryInstance3D).get_aabb().has_point(Vector3.ZERO) == false))
+	# ٣٠-١٢: إيه بالظبط اللي تحت المشهد — شعاع من الكاميرا لنص الشاشة، واسم النود والماتيريال.
+	if nm == "ground":
+		var _cam3 := get_viewport().get_camera_3d()
+		if _cam3 == null:
+			print("GROUNDHIT nocam")
+		else:
+			var _from2: Vector3 = _cam3.global_position
+			var _dir2: Vector3 = -_cam3.global_transform.basis.z
+			var _q2 := PhysicsRayQueryParameters3D.create(_from2, _from2 + _dir2 * 400.0)
+			var _h2: Dictionary = get_world_3d().direct_space_state.intersect_ray(_q2)
+			if _h2.is_empty():
+				print("GROUNDHIT none from=", _from2, " dir=", _dir2)
+			else:
+				var _node: Node = _h2.get("collider")
+				var _meshpath := "no_mesh_parent"
+				var _mat := "none"
+				var _walk: Node = _node
+				var _guard := 0
+				while _walk != null and _guard < 12:
+					_guard += 1
+					if _walk is MeshInstance3D:
+						_meshpath = str(_walk.get_path())
+						var _mm = (_walk as MeshInstance3D).material_override
+						if _mm == null and (_walk as MeshInstance3D).mesh != null and (_walk as MeshInstance3D).mesh.get_surface_count() > 0:
+							_mm = (_walk as MeshInstance3D).mesh.surface_get_material(0)
+						if _mm is StandardMaterial3D:
+							_mat = "std albedo=" + str((_mm as StandardMaterial3D).albedo_color) + " emission=" + str((_mm as StandardMaterial3D).emission_enabled)
+						elif _mm is ShaderMaterial:
+							var _sh = (_mm as ShaderMaterial).shader
+							_mat = "shader=" + (str(_sh.resource_path) if _sh != null else "null")
+						elif _mm != null:
+							_mat = "mat=" + str(_mm)
+						break
+					_walk = _walk.get_parent()
+				print("GROUNDHIT d=", snappedf(_from2.distance_to(_h2.get("position")), 0.1), " collider=", _node,
+					" mesh=", _meshpath, " mat=", _mat)
 	# ٣٠-١٢ (طلب main): لون الأرض نفسه — ٣ بكسلات من النص التحتاني. قبل/بعد باتش الألوان.
 	if nm == "ground":
 		var _p1: Color = img.get_pixel(120, 330)
