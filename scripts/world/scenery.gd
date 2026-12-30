@@ -1715,6 +1715,10 @@ void vertex() {
 void fragment() {
 	ALBEDO = base_color * max(COLOR.rgb, vec3(0.55, 0.55, 0.55));
 	ROUGHNESS = 0.9;
+	// ٣٠-١٢ (main): رؤوس السعف كلها `set_normal(Vector3.UP)` ⇒ السعف بيتضاء كأنه سطح
+	// أفقي بيبص للسما. ومع SPECULAR الافتراضي (0.5) كان بيلمع كأنه سطح مائي: من فوق
+	// اتجاه نظرك = اتجاه انعكاس السما ⇒ أزرق تركواز، ومن تحت ⇒ أخضر. ورقة نبات مش لمّاعة.
+	SPECULAR = 0.0;
 	// fallback: لو COLOR جه أبيض بالكامل، الناتج يفضل أخضر مش رمادي فاتح
 	if (COLOR.r < 0.6 && COLOR.g < 0.6 && COLOR.b < 0.6) {
 		ALBEDO = base_color;

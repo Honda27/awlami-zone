@@ -278,7 +278,7 @@ func _nadir() -> void:
 	# ٣٠-١٢ (main): كاميرا نادير مضبوطة — basis متعامد بالأيدي مش look_at.
 	# وتجربة مقياس الماكرو: نفس الكاميرا ونفس اللحظة، الفرق الوحيد `scale_macro`.
 	await _nadir_shot("NADIR", -1.0)
-	await _nadir_shot("NADIR2", 0.002)
+	await _nadir_shot("NADIR2", 0.004)
 
 
 func _nadir_shot(tag: String, macro_scale: float) -> void:
