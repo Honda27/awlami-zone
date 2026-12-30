@@ -1099,7 +1099,16 @@ func run(g):
 		var _onG = (_gmG as ShaderMaterial).get_shader_parameter("road_on")
 		if _maskG == null or _albG == null:
 			(_gmG as ShaderMaterial).set_shader_parameter("road_on", 0.0)
+		# ٣٠-١٢: نفس المشكلة في طبقة الماكرو: لو macro_alb ناقص، _ml=1 ⇒ ×1.34 تفتيح.
+		var _macG = (_gmG as ShaderMaterial).get_shader_parameter("macro_alb")
+		if _macG == null:
+			(_gmG as ShaderMaterial).set_shader_parameter("macro_amount", 0.0)
+		print("MACRO_GUARD macro_alb=", ("ok" if _macG != null else "null"), " macro_amount_after=", (_gmG as ShaderMaterial).get_shader_parameter("macro_amount"))
 		print("ROAD_GUARD mask=", ("ok" if _maskG != null else "null"), " alb=", ("ok" if _albG != null else "null"), " road_on_before=", _onG, " road_on_after=", (_gmG as ShaderMaterial).get_shader_parameter("road_on"))
+	if OS.get_cmdline_user_args().has("--gclip"):
+		await _step("sand_clip", _kit_mod.sand_clip)
+		H.game.get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--siteprobe"):
 		await _step("siteprobe", _kit_mod.siteprobe)
 		H.game.get_tree().quit()

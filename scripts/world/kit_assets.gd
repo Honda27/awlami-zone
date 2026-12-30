@@ -890,6 +890,60 @@ func siteprobe() -> void:
 		print("SITE_SHOT edge_out %dx%d sky_frac=%.1f%% draw_calls=%d" % [im3.get_width(), im3.get_height(), 100.0 * float(sk) / float(max(tt, 1)), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
 
 
+# ٣٠-١٢ (main ٩:١٠): أداة SAND_CLIP — تقيس الأرض نفسها بالأرقام بدل الحكم بالعين.
+# clip_pct = نسبة البكسلات اللي فيها قناة ≥ 0.99 (أبيض مقصوص). mean/median بالـ0..255.
+func sand_clip() -> void:
+	var sx := 378.2
+	var sz := -73.8
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--site="):
+			var p2: PackedStringArray = str(a).substr(7).split(",")
+			if p2.size() == 2:
+				sx = float(p2[0])
+				sz = float(p2[1])
+	var _root: Node = H.game.get_tree().root
+	if _root.find_children("*", "WorldEnvironment", true, false).is_empty() and H.game.has_method("_make_environment"):
+		H.game.call("_make_environment")
+	for _h in H.game.find_children("*", "CanvasLayer", true, false):
+		(_h as CanvasLayer).visible = false
+	var gy := float(H.game.height_at(sx, sz))
+	var c := Camera3D.new()
+	c.fov = 70.0
+	c.near = 0.1
+	c.far = 900.0
+	H.add_child(c)
+	c.global_position = Vector3(sx, gy + 1.7, sz)
+	c.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
+	c.current = true
+	for _i in 8:
+		await H.game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var im: Image = H.game.get_viewport().get_texture().get_image()
+	if im == null:
+		print("SAND_CLIP im=null")
+		return
+	im.save_png("/workspace/shots/sand_clip.png")
+	var lums: Array = []
+	var clip := 0
+	var tot := 0
+	for yy in range(0, im.get_height(), 2):
+		for xx in range(0, im.get_width(), 2):
+			var col := im.get_pixel(xx, yy)
+			var lum := (col.r * 0.299 + col.g * 0.587 + col.b * 0.114) * 255.0
+			lums.append(lum)
+			tot += 1
+			if col.r >= 0.99 or col.g >= 0.99 or col.b >= 0.99:
+				clip += 1
+	lums.sort()
+	var med: float = float(lums[lums.size() / 2]) if lums.size() > 0 else 0.0
+	var sum := 0.0
+	for l in lums:
+		sum += float(l)
+	print("SAND_CLIP x=%.1f z=%.1f clip_pct=%.2f mean_lum=%.1f median=%.1f px=%d" % [
+		sx, sz, 100.0 * float(clip) / float(max(tot, 1)), sum / float(max(lums.size(), 1)), med, tot])
+
+
 func make_kit() -> void:
 	_tick_n = 0
 	if OS.get_cmdline_user_args().has("--kitmeasure"):
