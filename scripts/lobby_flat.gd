@@ -1527,13 +1527,15 @@ func _draw() -> void:
 					_nvis += 1
 				if (_m as MeshInstance3D).is_inside_tree():
 					_nintree += 1
-		print("HERO_STATE t=%d valid=%s in_tree=%s vis=%s meshes=%d vis_meshes=%d in_tree_meshes=%d vp=%s vp_vis=%s tex=%s hero_rect=%s pos=%s cam_cur=%s cam_pos=%s" % [
+		# ١-١-٢٧: `_vp.visible` مش موجودة على SubViewport — كانت بترمي
+		# "Invalid access to property or key 'visible'" والسطر كله ماكانش بيطبع.
+		print("HERO_STATE t=%d valid=%s in_tree=%s vis=%s meshes=%d vis_meshes=%d in_tree_meshes=%d vp=%s tex=%s hero_rect=%s pos=%s cam_cur=%s cam_pos=%s" % [
 			_sec,
 			(player_model != null),
 			(player_model != null and player_model.is_inside_tree()),
 			(player_model != null and player_model.visible),
 			_nm, _nvis, _nintree,
-			str(_vp.size), str(_vp.visible),
+			str(_vp.size),
 			str(_vp.get_texture().get_size() if _vp.get_texture() != null else Vector2i.ZERO),
 			str(_hero_rect),
 			str(player_model.global_position) if player_model != null else "-",
