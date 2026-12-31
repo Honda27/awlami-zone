@@ -1,0 +1,257 @@
+---
+               total        used        free      shared  buff/cache   available
+Mem:           15983         676       15363          14         251       15306
+Swap:           3071         229        2842
+Filesystem       Size  Used Avail Use% Mounted on
+/dev/root        145G   67G   79G  46% /
+tmpfs            7.9G     0  7.9G   0% /dev/shm
+tmpfs            3.2G 1020K  3.2G   1% /run
+efivarfs         128M   32K  128M   1% /sys/firmware/efi/efivars
+none             1.0M     0  1.0M   0% /run/credentials/systemd-journald.service
+none             1.0M     0  1.0M   0% /run/credentials/systemd-resolved.service
+/dev/nvme0n1p13  989M   80M  842M   9% /boot
+/dev/nvme0n1p15  105M  6.3M   99M   7% /boot/efi
+none             1.0M     0  1.0M   0% /run/credentials/systemd-networkd.service
+tmpfs            1.6G  8.0K  1.6G   1% /run/user/1001
+none             1.0M     0  1.0M   0% /run/credentials/serial-getty@ttyS0.service
+none             1.0M     0  1.0M   0% /run/credentials/getty@tty1.service
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Lava_3-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Lava_3-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Light_1-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Light_1-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Light_1-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Light_2-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Light_2-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Light_2-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Spikes_1-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spikes_1-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spikes_1-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Spikes_2-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spikes_2-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spikes_2-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Spiral_1-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spiral_1-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spiral_1-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Spiral_2-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spiral_2-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spiral_2-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Spiral_3-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spiral_3-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Spiral_3-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Swirl_1-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Swirl_1-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Swirl_1-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'Tree_Swirl_2-transformed', required extension 'KHR_draco_mesh_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Swirl_2-transformed.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://assets/library/quaternius-packs/ultimate_space_pack/Tree_Swirl_2-transformed.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+ERROR: glTF: Can't import file 'military-transport-lod0', required extension 'EXT_meshopt_compression' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: glTF: Can't import file 'military-transport-lod0', required extension 'KHR_mesh_quantization' is not supported. Are you missing a GLTFDocumentExtension plugin?
+   at: _parse_gltf_extensions (modules/gltf/gltf_document.cpp:8633)
+ERROR: Condition "err != OK" is true. Returning: ERR_PARSE_ERROR
+   at: _parse_gltf_state (modules/gltf/gltf_document.cpp:8365)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: _parse (modules/gltf/gltf_document.cpp:8023)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:8610)
+ERROR: Error importing 'res://models/plane/military-transport-lod0.glb'.
+   at: _reimport_file (editor/editor_file_system.cpp:2985)
+ERROR: Failed loading resource: res://models/plane/military-transport-lod0.glb. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:335)
+ERROR: Condition "packed_scene.is_null()" is true. Returning: HashSet<StringName>()
+   at: get_scene_groups (scene/resources/packed_scene.cpp:2251)
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+Mode: UASTC LDR Level 0
+IMPORT_EXIT=0
+20:44:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1444        6683          47        8247       14538
+Swap:           3071           0        3071
+20:46:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983        3012        4805          48        8557       12970
+Swap:           3071           0        3071
+20:48:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983        6156        1226          48        8993        9826
+Swap:           3071           0        3071
+20:50:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983        9426         245          48        6704        6556
+Swap:           3071           0        3071
+20:52:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983       13836         269          49        2270        2146
+Swap:           3071           0        3071
+20:54:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983       15782         248          11         266         200
+Swap:           3071        2016        1055
+20:56:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983       15813         238          13         226         169
+Swap:           3071        2741         330
+20:58:59
+               total        used        free      shared  buff/cache   available
+Mem:           15983       15823         213          17         262         159
+Swap:           3071        2799         272
+21:01:00
+               total        used        free      shared  buff/cache   available
+Mem:           15983       15853         211          17         206         129
+Swap:           3071        2665         406
+21:03:00
+               total        used        free      shared  buff/cache   available
+Mem:           15983       15849         210          14         212         133
+Swap:           3071        2682         389

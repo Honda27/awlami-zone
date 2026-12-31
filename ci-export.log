@@ -1,0 +1,244 @@
+Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
+
+first_scan_filesystem: begin: Project initialization steps: 5
+	first_scan_filesystem: step 0: Scanning file structure...
+	first_scan_filesystem: step 1: Loading global class names...
+	first_scan_filesystem: step 2: Verifying GDExtensions...
+	first_scan_filesystem: step 3: Creating autoload scripts...
+	first_scan_filesystem: step 4: Initializing plugins...
+	first_scan_filesystem: step 5: Starting file scan...
+first_scan_filesystem: end
+_update_scan_actions: begin: Scanning actions... steps: 99
+	_update_scan_actions: step 0: military-transport-lod0.glb
+	_update_scan_actions: step 1: models__char__quaternius__Casual_Hoodie.glb
+	_update_scan_actions: step 2: models__guns__quaternius__SciFiModularGuns__Body_Pistol_3.glb
+	_update_scan_actions: step 3: models__guns__quaternius__SciFiModularGuns__Body_SMG_2.glb
+	_update_scan_actions: step 4: models__guns__quaternius__SciFiModularGuns__Grip_Sniper_2.glb
+	_update_scan_actions: step 5: models__guns__quaternius__UltimateGuns__Bayonet_2.glb
+	_update_scan_actions: step 6: Astronaut_BarbaraTheBee-transformed.glb
+	_update_scan_actions: step 7: Astronaut_FernandoTheFlamingo-transformed.glb
+	_update_scan_actions: step 8: Astronaut_FinnTheFrog-transformed.glb
+	_update_scan_actions: step 9: Astronaut_RaeTheRedPanda-transformed.glb
+	_update_scan_actions: step 10: Base_Large-transformed.glb
+	_update_scan_actions: step 11: Building_L-transformed.glb
+	_update_scan_actions: step 12: Bush_1-transformed.glb
+	_update_scan_actions: step 13: Bush_2-transformed.glb
+	_update_scan_actions: step 14: Bush_3-transformed.glb
+	_update_scan_actions: step 15: Connector-transformed.glb
+	_update_scan_actions: step 16: Enemy_ExtraSmall-transformed.glb
+	_update_scan_actions: step 17: Enemy_Flying-transformed.glb
+	_update_scan_actions: step 18: Enemy_Large-transformed.glb
+	_update_scan_actions: step 19: Enemy_Small-transformed.glb
+	_update_scan_actions: step 20: GeodesicDome-transformed.glb
+	_update_scan_actions: step 21: Grass_1-transformed.glb
+	_update_scan_actions: step 22: Grass_2-transformed.glb
+	_update_scan_actions: step 23: Grass_3-transformed.glb
+	_update_scan_actions: step 24: House_Cylinder-transformed.glb
+	_update_scan_actions: step 25: House_Long-transformed.glb
+	_update_scan_actions: step 26: House_Open-transformed.glb
+	_update_scan_actions: step 27: House_OpenBack-transformed.glb
+	_update_scan_actions: step 28: House_Single-transformed.glb
+	_update_scan_actions: step 29: House_Single_Support-transformed.glb
+	_update_scan_actions: step 30: Mech_BarbaraTheBee-transformed.glb
+	_update_scan_actions: step 31: Mech_FernandoTheFlamingo-transformed.glb
+	_update_scan_actions: step 32: Mech_FinnTheFrog-transformed.glb
+	_update_scan_actions: step 33: Mech_RaeTheRedPanda-transformed.glb
+	_update_scan_actions: step 34: MetalSupport-transformed.glb
+	_update_scan_actions: step 35: Pickup_Bullets-transformed.glb
+	_update_scan_actions: step 36: Pickup_Crate-transformed.glb
+	_update_scan_actions: step 37: Pickup_Health-transformed.glb
+	_update_scan_actions: step 38: Pickup_Jar-transformed.glb
+	_update_scan_actions: step 39: Pickup_KeyCard-transformed.glb
+	_update_scan_actions: step 40: Pickup_Sphere-transformed.glb
+	_update_scan_actions: step 41: Pickup_Thunder-transformed.glb
+	_update_scan_actions: step 42: Planet_1-transformed.glb
+	_update_scan_actions: step 43: Planet_2-transformed.glb
+	_update_scan_actions: step 44: Planet_3-transformed.glb
+	_update_scan_actions: step 45: Planet_4-transformed.glb
+	_update_scan_actions: step 46: Planet_5-transformed.glb
+	_update_scan_actions: step 47: Planet_6-transformed.glb
+	_update_scan_actions: step 48: Planet_7-transformed.glb
+	_update_scan_actions: step 49: Planet_8-transformed.glb
+	_update_scan_actions: step 50: Planet_9-transformed.glb
+	_update_scan_actions: step 51: Planet_10-transformed.glb
+	_update_scan_actions: step 52: Planet_11-transformed.glb
+	_update_scan_actions: step 53: Plant_1-transformed.glb
+	_update_scan_actions: step 54: Plant_2-transformed.glb
+	_update_scan_actions: step 55: Plant_3-transformed.glb
+	_update_scan_actions: step 56: Ramp-transformed.glb
+	_update_scan_actions: step 57: Rock_1-transformed.glb
+	_update_scan_actions: step 58: Rock_2-transformed.glb
+	_update_scan_actions: step 59: Rock_3-transformed.glb
+	_update_scan_actions: step 60: Rock_4-transformed.glb
+	_update_scan_actions: step 61: Rock_Large_1-transformed.glb
+	_update_scan_actions: step 62: Rock_Large_2-transformed.glb
+	_update_scan_actions: step 63: Rock_Large_3-transformed.glb
+	_update_scan_actions: step 64: Roof_Antenna-transformed.glb
+	_update_scan_actions: step 65: Roof_Opening-transformed.glb
+	_update_scan_actions: step 66: Roof_Radar-transformed.glb
+	_update_scan_actions: step 67: Roof_VentL-transformed.glb
+	_update_scan_actions: step 68: Roof_VentR-transformed.glb
+	_update_scan_actions: step 69: Rover_1-transformed.glb
+	_update_scan_actions: step 70: Rover_2-transformed.glb
+	_update_scan_actions: step 71: Rover_Round-transformed.glb
+	_update_scan_actions: step 72: SolarPanel_Ground-transformed.glb
+	_update_scan_actions: step 73: SolarPanel_Roof-transformed.glb
+	_update_scan_actions: step 74: SolarPanel_Structure-transformed.glb
+	_update_scan_actions: step 75: Spaceship_BarbaraTheBee-transformed.glb
+	_update_scan_actions: step 76: Spaceship_FernandoTheFlamingo-transformed.glb
+	_update_scan_actions: step 77: Spaceship_FinnTheFrog-transformed.glb
+	_update_scan_actions: step 78: Spaceship_RaeTheRedPanda-transformed.glb
+	_update_scan_actions: step 79: Stairs-transformed.glb
+	_update_scan_actions: step 80: Tree_Blob_1-transformed.glb
+	_update_scan_actions: step 81: Tree_Blob_2-transformed.glb
+	_update_scan_actions: step 82: Tree_Blob_3-transformed.glb
+	_update_scan_actions: step 83: Tree_Floating_1-transformed.glb
+	_update_scan_actions: step 84: Tree_Floating_2-transformed.glb
+	_update_scan_actions: step 85: Tree_Floating_3-transformed.glb
+	_update_scan_actions: step 86: Tree_Lava_1-transformed.glb
+	_update_scan_actions: step 87: Tree_Lava_2-transformed.glb
+	_update_scan_actions: step 88: Tree_Lava_3-transformed.glb
+	_update_scan_actions: step 89: Tree_Light_1-transformed.glb
+	_update_scan_actions: step 90: Tree_Light_2-transformed.glb
+	_update_scan_actions: step 91: Tree_Spikes_1-transformed.glb
+	_update_scan_actions: step 92: Tree_Spikes_2-transformed.glb
+	_update_scan_actions: step 93: Tree_Spiral_1-transformed.glb
+	_update_scan_actions: step 94: Tree_Spiral_2-transformed.glb
+	_update_scan_actions: step 95: Tree_Spiral_3-transformed.glb
+	_update_scan_actions: step 96: Tree_Swirl_1-transformed.glb
+	_update_scan_actions: step 97: Tree_Swirl_2-transformed.glb
+	_update_scan_actions: step 98: military-transport-lod0.glb
+_update_scan_actions: end
+export: begin: Exporting for Android steps: 105
+0 param: --xr_mode_regular
+1 param: --xr-mode
+2 param: off
+3 param: --fullscreen
+	export: step 0: Creating APK...
+ADDING: META-INF/com/android/build/gradle/app-metadata.properties
+ADDING: classes.dex
+ADDING: classes2.dex
+ADDING: classes3.dex
+ADDING: classes4.dex
+ADDING: lib/arm64-v8a/libc++_shared.so
+ADDING: lib/arm64-v8a/libgodot_android.so
+ADDING: lib/armeabi-v7a/libc++_shared.so
+ADDING: lib/armeabi-v7a/libgodot_android.so
+ADDING: lib/x86_64/libc++_shared.so
+ADDING: lib/x86_64/libgodot_android.so
+ADDING: DebugProbesKt.bin
+ADDING: META-INF/androidx.activity_activity.version
+ADDING: META-INF/androidx.annotation_annotation-experimental.version
+ADDING: META-INF/androidx.arch.core_core-runtime.version
+ADDING: META-INF/androidx.core_core-ktx.version
+ADDING: META-INF/androidx.core_core-splashscreen.version
+ADDING: META-INF/androidx.core_core.version
+ADDING: META-INF/androidx.customview_customview.version
+ADDING: META-INF/androidx.fragment_fragment.version
+ADDING: META-INF/androidx.lifecycle_lifecycle-livedata-core.version
+ADDING: META-INF/androidx.lifecycle_lifecycle-livedata.version
+ADDING: META-INF/androidx.lifecycle_lifecycle-runtime.version
+ADDING: META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version
+ADDING: META-INF/androidx.lifecycle_lifecycle-viewmodel.version
+ADDING: META-INF/androidx.loader_loader.version
+ADDING: META-INF/androidx.profileinstaller_profileinstaller.version
+ADDING: META-INF/androidx.savedstate_savedstate.version
+ADDING: META-INF/androidx.startup_startup-runtime.version
+ADDING: META-INF/androidx.tracing_tracing.version
+ADDING: META-INF/androidx.versionedparcelable_versionedparcelable.version
+ADDING: META-INF/androidx.viewpager_viewpager.version
+ADDING: META-INF/kotlinx_coroutines_android.version
+ADDING: META-INF/kotlinx_coroutines_core.version
+ADDING: META-INF/services/kotlinx.coroutines.CoroutineExceptionHandler
+ADDING: META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory
+ADDING: kotlin/annotation/annotation.kotlin_builtins
+ADDING: kotlin/collections/collections.kotlin_builtins
+ADDING: kotlin/coroutines/coroutines.kotlin_builtins
+ADDING: kotlin/internal/internal.kotlin_builtins
+ADDING: kotlin/kotlin.kotlin_builtins
+ADDING: kotlin/ranges/ranges.kotlin_builtins
+ADDING: kotlin/reflect/reflect.kotlin_builtins
+Adding feature android.hardware.vulkan.level
+Adding feature android.hardware.vulkan.version
+Adding permission android.permission.INTERNET
+Adding permission android.permission.VIBRATE
+ADDING: AndroidManifest.xml
+ADDING: res/anim-v21/fragment_fast_out_extra_slow_in.xml
+ADDING: res/animator/fragment_close_enter.xml
+ADDING: res/animator/fragment_close_exit.xml
+ADDING: res/animator/fragment_fade_enter.xml
+ADDING: res/animator/fragment_fade_exit.xml
+ADDING: res/animator/fragment_open_enter.xml
+ADDING: res/animator/fragment_open_exit.xml
+ADDING: res/drawable-hdpi-v4/notification_bg_low_normal.9.png
+ADDING: res/drawable-hdpi-v4/notification_bg_low_pressed.9.png
+ADDING: res/drawable-hdpi-v4/notification_bg_normal.9.png
+ADDING: res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png
+ADDING: res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png
+ADDING: res/drawable-mdpi-v4/notification_bg_low_normal.9.png
+ADDING: res/drawable-mdpi-v4/notification_bg_low_pressed.9.png
+ADDING: res/drawable-mdpi-v4/notification_bg_normal.9.png
+ADDING: res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png
+ADDING: res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png
+ADDING: res/drawable-v21/notification_action_background.xml
+ADDING: res/drawable-v23/compat_splash_screen.xml
+ADDING: res/drawable-v23/compat_splash_screen_no_icon_background.xml
+ADDING: res/drawable-xhdpi-v4/notification_bg_low_normal.9.png
+ADDING: res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png
+ADDING: res/drawable-xhdpi-v4/notification_bg_normal.9.png
+ADDING: res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png
+ADDING: res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png
+ADDING: res/drawable/compat_splash_screen.xml
+ADDING: res/drawable/compat_splash_screen_no_icon_background.xml
+ADDING: res/drawable/icon_background.xml
+ADDING: res/drawable/notification_bg.xml
+ADDING: res/drawable/notification_bg_low.xml
+ADDING: res/drawable/notification_icon_background.xml
+ADDING: res/drawable/notification_tile_bg.xml
+ADDING: res/layout-v21/notification_action.xml
+ADDING: res/layout-v21/notification_action_tombstone.xml
+ADDING: res/layout-v21/notification_template_custom_big.xml
+ADDING: res/layout-v21/notification_template_icon_group.xml
+ADDING: res/layout-v22/snackbar.xml
+ADDING: res/layout/custom_dialog.xml
+ADDING: res/layout/downloading_expansion.xml
+ADDING: res/layout/godot_app_layout.xml
+ADDING: res/layout/notification_template_part_chronometer.xml
+ADDING: res/layout/notification_template_part_time.xml
+ADDING: res/layout/snackbar.xml
+ADDING: res/layout/splash_screen_view.xml
+ADDING: res/layout/status_bar_ongoing_event_progress_bar.xml
+ADDING: res/mipmap-hdpi-v4/icon.png
+ADDING: res/mipmap-hdpi-v4/icon_background.png
+ADDING: res/mipmap-hdpi-v4/icon_foreground.png
+ADDING: res/mipmap-hdpi-v4/icon_monochrome.png
+ADDING: res/mipmap-mdpi-v4/icon.png
+ADDING: res/mipmap-mdpi-v4/icon_background.png
+ADDING: res/mipmap-mdpi-v4/icon_foreground.png
+ADDING: res/mipmap-mdpi-v4/icon_monochrome.png
+ADDING: res/mipmap-xhdpi-v4/icon.png
+ADDING: res/mipmap-xhdpi-v4/icon_background.png
+ADDING: res/mipmap-xhdpi-v4/icon_foreground.png
+ADDING: res/mipmap-xhdpi-v4/icon_monochrome.png
+ADDING: res/mipmap-xxhdpi-v4/icon.png
+ADDING: res/mipmap-xxhdpi-v4/icon_background.png
+ADDING: res/mipmap-xxhdpi-v4/icon_foreground.png
+ADDING: res/mipmap-xxhdpi-v4/icon_monochrome.png
+ADDING: res/mipmap-xxxhdpi-v4/icon.png
+ADDING: res/mipmap-xxxhdpi-v4/icon_background.png
+ADDING: res/mipmap-xxxhdpi-v4/icon_foreground.png
+ADDING: res/mipmap-xxxhdpi-v4/icon_monochrome.png
+ADDING: res/mipmap/icon.png
+ADDING: res/mipmap/icon_background.png
+ADDING: res/mipmap/icon_foreground.png
+ADDING: res/mipmap/icon_monochrome.png
+ADDING: res/xml/godot_provider_paths.xml
+ADDING: resources.arsc
+ADDING: res/mipmap-anydpi-v26/icon.xml (replacing with themed_icon.xml data)
+	export: step 1: Adding files...
+	export: step 105: Aligning APK...
+export: end
+loading_editor_layout: begin: Loading editor steps: 5
+	loading_editor_layout: step 0: Loading editor layout...
+loading_editor_layout: end
+cannot connect to daemon at tcp:5037: Connection refused
