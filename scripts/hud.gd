@@ -32,6 +32,7 @@ func _safe_rect() -> Rect2:
 
 
 var _bounds_t := -100.0
+var _ha_printed := 0
 
 
 func _bounds_report(dsize: Vector2) -> void:
@@ -403,6 +404,11 @@ func _process(delta):
 		if _bnow - _bounds_t > 2.0:
 			_bounds_t = _bnow
 			_bounds_report(size)
+		# 31-12 (owner): hud_audit() كانت مكتوبة ومحدش بيناديها — سطر HUD_BUTTONS
+		# (أصغر زر · التداخل) مكانش بيتطبع أصلًا، وأي حد بيقيس كان بيطارد سطر مستحيل.
+		if _ha_printed < 3:
+			_ha_printed += 1
+			hud_audit()
 	if OS.get_cmdline_user_args().has("--hudmeasure") and _mtxt.size() > 30:
 		_measure_report()
 	# 23-12: وضع قياس — إشعار التقاط ثابت عشان الكادر يورّي حجمه ومكانه فعلًا

@@ -67,14 +67,20 @@ jobs:
       - name: import
         run: |
           set +e
-          "$GODOT" --headless --path . --import > /tmp/import.log 2>&1
+          ( while true; do date -u +%H:%M:%S >> /tmp/mem.log; free -m >> /tmp/mem.log; sleep 120; done ) &
+          MEMPID=$!
+          # 31-12: الرن اللي قبله اتقتل عند 53 دقيقة والـdiagnostics ما اشتغلتش لأن الرانر نفسه مات.
+          # timeout بيقطع الاستيراد عند 35 دقيقة عشان خطوة التشخيص تلحق تشتغل.
+          timeout 2100 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1
           echo "IMPORT_EXIT=$?" | tee -a /tmp/import.log
+          kill $MEMPID 2>/dev/null
           tail -40 /tmp/import.log
           echo "---" >> /tmp/diag.txt
           free -m >> /tmp/diag.txt
           df -h >> /tmp/diag.txt
           dmesg 2>/dev/null | tail -30 >> /tmp/diag.txt
           tail -200 /tmp/import.log >> /tmp/diag.txt
+          tail -200 /tmp/mem.log >> /tmp/diag.txt
 
       - name: export APK
         run: |
