@@ -8,6 +8,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,13 +66,22 @@ jobs:
 
       - name: import
         run: |
-          "$GODOT" --headless --path . --import 2>&1 | tail -5 || true
+          set +e
+          "$GODOT" --headless --path . --import > /tmp/import.log 2>&1
+          echo "IMPORT_EXIT=$?" | tee -a /tmp/import.log
+          tail -40 /tmp/import.log
+          echo "---" >> /tmp/diag.txt
+          free -m >> /tmp/diag.txt
+          df -h >> /tmp/diag.txt
+          dmesg 2>/dev/null | tail -30 >> /tmp/diag.txt
+          tail -200 /tmp/import.log >> /tmp/diag.txt
 
       - name: export APK
         run: |
           set -e
           mkdir -p build
-          "$GODOT" --headless --path . --export-debug "Android" "$PWD/build/awlami-zone.apk"
+          "$GODOT" --headless --path . --export-debug "Android" "$PWD/build/awlami-zone.apk" > /tmp/exp.log 2>&1 || { tail -40 /tmp/exp.log; exit 1; }
+          tail -10 /tmp/exp.log
           ls -l build/
 
       - name: report
@@ -81,6 +92,21 @@ jobs:
           echo "APK_SHA256=$(sha256sum $APK | cut -d' ' -f1)"
           echo "GODOT_VERSION=$("$GODOT" --version)"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs $APK | head -6 || true
+
+      - name: push diagnostics
+        if: always()
+        run: |
+          set +e
+          cp /tmp/import.log /tmp/import.diag 2>/dev/null
+          git config user.email ci@awlamy
+          git config user.name ci
+          git checkout -B ci-diag
+          cp /tmp/import.log ci-import.log 2>/dev/null
+          cp /tmp/diag.txt ci-diag.txt 2>/dev/null
+          cp /tmp/exp.log ci-export.log 2>/dev/null
+          git add -f ci-import.log ci-diag.txt ci-export.log 2>/dev/null
+          git commit -m "ci diagnostics [skip ci]" -q || true
+          git push -f origin ci-diag 2>&1 | tail -3
 
       - uses: actions/upload-artifact@v4
         with:
