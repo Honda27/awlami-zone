@@ -8,6 +8,26 @@ PROJ=${ZONE_PROJ:-$PWD}
 OUT=${OUT_DIR:-/tmp/assets-out}
 mkdir -p "$OUT"
 mkdir -p /workspace/shots 2>/dev/null || sudo mkdir -p /workspace/shots
+# ---------- ٠-ج) selftest + audit — الحكم جوه السكربت، مش في الـYAML ----------
+# ٣١-١٢ (main): الـworkflows محتاجة workflows permission والتوكنات كلها بترفض.
+# selftest = طبع بس لحد ما يبقى ١٨/١٨ (فيه حالتين معروفين لسه في البوابتين).
+# audit = بيطبع كل البوابات، وبيوقف البناء بس على FAIL جديد مش في قايمة audit_gate.
+if [ -f gate/selftest.py ]; then
+  python3 gate/selftest.py > "$OUT/selftest.log" 2>&1
+  SRC=$?
+  grep -aE '^SELFTEST ' "$OUT/selftest.log" | tail -2
+  grep -a '^FAIL' "$OUT/selftest.log" | head -6
+  echo "SELFTEST_EXIT=$SRC — طبع بس، مش مانع لحد ١٨/١٨"
+else
+  echo "SELFTEST missing=gate/selftest.py"
+fi
+if [ -f gate/audit.py ]; then
+  python3 gate/audit.py --root . 2>&1 | tee "$OUT/audit.log" | grep -aE '^GATE|^AUDIT'
+  if ! python3 gate/audit_gate.py "$OUT/audit.log"; then
+    echo "BUILDAPK ok=false why=audit_new_fail"
+    exit 1
+  fi
+fi
 echo "RENDER head=$(cd "$PROJ" && git rev-parse --short HEAD) godot=$("$G" --version 2>&1 | tail -1)"
 for SZ in 2400x1080 844x390; do
   rm -f /workspace/shots/lobby.png

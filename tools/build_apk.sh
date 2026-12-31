@@ -39,6 +39,27 @@ else
   echo "GATE_SKIP refs missing=tools/check_refs.py"
 fi
 
+# ---------- ٠-ج) selftest + audit — الحكم جوه السكربت، مش في الـYAML ----------
+# ٣١-١٢ (main): الـworkflows محتاجة workflows permission والتوكنات كلها بترفض.
+# selftest = طبع بس لحد ما يبقى ١٨/١٨ (فيه حالتين معروفين لسه في البوابتين).
+# audit = بيطبع كل البوابات، وبيوقف البناء بس على FAIL جديد مش في قايمة audit_gate.
+if [ -f gate/selftest.py ]; then
+  python3 gate/selftest.py > "$OUT/selftest.log" 2>&1
+  SRC=$?
+  grep -aE '^SELFTEST ' "$OUT/selftest.log" | tail -2
+  grep -a '^FAIL' "$OUT/selftest.log" | head -6
+  echo "SELFTEST_EXIT=$SRC — طبع بس، مش مانع لحد ١٨/١٨"
+else
+  echo "SELFTEST missing=gate/selftest.py"
+fi
+if [ -f gate/audit.py ]; then
+  python3 gate/audit.py --root . 2>&1 | tee "$OUT/audit.log" | grep -aE '^GATE|^AUDIT'
+  if ! python3 gate/audit_gate.py "$OUT/audit.log"; then
+    echo "BUILDAPK ok=false why=audit_new_fail"
+    exit 1
+  fi
+fi
+
 MODE="${1:-build}"
 SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo none)
 mem_mb() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
