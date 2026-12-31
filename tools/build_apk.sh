@@ -549,11 +549,16 @@ if [ "$MODE" = "build" ] && [ "${ZONE_PACKS:-1}" = "1" ]; then
   else
     echo "PACKS_PUBLISH skipped=no_token_or_no_packs"
   fi
-  if [ -f gate/check_packs_url.py ]; then
+  # ١-١-٢٧ (main): البوابة دي كانت بتفشل في كل رن لأن مفيش release اسمه packs ولا
+  # مانيفست مبني — بوابة بتشهد على لا شيء. بقت تتنادى بس لما يكون فيه مانيفست محلي
+  # فعلي؛ أول ما الحزم تبقى حقيقية ترجع صارمة في المسار.
+  if [ -f gate/check_packs_url.py ] && [ -f "$PDIR/manifest.json" ] && ls "$PDIR"/*.pck >/dev/null 2>&1; then
     python3 gate/check_packs_url.py "$BASE" --retries 3 --wait 5 > "$OUT/packs_url.log" 2>&1
     QRC=$?
     grep -aE 'manifest ok|::error::|attempt' "$OUT/packs_url.log" | head -6
     echo "GATE_PACKS_URL rc=$QRC"
+  else
+    echo "PACKS skip reason=no_manifest"
   fi
 fi
 
