@@ -9,6 +9,9 @@
     "res://main.tscn",
     "res://scripts/lobby_flat.gd",
     "res://scripts/char_select.gd",
-    "res://data/roster.json"
+    "res://data/roster.json",
+    "res://models/char/imported/vanguard_2k.glb",
+    "res://models/char/imported/vanguard_lod1.glb",
+    "res://models/char/imported/vanguard_lod2.glb"
   ]
 }
