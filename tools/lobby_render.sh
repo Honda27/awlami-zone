@@ -35,11 +35,15 @@ fi
 echo "RENDER head=$(cd "$PROJ" && git rev-parse --short HEAD) godot=$("$G" --version 2>&1 | tail -1)"
 for SZ in 2400x1080 844x390; do
   rm -f /workspace/shots/lobby.png
+  # ١-١-٢٧: البِسِكت بيقفل عقدة عقدة جوه viewport البطل ويقيس البكسل — بيشتغل على أكبر مقاس بس.
+  EXTRA=""
+  [ "$SZ" = "2400x1080" ] && EXTRA="--vpbisect"
   timeout 240 xvfb-run -a -s "-screen 0 ${SZ}x24" "$G" --path "$PROJ" \
       --rendering-driver opengl3 --resolution "$SZ" \
-      --script tools/lobby_shot.gd -- --shotsize="$SZ" > "$OUT/shot-$SZ.log" 2>&1
+      --script tools/lobby_shot.gd -- --shotsize="$SZ" $EXTRA > "$OUT/shot-$SZ.log" 2>&1
   echo "SHOT $SZ exit=$?"
-  grep -aE 'LOBBYSHOT|LOBBY_SCALE|HERO_RECT|HERO_BOX|MODE_CARDS|CHALLENGE_CARD|LOBBY_GEOM|FRIENDS_ROWS|IDLE_TRACKS' "$OUT/shot-$SZ.log" | head -14
+  grep -aE 'LOBBYSHOT|LOBBY_SCALE|HERO_RECT|HERO_BOX|MODE_CARDS|CHALLENGE_CARD|LOBBY_GEOM|FRIENDS_ROWS|IDLE_TRACKS|TOPBAR_RIGHT|FLATLOBBY' "$OUT/shot-$SZ.log" | head -14
+  grep -a 'BISECT' "$OUT/shot-$SZ.log" | head -60
   if [ -f /workspace/shots/lobby.png ]; then
     cp /workspace/shots/lobby.png "$OUT/lobby-$SZ.png"
     ls -l "$OUT/lobby-$SZ.png"
