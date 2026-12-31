@@ -6,6 +6,8 @@
 # فبنشغّل نفس اللفّات الأربعة اللي البناء بيعملها، وبعدها bot_play.sh مباشرة.
 # الاستخدام من run.yml:  script=tools/bot_run.sh · import=false
 set -uo pipefail
+# ٣١-١٢: args بصيغة K=V بتتفسّر كمتغيرات بيئة (UNREF_EXCLUDE=0 لقياس مرحلة السقف لوحدها)
+for _a in "$@"; do case "$_a" in *=*) export "$_a" ;; esac; done
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # ٣٠-١٢: نفس بوابة المسارات قبل أي حاجة — أي مسار مكسور يوقف الرن هنا كمان.
 if [ -f tools/check_refs.py ]; then
