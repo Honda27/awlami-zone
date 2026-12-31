@@ -1059,6 +1059,7 @@ func _startprobe_tick() -> void:
 
 
 func _box(r: Rect2, col: Color, r2: int = 0) -> void:
+	_ui_direct += 1
 	draw_rect(r, col, true)
 	if r2 > 0:
 		draw_rect(r, BORDER, false, float(r2))
@@ -1085,9 +1086,67 @@ func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTA
 	# ٢٨-١٢: لازم عرض محدود — بـ-1 النص العربي بيتسحب بره الكادر (اتقيس في كادرين).
 	# ٢٩-١٢: الخلفية بقى فيها عالم 3D فاتح (سطوع ٧١) — الدهبي كان بيضيع.
 	# الحد: حدّ غامق حوالين كل حرف. النص نفسه ما اتغيرش.
+	_ui_direct += 1
 	draw_string_outline(_font(), pos, s, align, width, size, 5, Color(0.04, 0.03, 0.05, 0.92))
 	draw_string(_font(), pos, s, align, width, size, col)
 	_txt_log.append("%.0f/%d/%s" % [pos.y, size, s.substr(0, 14)])
+
+# ٣١-١٢ (main ٣:٥٧): فصل الشكل عن المنطق. جدول واحد لكل عنصر واجهة:
+# id · نوع (text/image/icon/panel) · Rect2 · مسار الأصل · النص الافتراضي.
+# _draw() بيقرا من الجدول. البوابة بتطبع كل عنصر، وأي عنصر ناقص Rect أو أصل أو نص بيفشل الرن.
+var _ui: Array = []
+var _ui_direct := 0
+var _ui_tex_cache: Dictionary = {}
+
+func _ui_add(id: String, kind: String, r: Rect2, asset: String = "", text: String = "", size: int = 12, col: Color = Color(1, 1, 1), w: float = -2.0) -> void:
+	_ui.append({"id": id, "kind": kind, "rect": r, "asset": asset, "text": text, "size": size, "col": col, "w": (r.size.x if w == -2.0 else w)})
+
+func _ui_tex(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _ui_tex_cache.has(path):
+		return _ui_tex_cache[path]
+	var t: Texture2D = null
+	if ResourceLoader.exists(path):
+		t = load(path) as Texture2D
+	_ui_tex_cache[path] = t
+	return t
+
+func _ui_flush(from: int) -> void:
+	for i in range(from, _ui.size()):
+		var e: Dictionary = _ui[i]
+		var r: Rect2 = e["rect"]
+		var k: String = e["kind"]
+		if k == "panel":
+			_box(r, e["col"], 1)
+		elif k == "text":
+			_txt(r.position, String(e["text"]), int(e["size"]), e["col"], HORIZONTAL_ALIGNMENT_LEFT, float(e["w"]))
+		elif k == "image" or k == "icon":
+			var t: Texture2D = _ui_tex(String(e["asset"]))
+			if t != null:
+				draw_texture_rect(t, r, false)
+		_ui_direct -= 1
+
+func _ui_gate() -> void:
+	var bad := 0
+	for e in _ui:
+		var r: Rect2 = e["rect"]
+		var k: String = e["kind"]
+		var ok := true
+		if r.size.y <= 0.0:
+			ok = false
+		if float(e["w"]) == 0.0:
+			ok = false
+		if k == "text" and String(e["text"]) == "":
+			ok = false
+		if (k == "image" or k == "icon") and (String(e["asset"]) == "" or _ui_tex(String(e["asset"])) == null):
+			ok = false
+		print("UI_ELEMENT id=", e["id"], " kind=", k, " rect=", r, " w=", e["w"], " asset=", e["asset"], " text=", e["text"], " ok=", ok)
+		if not ok:
+			bad += 1
+	print("UI_ELEMENTS total=", _ui.size(), " bad=", bad, " direct=", _ui_direct)
+	if bad > 0:
+		print("UI_ELEMENTS_FAIL total=", _ui.size(), " bad=", bad)
 
 
 func _draw() -> void:
@@ -1096,6 +1155,9 @@ func _draw() -> void:
 	if _sec != _input_last and _sec > 1:
 		_input_last = _sec
 		_dump_input()
+		_ui_gate()
+		_ui.clear()
+		_ui_direct = 0
 	if _txt_log.size() > 0 and _sec != _txt_last:
 		_txt_last = _sec
 		print("TXT_ROWS n=", _txt_log.size(), " ", " ; ".join(_txt_log))
@@ -1187,7 +1249,8 @@ func _draw() -> void:
 			var _e: Dictionary = _fbook.list()[i]
 			_row_name = String(_e.get("name", _e.get("id", "?")))
 			_row_state = String(_e.get("state", ""))
-		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), _row_name, 17, TEXT)
+		_ui_add("friend_name_%d" % i, "text", Rect2(fx + 54, fy + 26 + float(i) * 62.0, 0, 20), "", _row_name, 17, TEXT, -1.0)
+		_ui_flush(_ui.size() - 1)
 		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
 		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
 		# ٣١-١٢ (main ٣:٥٦): «ادعُه» كانت بتطلع في خانة الحالة — دي حالة علاقة مش حضور.
@@ -1203,9 +1266,11 @@ func _draw() -> void:
 			_st_txt = "غير متصل"
 		print("CHAR_ROW id=", i + 1, " name=", _row_name, " status=", _st_txt)
 		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
-		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
+		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 54, fy + 44 + float(i) * 62.0, 0, 14), "", _st_txt, 12, _st_col, -1.0)
+		_ui_flush(_ui.size() - 1)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
-	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_LEFT, 236)
+	_ui_add("party_line", "text", Rect2(fx, fy + float(_fr) * 62.0 + 16.0, 236, 14), "", "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), 236.0)
+	_ui_flush(_ui.size() - 1)
 	# ٣٠-١٢ (عيب ٢١): المتجر — الاسم والسعر من data/skins.json، والمملوك بيتعلّم.
 	if _store_open:
 		_txt(Vector2(430, 96), "المتجر — سكنات", 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 200)
