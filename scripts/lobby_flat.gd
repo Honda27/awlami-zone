@@ -609,12 +609,23 @@ func _attach_gun() -> void:
 		print("GUN no_hand bones=", sk.get_bone_count())
 		return
 	var gp := "res://models/guns/Rifle.glb"
-	var doc := GLTFDocument.new()
-	var st := GLTFState.new()
-	if doc.append_from_file(ProjectSettings.globalize_path(gp), st, 0, gp.get_base_dir()) != OK:
-		print("GUN load_fail=", gp)
+	# ١-١-٢٧: في الحزمة المصدّرة مفيش `.glb` خام — البندقية كانت بتفشل تحميل
+	# (GUN load_fail) على الجهاز. المورد المستورد الأول، والخام بديل في الشجرة بس.
+	var gun: Node3D = null
+	if ResourceLoader.exists(gp):
+		var _ps: Resource = load(gp)
+		if _ps is PackedScene:
+			var _g: Node = (_ps as PackedScene).instantiate()
+			if _g is Node3D:
+				gun = _g as Node3D
+	if gun == null and FileAccess.file_exists(gp):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(ProjectSettings.globalize_path(gp), st, 0, gp.get_base_dir()) == OK:
+			gun = doc.generate_scene(st)
+	if gun == null:
+		print("GUN load_fail=", gp, " res=", ResourceLoader.exists(gp), " raw=", FileAccess.file_exists(gp))
 		return
-	var gun: Node3D = doc.generate_scene(st)
 	var ba := BoneAttachment3D.new()
 	ba.name = "GunSocket"
 	ba.bone_name = hand
