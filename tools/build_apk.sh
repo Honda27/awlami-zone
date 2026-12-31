@@ -263,12 +263,13 @@ fi
 # (exit 143 + «shutdown signal» عند t=1073s) — لأنها استيراد لفة واحدة، وده مقيس عندنا
 # بـrss 15136 ميجا على رانر ١٦ جيجا، فاللي قتل الرامر الذاكرة. الوضع ده بيعيد استخدام
 # اللفّات الأربعة نفسها اللي البناء بيعملها، فالرقم واحد والمسار واحد.
-if [ "$MODE" = "bot" ] || [ "$MODE" = "charprobe" ]; then
-  # ٣١-١٢ (main): charprobe نفس مسار البوت (نفس الاستيراد على ٤ لفّات) بس بيمشي
-  # على lobby → char_select ويلمس كارت حقيقي، عشان نقيس من غير Test Lab.
-  if [ "$MODE" = "charprobe" ]; then PROBE=tools/char_probe.sh; else PROBE=tools/bot_play.sh; fi
-  echo "BOT_AFTER begin sha=$SHA t=$(date -u +%H:%M:%S) probe=$PROBE"
-  bash "$PROJ/$PROBE" 2>&1 | tee "$OUT/bot.log"
+if [ "$MODE" = "bot" ]; then
+  # ٣١-١٢ (main): البروبات بعد الاستيراد — قبل كده كانت قبل الاستيراد فكانت بتقيس
+  # غياب الملفات المستوردة مش اللعبة.
+  bash "$PROJ/tools/probes.sh" 2>&1 | tee "$OUT/probes.log"
+  echo "PROBES_AFTER rc=${PIPESTATUS[0]}"
+  echo "BOT_AFTER begin sha=$SHA t=$(date -u +%H:%M:%S) probe=tools/bot_play.sh"
+  bash "$PROJ/tools/bot_play.sh" 2>&1 | tee "$OUT/bot.log"
   BRC=${PIPESTATUS[0]}
   echo "BOT_AFTER rc=$BRC"
   echo "BUILDBOT done rc=$BRC sha=$SHA import_s=$ITOT"
@@ -381,6 +382,17 @@ if [ "$SIGN_REQUIRED" -eq 1 ]; then
   fi
 else
   echo "SIGN_SKIPPED no_secret apk_bytes=$SZ"
+fi
+
+# ---------- ٣-ب-٣) وضع القياس «charprobe»: بعد التصدير والتوقيع ----------
+# ٣١-١٢ (main): الرن الواحد لازم يطلّع الحجم المقيس والقياسات الحيّة مع بعض:
+# EXPORT_END apk_bytes من هنا، وFLAT_START/CHARSELECT/CARD_PRESS/TEX_MB من الهارنس.
+if [ "$MODE" = "charprobe" ]; then
+  echo "CHARPROBE_AFTER begin sha=$SHA apk_bytes=$SZ t=$(date -u +%H:%M:%S)"
+  bash "$PROJ/tools/char_probe.sh" 2>&1 | tee "$OUT/charprobe.log"
+  PRC=${PIPESTATUS[0]}
+  echo "CHARPROBE_AFTER rc=$PRC"
+  exit "$PRC"
 fi
 
 # ---------- ٣-ج) حزم الأصول: تصدير + نشر على إصدار ثابت + تحقق إن العنوان بيرجّع JSON ----------

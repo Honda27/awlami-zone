@@ -131,11 +131,12 @@ func _process(delta: float) -> void:
 var _cp_t := 0.0
 var _cp_tapped := false
 var _cp_confirmed := false
+var _cp_reported := false
 
 
 func _charprobe_tick(delta: float) -> void:
 	_cp_t += delta
-	if not _cp_tapped and _cp_t > 6.0:
+	if not _cp_tapped and _cp_t > 2.0 and cards.size() > 0:
 		_cp_tapped = true
 		var idx: int = clampi(sel, 0, maxi(roster.size() - 1, 0))
 		var ctr := Vector2.ZERO
@@ -153,7 +154,7 @@ func _charprobe_tick(delta: float) -> void:
 		ev2.position = ctr
 		ev2.pressed = false
 		Input.parse_input_event(ev2)
-	elif _cp_tapped and not _cp_confirmed and _cp_t > 9.0:
+	elif _cp_tapped and not _cp_confirmed and _cp_t > 6.0:
 		_cp_confirmed = true
 		var okc: Vector2 = _ok_rect.get_center()
 		print("CHARPROBE confirm at=", okc, " rect=", _ok_rect)
@@ -167,12 +168,19 @@ func _charprobe_tick(delta: float) -> void:
 		c2.position = okc
 		c2.pressed = false
 		Input.parse_input_event(c2)
-	elif _cp_confirmed and _cp_t > 14.0:
+	elif _cp_confirmed and not _cp_reported and _cp_t > 10.0:
+		_cp_reported = true
 		var scene_now := ""
 		if get_tree() != null and get_tree().current_scene != null:
 			scene_now = get_tree().current_scene.name
 		print("CHARPROBE_RESULT thumbs=", thumbs_done, " roster=", roster.size(),
 			" sel=", sel, " scene=", scene_now, " t=", snappedf(_cp_t, 0.1))
+	elif _cp_confirmed and _cp_t > 45.0:
+		var scene_now := ""
+		if get_tree() != null and get_tree().current_scene != null:
+			scene_now = get_tree().current_scene.name
+		print("CHARPROBE_MATCH scene=", scene_now, " t=", snappedf(_cp_t, 0.1),
+			" fps=", Engine.get_frames_per_second())
 		get_tree().quit(0)
 
 

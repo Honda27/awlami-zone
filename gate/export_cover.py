@@ -17,7 +17,7 @@ def referenced(root):
         if '.godot' in dp or 'addons-unused' in dp:
             continue
         for f in fs:
-            if not f.endswith(('.gd', '.tscn', '.tres', '.godot', '.cfg')):
+            if not f.endswith(('.gd', '.tscn', '.tres', '.godot', '.cfg')) and f != 'roster.json':
                 continue
             try:
                 txt = open(os.path.join(dp, f), encoding='utf-8', errors='ignore').read()
@@ -37,9 +37,16 @@ def in_apk(path, blob):
     stem, ext = os.path.splitext(os.path.basename(path))
     if ext == '.gd':
         return (stem + '.gdc') in blob
+    # ٣١-١٢ (main): جوه الـAPK المستورد اسمه <الاسم>.<الامتداد>-<md5>.scn / .ctex،
+    # مش <الاسم>.scn — الفحص القديم كان بيدوّر على الاسم الغلط فماكانش شايف الموديلات
+    # ولا التكستشرات أصلًا. دلوقتي بيدوّر على الشكل الحقيقي.
     if ext in ('.tscn', '.glb', '.gltf'):
+        if re.search(re.escape(stem) + r'\.[a-z0-9]+-[0-9a-f]{32}\.scn$', blob, re.M):
+            return True
         return (stem + '.scn') in blob
     if ext in ('.png', '.jpg', '.jpeg', '.hdr'):
+        if re.search(re.escape(stem) + r'\.[a-z0-9]+-[0-9a-f]{32}\.ctex$', blob, re.M):
+            return True
         return (stem + '.ctex') in blob
     return False
 

@@ -31,8 +31,8 @@ else
   echo "DISPLAY_CHECK display=$DISP xdpyinfo=missing xvfb_alive=$DISP_OK"
 fi
 echo "RUN charprobe renderer=opengl3 display=$DISP res=844x390"
-timeout 420 "$G" --path "$PROJ" --display-driver x11 --rendering-driver opengl3 --resolution 844x390 \
-  -- --mode=solo --touch --seed=12345 --startprobe --charprobe > "$LOG" 2>&1
+timeout 900 "$G" --path "$PROJ" --display-driver x11 --rendering-driver opengl3 --resolution 844x390 \
+  -- --touch --seed=12345 --startprobe --charprobe > "$LOG" 2>&1
 RC=$?
 echo "CHARPROBE_WALL rc=$RC"
 kill "$XPID" 2>/dev/null || true
@@ -43,6 +43,8 @@ echo "== تحميل الشخصيات =="
 grep -aE '^CHAR_LOAD |^THUMB_SKIP |^THUMB_LOAD_FAIL |^HERO_LOAD_|^ROSTER_SRC |^ROSTER_MISS ' "$LOG" | head -30
 echo "== الصور والكروت =="
 grep -aE '^CHARSELECT thumbs=|^CARDS n=' "$LOG" | tail -8
+echo "== الأداء والتكستشرات =="
+grep -aE 'TEX_MB=|DRAW_CALLS=|^Z FPS=|avg_frame_ms=' "$LOG" | tail -6
 echo "== اللمس =="
 grep -aE '^CARD_PRESS |^CHARPROBE |^CHARPROBE_RESULT |^CHARSELECT_CONFIRM ' "$LOG" | head -12
 echo "== آخر ٤٠ سطر من لوج اللعبة =="
