@@ -19,6 +19,12 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from align_check import arsc as _arsc
+except Exception:  # noqa: BLE001 — البوابة تفضل شغالة حتى لو الملف مش موجود
+    _arsc = None
+
 TAIL = 2 * 1024 * 1024
 SIG_MAGIC = b"APK Sig Block 42"
 
@@ -119,6 +125,17 @@ def main(argv):
         if schemes.get("v3") is not True:
             reasons.append(f"v3={schemes.get('v3')}")
 
+    # ١-١-٢٧ (main): أندرويد ١١+ بيرفض الـAPK كله لو resources.arsc مش Stored
+    # ومتحاذي ٤ بايت (Failure -124). المقيس على vc306: dataoff=77962447 ⇒ 447%4=3.
+    arsc = _arsc(path) if _arsc else None
+    if arsc is None:
+        reasons.append("no_resources_arsc")
+    else:
+        if arsc["method"] != 0:
+            reasons.append(f"arsc_compressed(method={arsc['method']})")
+        if arsc["mod4"] != 0:
+            reasons.append(f"arsc_unaligned(dataoff={arsc['dataoff']},mod4={arsc['mod4']})")
+
     ok = not reasons
     report = {
         "ok": ok,
@@ -127,6 +144,7 @@ def main(argv):
         "apk_sig_block": blocks,
         "apksigner": apksigner,
         "schemes": schemes,
+        "arsc": arsc,
         "reasons": reasons,
     }
     if as_json:
@@ -134,7 +152,7 @@ def main(argv):
     else:
         print(
             "RELEASE_GATE ok=%s bytes=%d apk_sig_block=%d apksigner=%s "
-            "v1=%s v2=%s v3=%s%s"
+            "v1=%s v2=%s v3=%s arsc_method=%s arsc_dataoff=%s arsc_mod4=%s%s"
             % (
                 str(ok).lower(),
                 size,
@@ -143,6 +161,9 @@ def main(argv):
                 (schemes or {}).get("v1"),
                 (schemes or {}).get("v2"),
                 (schemes or {}).get("v3"),
+                (arsc or {}).get("method"),
+                (arsc or {}).get("dataoff"),
+                (arsc or {}).get("mod4"),
                 (" reasons=" + ",".join(reasons)) if reasons else "",
             )
         )

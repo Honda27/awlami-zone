@@ -413,6 +413,43 @@ if [ -f "$PROJ/tools/apk_gate.py" ]; then
   fi
 fi
 
+# ---------- ٣-أ-٢) المحاذاة قبل التوقيع ----------
+# ١-١-٢٧ (main): رن الجهاز 53055402551 فشل في `adb install` بالخطأ
+#   Failure [-124: ... requires the resources.arsc ... to be stored uncompressed
+#   and aligned on a 4-byte boundary]
+# المقيس على الـAPK المنشور: resources.arsc Stored (method=0) لكن
+# dataoff=77962447 و447%4=3 ⇒ مش متحاذي. السكربت مكانش فيه zipalign خالص،
+# والـapksigner مش بيحاذي. الترتيب إجباري: zipalign الأول، والتوقيع بعده
+# (التوقيع قبل المحاذاة بيتبوّظ لأن المحاذاة بتعيد كتابة الـzip).
+ZIPALIGN=$(command -v zipalign 2>/dev/null || true)
+if [ -z "$ZIPALIGN" ]; then
+  ZIPALIGN=$(ls -1 /tmp/androidsdk/build-tools/*/zipalign \
+    "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/zipalign \
+    "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/*/zipalign \
+    /tmp/bt/*/zipalign 2>/dev/null | sort -V | tail -1 || true)
+fi
+if [ -n "$ZIPALIGN" ] && [ -x "$ZIPALIGN" ]; then
+  rm -f "$OUT/out-aligned.apk"
+  if "$ZIPALIGN" -p -f 4 "$APK" "$OUT/out-aligned.apk" > "$OUT/zipalign.log" 2>&1 && [ -s "$OUT/out-aligned.apk" ]; then
+    mv "$OUT/out-aligned.apk" "$APK"
+    echo "ALIGN ok=true tool=$ZIPALIGN bytes=$(stat -c%s "$APK")"
+  else
+    echo "ALIGN_FAIL rc=$?"
+    tail -5 "$OUT/zipalign.log"
+  fi
+else
+  echo "ALIGN skip reason=no_zipalign"
+fi
+# البوابة: تمنع أي APK بـresources.arsc مش متحاذي من إنه يكمّل للرفع.
+if [ -f "$PROJ/tools/align_check.py" ]; then
+  python3 "$PROJ/tools/align_check.py" "$APK" | tee "$OUT/align_check.log"
+  ALRC=${PIPESTATUS[0]}
+  if [ "$ALRC" -ne 0 ]; then
+    echo "BUILDAPK ok=false why=arsc_unaligned rc=$ALRC apk_bytes=$(stat -c%s "$APK" 2>/dev/null || echo 0)"
+    exit 1
+  fi
+fi
+
 # ---------- ٣-ب) التوقيع: v1+v2+v3 بـapksigner، والمفتاح من سيكرت مش من الريبو ----------
 # ٣١-١٢ (مقاس في 52855126683): التصدير طلّع APK **غير موقّع خالص** — مفيش
 # META-INF/*.SF ولا `APK Sig Block 42`. تثبيت أندرويد ١١+ بيرفضه (Test Lab:
