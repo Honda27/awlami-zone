@@ -2409,17 +2409,7 @@ func _ready():
 	if OS.get_cmdline_user_args().has("--asm"):
 		_asm_shot.call_deferred()
 		return
-	# ٣١-١٢ (main): كان هنا `Input.emulate_mouse_from_touch = false`. ده كان بيقفل
-	# تحويل اللمس لماوس، وControl في جودت مش بيستقبل InputEventScreenTouch لوحده —
-	# يعني كل أزرار اللوبي والقوايم ميتة على أي تليفون بلمس (زر البدء مش بيطبع
-	# `FLAT_START pressed` أصلاً). التحويل بقى شغال دايمًا:
-	#   • مفيش ضربة مزدوجة في الماتش: combat_hud بيقرا InputEventScreenTouch بنفسه
-	#     وبيحط mouse_filter = IGNORE على أزراره في وضع اللمس، ومسار الماوس عنده
-	#     مشغول بس لو `not touch`.
-	#   • مفيش أكشن مربوط بزر ماوس في project.godot ("fire" على SPACE بس)،
-	#     فإشارة الماوس المتولدة مش بتعمل طلقة زيادة.
-	Input.emulate_mouse_from_touch = true
-	print("EMULATE_MOUSE=", int(Input.emulate_mouse_from_touch), " at=main_ready_default")
+	Input.emulate_mouse_from_touch = false
 	if OS.get_cmdline_user_args().has("--audit"):
 		_audit.call_deferred()
 		return
@@ -2671,7 +2661,6 @@ func _make_menu():
 			_lobbyshot()
 		return
 	Input.emulate_mouse_from_touch = true
-	print("EMULATE_MOUSE=", int(Input.emulate_mouse_from_touch), " at=menulobby")
 	menu = Menu.new()
 	menu.name = "Menu"
 	add_child(menu)
