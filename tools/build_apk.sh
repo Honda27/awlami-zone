@@ -48,7 +48,11 @@ if [ -f gate/selftest.py ]; then
   SRC=$?
   grep -aE '^SELFTEST ' "$OUT/selftest.log" | tail -2
   grep -a '^FAIL' "$OUT/selftest.log" | head -6
-  echo "SELFTEST_EXIT=$SRC — طبع بس، مش مانع لحد ١٨/١٨"
+  if [ "$SRC" -ne 0 ]; then
+    echo "SELFTEST_EXIT=$SRC — مانع: البوابة اللي مالهاش شاهد مالهاش قيمة"
+    exit 1
+  fi
+  echo "SELFTEST_EXIT=0 — ١٨/١٨، البوابات كلها بشاهد"
 else
   echo "SELFTEST missing=gate/selftest.py"
 fi
