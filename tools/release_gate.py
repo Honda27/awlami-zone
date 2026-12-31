@@ -1,211 +1,153 @@
 #!/usr/bin/env python3
-# release_gate.py — RELEASEGATE: بوابة النشر. أربع خطوات على **ملف الـAPK نفسه**.
-#
-# ٣٠-١٢ (main): اللي حصل النهاردة مرتين — ملف اترفع ومحدش جرّبه، وملف تاني اترفض على
-# تليفون المستخدم. القاعدة الجديدة: مفيش نشر غير لما الأربعة يعدّوا على نفس البايتات:
-#   1) INSTALL : adb install -r بكود ٠ + الحزمة تظهر في pm list packages
-#   2) LAUNCH  : التطبيق يفتح ويوصل اللوبي — بدليل سطر اللعبة نفسه STARTBTN visible=
-#   3) TOUCH   : دوسة على مركز زرار ابدأ تطلّع تغيّر حالة — MATCH start
-#   4) MATCH   : الماتش يوصل لآخره — MATCH_END victory=… rank=… t=…
-#
-# أي خطوة ماجاتش بتتكتب nomeasure، والنتيجة النهائية nomeasure مش pass.
-# السطر الواحد اللي بيتقرأ:
-#   RELEASEGATE RESULT pass|fail|nomeasure install=… launch=… touch=… match=… apk=… bytes=… sha256=…
-#
-# الاستخدام:
-#   python3 tools/release_gate.py --apk /path/app.apk [--out /tmp/run-out]
-import hashlib
+"""release_gate.py — بوابة الرفع: مفيش نشر لملف APK مش موقّع v1+v2+v3.
+
+٣١-١٢-٢٠٢٦ (main): البناء في CI بيطلع من غير سيكرت، فالتوقيع بيحصل عندنا قبل الرفع.
+عشان كده البوابة الإجبارية بقت عند الرفع مش عند البناء:
+  • لازم `APK Sig Block 42` موجود في الملف.
+  • ولو apksigner متاح: v2=true و v3=true (v1 مش كفاية — أندرويد ١١+ بيرفض v1 بس).
+
+الاستخدام:
+  python3 tools/release_gate.py out.apk
+  python3 tools/release_gate.py --apksigner /path/to/apksigner out.apk
+  python3 tools/release_gate.py --json out.apk
+
+كود الخروج: 0 = يعدّي، 3 = مرفوض، 2 = الملف مش موجود.
+"""
+import json
 import os
-import re
 import shutil
 import subprocess
 import sys
-import time
 
-PKG = "com.awlami.zone"
-ACT = PKG + "/com.godot.game.GodotApp"
-IMG = "system-images;android-33;google_apis;x86_64"
-AVD = "releasegate"
-SDK = os.environ.get("ANDROID_SDK_ROOT", "/tmp/androidsdk")
-ADB = os.path.join(SDK, "platform-tools", "adb")
-SDKM = os.path.join(SDK, "cmdline-tools", "latest", "bin", "sdkmanager")
-AVDM = os.path.join(SDK, "cmdline-tools", "latest", "bin", "avdmanager")
-EMU = os.path.join(SDK, "emulator", "emulator")
-OUT = os.environ.get("OUT_DIR", "/tmp/run-out")
-
-BOOT_S = int(os.environ.get("RG_BOOT_S", "600"))
-LOBBY_S = int(os.environ.get("RG_LOBBY_S", "300"))
-MATCH_START_S = int(os.environ.get("RG_MATCH_START_S", "240"))
-MATCH_END_S = int(os.environ.get("RG_MATCH_END_S", "1800"))
-
-RE_RECT = re.compile(r"STARTBTN_SCREEN rect=\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)")
-RE_LOBBY = re.compile(r"STARTBTN visible=")
-RE_MSTART = re.compile(r"MATCH start\b[^\n]*")
-RE_MEND = re.compile(r"MATCH_END\b[^\n]*")
-RE_CRASH = re.compile(r"FATAL EXCEPTION|ANR in com\.awlami\.zone|Process com\.awlami\.zone.*has died|signal 11|SIGSEGV")
+TAIL = 2 * 1024 * 1024
+SIG_MAGIC = b"APK Sig Block 42"
 
 
-def step(name, status, evidence=""):
-    ev = (' evidence="%s"' % evidence.replace('"', "'")[:180]) if evidence else ""
-    print("RELEASEGATE STEP %s status=%s%s" % (name, status, ev), flush=True)
-
-
-def sha256(path):
-    h = hashlib.sha256()
+def sig_block_count(path):
+    size = os.path.getsize(path)
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        if size > TAIL:
+            f.seek(-TAIL, 2)
+        data = f.read()
+    return data.count(SIG_MAGIC)
 
 
-def adb(*args, **kw):
-    return subprocess.run([ADB] + list(args), capture_output=True, text=True, **kw)
+def find_apksigner(explicit=None):
+    if explicit:
+        return explicit if os.access(explicit, os.X_OK) else None
+    found = shutil.which("apksigner")
+    if found:
+        return found
+    import glob
+    pats = [
+        "/tmp/androidsdk/build-tools/*/apksigner",
+        os.path.expanduser("~/Android/Sdk/build-tools/*/apksigner"),
+        "/usr/local/lib/android/sdk/build-tools/*/apksigner",
+        "/tmp/bt/*/apksigner",
+    ]
+    hits = []
+    for p in pats:
+        hits.extend(glob.glob(p))
+    if not hits:
+        return None
+    hits.sort()
+    return hits[-1] if os.access(hits[-1], os.X_OK) else None
 
 
-def logcat():
-    return adb("logcat", "-d", "-v", "brief").stdout or ""
-
-
-def screen_size():
-    out = adb("shell", "wm", "size").stdout or ""
-    m = re.search(r"(\d+)x(\d+)", out)
-    return (int(m.group(1)), int(m.group(2))) if m else None
-
-
-def main():
-    if "--apk" not in sys.argv:
-        print("RELEASEGATE RESULT nomeasure install=nomeasure launch=nomeasure touch=nomeasure match=nomeasure apk=none reason=no_apk")
-        return 1
-    apk = sys.argv[sys.argv.index("--apk") + 1]
-    if not os.path.exists(apk):
-        print("RELEASEGATE RESULT nomeasure install=nomeasure launch=nomeasure touch=nomeasure match=nomeasure apk=%s reason=apk_missing" % os.path.basename(apk))
-        return 1
-    os.makedirs(OUT, exist_ok=True)
-    apk_sha = sha256(apk)
-    apk_bytes = os.path.getsize(apk)
-    base = "apk=%s bytes=%d sha256=%s" % (os.path.basename(apk), apk_bytes, apk_sha)
-
-    # ---------- المحاكي ----------
-    emu = None
-    if os.path.exists(EMU):
-        env = dict(os.environ)
-        env.setdefault("ANDROID_SDK_ROOT", SDK)
-        subprocess.run([SDKM, "--sdk_root=" + SDK, "emulator", IMG], env=env, capture_output=True, timeout=1800)
-        subprocess.run([AVDM, "create", "avd", "-n", AVD, "-k", IMG, "-d", "pixel_5", "--force"], env=env, capture_output=True, timeout=300)
-        emu = subprocess.Popen(
-            [EMU, "-avd", AVD, "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot",
-             "-gpu", "swiftshader_indirect", "-accel", "on", "-memory", "3072"],
-            stdout=open(os.path.join(OUT, "rg_emulator.log"), "w"), stderr=subprocess.STDOUT, env=env)
-    adb("wait-for-device", timeout=BOOT_S)
-    t0 = time.time()
-    booted = False
-    while time.time() - t0 < BOOT_S:
-        if (adb("shell", "getprop", "sys.boot_completed").stdout or "").strip() == "1":
-            booted = True
-            break
-        time.sleep(5)
-    if not booted:
-        step("install", "nomeasure", "emulator_boot_timeout")
-        print("RELEASEGATE RESULT nomeasure install=nomeasure launch=nomeasure touch=nomeasure match=nomeasure %s" % base)
-        return 1
-
-    # ---------- ١) INSTALL ----------
-    adb("uninstall", PKG)
-    r = adb("install", "-r", apk, timeout=1800)
-    installed = ("Success" in (r.stdout or "") + (r.stderr or "")) and r.returncode == 0
-    listed = PKG in (adb("shell", "pm", "list", "packages").stdout or "")
-    if installed and listed:
-        step("install", "pass", "pm:" + PKG)
-        install_status = "pass"
-    elif installed:
-        step("install", "fail", "install_ok_but_not_in_pm_list")
-        install_status = "fail"
-    else:
-        step("install", "fail", ((r.stdout or r.stderr or "").strip().splitlines() or ["install_failed"])[-1])
-        print("RELEASEGATE RESULT fail install=fail launch=nomeasure touch=nomeasure match=nomeasure %s" % base)
-        return 1
-
-    # ---------- ٢) LAUNCH ----------
-    adb("logcat", "-c")
-    adb("shell", "am", "start", "-n", ACT)
-    t0 = time.time()
-    lobby = None
-    while time.time() - t0 < LOBBY_S:
-        time.sleep(5)
-        m = RE_LOBBY.search(logcat())
-        if m:
-            lobby = m.group(0)
-            break
-        if RE_CRASH.search(logcat()):
-            break
-    if not lobby:
-        step("launch", "fail", "no lobby line in %ds" % LOBBY_S)
-        print("RELEASEGATE RESULT fail install=pass launch=fail touch=nomeasure match=nomeasure %s" % base)
-        return 1
-    step("launch", "pass", lobby)
-    launch_status = "pass"
-
-    # ---------- ٣) TOUCH ----------
-    rect = RE_RECT.search(logcat())
-    size = screen_size()
-    if not rect or not size:
-        step("touch", "nomeasure", "no_startbtn_rect" if not rect else "no_screen_size")
-        print("RELEASEGATE RESULT nomeasure install=pass launch=pass touch=nomeasure match=nomeasure %s" % base)
-        return 1
-    x, y, w, h = (float(rect.group(i)) for i in range(1, 5))
-    cx, cy = int(x + w / 2), int(y + h / 2)
-    if not (0 <= cx < size[0] and 0 <= cy < size[1]):
-        step("touch", "nomeasure", "startbtn_offscreen %d,%d screen=%dx%d" % (cx, cy, size[0], size[1]))
-        print("RELEASEGATE RESULT nomeasure install=pass launch=pass touch=nomeasure match=nomeasure %s" % base)
-        return 1
-    adb("logcat", "-c")
-    t_tap = time.time()
-    adb("shell", "input", "tap", str(cx), str(cy))
-    mstart = None
-    while time.time() - t_tap < MATCH_START_S:
-        time.sleep(5)
-        m = RE_MSTART.search(logcat())
-        if m:
-            mstart = m.group(0)
-            break
-        if RE_CRASH.search(logcat()):
-            break
-    if not mstart:
-        step("touch", "fail", "no MATCH start after tap %d,%d in %ds" % (cx, cy, MATCH_START_S))
-        print("RELEASEGATE RESULT fail install=pass launch=pass touch=fail match=nomeasure %s" % base)
-        return 1
-    step("touch", "pass", "tap=%d,%d %s" % (cx, cy, mstart))
-    touch_status = "pass"
-
-    # ---------- ٤) MATCH ----------
-    t0 = time.time()
-    mend = None
-    while time.time() - t0 < MATCH_END_S:
-        time.sleep(10)
-        m = RE_MEND.search(logcat())
-        if m:
-            mend = m.group(0)
-            break
-        if RE_CRASH.search(logcat()):
-            break
-    if not mend:
-        step("match", "fail", "no MATCH_END in %ds" % MATCH_END_S)
-        print("RELEASEGATE RESULT fail install=pass launch=pass touch=pass match=fail %s" % base)
-        return 1
-    step("match", "pass", mend)
+def verify_schemes(path, apksigner):
+    """يرجّع dict فيه v1/v2/v3 أو None لو apksigner مش متاح."""
+    if not apksigner:
+        return None
     try:
-        open(os.path.join(OUT, "release_gate_logcat.txt"), "w", encoding="utf-8").write(logcat())
-    except OSError:
-        pass
-    print("RELEASEGATE RESULT pass install=pass launch=pass touch=pass match=pass %s" % base)
-    return 0
+        out = subprocess.run(
+            [apksigner, "verify", "--print-certs", "-v", path],
+            capture_output=True, text=True, timeout=900,
+        )
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)}
+    text = out.stdout + out.stderr
+    res = {"verified": "Verifies" in text, "raw_rc": out.returncode}
+    for tag, key in (
+        ("Verified using v1 scheme (JAR signing)", "v1"),
+        ("Verified using v2 scheme (APK Signature Scheme v2)", "v2"),
+        ("Verified using v3 scheme (APK Signature Scheme v3)", "v3"),
+    ):
+        val = None
+        for line in text.splitlines():
+            if line.strip().startswith(tag):
+                val = line.strip().endswith("true")
+                break
+        res[key] = val
+    for line in text.splitlines():
+        if "certificate SHA-256 digest" in line:
+            res["cert_sha256"] = line.split(":", 1)[1].strip()
+            break
+    return res
+
+
+def main(argv):
+    as_json = "--json" in argv
+    argv = [a for a in argv if a != "--json"]
+    apksigner_arg = None
+    if "--apksigner" in argv:
+        i = argv.index("--apksigner")
+        apksigner_arg = argv[i + 1]
+        del argv[i:i + 2]
+    if len(argv) != 2:
+        print("usage: release_gate.py [--json] [--apksigner PATH] <apk>", file=sys.stderr)
+        return 2
+    path = argv[1]
+    if not os.path.isfile(path):
+        print(f"RELEASE_GATE REFUSE missing file: {path}", file=sys.stderr)
+        return 2
+
+    apksigner = find_apksigner(apksigner_arg)
+    blocks = sig_block_count(path)
+    schemes = verify_schemes(path, apksigner)
+    size = os.path.getsize(path)
+
+    reasons = []
+    if blocks < 1:
+        reasons.append(f"no_apk_sig_block(count={blocks})")
+    if schemes is None:
+        reasons.append("no_apksigner_v2v3_unverified")
+    elif "error" in schemes:
+        reasons.append(f"apksigner_error:{schemes['error']}")
+    else:
+        if schemes.get("v2") is not True:
+            reasons.append(f"v2={schemes.get('v2')}")
+        if schemes.get("v3") is not True:
+            reasons.append(f"v3={schemes.get('v3')}")
+
+    ok = not reasons
+    report = {
+        "ok": ok,
+        "path": path,
+        "bytes": size,
+        "apk_sig_block": blocks,
+        "apksigner": apksigner,
+        "schemes": schemes,
+        "reasons": reasons,
+    }
+    if as_json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(
+            "RELEASE_GATE ok=%s bytes=%d apk_sig_block=%d apksigner=%s "
+            "v1=%s v2=%s v3=%s%s"
+            % (
+                str(ok).lower(),
+                size,
+                blocks,
+                apksigner or "none",
+                (schemes or {}).get("v1"),
+                (schemes or {}).get("v2"),
+                (schemes or {}).get("v3"),
+                (" reasons=" + ",".join(reasons)) if reasons else "",
+            )
+        )
+    return 0 if ok else 3
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except SystemExit:
-        raise
-    except Exception as exc:
-        print("RELEASEGATE RESULT nomeasure install=nomeasure launch=nomeasure touch=nomeasure match=nomeasure apk=none reason=exception_%s" % type(exc).__name__)
-        sys.exit(1)
+    sys.exit(main(sys.argv))

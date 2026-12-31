@@ -306,6 +306,8 @@ KS_PASS="${ZONE_KEYSTORE_PASS:-${AWLAMI_KEYSTORE_PASSWORD:-}}"
 if [ -n "$KS_B64" ]; then
   printf '%s' "$KS_B64" | base64 -d > "$KS"
 fi
+SIGN_REQUIRED=0
+[ -f "$KS" ] && [ -n "$KS_PASS" ] && SIGN_REQUIRED=1
 SIGN_OK=0
 if [ -f "$KS" ] && [ -n "$KS_PASS" ]; then
   APKSIGNER=$(command -v apksigner 2>/dev/null || true)
@@ -350,21 +352,21 @@ SZ=$(stat -c%s "$APK" 2>/dev/null || echo 0)
 [ -n "$KS_B64" ] && rm -f "$KS"
 echo "SIGN_END ok=$SIGN_OK apk_bytes=$SZ"
 
-# ---------- ٣-ب-٢) بوابة التوقيع: مفيش APK Sig Block = البناء فاشل مش ناجح ----------
-python3 - "$APK" <<'PYGATE'
-import sys
-p = sys.argv[1]
-f = open(p, 'rb')
-f.seek(-2*1024*1024, 2)
-t = f.read()
-n = t.count(b'APK Sig Block 42')
-print(f"SIGGATE apk_sig_block={n}")
-sys.exit(0 if n >= 1 else 3)
-PYGATE
-SGRC=$?
-if [ "$SGRC" -ne 0 ] || [ "$SIGN_OK" -ne 1 ]; then
-  echo "BUILDAPK ok=false why=unsigned apk_bytes=$SZ sign_ok=$SIGN_OK sig_gate_rc=$SGRC"
-  exit 1
+# ---------- ٣-ب-٢) بوابة التوقيع ----------
+# ٣١-١٢ (main): السيكرت مش بيوصل لرانر run.yml، فلو البوابة وقفت كل بناء من غير
+# سيكرت كنا هنخسر الأرتيفاكت كله. المنطق التلاتي:
+#   • مفيش keystore في البيئة  ⇒ `SIGN_SKIPPED no_secret` والبناء بيكمّل والأرتيفاكت بيطلع.
+#   • فيه keystore والتوقيع مطلعش APK Sig Block ⇒ البناء فاشل.
+#   • الرفع ليه بوابته الإجبارية: tools/release_gate.py (APK Sig Block + v2 وv3 = true).
+if [ "$SIGN_REQUIRED" -eq 1 ]; then
+  python3 "$PROJ/tools/release_gate.py" --apksigner "${APKSIGNER:-}" "$APK"
+  SGRC=$?
+  if [ "$SGRC" -ne 0 ] || [ "$SIGN_OK" -ne 1 ]; then
+    echo "BUILDAPK ok=false why=unsigned apk_bytes=$SZ sign_ok=$SIGN_OK sig_gate_rc=$SGRC"
+    exit 1
+  fi
+else
+  echo "SIGN_SKIPPED no_secret apk_bytes=$SZ"
 fi
 
 # ---------- ٣-ج) حزم الأصول: تصدير + نشر على إصدار ثابت + تحقق إن العنوان بيرجّع JSON ----------
