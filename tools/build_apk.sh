@@ -305,6 +305,27 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   exit 1
 fi
 
+# ---------- ٣-ب-١) رقم النسخة: يتطبع من الـAPK نفسه ----------
+# ٣١-١٢ (main): كل إصداراتنا كانت ٣٠٣، فمفيش حاجة على أي جهاز تفرّق بين نسخة النهاردة
+# ونسخة إمبارح. الرقم بقى يتطبع من المانيفست المقروء من جوه الـAPK، ومفيش سكوت لو الأداة غايبة.
+AAPT2=""
+for c in "$(command -v aapt2 2>/dev/null)" /tmp/bt/*/aapt2 /usr/lib/android-sdk/build-tools/*/aapt2 "$ANDROID_HOME"/build-tools/*/aapt2; do
+  [ -n "$c" ] && [ -x "$c" ] && AAPT2="$c" && break
+done
+if [ -n "$AAPT2" ]; then
+  AAPT2_VER=$("$AAPT2" dump badging "$APK" 2>/dev/null | grep -m1 "^package:" || true)
+  echo "APK_VERSION src=apk_manifest aapt2=$AAPT2 line=[$AAPT2_VER]"
+  EXPECT_CODE=$(grep -m1 '^version/code=' "$PROJ/export_presets.cfg" | cut -d= -f2)
+  GOT_CODE=$(echo "$AAPT2_VER" | sed -n "s/.*versionCode='\{0,1\}\([0-9]\{1,\}\)'\{0,1\}.*/\1/p")
+  echo "APK_VERSION code_expect=$EXPECT_CODE code_in_apk=$GOT_CODE"
+  if [ -n "$EXPECT_CODE" ] && [ "$EXPECT_CODE" != "$GOT_CODE" ]; then
+    echo "BUILDAPK ok=false why=version_code_mismatch expect=$EXPECT_CODE got=$GOT_CODE"
+    exit 1
+  fi
+else
+  echo "APK_VERSION code=unmeasured why=no_aapt2"
+fi
+
 # ---------- ٣-ب-٢) بوابة على النسخة المصدَّرة نفسها ----------
 # ٣١-١٢ (main): كل قياساتنا كانت من الشجرة، والمحرر بيقرا project.godot مباشرة.
 # النسخة اللي مهند بيركّبها فيها assets/project.binary — لو مش بيتفك على المحرك اللي
