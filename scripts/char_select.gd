@@ -1287,7 +1287,15 @@ func _apply_bronze_skin(n: Node) -> void:
 # ---------- صور حقيقية لكل شخصية ----------
 func _build_thumbs() -> void:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(360, 340)
+	# ٣١-١٢: مقاس الصور كان ٣٦٠×٣٤٠ ثابت — بيتكبّر مع الكادر فبيطلع مش مطابق لكارت الشخصية.
+	# بقى محسوب من عرض الكارت الفعلي (×٢ للوضوح)، وبنفس نسبة ٣٦٠:٣٤٠.
+	# نفس حساب _build_cards بالحرف: هامش 16 وجاب 12 على عدد الشخصيات.
+	var _vw: float = float(_ls.get("vw", 844.0))
+	var _n: int = maxi(roster.size(), 1)
+	var _cw: float = (_vw - 32.0 - 12.0 * float(_n - 1)) / float(_n)
+	var _tw: float = maxf(_cw, 96.0)
+	var _th: float = _tw * 340.0 / 360.0
+	vp.size = Vector2i(int(_tw * 2.0), int(_th * 2.0))
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.own_world_3d = true

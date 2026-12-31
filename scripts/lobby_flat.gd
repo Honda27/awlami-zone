@@ -182,9 +182,11 @@ func _mk_btn(r: Rect2, label: String) -> Button:
 func _layout_buttons() -> void:
 	# ٣١-١٢: menu.gd بيعطّل content_scale، فالكادر الحقيقي = مقاس النافذة بكسلات مطلقة.
 	# التخطيط كله متكتوب على ٨٤٤×٣٩٠، فبنقسّم على معامل واحد ونسكّل الكادر كوحدة.
-	var _k: float = maxf(size.y / 390.0, 0.5)
+	# ٣١-١٢: السكيل بالأصغر مش بالارتفاع. بالارتفاع بس كان الفراغ العرضي بيطلع 693 على
+	# ١٩٢٠×١٠٨٠ (أقل من ٨٤٤) فكل حاجة تتزنق وتتراكب. دلوقتي الفراغ دايمًا ≥ ٨٤٤×٣٩٠.
+	var _k: float = maxf(minf(size.x / 844.0, size.y / 390.0), 0.25)
 	var w: float = size.x / _k
-	var h: float = 390.0
+	var h: float = size.y / _k
 	if not is_equal_approx(scale.x, _k):
 		scale = Vector2(_k, _k)
 	for b in _slot_btns + _card_btns + _friend_btns + _hide_btns + _store_btns:
@@ -989,10 +991,21 @@ func _load_char() -> void:
 				if m4 == null or m4.mesh == null: continue
 				if m4.mesh.get_surface_count() >= 4:
 					m4.scale = Vector3(1.02, 1.02, 1.02)
+		# ٣١-١٢: كان بياخد ap[0] بحظ ترتيب الأطفال. بنختار اللي فيه كليب Idle فعلًا.
 		var ap := player_model.find_children("*", "AnimationPlayer", true, false)
 		var played := ""
 		if ap.size() > 0:
-			var pl := ap[0] as AnimationPlayer
+			var pl: AnimationPlayer = null
+			for _cand in ap:
+				for _an2 in (_cand as AnimationPlayer).get_animation_list():
+					if String(_an2).to_lower().contains("idle"):
+						pl = _cand as AnimationPlayer
+						break
+				if pl != null:
+					break
+			if pl == null:
+				pl = ap[0] as AnimationPlayer
+				push_warning("LOBBY anim_player fallback: مفيش AnimationPlayer فيه كليب Idle — استخدمت الأول")
 			var order := ["idle_lobby", "idle", "rifle_idle"]
 			for want in order:
 				for nm in pl.get_animation_list():
@@ -1215,7 +1228,9 @@ func _ui_gate() -> void:
 
 func _draw() -> void:
 	# ٣١-١٢: نفس معامل التخطيط — الرسم والتخطيط لازم يشتغلوا في نفس الفراغ.
-	var _k: float = maxf(size.y / 390.0, 0.5)
+	var _k: float = maxf(minf(size.x / 844.0, size.y / 390.0), 0.25)
+	var w: float = size.x / _k
+	var h: float = size.y / _k
 	if not is_equal_approx(scale.x, _k):
 		scale = Vector2(_k, _k)
 	# ٣٠-١٢ (build): كل نصوص الكادر بموضعها ومقاسها مرة كل ثانية — التراكم بقى رقم.
@@ -1231,8 +1246,6 @@ func _draw() -> void:
 		# ٣١-١٢ (main ٥:٤٦): كل نصوص الشاشة كل ثانية. بقى عند التغيير أو كل ١٠ ثواني.
 		_log_change("TXT_ROWS", "TXT_ROWS n=%d %s" % [_txt_log.size(), " ; ".join(_txt_log)])
 		_txt_log = []
-	var w: float = size.x / _k
-	var h: float = 390.0
 	# ٢٩-١٢ (main ٦:٠٧): الخلفية معتمة زي كادر امبارح — عالم menu.gd الـ3D مش بيبان ورا اللوبي.
 	var steps := 24
 	for i in steps:
@@ -1240,24 +1253,38 @@ func _draw() -> void:
 		var c := Color("#0d0c0f").lerp(Color("#141013"), f)
 		c.a = 0.34  # ٢٩-١٢ (main ٦:٢٨): شبه شفاف عشان الشارع الـ3D يبان وراه زي كادر تليفونه
 		draw_rect(Rect2(0, h * f, w, h / float(steps) + 1.0), c)
-	# هالة ذهبية خلف الشخصية — ١٠ حلقات زي امبارح.
-	var cx := w * 0.5
-	# ٢٩-١٢ (main ٦:١٦): cy = 0.478h ⇒ رجل البطل بتخلص عند 440 والزرار بيبدأ 456 — مفيش بيكسل فوق الحد.
-	var cy := h * 0.478
+	# ٣١-١٢: مساحة البطل محسوبة الأول — بين عمود الأصحاب (٢٢٢) وعمود الأوضاع (w−258)،
+	# ومن تحت شريط الخصم (١٠٦) لحد فوق خانات الفريق (h−150). الهالة والرسم والـviewport كلهم منها.
+	var _ax0 := 230.0
+	var _ax1: float = maxf(w - 266.0, _ax0 + 60.0)
+	var _ay0 := 112.0
+	var _ay1: float = maxf(h - 158.0, _ay0 + 60.0)
+	var _ah: float = _ay1 - _ay0
+	var _aw: float = _ax1 - _ax0
+	var _hero_h: float = minf(_ah, _aw * 640.0 / 560.0)
+	var _hero_w: float = _hero_h * 560.0 / 640.0
+	var _hero_rect := Rect2((_ax0 + _ax1) * 0.5 - _hero_w * 0.5, _ay1 - _hero_h, _hero_w, _hero_h)
+	var cx: float = _hero_rect.position.x + _hero_w * 0.5
+	var cy: float = _hero_rect.position.y + _hero_h * 0.5
+	# هالة ذهبية خلف الشخصية — نصف قطرها من عرض البطل مش رقم ثابت.
 	for i in 10:
-		var rr := 120.0 + float(i) * 26.0
+		var rr := _hero_w * 0.55 + float(i) * _hero_w * 0.12
 		var a := 0.05 * (1.0 - float(i) / 10.0)
 		draw_circle(Vector2(cx, cy), rr, Color(GOLD.r, GOLD.g, GOLD.b, a))
 	# الشخصية — ٣٨٠ عرض زي كادر امبارح.
 	if _vp != null and _vp.get_texture() != null:
 		# ٢٩-١٢ (main ٦:٢٨): قدّ طبيعي وواقف على الأرض زي كادره — ٣٠٠ عرض، مش مقطوع.
 		# ٢٩-١٢ (main ٦:٣٠): قدّه نسبة من ارتفاع الكادر زي كادره — ٣٣٪ عرض، رجله على الأرض عند ٥٣٪.
-		var tw := h * 0.4211  # ٢٩-١٢ (main ٦:٤٧): ×١.١٦ على قياسه
-		var th := tw * 640.0 / 560.0
-		var top_y := h * 0.57 - th  # ٢٩-١٢ (main ٦:٤٧): رجله على ٠.٥٧ زي كادره
-		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, top_y, tw, th), false)
+		# ٣١-١٢: مقاس الـviewport بيتبع المساحة المحسوبة (مش ٥٦٠×٦٤٠ ثابت) — ×٢ للوضوح.
+		var _want := Vector2i(maxi(128, int(_hero_w * 2.0)), maxi(128, int(_hero_h * 2.0)))
+		if _vp.size != _want:
+			_vp.size = _want
+		var tw: float = _hero_w
+		var th: float = _hero_h
+		var top_y: float = _hero_rect.position.y
+		draw_texture_rect(_vp.get_texture(), _hero_rect, false)
 		_log_change("HERO_RECT_TOP", "HERO_RECT x=%.1f y=%.1f w=%.1f h=%.1f bottom=%.1f" % [cx - tw * 0.5, top_y, tw, th, top_y + th])
-		_log_change("HERO_RECT_CY", "HERO_RECT x=%.1f y=%.1f w=%.1f h=%.1f bottom=%.1f" % [cx - tw * 0.5, cy - th * 0.58, tw, th, cy - th * 0.58 + th])
+		_log_change("HERO_RECT_CY", "HERO_BOX hero=%.1f,%.1f,%.1f,%.1f halo_center=%.1f,%.1f halo_r0=%.1f vp=%s" % [_hero_rect.position.x, _hero_rect.position.y, _hero_w, _hero_h, cx, cy, _hero_w * 0.55, str(_vp.size)])
 	# الشريط العلوي — ٥٤ زي كادره
 	var tb := Rect2(0, 0, w, 76)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
