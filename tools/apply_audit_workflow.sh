@@ -17,6 +17,8 @@ git add .github/workflows/build-apk.yml .github/workflows/assets.yml
 git commit -q -m "gate: audit موصول في الـworkflows (apk + assets) — مخرج كامل في اللوج وartifact، وبيقفل الرن على أي FAIL جديد"
 NEW=$(git rev-parse HEAD)
 echo "NEW_COMMIT=$NEW"
-git push "https://x-access-token:${GITHUB_TOKEN}@github.com/Honda27/awlami-zone.git" HEAD:canonical 2>&1 | tail -4
-echo "PUSH_EXIT=$?"
-git ls-remote "https://x-access-token:${GITHUB_TOKEN}@github.com/Honda27/awlami-zone.git" canonical | head -1
+# الـcheckout بيحط التوكن في http.extraheader بتاع الريبو — الدفع العادي بيستخدمه.
+# (GITHUB_TOKEN مش موجود كمتغير بيئة في خطوات run.)
+git push origin HEAD:canonical 2>&1 | tail -4
+echo "PUSH_EXIT=${PIPESTATUS[0]}"
+git ls-remote origin canonical | head -1
