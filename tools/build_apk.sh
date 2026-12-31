@@ -305,6 +305,21 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   exit 1
 fi
 
+# ---------- ٣-ب-٢) بوابة على النسخة المصدَّرة نفسها ----------
+# ٣١-١٢ (main): كل قياساتنا كانت من الشجرة، والمحرر بيقرا project.godot مباشرة.
+# النسخة اللي مهند بيركّبها فيها assets/project.binary — لو مش بيتفك على المحرك اللي
+# جواها، اللعبة بتبدأ بإعدادات ناقصة. البوابة دي بتفكّه من جوه الـAPK وبتتأكد إن كل
+# autoload موجود كـ.gdc قبل أي توقيع أو تاج.
+if [ -f "$PROJ/tools/apk_gate.py" ]; then
+  python3 "$PROJ/tools/apk_gate.py" --godot "$G" --apk "$APK" | tee "$OUT/apkgate.log"
+  AGRC=${PIPESTATUS[0]}
+  echo "APKGATE_END rc=$AGRC"
+  if [ "$AGRC" -ne 0 ]; then
+    echo "BUILDAPK ok=false why=apkgate rc=$AGRC apk_bytes=$SZ"
+    exit "$AGRC"
+  fi
+fi
+
 # ---------- ٣-ب) التوقيع: v1+v2+v3 بـapksigner، والمفتاح من سيكرت مش من الريبو ----------
 # ٣١-١٢ (مقاس في 52855126683): التصدير طلّع APK **غير موقّع خالص** — مفيش
 # META-INF/*.SF ولا `APK Sig Block 42`. تثبيت أندرويد ١١+ بيرفضه (Test Lab:
