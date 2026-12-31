@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""selftest.py · اختبار ذاتي للبوابات — يبني مشاريع وهمية ويتأكد إن كل بوابة بتحكم صح.
+
+كل حالة: (اسم, بوابة, مجلد وهمي, الوسائط, الحالة المتوقعة).
+لو بوابة رجعت FAIL على مشروع سليم أو PASS على مشروع فيه عيب → الحالة تفشل.
+التشغيل: python3 gate/selftest.py
+كود الخروج: 0 كل التوقعات صح · 1 فيه بوابة بتحكم غلط
+"""
+import os, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TMP = tempfile.mkdtemp(prefix="gateselftest-")
+
+def w(path, text, mode="w"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, mode) as f:
+        f.write(text)
+
+def godot(root, texture_mode=2, hq=False, mip=False, used3d=False, apk_mb=0, only_icon=False):
+    w(os.path.join(root, "project.godot"), '[application]\nconfig/name="t"\nconfig/icon="res://icon.png"\n')
+    pairs = (("icon", ""),) if only_icon else (("icon", ""), ("bark", "textures/"))
+    for name, sub in pairs:
+        w(os.path.join(root, sub + name + ".png.import"),
+          '[params]\ncompress/mode=%d\ncompress/high_quality=%s\nmipmaps/generate=%s\ndetect_3d/compress_to=1\n'
+          % (texture_mode, str(hq).lower(), str(mip).lower()))
+    if used3d:
+        w(os.path.join(root, "main.tscn"),
+          '[gd_scene load_steps=2 format=3]\n[ext_resource type="Texture2D" uid="u" path="res://textures/bark.png" id="1"]\n'
+          '[sub_resource type="StandardMaterial3D" id="m"]\nalbedo_texture = ExtResource("1")\n')
+    if apk_mb:
+        p = os.path.join(root, "app.apk")
+        with open(p, "wb") as f:
+            f.write(b"\0" * (apk_mb * 1024 * 1024))
+        return p
+    return None
+
+def unity(root, emulate=True, agp="7.4.2", compile_sdk=35, purchasing="5.3.1", eos_define=False, eos_config=False):
+    w(os.path.join(root, "ProjectSettings", "ProjectSettings.asset"),
+      "PlayerSettings:\n  scriptingDefineSymbols:\n    Android: %s\n" % ("EOS_DISABLE" if eos_define else "NONE"))
+    w(os.path.join(root, "ProjectSettings", "ProjectVersion.txt"), "m_EditorVersion: 2022.3.62f3\n")
+    w(os.path.join(root, "Packages", "manifest.json"), '{"dependencies":{"com.unity.purchasing":"%s"}}' % purchasing)
+    w(os.path.join(root, "ProjectSettings", "QualitySettings.asset"),
+      "QualitySettings:\n  m_QualitySettings:\n  - serializedVersion: 2\n    name: Mobile\n    shadowDistance: 45\n    shadowCascades: 1\n    msaaSampleCount: 2\n    vSyncCount: 0\n")
+    w(os.path.join(root, "Assets", "Plugins", "Android", "baseProjectTemplate.gradle"),
+      "buildscript { dependencies { classpath 'com.android.tools.build:gradle:%s' } }\n" % agp)
+    w(os.path.join(root, "Assets", "Plugins", "Android", "gradleTemplate.properties"),
+      "android.compileSdkVersion=%d\n" % compile_sdk)
+    w(os.path.join(root, "Assets", "Scenes", "Main.unity"),
+      "Canvas:\nGraphicRaycaster:\nEventSystem:\nm_OnClick:\n")
+    w(os.path.join(root, "Assets", "Scripts", "A.cs"), "public class A { void F(){ var x = new System.Random(); } }\n")
+    if eos_config:
+        w(os.path.join(root, "Assets", "EOS", "eos.asset"),
+          "EOSConfig:\n  ProductName: x\n  ProductId: 1\n  SandboxId: 2\n  ClientId: 3\n  ClientSecret: 4\n  DeploymentId: 5\n")
+
+CASES = []
+def case(name, gate, args, expect):
+    CASES.append((name, gate, args, expect))
+
+def build():
+    # Godot
+    r = os.path.join(TMP, "g_clean"); apk = godot(r, texture_mode=2, hq=True, mip=True, used3d=True, apk_mb=10)
+    case("godot سليم (تكستشر 3D بـASTC+ميپمابس، APK ١٠م)", "g_tex_import.py", ["--root", r], "PASS")
+    case("godot سليم — الحجم", "g_size.py", ["--root", r, "--apk", apk], "PASS")
+    r = os.path.join(TMP, "g_dirty"); godot(r, texture_mode=2, hq=False, mip=False, used3d=True)
+    case("godot تكستشر 3D بـETC2 بدون ميپمابس", "g_tex_import.py", ["--root", r], "FAIL")
+    r = os.path.join(TMP, "g_icon"); godot(r, texture_mode=2, hq=False, mip=False, used3d=False, only_icon=True)
+    case("أيقونة بس (مش 3D) — ممنوع تفشل", "g_tex_import.py", ["--root", r], "PASS")
+    r = os.path.join(TMP, "g_size_nofile"); godot(r)
+    case("بدون apk — لازم SKIP مش FAIL", "g_size.py", ["--root", r], "SKIP")
+    r = os.path.join(TMP, "g_big"); big = godot(r, apk_mb=300)
+    case("APK ٣٠٠ ميجا", "g_size.py", ["--root", r, "--apk", big], "FAIL")
+    # Unity
+    r = os.path.join(TMP, "u_clean"); unity(r)
+    case("unity سليم", "u_input.py", ["--root", r], "PASS")
+    case("unity سليم — الجودة", "u_quality.py", ["--root", r], "PASS")
+    case("unity سليم — الكومبايل", "u_compile.py", ["--root", r], "PASS")
+    case("unity سليم — Gradle (purchasing 5.3.1)", "u_gradle.py", ["--root", r], "PASS")
+    case("unity بدون EOS — لازم SKIP", "u_eos.py", ["--root", r], "SKIP")
+    r = os.path.join(TMP, "u_gradle_bad"); unity(r, purchasing="5.6.2")
+    case("unity purchasing 5.6.2 بدون pin", "u_gradle.py", ["--root", r], "FAIL")
+    r = os.path.join(TMP, "u_eos_off"); unity(r, eos_define=True, eos_config=True)
+    case("unity EOS مقفول بالـdefine", "u_eos.py", ["--root", r], "PASS")
+    r = os.path.join(TMP, "u_eos_bad"); unity(r, eos_define=False, eos_config=True)
+    case("unity EOS مفتوح والإعداد كامل", "u_eos.py", ["--root", r], "UNCERTAIN")
+    r = os.path.join(TMP, "u_dup"); unity(r)
+    w(os.path.join(r, "Assets", "Scripts", "B.cs"), "namespace N { public class Dup {} }\n")
+    w(os.path.join(r, "Assets", "Scripts", "C.cs"), "namespace N { public class Dup {} }\n")
+    case("unity نوع مكرر حقيقي (CS0101)", "u_compile.py", ["--root", r], "FAIL")
+    # أمان
+    r = os.path.join(TMP, "s_clean"); w(os.path.join(r, "a.js"), "const a = 1;\n")
+    case("أسرار — مجلد نضيف", "sec_secrets.py", ["--root", r], "PASS")
+    r = os.path.join(TMP, "s_key")
+    fake = "AIza" + "SyD-" + "1234567890abcdefghijklmnopqrstu"
+    w(os.path.join(r, "a.js"), 'const k="%s";\n' % fake)
+    case("أسرار — مفتاح Google حقيقي", "sec_secrets.py", ["--root", r], "FAIL")
+    case("أسرار — البوابة ما تلقطش نفسها", "sec_secrets.py", ["--root", HERE], "PASS")
+
+def status_of(gate, args):
+    p = subprocess.run([sys.executable, os.path.join(HERE, gate)] + args, capture_output=True, text=True)
+    out = (p.stdout or "").strip().splitlines()
+    first = out[0] if out else ""
+    for s in ("SKIP", "INCOMPLETE", "UNCERTAIN", "FAIL", "PASS-OFF", "PASS"):
+        if "status=%s" % s in first or first.endswith(s):
+            return "PASS" if s == "PASS-OFF" else s, first
+    return {0: "PASS", 1: "FAIL", 2: "UNCERTAIN", 3: "INCOMPLETE"}.get(p.returncode, "FAIL"), first
+
+def main():
+    build()
+    bad = 0
+    for name, gate, args, expect in CASES:
+        got, first = status_of(gate, args)
+        ok = (got == expect)
+        bad += 0 if ok else 1
+        print("%s %-46s %-16s متوقع=%-6s جاب=%-6s" % ("OK  " if ok else "FAIL", name, gate, expect, got))
+        if not ok:
+            print("     %s" % first)
+    print("SELFTEST cases=%d ok=%d bad=%d" % (len(CASES), len(CASES) - bad, bad))
+    shutil.rmtree(TMP, ignore_errors=True)
+    return 0 if bad == 0 else 1
+
+if __name__ == "__main__":
+    sys.exit(main())

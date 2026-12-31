@@ -65,7 +65,7 @@ def main():
     except Exception:
         pass
     eos_present = eos_pkg or cfg is not None or any("EOSManager" in (open(p, encoding="utf-8", errors="ignore").read() if os.path.isfile(p) else "") for p in glob.glob(os.path.join(root, "Assets", "**", "*.cs"), recursive=True)[:200])
-    if not eos_present and not android:
+    if not eos_present and "EOS_DISABLE" not in android:
         print("EOS_GATE platforms=0 eos_in_project=false status=SKIP (المشروع مالوش EOS — البوابة مش بتشهد)")
         return 0
     complete = cfg is not None and not empty
