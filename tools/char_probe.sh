@@ -67,4 +67,19 @@ echo "CHARGATE thumbs=$THUMBS roster=$ROSTER card_press=$CARDP result_lines=$RES
 [ "$RES" -gt 0 ] || { echo "CHARGATE FAIL — الشاشة ماطلعتش سطر نتيجة"; FAIL=1; }
 [ "$CARDP" -gt 0 ] || { echo "CHARGATE FAIL — الضغط على الكارت ماعملش CARD_PRESS"; FAIL=1; }
 [ "$THUMBS" -eq "$ROSTER" ] || { echo "CHARGATE FAIL — صور $THUMBS من $ROSTER"; FAIL=1; }
+# ٣١-١٢ (main): كادر للأصل نفسه — مهند بيشك في أي «تم» من غير صورة، وحقه.
+# مشهد قياس منفصل مش تغيير في سين اللعبة: بيحمّل الـGLB بـGLTFDocument ويصوّر فريم.
+echo "== كادر الأصل =="
+PREV=/tmp/run-out/asset_preview_vanguard.png
+if [ -f "$PROJ/models/char/imported/vanguard_2k.glb" ]; then
+  timeout 300 "$G" --path "$PROJ" --display-driver x11 --rendering-driver opengl3 --resolution 800x800 \
+    --script res://tools/asset_preview.gd -- res://models/char/imported/vanguard_2k.glb "$PREV" 2>&1 \
+    | grep -aE 'ASSETPREVIEW' | head -8
+  PRC=${PIPESTATUS[0]}
+  echo "ASSETPREVIEW_END rc=$PRC file=$PREV"
+  [ "$PRC" -eq 0 ] || FAIL=1
+else
+  echo "ASSETPREVIEW skipped why=no_model"
+fi
+
 exit "$FAIL"
