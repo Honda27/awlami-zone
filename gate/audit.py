@@ -8,7 +8,7 @@
 الاستخدام: python3 gate/audit.py --root <project> [--apk X] [--pck Y] [--perf Z]
 كود الخروج: 0 كله PASS · 1 فيه FAIL · 2 فيه UNCERTAIN/NO-READ بس
 """
-import sys, os, subprocess
+import sys, os, subprocess, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -19,8 +19,20 @@ def run(g, root, extra):
     cmd = [sys.executable, os.path.join(HERE, g), "--root", root] + extra.get(g, [])
     p = subprocess.run(cmd, capture_output=True, text=True)
     out = (p.stdout or "").strip().splitlines()
-    status = "PASS" if p.returncode == 0 else ("FAIL" if p.returncode == 1 else
-              ("INCOMPLETE" if p.returncode == 3 else "UNCERTAIN"))
+    # ٣١-١٢: الحكم من اللي البوابة قالته بنفسها (آخر status= في المخرج)، مش من كود الخروج.
+    # كود الخروج 0 معناه "مفيش FAIL"، ومش معناه "قاس ونجح" — البوابة اللي بترجع SKIP
+    # كانت بتتحسب PASS والعدّ بيكدب. لو مفيش status= خالص، ساعتها بس نرجع لكود الخروج.
+    m = re.findall(r"status=([A-Z_]+)", "\n".join(out))
+    if m:
+        status = m[-1]
+    elif p.returncode == 0:
+        status = "PASS"
+    elif p.returncode == 1:
+        status = "FAIL"
+    elif p.returncode == 3:
+        status = "INCOMPLETE"
+    else:
+        status = "UNCERTAIN"
     return g, status, out
 
 def main():
