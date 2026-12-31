@@ -47,6 +47,7 @@ var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
 var _hero_rect := Rect2()
+var _hero_last := -1
 var _menu_world: Node3D = null
 var _menu_world_was := false
 # ٢٩-١٢: اتشالوا لأنهم وعود مش موجودة: «٣ من أصحابك أونلاين» (مفيش حضور على السيرفر)
@@ -1445,6 +1446,39 @@ func _draw() -> void:
 		draw_texture_rect(_vp.get_texture(), _hero_rect, false)
 		_log_change("HERO_RECT_TOP", "HERO_RECT x=%.1f y=%.1f w=%.1f h=%.1f bottom=%.1f" % [cx - tw * 0.5, top_y, tw, th, top_y + th])
 		_log_change("HERO_RECT_CY", "HERO_BOX hero=%.1f,%.1f,%.1f,%.1f halo_center=%.1f,%.1f halo_r0=%.1f vp=%s" % [_hero_rect.position.x, _hero_rect.position.y, _hero_w, _hero_h, cx, cy, _hero_w * 0.55, str(_vp.size)])
+	# ١-١-٢٧ (طلب main بعد ما الشخصية اختفت على جهاز حقيقي): حالة البطل كل ثانية،
+	# مش مرة واحدة — عشان اللحظة اللي بيختفي فيها تبان في اللوج.
+	if _sec != _hero_last:
+		_hero_last = _sec
+		var _nm := 0
+		var _nvis := 0
+		var _nintree := 0
+		if player_model != null:
+			for _m in player_model.find_children("*", "MeshInstance3D", true, false):
+				_nm += 1
+				if (_m as MeshInstance3D).is_visible_in_tree():
+					_nvis += 1
+				if (_m as MeshInstance3D).is_inside_tree():
+					_nintree += 1
+		print("HERO_STATE t=%d valid=%s in_tree=%s vis=%s meshes=%d vis_meshes=%d in_tree_meshes=%d vp=%s vp_vis=%s tex=%s hero_rect=%s pos=%s cam_cur=%s cam_pos=%s" % [
+			_sec,
+			(player_model != null),
+			(player_model != null and player_model.is_inside_tree()),
+			(player_model != null and player_model.visible),
+			_nm, _nvis, _nintree,
+			str(_vp.size), str(_vp.visible),
+			str(_vp.get_texture().get_size() if _vp.get_texture() != null else Vector2i.ZERO),
+			str(_hero_rect),
+			str(player_model.global_position) if player_model != null else "-",
+			(_cam != null and _cam.current),
+			str(_cam.global_position) if _cam != null else "-",
+		])
+		# مفيش SubViewportContainer في اللوبي — الرسم مباشر بـdraw_texture_rect،
+		# فالمقاس اللي بيهم = _vp.size مقابل المستطيل اللي بيترسم فيه.
+		print("HERO_SIZES vp=%s drawn_rect=%s ratio=%.3f win=%s k=%.4f" % [
+			str(_vp.size), str(_hero_rect),
+			(float(_vp.size.x) / maxf(_hero_rect.size.x, 1.0)),
+			str(size), _k])
 	# الشريط العلوي — ٥٤ زي كادره
 	var tb := Rect2(0, 0, w, 76)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
