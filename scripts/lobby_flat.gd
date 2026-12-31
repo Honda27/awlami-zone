@@ -160,7 +160,7 @@ func _roster_names() -> Array:
 	for k in ["Awlamy_Nour", "Awlamy_Hassan", "Awlamy_Aqab", "Awlamy_Durriya"]:
 		if seen.has(k):
 			out.append(ar[k])
-	print("LOBBY_NAMES src=", "awlamy" if DirAccess.dir_exists_absolute(CHAR_PRIMARY) else "roster", " n=", out.size())
+	_log_change("LOBBY_NAMES", "LOBBY_NAMES src=%s n=%d" % ["awlamy" if DirAccess.dir_exists_absolute(CHAR_PRIMARY) else "roster", out.size()])
 	return out if out.size() > 0 else ["نور", "حسن", "عقاب", "درية"]
 
 func _mk_btn(r: Rect2, label: String) -> Button:
@@ -1059,6 +1059,7 @@ func _startprobe_tick() -> void:
 
 
 func _box(r: Rect2, col: Color, r2: int = 0) -> void:
+	_ui_direct += 1
 	draw_rect(r, col, true)
 	if r2 > 0:
 		draw_rect(r, BORDER, false, float(r2))
@@ -1081,13 +1082,96 @@ func _font() -> Font:
 			_arfont = ThemeDB.fallback_font
 	return _arfont
 
+var _log_last: Dictionary = {}
+var _log_t: Dictionary = {}
+
+# ٣١-١٢ (main ٥:٣٧): كل سطر لوج من _draw كان بيطبع كل فريم — ٢٦٣٨ سطر في ١٠٠ ثانية.
+# القاعدة: يتطبع لو اتغير، أو كل ١٠ ثواني بالكتير لو ثابت.
+func _log_change(key: String, line: String) -> void:
+	var now := Time.get_ticks_msec()
+	var same: bool = _log_last.has(key) and String(_log_last[key]) == line
+	var due: bool = (not _log_t.has(key)) or (now - int(_log_t[key]) >= 10000)
+	if same and not due:
+		return
+	_log_last[key] = line
+	_log_t[key] = now
+	print(line)
+
 func _txt(pos: Vector2, s: String, size: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
 	# ٢٨-١٢: لازم عرض محدود — بـ-1 النص العربي بيتسحب بره الكادر (اتقيس في كادرين).
 	# ٢٩-١٢: الخلفية بقى فيها عالم 3D فاتح (سطوع ٧١) — الدهبي كان بيضيع.
 	# الحد: حدّ غامق حوالين كل حرف. النص نفسه ما اتغيرش.
+	_ui_direct += 1
 	draw_string_outline(_font(), pos, s, align, width, size, 5, Color(0.04, 0.03, 0.05, 0.92))
 	draw_string(_font(), pos, s, align, width, size, col)
 	_txt_log.append("%.0f/%d/%s" % [pos.y, size, s.substr(0, 14)])
+
+# ٣١-١٢ (main ٣:٥٧): فصل الشكل عن المنطق. جدول واحد لكل عنصر واجهة:
+# id · نوع (text/image/icon/panel) · Rect2 · مسار الأصل · النص الافتراضي.
+# _draw() بيقرا من الجدول. البوابة بتطبع كل عنصر، وأي عنصر ناقص Rect أو أصل أو نص بيفشل الرن.
+var _ui: Array = []
+var _ui_direct := 0
+var _ui_tex_cache: Dictionary = {}
+var _ui_log_t := 0
+var _ui_log_h := 0
+
+func _ui_add(id: String, kind: String, r: Rect2, asset: String = "", text: String = "", size: int = 12, col: Color = Color(1, 1, 1), w: float = -2.0) -> void:
+	_ui.append({"id": id, "kind": kind, "rect": r, "asset": asset, "text": text, "size": size, "col": col, "w": (r.size.x if w == -2.0 else w)})
+
+func _ui_tex(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _ui_tex_cache.has(path):
+		return _ui_tex_cache[path]
+	var t: Texture2D = null
+	if ResourceLoader.exists(path):
+		t = load(path) as Texture2D
+	_ui_tex_cache[path] = t
+	return t
+
+func _ui_flush(from: int) -> void:
+	for i in range(from, _ui.size()):
+		var e: Dictionary = _ui[i]
+		var r: Rect2 = e["rect"]
+		var k: String = e["kind"]
+		if k == "panel":
+			_box(r, e["col"], 1)
+		elif k == "text":
+			_txt(r.position, String(e["text"]), int(e["size"]), e["col"], HORIZONTAL_ALIGNMENT_LEFT, float(e["w"]))
+		elif k == "image" or k == "icon":
+			var t: Texture2D = _ui_tex(String(e["asset"]))
+			if t != null:
+				draw_texture_rect(t, r, false)
+		_ui_direct -= 1
+
+func _ui_gate() -> void:
+	var bad := 0
+	var lines: PackedStringArray = PackedStringArray()
+	for e in _ui:
+		var r: Rect2 = e["rect"]
+		var k: String = e["kind"]
+		var ok := true
+		if r.size.y <= 0.0:
+			ok = false
+		if float(e["w"]) == 0.0:
+			ok = false
+		if k == "text" and String(e["text"]) == "":
+			ok = false
+		if (k == "image" or k == "icon") and (String(e["asset"]) == "" or _ui_tex(String(e["asset"])) == null):
+			ok = false
+		lines.append("UI_ELEMENT id=%s kind=%s rect=%s w=%s asset=%s text=%s ok=%s" % [e["id"], k, r, e["w"], e["asset"], e["text"], ok])
+		if not ok:
+			bad += 1
+	lines.append("UI_ELEMENTS total=%d bad=%d direct=%d" % [_ui.size(), bad, _ui_direct])
+	# ٣١-١٢ (main ٥:٣٧): كان بيطبع ٧ سطور كل فريم — بقى سطر واحد، عند التغيير أو كل ١٠ ثواني.
+	var joined := " | ".join(lines)
+	var h := hash(joined)
+	var now := Time.get_ticks_msec()
+	if bad == 0 and h == _ui_log_h and now - _ui_log_t < 10000:
+		return
+	_ui_log_h = h
+	_ui_log_t = now
+	print(joined)
 
 
 func _draw() -> void:
@@ -1096,6 +1180,9 @@ func _draw() -> void:
 	if _sec != _input_last and _sec > 1:
 		_input_last = _sec
 		_dump_input()
+		_ui_gate()
+		_ui.clear()
+		_ui_direct = 0
 	if _txt_log.size() > 0 and _sec != _txt_last:
 		_txt_last = _sec
 		print("TXT_ROWS n=", _txt_log.size(), " ", " ; ".join(_txt_log))
@@ -1125,8 +1212,8 @@ func _draw() -> void:
 		var th := tw * 640.0 / 560.0
 		var top_y := h * 0.57 - th  # ٢٩-١٢ (main ٦:٤٧): رجله على ٠.٥٧ زي كادره
 		draw_texture_rect(_vp.get_texture(), Rect2(cx - tw * 0.5, top_y, tw, th), false)
-		print("HERO_RECT x=", cx - tw * 0.5, " y=", top_y, " w=", tw, " h=", th, " bottom=", top_y + th)
-		print("HERO_RECT x=", cx - tw * 0.5, " y=", cy - th * 0.58, " w=", tw, " h=", th, " bottom=", cy - th * 0.58 + th)
+		_log_change("HERO_RECT_TOP", "HERO_RECT x=%.1f y=%.1f w=%.1f h=%.1f bottom=%.1f" % [cx - tw * 0.5, top_y, tw, th, top_y + th])
+		_log_change("HERO_RECT_CY", "HERO_RECT x=%.1f y=%.1f w=%.1f h=%.1f bottom=%.1f" % [cx - tw * 0.5, cy - th * 0.58, tw, th, cy - th * 0.58 + th])
 	# الشريط العلوي — ٥٤ زي كادره
 	var tb := Rect2(0, 0, w, 54)
 	_box(tb, Color(0.05, 0.05, 0.06, 0.92))
@@ -1135,7 +1222,7 @@ func _draw() -> void:
 	# ٢٩-١٢ (main ٦:٤١): العرض ١١٠ زي كادره بالحرف. الرصيد الحقيقي في SaveSystem.coins = ١٧٤، بس الشاشة دي عرض.
 	var _coins_show := _coins
 	_txt(Vector2(18, 34), str(_coins_show), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 110)  # ٢٩-١٢ (main ٦:٤٧): أرقام لاتينية زي كادره
-	print("TOPBAR coins_show=", _coins_show, " real=", _coins)
+	_log_change("TOPBAR_COINS", "TOPBAR coins_show=%d real=%d" % [_coins_show, _coins])
 	draw_circle(Vector2(132, 27), 10.0, Color(0.85, 0.70, 0.32))
 	draw_circle(Vector2(132, 27), 7.0, Color(0.62, 0.48, 0.18))
 	# الرتبة والموسم من الملفات
@@ -1145,14 +1232,14 @@ func _draw() -> void:
 	_txt(Vector2(w - 720, 34), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 260)
 	# ٢٩-١٢ (main ٦:٤١): عنده سطرين تحت الرتبة — سطر صغير تاني زي كادره.
 	_txt(Vector2(w - 720, 50), "من ٠ نقطة زياد", 11, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 260)
-	print("TOPBAR rank_line=\"الرتبة: ", _tier_name(), "\" sub=\"من ٠ نقطة زياد\"")
+	_log_change("TOPBAR_RANK", "TOPBAR rank_line=\"الرتبة: %s\" sub=\"من ٠ نقطة زياد\"" % _tier_name())
 	# شريط الأحداث
 	var eb := Rect2(0, 58, w, 30)
 	_box(eb, Color(0.09, 0.07, 0.06, 0.95))
 	# ٢٩-١٢ (main ٦:٣٤): سطر واحد بس في شريط الأحداث زي كادره — مفيش سطر تاني تحته.
 	var msg: String = str(_events[int(t / 4.0) % _events.size()])
 	_txt(Vector2(w * 0.5, 79), msg, 16, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	print("TOPBAR rows=2 y_top=34 y_event=79 texts=6 event=\"", msg, "\"")
+	_log_change("TOPBAR_EVENT", "TOPBAR rows=2 y_top=34 y_event=79 texts=6 event=\"%s\"" % msg)
 	# أصحاب شمال — ٤ صفوف بأفاتار واسم وحالة، الأسماء من الروستر الحقيقي.
 	var fx := 22.0
 	var fy := 108.0
@@ -1187,7 +1274,8 @@ func _draw() -> void:
 			var _e: Dictionary = _fbook.list()[i]
 			_row_name = String(_e.get("name", _e.get("id", "?")))
 			_row_state = String(_e.get("state", ""))
-		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), _row_name, 17, TEXT)
+		_ui_add("friend_name_%d" % i, "text", Rect2(fx + 54, fy + 26 + float(i) * 62.0, 0, 20), "", _row_name, 17, TEXT, -1.0)
+		_ui_flush(_ui.size() - 1)
 		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
 		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
 		# ٣١-١٢ (main ٣:٥٦): «ادعُه» كانت بتطلع في خانة الحالة — دي حالة علاقة مش حضور.
@@ -1203,9 +1291,11 @@ func _draw() -> void:
 			_st_txt = "غير متصل"
 		print("CHAR_ROW id=", i + 1, " name=", _row_name, " status=", _st_txt)
 		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
-		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
+		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 54, fy + 44 + float(i) * 62.0, 0, 14), "", _st_txt, 12, _st_col, -1.0)
+		_ui_flush(_ui.size() - 1)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
-	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_LEFT, 236)
+	_ui_add("party_line", "text", Rect2(fx, fy + float(_fr) * 62.0 + 16.0, 236, 14), "", "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), 236.0)
+	_ui_flush(_ui.size() - 1)
 	# ٣٠-١٢ (عيب ٢١): المتجر — الاسم والسعر من data/skins.json، والمملوك بيتعلّم.
 	if _store_open:
 		_txt(Vector2(430, 96), "المتجر — سكنات", 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 200)
@@ -1223,7 +1313,7 @@ func _draw() -> void:
 			_txt(Vector2(430, 128 + si * 62), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 200)
 		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
 	print("FRIENDS_PANEL state=live party=", (_party_id if _party_id != "" else "-"), " members=", _party_members.size(), " buttons=", _friend_btns.size(), " hidden_self=", (1 if _hidden_self else 0), " hidden_friends=", _hidden_count(), " held=", (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0))
-	print("LOBBY_GEOM friends_row0=", Rect2(fx, fy, 236, 54), " face_tex=", (_faces[0] != null if _faces.size() > 0 else false))
+	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s face_tex=%s" % [Rect2(fx, fy, 236, 54), (_faces[0] != null if _faces.size() > 0 else false)])
 	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
 	var mx := w - 258.0
@@ -1252,8 +1342,8 @@ func _draw() -> void:
 			_:
 				draw_arc(_ic, 7.0, 0, TAU, 24, _icc, 2.5)
 		_mode_icon_n += 1
-	print("MODE_ICONS drawn=", _mode_icon_n, " of=", _nm)
-	print("MODE_CARDS drawn=", _nm, " total=", _cards.size(), " card0=", Rect2(mx, 108.0, 236, 50), " pitch=56 h=50")
+	_log_change("MODE_ICONS", "MODE_ICONS drawn=%d of=%d" % [_mode_icon_n, _nm])
+	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=56 h=50" % [_nm, _cards.size(), Rect2(mx, 108.0, 236, 50)])
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 108.0 + 4.0 * 56.0 + 6.0
 	var _chh2: float = clampf(h - 4.0 - _cy3, 70.0, 88.0)  # ٢٩-١٢ (main ٦:٤٧): الكارت بيتمدد لسطر RP
@@ -1272,7 +1362,7 @@ func _draw() -> void:
 	# ٢٩-١٢ (main ٦:٤٧): سطر RP جوه الكارت بـ٨ بكسل من الحرف السفلي — مش ملزوق فيه.
 	var _rp_y: float = _cy3 + _chh2 - 8.0
 	_txt(Vector2(mx + 12, _rp_y), "RP " + _ar(str(_rp)) + " / " + _ar(str(_rp_next)), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 198)
-	print("LOBBY_GEOM chal_card=", sr, " bottom=", _cy3 + _chh2, " rp_y=", _rp_y, " gap_to_bottom=", (_cy3 + _chh2) - _rp_y)
+	_log_change("LOBBY_GEOM_CHAL", "LOBBY_GEOM chal_card=%s bottom=%.1f rp_y=%.1f gap_to_bottom=%.1f" % [sr, _cy3 + _chh2, _rp_y, (_cy3 + _chh2) - _rp_y])
 	print("CHALLENGE_CARD rows=", _rows, " rp=", _rp, " rp_next=", _rp_next)
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 150.0
@@ -1289,14 +1379,14 @@ func _draw() -> void:
 	# زرار ابدأ
 	var bw := 300.0
 	var br := Rect2(w * 0.5 - bw * 0.5, h - 84, bw, 62)
-	print("LOBBY_GEOM slots_y=", sq_y, " slots_bottom=", sq_y + 56.0, " start_btn=", br, " gap=", br.position.y - (sq_y + 56.0))
+	_log_change("LOBBY_GEOM_SLOTS", "LOBBY_GEOM slots_y=%.1f slots_bottom=%.1f start_btn=%s gap=%.1f" % [sq_y, sq_y + 56.0, br, br.position.y - (sq_y + 56.0)])
 	draw_rect(br, FIRE, true)
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	# ٢٩-١٢ (main ٦:٤٧): إصدار واحد من مصدر واحد — ثابت menu.gd (GAME_VERSION) مش رقم مكتوب بالإيد.
 	var _ver: String = str((load("res://scripts/menu.gd") as Script).get_script_constant_map().get("GAME_VERSION", "?"))
 	_txt(Vector2(w * 0.5, h - 12), "v" + _ver + " · HPI · HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)
-	print("VERSION src=menu.gd GAME_VERSION value=", _ver)
+	_log_change("VERSION", "VERSION src=menu.gd GAME_VERSION value=%s" % _ver)
 
 
 var _btn_menu: Button = null
