@@ -2299,11 +2299,40 @@ func _init() -> void:
 	XP_PER_LEVEL = XPRules.need(1)
 
 
+
+# ٣١-١٢ (main): «كام أصل اتحمّل فعلًا جوه اللعبة» — رقم مش «الملف موجود في الشجرة».
+# النسخة المصدَّرة مفيهاش ملفات المصدر (فيها المستورد بس)، فوجود الملف في الشجرة
+# مش دليل. السطر ده بيحمّل كل مسار في data/asset_manifest.json بـload() ويطبع العدّ،
+# وبيتنفذ في أي تشغيل: رن الـCI وعلى تليفون مهند — ونفس الرقم هو الحكم.
+func _asset_load_probe() -> void:
+	var man := "res://data/asset_manifest.json"
+	if not FileAccess.file_exists(man):
+		print("ASSETLOAD total=0 ok=0 fail=0 why=no_manifest")
+		return
+	var txt := FileAccess.get_file_as_string(man)
+	var d = JSON.parse_string(txt)
+	if typeof(d) != TYPE_DICTIONARY or not d.has("paths"):
+		print("ASSETLOAD total=0 ok=0 fail=0 why=bad_manifest")
+		return
+	var paths: Array = d["paths"]
+	var ok := 0
+	var failed: Array[String] = []
+	var t0 := Time.get_ticks_msec()
+	for p in paths:
+		var r = ResourceLoader.load(String(p), "", ResourceLoader.CACHE_MODE_IGNORE)
+		if r != null:
+			ok += 1
+		else:
+			failed.append(String(p))
+	print("ASSETLOAD total=", paths.size(), " ok=", ok, " fail=", failed.size(),
+		" ms=", Time.get_ticks_msec() - t0, " failed=", failed)
+
 func _ready():
 	# ٣١-١٢ (main): إحنا أعمى على الأرجومنتس اللي بتوصل للتطبيق. السطر ده بيطبعها
 	# من جوه النسخة المصدَّرة، عشان نعرف الفلاج وصل ولا لأ بالرقم مش بالتخمين.
 	print("ARGV args=", OS.get_cmdline_args(), " user=", OS.get_cmdline_user_args(),
 		" platform=", OS.get_name(), " pkg=", ProjectSettings.get_setting("application/config/name", ""))
+	call_deferred("_asset_load_probe")
 	call_deferred("_physbench")
 	RunLog.boot()
 	call_deferred("_show_prev_log")

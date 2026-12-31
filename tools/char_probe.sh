@@ -37,6 +37,8 @@ RC=$?
 echo "CHARPROBE_WALL rc=$RC"
 kill "$XPID" 2>/dev/null || true
 
+echo "== الأصول اللي اتحملت فعلًا =="
+grep -aE '^ASSETLOAD ' "$LOG" | head -3
 echo "== الأرجومنتس اللي وصلت للتطبيق =="
 grep -aE '^ARGV ' "$LOG" | head -3
 echo "== مسار الزر =="

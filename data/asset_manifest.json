@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "_note": "قائمة الأصول اللي لازم تتحمّل فعلًا جوه اللعبة. الرقم بيتقاس بالتحميل (ResourceLoader.load) مش بوجود الملف في الشجرة — لأن النسخة المصدَّرة مفيهاش ملفات المصدر، فيها المستورد بس. أي أصل جديد من assets-staging بيتضاف هنا قبل ما يتحسب مركّب.",
+  "paths": [
+    "res://models/char/roster/Awlamy_Nour.glb",
+    "res://models/char/roster/Awlamy_Hassan.glb",
+    "res://models/char/roster/Awlamy_Aqab.glb",
+    "res://models/char/roster/Awlamy_Durriya.glb",
+    "res://main.tscn",
+    "res://scripts/lobby_flat.gd",
+    "res://scripts/char_select.gd",
+    "res://data/roster.json"
+  ]
+}
