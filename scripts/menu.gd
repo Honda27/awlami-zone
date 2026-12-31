@@ -3230,14 +3230,50 @@ func _scene_or_runtime(path: String) -> PackedScene:
 # البنفسجي = مادة بتشاور على تكسترة مش موجودة: المشهد المستورد ناقص الصور.
 # بنعيد قراءة الـglb نفسه وقت التشغيل (GLTFDocument بيجيب الصور جوّاه) وبناخد
 # مواد الأسطح منه. والسلاح بيتربط بعظمة الإيد اليمين بـBoneAttachment3D.
+# ١-١-٢٧: عدد مواد glTF اللي بتعلن baseColorTexture جوه الملف نفسه.
+# -1 = مقدرتش أقرا الملف (مش glb/gltf أو مش موجود) — ساعتها مفيش حكم.
+func _glb_declared_textures(path: String) -> int:
+	if path == "":
+		return -1
+	var gp := path if path.begins_with("res://") else "res://" + path
+	var abs_path := ProjectSettings.globalize_path(gp)
+	if not FileAccess.file_exists(abs_path):
+		return -1
+	var f := FileAccess.open(abs_path, FileAccess.READ)
+	if f == null:
+		return -1
+	f.seek(12)
+	var clen := f.get_32()
+	f.get_32()  # نوع الشانك (JSON = 0x4E4F534A)
+	if clen <= 0 or clen > 33554432:
+		f.close()
+		return -1
+	var js := f.get_buffer(clen).get_string_from_utf8()
+	f.close()
+	var parsed = JSON.parse_string(js)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return -1
+	var n := 0
+	for mm in (parsed as Dictionary).get("materials", []):
+		var pbr = (mm as Dictionary).get("pbrMetallicRoughness", {})
+		if pbr is Dictionary and (pbr as Dictionary).has("baseColorTexture"):
+			n += 1
+	return n
+
+
 func _hero_textures_and_gun(inst: Node3D) -> void:
 	var src := String(inst.get_meta("src_glb", ""))
 	var sk: Skeleton3D = null
 	for x in inst.find_children("*", "Skeleton3D", true, false):
 		sk = x
 		break
-	var missing := 0
+	# ١-١-٢٧ (main): العدّاد القديم كان بيعدّ «مادة بلون بدون تكستشر» على إنها ناقصة،
+	# فبيخفّي موديلات سليمة (UAL2: مادتين بلون صريح. فارس: ١٠ من ١٢ بلون).
+	# الناقص الحقيقي = مادة بتعلن baseColorTexture في الملف ومحصلتش. بنقرا الملف ونقارن.
 	var total := 0
+	var textured := 0
+	var flat := 0
+	var notmat := 0
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if m == null or m.mesh == null:
@@ -3247,9 +3283,17 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 			var mat = m.get_surface_override_material(si)
 			if mat == null:
 				mat = m.mesh.surface_get_material(si)
-			if not (mat is BaseMaterial3D) or (mat as BaseMaterial3D).albedo_texture == null:
-				missing += 1
-	print("HERO_TEXCHECK missing=", missing, "/", total, " src=", src)
+			if not (mat is BaseMaterial3D):
+				notmat += 1
+			elif (mat as BaseMaterial3D).albedo_texture != null:
+				textured += 1
+			else:
+				flat += 1
+	var declared := _glb_declared_textures(src)
+	var missing := 0
+	if declared > 0:
+		missing = maxi(declared - textured, 0)
+	print("HERO_TEXCHECK declared=", declared, " textured=", textured, " flat=", flat, " notmat=", notmat, " total=", total, " missing=", missing, " src=", src)
 	if missing > 0 and src != "":
 		var d := GLTFDocument.new()
 		var st := GLTFState.new()
