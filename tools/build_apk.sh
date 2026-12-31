@@ -298,7 +298,12 @@ E0=$(date +%s)
 # سكربت (٦٩٫٨٪)، لأن export_filter=all_resources بيشحن الشجرة كلها. بنولّد قايمة
 # استثناء من الشحنة بس، وبنطبقها على نسخة الـCI من export_presets.cfg. الشجرة
 # المرفوعة ما بتتغيّرش — مفيش حذف ولا نقل.
-if [ -f "$PROJ/tools/unref_exclude.py" ]; then
+if [ "${UNREF_EXCLUDE:-1}" = "1" ] && [ -f "$PROJ/tools/unref_exclude.py" ]; then
+  echo "UNREF_ON"
+else
+  echo "UNREF_OFF (قياس مرحلة السقف لوحده)"
+fi
+if [ "${UNREF_EXCLUDE:-1}" = "1" ] && [ -f "$PROJ/tools/unref_exclude.py" ]; then
   python3 "$PROJ/tools/unref_exclude.py" "$PROJ" --out /tmp/unref_excl.txt | tee "$OUT/unref.log"
   URC=${PIPESTATUS[0]}
   if [ "$URC" -eq 0 ] && [ -s /tmp/unref_excl.txt ]; then

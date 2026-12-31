@@ -4,6 +4,8 @@
 # وبعدها char_select --charprobe بيلمس الكارت المختار وزرار التأكيد ويطبع النتيجة.
 # المطلوب منه: CHAR_LOAD · CHARSELECT thumbs · CARD_PRESS · CHARPROBE_RESULT.
 set -uo pipefail
+# ٣١-١٢: args زي UNREF_EXCLUDE=0 بتتفسّر كمتغيرات بيئة (قياس مراحل الحجم)
+for _a in "$@"; do case "$_a" in *=*) export "$_a" ;; esac; done
 G=${GODOT_BIN:-/workspace/godot44/Godot_v4.4-stable_linux.x86_64}
 PROJ=${ZONE_PROJ:-$(pwd)}
 DISP=${SHOT_DISPLAY:-:99}
