@@ -93,7 +93,7 @@ func _attach_animations(target: Node) -> void:
 					var pn: Vector3 = an.track_get_key_value(ti, kc - 1)
 					# الانسياق الصافي = الفرق الأفقي بين أول وآخر مفتاح. التمايل (يمين
 					# وشمال ويرجع) مش انسياق — ده اللي بيفرق بين حوض بيتنفس وكابتن بيعوم.
-					hips_net = maxf(hips_net, Vector2(pn.x - p0.x, pn.z - p0.z).length())
+					hips_net = maxf(hips_net, (pn - p0).length())
 					for ki in kc:
 						var pv: Vector3 = an.track_get_key_value(ti, ki)
 						hips_side = maxf(hips_side, absf(pv.x - p0.x))
@@ -107,15 +107,17 @@ func _attach_animations(target: Node) -> void:
 		ap.add_animation_library("ext", lib)
 	# ٣١-١٢ (main): التلات محاور منفصلين — «الانتقال الأمامي على المحور الرأسي»
 	# عيب بيبان كأن اللعبة بقت مجنونة، مش كأنه عيب أنيميشن. in-place = fwd وvert ≤ 0.02.
-	# حدود main (٣١-١٢): تمايل أفقي ≤ 0.10 · انسياق صافي ≤ 0.02 · رأسي ≤ 0.02
+	# حدود main (٣١-١٢، بعد التصحيح): تمايل أفقي ≤ 0.10 · رأسي ≤ 0.20 · انسياق صافي (٣ محاور) ≤ 0.02
+	# الفرق: القيمة القصوى بترفض التنفّس (٤٫٤ سم)، والانسياق الصافي هو اللي بيكشف
+	# الـroot motion: جري بيخلص في مكان تاني صافيه ٢٫٢ متر حتى لو مطلعش فوق ٨ سم.
 	var ok := count > 0 and mesh_tris == 0 and src_bones > 0 and src_bones == dst_bones \
-		and hips <= 0.10 and hips_net <= 0.02 and hips_vert <= 0.02
+		and hips <= 0.10 and hips_vert <= 0.20 and hips_net <= 0.02
 	print("ASSETANIM ok=", ok, " clips=", count, " bones_src=", src_bones, "/", dst_bones,
 		" same_rig=", src_bones > 0 and src_bones == dst_bones,
 		" mesh_tris=", mesh_tris,
 		" hips_sway_max_m=", snappedf(hips, 0.0001),
 		" hips_net_drift_m=", snappedf(hips_net, 0.0001),
-		" hips_vertical_m=", snappedf(hips_vert, 0.0001),
+		" hips_vertical_max_m=", snappedf(hips_vert, 0.0001),
 		" libs=", ap.get_animation_library_list())
 	ainst.queue_free()
 
