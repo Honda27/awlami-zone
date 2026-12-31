@@ -25,6 +25,24 @@ var _store_btns: Array = []
 # ٣٠-١٢: الست عمليات (إضافة · طلب · قبول · حجب · رفع حجب · حذف) على بيانات محلية.
 var _fbook: Variant = null
 var _id_input: LineEdit = null
+# ٣١-١٢: هندسة عمود الأصحاب كلها من قياس الخط الحقيقي (ascent+descent)،
+# مش من ارتفاع الصندوق — الصندوق ٤٦ والنص ١٧px بيرسم ٢٤.٥، فالأرقام المستديرة كانت بتكدب.
+const _FRI_FY := 134.0
+const _FRI_PITCH := 50.0
+var _fri_name_y := 2.0
+var _fri_st_y := 28.0
+var _fri_box_h := 46.0
+var _fri_party_y := 334.0
+var _fri_hide_y := 356.0
+
+func _fri_metrics() -> void:
+	var _fh17: float = _font().get_height(17)
+	var _fh12: float = _font().get_height(12)
+	_fri_name_y = 1.0
+	_fri_st_y = _fri_name_y + _fh17 + 2.0
+	_fri_box_h = _fri_st_y + _fh12          # الصندوق بقدر النص بالظبط؛ سطر بـ١ px فاصل
+	_fri_party_y = _FRI_FY + 3.0 * _FRI_PITCH + _fri_box_h + 4.0
+	_fri_hide_y = _fri_party_y + _fh12 + 4.0
 var player_model: Node3D = null
 var _vp: SubViewport = null
 var _cam: Camera3D = null
@@ -180,6 +198,7 @@ func _mk_btn(r: Rect2, label: String) -> Button:
 	return b
 
 func _layout_buttons() -> void:
+	_fri_metrics()
 	# ٣١-١٢: menu.gd بيعطّل content_scale، فالكادر الحقيقي = مقاس النافذة بكسلات مطلقة.
 	# التخطيط كله متكتوب على ٨٤٤×٣٩٠، فبنقسّم على معامل واحد ونسكّل الكادر كوحدة.
 	# ٣١-١٢: السكيل بالأصغر مش بالارتفاع. بالارتفاع بس كان الفراغ العرضي بيطلع 693 على
@@ -200,15 +219,15 @@ func _layout_buttons() -> void:
 	# ٣٠-١٢ (main): صفوف الأصحاب بقت أزرار حقيقية — كل دوسة دعوة فعلية لنظام Invites.
 	# قبل كده كانت مرسومة ومكتوب عليها «مش شغال»، وده اللي مهند رفضه.
 	for i in 4:
-		var b4 := _mk_btn(Rect2(22.0, 134.0 + float(i) * 50.0, 196, 46), "صاحب %d" % (i + 1))
+		var b4 := _mk_btn(Rect2(22.0, _FRI_FY + float(i) * _FRI_PITCH, 196, _fri_box_h), "صاحب %d" % (i + 1))
 		var fi := i
 		b4.pressed.connect(func() -> void: _on_friend(fi))
 		_friend_btns.append(b4)
 		# ٣٠-١٢ (main): إخفاء صاحب من القائمة — زرار لكل صف، ومفيش صف بيتشال.
 		# ٣١-١٢ (قرار main): أزرار الصف بقت صف واحد تحت العمود على ٣٥٢..٣٧٤ — جوه 22..222
 		# فمش بتلمس زرار «ابدأ اللعب» (272..572) ولا خانات الفريق.
-		var _ay := 352.0
-		var b5 := _mk_btn(Rect2(22.0 + float(i) * 50.0, _ay, 48, 22), "إخفاء")
+		var _ay: float = _fri_hide_y
+		var b5 := _mk_btn(Rect2(22.0 + float(i) * _FRI_PITCH, _ay, 48, 22), "إخفاء")
 		var fj := i
 		b5.pressed.connect(func() -> void: _toggle_hide_friend(fj))
 		_hide_btns.append(b5)
@@ -241,9 +260,19 @@ func _layout_buttons() -> void:
 	if _id_input == null:
 		_id_input = LineEdit.new()
 		_id_input.placeholder_text = "اسم أو Character ID"
-		_id_input.position = Vector2(18, 48)
-		_id_input.size = Vector2(150, 24)
+		_id_input.position = Vector2(140, 46)
+		# ٣١-١٢: كان ارتفاعه ٢٤ ثابت والخط أطول منه ⇒ النص بيتقطع من فوق في المقاسين.
+		# الارتفاع بقى من قياس الخط نفسه (ascent+descent)، والخط بيصغر لو مش داخل،
+		# وبنسيب ٢ px على الأقل قبل شريط الأحداث (٨٠).
 		add_child(_id_input)
+		var _id_font: Font = _id_input.get_theme_font("font")
+		var _id_fs: int = _id_input.get_theme_font_size("font_size")
+		var _id_room: float = 76.0 - 46.0 - 2.0
+		while _id_font.get_height(_id_fs) + 8.0 > _id_room and _id_fs > 10:
+			_id_fs -= 1
+		_id_input.add_theme_font_size_override("font_size", _id_fs)
+		_id_input.size = Vector2(190, _id_room)
+		print("ID_INPUT pos=", _id_input.position, " size=", _id_input.size, " font_size=", _id_fs, " font_h=", _id_font.get_height(_id_fs), " top=", _id_input.position.y, " bottom=", _id_input.position.y + _id_input.size.y, " bar_bottom=76.0 gap_to_bar=", 76.0 - (_id_input.position.y + _id_input.size.y))
 	var badd := _mk_btn(Rect2(202.0, 48.0, 56, 22), "إضافة")
 	badd.pressed.connect(_on_friend_add)
 	_hide_btns.append(badd)
@@ -666,10 +695,14 @@ func _make_viewport() -> void:
 	floor_mi.position = Vector3(0, 0, 0)
 	# ٢٩-١٢ (main ٦:٢٤): أرضية الظل اتشالت من اللوبي — ظل البطل كان بيبان بقعة غامقة في الفراغ
 	# بين صف الخانات والزرار (x ٥٠٠–٥٣٠). اللوبي مش محتاج ظل تلامس: البطل واقف مش بيمشي.
-	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	floor_mi.visible = false
+	# ٣١-١٢: SHADOWS_ONLY مع PlaneMesh بلا مادة كان بيتنفّذ في color pass كمسطّح أسود
+	# رغم visible=false (mobile renderer) — الصندوق الغامق اللي كان حوالين البطل.
+	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	print("LOBBY_SHADOW floor_visible=false prev=true")
 	_vp.add_child(floor_mi)
+	# ٣١-١٢ (الباني بالبكسل): visible=false قبل add_child مش بيتطبّق في الـmobile renderer.
+	# لازم بعد الإضافة — ده اللي شال الصندوق الغامق فعلًا.
+	floor_mi.visible = false
 	_cam.current = true
 	if "--lobbyhead" in OS.get_cmdline_user_args():
 		_cam.look_at(Vector3(0, 1.56, 0))
@@ -1229,12 +1262,15 @@ func _ui_gate() -> void:
 
 
 func _draw() -> void:
+	_fri_metrics()
 	# ٣١-١٢: نفس معامل التخطيط — الرسم والتخطيط لازم يشتغلوا في نفس الفراغ.
 	var _k: float = maxf(minf(size.x / 844.0, size.y / 390.0), 0.25)
 	var w: float = size.x / _k
 	var h: float = size.y / _k
 	if not is_equal_approx(scale.x, _k):
 		scale = Vector2(_k, _k)
+	# ٣١-١٢: الحقيقة مش الافتراض — مقاس الـControl الفعلي وقت الرسم ومعامل القسمة.
+	_log_period("LOBBY_SCALE", "LOBBY_SCALE size=%s k=%.4f w=%.1f h=%.1f scale=%s vp=%s" % [str(size), _k, w, h, str(scale), str(get_viewport_rect().size)])
 	# ٣٠-١٢ (build): كل نصوص الكادر بموضعها ومقاسها مرة كل ثانية — التراكم بقى رقم.
 	var _sec := Time.get_ticks_msec() / 1000
 	if _sec != _input_last and _sec > 1:
@@ -1328,26 +1364,27 @@ func _draw() -> void:
 	_txt(Vector2(fx, fy - 10), _c1, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
 	_txt(Vector2(fx + 21, fy - 10), "/", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	_txt(Vector2(fx + 33, fy - 10), _c2, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
-	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 140)
+	# ٣١-١٢: كان ٢٠ px بعرض ١٤٠ في عمود ٢٠٠ ⇒ الكلمتين بيركبوا على بعض في الكادر. بقى ١٣ px.
+	_txt(Vector2(fx + 62, fy - 12), "· الأصحاب — دوس لتدعو", 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 134)
 	_log_change("FRIENDS_DRAWN", "FRIENDS drawn=%d cap=%d left=%s right=%s text=%s/%s cp_left=%d cp_right=%d x_left=%.1f x_right=%.1f" % [_fr, _cap, _c1, _c2, _c1, _c2, _c1.unicode_at(0), _c2.unicode_at(0), fx, fx + 33])
 	for i in _fr:
 		var _CHAR_STATUS: Array = ["أونلاين", "غير متصل", "في اللعب"]
-		var r := Rect2(fx, fy + float(i) * 50.0, 200, 46)
+		var r := Rect2(fx, fy + float(i) * _FRI_PITCH, 200, _fri_box_h)
 		_box(r, Color(0.08, 0.08, 0.09, 0.88), 1)
 		var _fc: Texture2D = _faces[i] if i < _faces.size() else null
 		if _fc != null:
 			# ٢٩-١٢ (main ٦:١٦): وش حقيقي من assets/ui/faces — مش دايرة رمادية.
-			draw_texture_rect(_fc, Rect2(fx + 8, fy + 6 + float(i) * 50.0, 34, 34), false)
-			draw_arc(Vector2(fx + 25, fy + 23 + float(i) * 50.0), 17, 0, TAU, 32, BORDER, 1.5)
+			draw_texture_rect(_fc, Rect2(fx + 8, fy + 6 + float(i) * _FRI_PITCH, 34, 34), false)
+			draw_arc(Vector2(fx + 25, fy + 23 + float(i) * _FRI_PITCH), 17, 0, TAU, 32, BORDER, 1.5)
 		else:
-			draw_circle(Vector2(fx + 25, fy + 23 + float(i) * 50.0), 17, Color(0.22, 0.20, 0.17))
+			draw_circle(Vector2(fx + 25, fy + 23 + float(i) * _FRI_PITCH), 17, Color(0.22, 0.20, 0.17))
 		var _row_name := str(_rn0[i])
 		var _row_state := ""
 		if _fbook != null and _fbook.count() > 0 and i < _fbook.count():
 			var _e: Dictionary = _fbook.list()[i]
 			_row_name = String(_e.get("name", _e.get("id", "?")))
 			_row_state = String(_e.get("state", ""))
-		_ui_add("friend_name_%d" % i, "text", Rect2(fx + 50, fy + 20 + float(i) * 50.0, 130, 18), "", _row_name, 17, TEXT, 130.0)
+		_ui_add("friend_name_%d" % i, "text", Rect2(fx + 50, fy + _fri_name_y + float(i) * _FRI_PITCH, 130, _font().get_height(17)), "", _row_name, 17, TEXT, 130.0)
 		_ui_flush(_ui.size() - 1)
 		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
 		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
@@ -1364,10 +1401,13 @@ func _draw() -> void:
 			_st_txt = "غير متصل"
 		_log_change("CHAR_ROW_%d" % (i + 1), "CHAR_ROW id=%d name=%s status=%s" % [i + 1, _row_name, _st_txt])
 		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
-		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 50, fy + 36 + float(i) * 50.0, 130, 13), "", _st_txt, 12, _st_col, 130.0)
+		# ٣١-١٢: كان +36 بارتفاع ١٣ ⇒ ٤٩ جوه صندوق ٤٦، فكان بيتعدّى الصف ٣ px ويلمس «في الفريق».
+		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 50, fy + _fri_st_y + float(i) * _FRI_PITCH, 130, _font().get_height(12)), "", _st_txt, 12, _st_col, 130.0)
 		_ui_flush(_ui.size() - 1)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
-	_ui_add("party_line", "text", Rect2(fx, 334.0, 200, 14), "", "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), 200.0)
+	# ٣١-١٢: كان على ٣٣٤ ثابت — بقى محسوب من نفس متغيرات الصفوف مع ٨ px فاصل.
+	var _party_y: float = fy + float(maxi(_fr - 1, 0)) * _FRI_PITCH + _fri_box_h + 4.0   # = آخر صندوق صف + ٤
+	_ui_add("party_line", "text", Rect2(fx, _party_y, 200, _font().get_height(12)), "", "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), 200.0)
 	_ui_flush(_ui.size() - 1)
 	# ٣٠-١٢ (عيب ٢١): المتجر — الاسم والسعر من data/skins.json، والمملوك بيتعلّم.
 	if _store_open:
@@ -1390,7 +1430,19 @@ func _draw() -> void:
 			_txt(Vector2(_sx2, _sy2), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 148)
 		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
 	_log_change("FRIENDS_PANEL", "FRIENDS_PANEL state=live party=%s members=%d buttons=%d hidden_self=%d hidden_friends=%d held=%d" % [(_party_id if _party_id != "" else "-"), _party_members.size(), _friend_btns.size(), (1 if _hidden_self else 0), _hidden_count(), (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0)])
-	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s pitch=50 rows=134..%.0f face_tex=%s" % [Rect2(fx, fy, 200, 46), 134.0 + 4.0 * 50.0 - 4.0, (_faces[0] != null if _faces.size() > 0 else false)])
+	var _lb: float = fy + float(maxi(_fr - 1, 0)) * _FRI_PITCH
+	if _id_input != null:
+		var _pf: Font = _id_input.get_theme_font("font")
+		var _pfs: int = _id_input.get_theme_font_size("font_size")
+		print("ID_INPUT_LIVE pos=", _id_input.position, " size=", _id_input.size, " fs=", _pfs, " font_h=", (_pf.get_height(_pfs) if _pf != null else -1.0), " gap_above_text=", (_id_input.size.y - (_pf.get_height(_pfs) if _pf != null else 0.0)) * 0.5, " top=", _id_input.position.y, " bottom=", _id_input.position.y + _id_input.size.y, " bar_bottom=76.0 gap_to_bar=", 76.0 - (_id_input.position.y + _id_input.size.y))
+		_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM_FRIENDS rows=%d pitch=%.0f last_row_y=%.1f box_h=%.1f box_bottom=%.1f | name_y=%.1f..%.1f status_y=%.1f..%.1f gap_name_status=%.1f | party_y=%.1f..%.1f gap_status_party=%.1f | hide_row_y=%.1f gap_party_hide=%.1f" % [
+		_fr, _FRI_PITCH, _lb, _fri_box_h, _lb + _fri_box_h,
+		_lb + _fri_name_y, _lb + _fri_name_y + _font().get_height(17),
+		_lb + _fri_st_y, _lb + _fri_st_y + _font().get_height(12),
+		_fri_st_y - (_fri_name_y + _font().get_height(17)),
+		_party_y, _party_y + _font().get_height(12),
+		_party_y - (_lb + _fri_st_y + _font().get_height(12)),
+		_fri_hide_y, _fri_hide_y - (_party_y + _font().get_height(12))])
 	_log_change("FRIENDS_ROWS", "FRIENDS rows=%d names_src=awlamy|roster faces_src=assets/ui/faces n=%d" % [_fr, _faces.size()])
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
 	var mx := w - 258.0
@@ -1422,7 +1474,9 @@ func _draw() -> void:
 				draw_arc(_ic, 7.0, 0, TAU, 24, _icc, 2.5)
 		_mode_icon_n += 1
 	_log_period("MODE_ICONS", "MODE_ICONS drawn=%d of=%d" % [_mode_icon_n, _nm])
-	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=%.1f h=%.1f" % [_nm, _cards.size(), Rect2(mx, 134.0, 236, _mpitch - 6.0), _mpitch, _mpitch - 6.0])
+	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=%.1f h=%.1f card_last=%s bottom=%.1f" % [_nm, _cards.size(), Rect2(mx, 134.0, 236, _mpitch - 6.0), _mpitch, _mpitch - 6.0,
+		Rect2(mx, 134.0 + float(maxi(_nm - 1, 0)) * _mpitch, 236, _mpitch - 6.0),
+		134.0 + float(maxi(_nm - 1, 0)) * _mpitch + _mpitch - 6.0])
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 134.0 + 4.0 * _mpitch + 6.0
 	var _chh2: float = clampf(h - 4.0 - _cy3, 56.0, 88.0)  # ٢٩-١٢ (main ٦:٤٧): الكارت بيتمدد لسطر RP
@@ -1442,7 +1496,8 @@ func _draw() -> void:
 	var _rp_y: float = _cy3 + _chh2 - 8.0
 	_txt(Vector2(mx + 12, _rp_y), "RP " + _ar(str(_rp)) + " / " + _ar(str(_rp_next)), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 198)
 	_log_change("LOBBY_GEOM_CHAL", "LOBBY_GEOM chal_card=%s bottom=%.1f rp_y=%.1f gap_to_bottom=%.1f" % [sr, _cy3 + _chh2, _rp_y, (_cy3 + _chh2) - _rp_y])
-	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d" % [_rows, _rp, _rp_next])
+	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d box=%s gold=%s gap_from_last_mode=%.1f" % [_rows, _rp, _rp_next, sr, Rect2(sr.position, Vector2(236, 4)),
+		sr.position.y - (134.0 + float(maxi(_nm - 1, 0)) * _mpitch + _mpitch - 6.0)])
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 104.0
 	var _bl2 := 222.0
