@@ -1006,6 +1006,16 @@ func _load_char() -> void:
 						break
 				if played != "":
 					break
+		# ٣١-١٢ (main ٩:٥٥): بوابة المسارات — اللي في الكليب المستورد فعلًا، مش اللي نويناه.
+		# سطر واحد بيطبع عدد المسارات وأسماءها وloop وطول الكليب. أي كليب مش واصل هيبان هنا.
+		if played != "" and ap.size() > 0:
+			var _a2: Animation = (ap[0] as AnimationPlayer).get_animation(played)
+			if _a2 != null:
+				var _tn: PackedStringArray = PackedStringArray()
+				for ti in _a2.get_track_count():
+					_tn.append(String(_a2.track_get_path(ti)))
+				_log_change("IDLE_TRACKS", "IDLE_TRACKS clip=%s tracks=%d loop=%d len=%.2f :: %s" % [
+					played, _a2.get_track_count(), int(_a2.loop_mode), _a2.length, " | ".join(_tn)])
 		print("LOBBY char=", c, " size=", box.size, " scale=", player_model.scale, " anim=", played)
 		return
 	print("LOBBY char=none")
