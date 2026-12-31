@@ -20,7 +20,7 @@ dest_files=["res://.godot/imported/bolt_action_sniper_rifle_0.png-858884d93a0dd0
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

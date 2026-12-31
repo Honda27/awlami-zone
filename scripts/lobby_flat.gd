@@ -866,7 +866,9 @@ func _load_char() -> void:
 		if sy.begins_with("--lobbyyaw="): base_yaw = deg_to_rad(float(sy.substr(11)))
 	# ٢٩-١٢ (main ٠٠:٣٩): نور وشّه مغطّى بغطاء في v11 — نبدأ بدرية لحد ما يتصلح
 	# ٢٩-١٢ (main ٧:١٦): awlamy الأول، وroster بديل لو الملف ناقص.
-	var cands := [_resolve_char("res://models/char/roster/Awlamy_Durriya.glb"),
+	# 31-12 (owner): الموديل الجديد أولًا — FARIS_flat1 (canonical b468518c). القديمين باقيين بديل.
+	var cands := [_resolve_char("res://assets/characters/FARIS_flat1.glb"),
+		_resolve_char("res://models/char/roster/Awlamy_Durriya.glb"),
 		_resolve_char("res://models/char/roster/Awlamy_Hassan.glb"),
 		_resolve_char("res://models/char/roster/Awlamy_Aqab.glb"),
 		_resolve_char("res://models/char/roster/Awlamy_Nour.glb"),

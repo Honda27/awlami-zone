@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/boulder_01_diff_2k.jpg-fa0b05ff93a86aba73ce8f
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

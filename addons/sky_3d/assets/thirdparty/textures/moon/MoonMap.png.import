@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/MoonMap.png-81d542c3fafff4e5b235a177af6f3221.
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
