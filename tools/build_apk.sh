@@ -290,6 +290,73 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   exit 1
 fi
 
+# ---------- ٣-ب) التوقيع: v1+v2+v3 بـapksigner، والمفتاح من سيكرت مش من الريبو ----------
+# ٣١-١٢ (مقاس في 52855126683): التصدير طلّع APK **غير موقّع خالص** — مفيش
+# META-INF/*.SF ولا `APK Sig Block 42`. تثبيت أندرويد ١١+ بيرفضه (Test Lab:
+# NO_SIGNATURE — No verifiable signatures found in input APK).
+# المفتاح ممنوع يتكتب في الريبو (الريبو عام):
+#   ZONE_KEYSTORE_B64   = base64 لملف الـkeystore
+#   ZONE_KEYSTORE_PASS  = كلمة السر (نفسها للـstore وللمفتاح)
+#   ZONE_KEYSTORE_ALIAS = الاسم داخل الـkeystore (افتراضي awlami)
+KS="${ZONE_KEYSTORE_PATH:-/tmp/awlami-sign.keystore}"
+if [ -n "${ZONE_KEYSTORE_B64:-}" ]; then
+  printf '%s' "$ZONE_KEYSTORE_B64" | base64 -d > "$KS"
+fi
+SIGN_OK=0
+if [ -f "$KS" ] && [ -n "${ZONE_KEYSTORE_PASS:-}" ]; then
+  APKSIGNER=$(command -v apksigner 2>/dev/null || true)
+  if [ -z "$APKSIGNER" ]; then
+    APKSIGNER=$(ls -1 "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
+  fi
+  if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+    # مفيش build-tools على الرامر: ننزّلها (مجانية) بدل ما نبني نسخة مش موقعة
+    curl -fsSL -o /tmp/bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip \
+      && unzip -q -o /tmp/bt.zip -d /tmp/bt \
+      && APKSIGNER=$(ls -1 /tmp/bt/*/apksigner 2>/dev/null | head -1)
+  fi
+  if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+    echo "SIGN_FAIL why=no_apksigner"
+  else
+    # apksigner بيقرا السطرين من نفس الملف: الأول للـstore والتاني للمفتاح
+    ( umask 077; printf '%s\n%s\n' "$ZONE_KEYSTORE_PASS" "$ZONE_KEYSTORE_PASS" > /tmp/kspass.txt )
+    rm -f "$OUT/out-signed.apk"
+    "$APKSIGNER" sign --ks "$KS" --ks-key-alias "${ZONE_KEYSTORE_ALIAS:-awlami}" \
+      --ks-pass file:/tmp/kspass.txt --key-pass file:/tmp/kspass.txt \
+      --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+      --out "$OUT/out-signed.apk" "$APK" > "$OUT/sign.log" 2>&1
+    SRC=$?
+    rm -f /tmp/kspass.txt
+    if [ "$SRC" -eq 0 ] && [ -s "$OUT/out-signed.apk" ]; then
+      mv "$OUT/out-signed.apk" "$APK"
+      SIGN_OK=1
+      "$APKSIGNER" verify --print-certs -v "$APK" 2>&1 | grep -aE 'Verified using|SHA-256 digest' | head -4 | tee -a "$OUT/sign.log"
+    else
+      echo "SIGN_FAIL rc=$SRC"; tail -5 "$OUT/sign.log"
+    fi
+  fi
+else
+  echo "SIGN_FAIL why=no_keystore_or_pass ks=$KS"
+fi
+SZ=$(stat -c%s "$APK" 2>/dev/null || echo 0)
+echo "SIGN_END ok=$SIGN_OK apk_bytes=$SZ"
+
+# ---------- ٣-ب-٢) بوابة التوقيع: مفيش APK Sig Block = البناء فاشل مش ناجح ----------
+python3 - "$APK" <<'PYGATE'
+import sys
+p = sys.argv[1]
+f = open(p, 'rb')
+f.seek(-2*1024*1024, 2)
+t = f.read()
+n = t.count(b'APK Sig Block 42')
+print(f"SIGGATE apk_sig_block={n}")
+sys.exit(0 if n >= 1 else 3)
+PYGATE
+SGRC=$?
+if [ "$SGRC" -ne 0 ] || [ "$SIGN_OK" -ne 1 ]; then
+  echo "BUILDAPK ok=false why=unsigned apk_bytes=$SZ sign_ok=$SIGN_OK sig_gate_rc=$SGRC"
+  exit 1
+fi
+
 # ---------- ٣-ج) حزم الأصول: تصدير + نشر على إصدار ثابت + تحقق إن العنوان بيرجّع JSON ----------
 # ٣٠-١٢ (main): النشر كان خطوة في build.yml (workflow) ومحتاج scope مش موجود.
 # بقى هنا: التصدير بـ--export-pack، والنشر بـgh على إصدار اسمه packs، والتحقق ببوابة.
