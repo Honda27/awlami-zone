@@ -3262,7 +3262,9 @@ func _hero_textures_and_gun(inst: Node3D) -> void:
 	var hb := -1
 	for b in sk.get_bone_count():
 		var bn := sk.get_bone_name(b).to_lower()
-		if bn.contains("righthand") or bn.contains("right_hand") or bn.ends_with("r_hand"):
+		# ٣١-١٢: ريج اللوبي إسمه wrist.R وريج الهيرو في المنيو إسمه hand_r (UE style) —
+		# ولا واحد منهم كان داخل في الفلتر القديم، فالسلاح ماكانش بيركب في الحالتين.
+		if bn.contains("righthand") or bn.contains("right_hand") or bn.ends_with("r_hand") or bn == "wrist.r" or bn == "hand_r":
 			hb = b
 			break
 	if hb < 0:
