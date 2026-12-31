@@ -2,10 +2,23 @@ extends Node
 # الشبكة: السيرفر هو الحكم في الدم واللوت والدايرة والبوتات
 
 var PORT: int = 24545  # من data/zone_modes.json (net.enet_port)
-const MAX_PLAYERS = 30
-# ٢٩-١٢ (main): الـfallback كان ١٠٠ — رقم من عالم تاني. لو الداتا ما اتقرتش اللعبة
-# كانت بتفتح ١٠٠ لاعب. بقى ٣٠ مطابق للشغال، وبيطبع نفسه في أول التشغيل.
-var max_players := MAX_PLAYERS
+# 31-12 (owner): رقم واحد في مكان واحد — data/zone_modes.json → players_cap.
+# مفيش رقم لاعبين مكتوب في الكود. الـfallback ٣٠ هو نفس قيمة الملف وبيطبع تحذير لو اختلف.
+const CAP_FALLBACK := 30
+const MODES_PATH := "res://data/zone_modes.json"
+
+static func _read_cap() -> int:
+	var f := FileAccess.open(MODES_PATH, FileAccess.READ)
+	if f == null:
+		push_warning("PLAYERS_CAP source=fallback reason=no_file")
+		return CAP_FALLBACK
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY or not d.has("players_cap"):
+		push_warning("PLAYERS_CAP source=fallback reason=no_key")
+		return CAP_FALLBACK
+	return int(d.get("players_cap", CAP_FALLBACK))
+
+var max_players := _read_cap()
 var _cap_printed := false
 # 27-12: كل أسماء الأسلحة اللي اللعبة بتستخدمها — find() مايرجعش -1 فيكسر البتات.
 const WEAPON_IDS = ["pistol", "ar", "smg", "sniper", "shotgun", "lmg"]
@@ -184,7 +197,7 @@ func _drop(why: String):
 func _joined(id: int):
 	if multiplayer.is_server() and not started:
 		roster.append(id)
-		_say("اللاعبين: %d / %d" % [roster.size(), MAX_PLAYERS])
+		_say("اللاعبين: %d / %d" % [roster.size(), max_players])
 
 
 func _left(id: int):
@@ -192,7 +205,7 @@ func _left(id: int):
 		return
 	if not started:
 		roster.erase(id)
-		_say("اللاعبين: %d / %d" % [roster.size(), MAX_PLAYERS])
+		_say("اللاعبين: %d / %d" % [roster.size(), max_players])
 	elif game and id in roster:
 		game.fighters[roster.find(id)].take_damage(9999.0, null, true)
 
