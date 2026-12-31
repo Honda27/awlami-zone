@@ -101,9 +101,12 @@ func _dump_input() -> void:
 	_log_change("CANVAS", "CANVAS vp=%s screen=%s scale=%s origin=%s" % [vp, DisplayServer.window_get_size(), _xf.get_scale(), _xf.origin])
 	_log_change("STARTBTN_SCREEN", "STARTBTN_SCREEN rect=%s" % (_xf * r))
 	_log_change("INPUT_TOP", "INPUT_TOP at_canvas=%s at_screen=%s hit=%s candidates=%d" % [ctr, _xf * ctr, (String(top.get_path()) if top != null else "<none>"), stack.size()])
+	# ٣١-١٢ (main ٥:٤٦): كان بيطبع سطر لكل مرشّح كل فريم. بقى سطر واحد مجمّع، بنفس قاعدة التغيير.
+	var _hc: PackedStringArray = PackedStringArray()
 	for i in range(maxi(0, stack.size() - 6), stack.size()):
 		var c2: Control = stack[i]
-		print("  HITCAND ", c2.get_path(), " filter=", c2.mouse_filter, " z=", c2.z_index, " rect=", c2.get_global_rect())
+		_hc.append("%s filter=%d z=%d rect=%s" % [c2.get_path(), c2.mouse_filter, c2.z_index, c2.get_global_rect()])
+	_log_change("HITCAND", "HITCAND n=%d :: %s" % [_hc.size(), " | ".join(_hc)])
 
 var _slot_btns: Array = []
 var _card_btns: Array = []
@@ -1192,7 +1195,8 @@ func _draw() -> void:
 		_ui_direct = 0
 	if _txt_log.size() > 0 and _sec != _txt_last:
 		_txt_last = _sec
-		print("TXT_ROWS n=", _txt_log.size(), " ", " ; ".join(_txt_log))
+		# ٣١-١٢ (main ٥:٤٦): كل نصوص الشاشة كل ثانية. بقى عند التغيير أو كل ١٠ ثواني.
+		_log_change("TXT_ROWS", "TXT_ROWS n=%d %s" % [_txt_log.size(), " ; ".join(_txt_log)])
 		_txt_log = []
 	var w := size.x
 	var h := size.y
