@@ -337,16 +337,22 @@ func _press_test() -> void:
 
 func _on_start() -> void:
 	_sp_fired = true
+	# ٣١-١٢ (main): قياس بس — سطر عند أول الهاندلر وسطر عند آخره. من غيرهم
+	# مبنعرفش نفرّق بين «الضغطة موصلتش للزر خالص» و«الهاندلر اشتغل وعلّق جوّاه».
+	# مفيش أي تغيير في المنطق: نفس النداءات بنفس الترتيب.
+	print("START_PRESS which=", _sp_which, " t_ms=", Time.get_ticks_msec())
 	print("FLAT_START pressed which=", _sp_which)
 	Sfx.flat("ui/confirm", -3.0)
 	# ٣٠-١٢ (عيب ٢٢): ابدأ اللعب بيعدّي على اختيار الشخصية الأول، وبعد التأكيد
 	# char_select بيحط awlamy_start_match ويرجع main — مش بندخل بالافتراضي.
 	if ResourceLoader.exists("res://char_select.tscn"):
 		print("FLAT_START route=char_select")
-		get_tree().change_scene_to_file("res://char_select.tscn")
+		var _ce: int = get_tree().change_scene_to_file("res://char_select.tscn")
+		print("START_DONE route=char_select err=", _ce, " t_ms=", Time.get_ticks_msec())
 		return
 	print("FLAT_START route=direct why=no_char_select")
 	Net.start_match()
+	print("START_DONE route=direct t_ms=", Time.get_ticks_msec())
 
 func _on_card(i: int) -> void:
 	_sel_card = i
