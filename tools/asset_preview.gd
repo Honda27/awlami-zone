@@ -52,6 +52,21 @@ func _attach_animations(target: Node) -> void:
 	var src_bones := 0
 	for sk2 in ainst.find_children("*", "Skeleton3D", true, false):
 		src_bones = maxi(src_bones, (sk2 as Skeleton3D).get_bone_count())
+	# ٣١-١٢ (main): تلات فخاخ لازم يتطبعوا مع أي حركة داخلة:
+	#   mesh_tris  — لازم ٠ (الحركة مش شايلة ميش)
+	#   hips_horizontal_m — إزاحة الـHips الأفقية؛ ٠ = in-place (المطلوب)
+	var mesh_tris := 0
+	for mi in ainst.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		for si in m.get_surface_count():
+			var arr := m.surface_get_arrays(si)
+			if arr.size() > 0 and arr[Mesh.ARRAY_INDEX] != null:
+				mesh_tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			elif arr.size() > 0 and arr[Mesh.ARRAY_VERTEX] != null:
+				mesh_tris += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	var hips := 0.0
 	var lib := AnimationLibrary.new()
 	var count := 0
 	for s in ainst.find_children("*", "AnimationPlayer", true, false):
@@ -63,13 +78,26 @@ func _attach_animations(target: Node) -> void:
 			if an != null:
 				lib.add_animation(nm, an)
 				count += 1
+				for ti in an.get_track_count():
+					var tp := String(an.track_get_path(ti))
+					if not tp.contains("Hips") or an.track_get_type(ti) != Animation.TYPE_POSITION_3D:
+						continue
+					var kc := an.track_get_key_count(ti)
+					if kc < 2:
+						continue
+					var p0: Vector3 = an.track_get_key_value(ti, 0)
+					for ki in kc:
+						var pv: Vector3 = an.track_get_key_value(ti, ki)
+						hips = maxf(hips, maxf(absf(pv.x - p0.x), absf(pv.z - p0.z)))
 	var ap := AnimationPlayer.new()
 	ap.name = "AnimImported"
 	target.add_child(ap)
 	if count > 0:
 		ap.add_animation_library("ext", lib)
-	print("ASSETANIM ok=", count > 0, " clips=", count, " bones_src=", src_bones,
-		" bones_dst=", dst_bones, " same_rig=", src_bones > 0 and src_bones == dst_bones,
+	var ok := count > 0 and mesh_tris == 0 and src_bones > 0 and src_bones == dst_bones and hips <= 0.01
+	print("ASSETANIM ok=", ok, " clips=", count, " bones_src=", src_bones, "/", dst_bones,
+		" same_rig=", src_bones > 0 and src_bones == dst_bones,
+		" mesh_tris=", mesh_tris, " hips_horizontal_m=", snappedf(hips, 0.0001),
 		" libs=", ap.get_animation_library_list())
 	ainst.queue_free()
 
