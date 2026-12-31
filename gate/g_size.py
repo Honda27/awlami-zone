@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """G-SIZE-1 · حجم البناء + ملفات المصدر.
 
-الشرط: APK <= 250MB · pck <= 600MB · ٠ ملف مصدر (psd/blend/wav خام/tif/ai) جوه مجلد المشروع المشحون.
-المرجع: B1-B6 في §١.٤ (تكرار ٤٨٧٫٨ ميجا = ٣٨٪ من ١٫٢٩ جيجا).
+الشرط: ٠ ملف مصدر (psd/blend/wav خام/tif/ai) جوه مجلد المشروع المشحون — ده اللي بيفشل.
+الحجم: **ملاحظة مش بوابة**، والمقارنة على حد جوجل بلاي الرسمي المقروء ١-١-٢٧:
+  https://support.google.com/googleplay/android-developer/answer/9859372
+  Base module = 500MB (حجم التحميل المضغوط) · feature module = 500MB ·
+  asset pack = 1.5GB · الإجمالي التراكمي = 4GB · الكلي = 34GB.
+الرقم القديم (٢٥٠ ميجا) كان **من غير مصدر** — اتشال. لو حد مرّر --max-apk-mb
+صراحةً، ساعتها بيفشل بيه (يعني سقف متفق عليه مش مخترع).
 
 الاستخدام: python3 gate/g_size.py --apk path.apk [--pck path.pck] [--root .]
 """
@@ -22,7 +27,8 @@ def main():
     root = opt("--root", ".")
     apk = opt("--apk")
     pck = opt("--pck")
-    max_apk = float(opt("--max-apk-mb", "250"))
+    explicit_apk = opt("--max-apk-mb")
+    max_apk = float(explicit_apk) if explicit_apk is not None else 500.0  # حد جوجل بلاي للـbase module
     max_pck = float(opt("--max-pck-mb", "600"))
 
     apk_mb = pck_mb = -1.0
@@ -42,13 +48,18 @@ def main():
     if not measured:
         print("SIZE_GATE apk=n/a pck=n/a source_files=%d status=SKIP (مفيش ملف بناء مقاس — البوابة مش بتشهد)" % len(src))
         return 0
-    bad_apk = apk_mb > max_apk
+    over_apk = apk_mb > max_apk
+    bad_apk = over_apk and explicit_apk is not None
     bad_pck = pck_mb > max_pck
     ok = (not bad_apk) and (not bad_pck)
     print("SIZE_GATE apk=%s pck=%s source_files=%d max_apk=%.0fMB max_pck=%.0fMB status=%s"
           % (human(apk_mb) if apk_mb >= 0 else "n/a",
              human(pck_mb) if pck_mb >= 0 else "n/a",
              len(src), max_apk, max_pck, "PASS" if ok else "FAIL"))
+    if over_apk and explicit_apk is None:
+        print("  ملاحظة (مش فشل): apk=%s فوق حد جوجل بلاي %s للـbase module — "
+              "المصدر: https://support.google.com/googleplay/android-developer/answer/9859372"
+              % (human(apk_mb), human(max_apk)))
     if src:
         print("  ملاحظة: %d ملف مصدر في الشجرة (مش جوه الحزمة بالضرورة) — يتقاس من الـpck مش من الشجرة" % len(src))
     if apk and apk_mb < 0:

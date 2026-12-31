@@ -119,7 +119,8 @@ def build():
     r = os.path.join(TMP, "g_size_nofile"); godot(r)
     case("بدون apk — لازم SKIP مش FAIL", "g_size.py", ["--root", r], "SKIP")
     r = os.path.join(TMP, "g_big"); big = godot(r, apk_mb=300)
-    case("APK ٣٠٠ ميجا", "g_size.py", ["--root", r, "--apk", big], "FAIL")
+    case("APK ٣٠٠ ميجا بسقف صريح ٢٥٠", "g_size.py", ["--root", r, "--apk", big, "--max-apk-mb", "250"], "FAIL")
+    case("APK ٣٠٠ ميجا بدون سقف صريح — ملاحظة مش فشل", "g_size.py", ["--root", r, "--apk", big], "PASS")
     # Unity
     r = os.path.join(TMP, "u_clean"); unity(r)
     case("unity سليم", "u_input.py", ["--root", r], "PASS")
