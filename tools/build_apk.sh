@@ -434,6 +434,21 @@ else
   echo "SIGN_SKIPPED no_secret apk_bytes=$SZ"
 fi
 
+# ---------- ٣-ب-٢-ب) بوابة التكستشرات على الشحنة نفسها ----------
+# ٣١-١٢ (main): العدّاد القديم كان على الشجرة كلها وبيطلع WARN (مش بيفشل)، وأغلب اللي
+# فيه مسارات مستثناة من التصدير. هنا بنعدّ **اللي بيتحمل فعلًا** جوه الـAPK: التكستشر
+# محسوبة في الشحنة لو مفتاح الـremap بتاعها (<الاسم>-<md5>، بدون لاحقة المنصة) موجود
+# جوه assets/.godot/imported/. أي واحدة ناقصة = المادة هتترسم لون فلات = مفيش تاج.
+if [ -f "$PROJ/tools/texchk.py" ]; then
+  python3 "$PROJ/tools/texchk.py" "$PROJ" --apk "$APK" | tee "$OUT/texchk_apk.log"
+  TXRC=${PIPESTATUS[0]}
+  echo "TEXCHK_APK_END rc=$TXRC"
+  if [ "$TXRC" -ne 0 ]; then
+    echo "BUILDAPK ok=false why=texchk_apk rc=$TXRC apk_bytes=$SZ"
+    exit "$TXRC"
+  fi
+fi
+
 # ---------- ٣-ب-٣) وضع القياس «charprobe»: بعد التصدير والتوقيع ----------
 # ٣١-١٢ (main): الرن الواحد لازم يطلّع الحجم المقيس والقياسات الحيّة مع بعض:
 # EXPORT_END apk_bytes من هنا، وFLAT_START/CHARSELECT/CARD_PRESS/TEX_MB من الهارنس.
