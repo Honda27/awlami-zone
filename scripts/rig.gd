@@ -646,10 +646,12 @@ func _make_real_gun(pivot: Node3D, kind: String) -> bool:
 	var path := "res://models/guns/%s.glb" % fname
 	# 22-12: أسلحة Polyy (CC0) في إيد الشخصية
 	if not OS.get_cmdline_user_args().has("--oldguns") and POLYY_GUNS.has(kind):
-		var pp2 := "res://models/guns_polyy/full/%s.glb" % String(POLYY_GUNS[kind])
+		var pp2 := "res://guns_polyy/full/%s.glb" % String(POLYY_GUNS[kind])
 		if ResourceLoader.exists(pp2):
 			path = pp2
 			fname = String(POLYY_GUNS[kind])
+		else:
+			print("ASSET_FALLBACK path=", pp2, " used=", path)
 	# 24-12 (main ١:٥١، بناء vc93): في اللعبة الـGLB مش بيوصل كمورد مُصدَّر، فـ
 	# ResourceLoader.exists بيرجع false والسلاح بيطلع صفر ميش (GUNMESH_TOTAL=0) ومفيش
 	# سطر GUNLOAD أصلًا. المسار بقى: استيراد → قراءة مباشرة من القرص بـGLTFDocument →
