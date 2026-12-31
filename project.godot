@@ -87,10 +87,13 @@ anti_aliasing/quality/screen_space_aa=0
 ; ٣١-١٢ (main): مفيش ملفات .import في الشجرة، فكل تكستشر كان بياخد الافتراضي
 ; Lossless — قياس من APK 7ac05423: 2,423 ملف lossless = 829 ميجا من أصل 947 ميجا
 ; تكستشرات، و143 ملف بس ETC2. السطر ده بيخلي الافتراضي VRAM Compressed.
+; ٣١-١٢ (main): + سقف دقة ٢٠٤٨ — مقيس من الـAPK: ٨ ملفات مصدرها ٤٠٩٦/٤٠٠٠
+; بتطلع ١٦ ميجا للواحد ETC2 خام (٤K RGBA + mipmaps) = ١٣٣.٣ ميجا.
 [importer_defaults]
 
 texture={
-"compress/mode": 2
+"compress/mode": 2,
+"process/size_limit": 2048
 }
 
 [input]
