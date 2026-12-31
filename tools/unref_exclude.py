@@ -51,6 +51,10 @@ def read_text(p, low):
     return None
 
 
+# نسخ قديمة محفوظة في الريبو — الإشارات اللي جواها مش إشارات اللعبة
+DEAD_REF = ('archive/',)
+
+
 def scan(proj):
     refs = collections.defaultdict(set)      # K1
     roots = set()                            # K2
@@ -67,20 +71,30 @@ def scan(proj):
             if not txt:
                 continue
             rel = os.path.relpath(p, proj).replace(os.sep, '/')
+            # ملف .import بيشاور على مصدره هو — ده مش استخدام، ده تعريف.
+            # من غير السطر ده كل ملف مستورد بيبقى «مرجّع» بنفسه والقايمة تطلع فاضية.
+            if rel.startswith(DEAD_REF) or rel.endswith('.import'):
+                continue
             for m in REF_PAT.finditer(txt):
                 refs[m.group(1)].add(rel)
             if not low.endswith(('.gd', '.tscn', '.tres', '.cfg', '.json', '.import')):
                 continue
             for m in CONST_PAT.finditer(txt):
                 consts[m.group(1)] = m.group(2)[6:]
-            for s in STR_PAT.finditer(txt):
-                v = s.group(1)
-                if v.startswith('res://'):
-                    v = v[6:]
-                if v.endswith('/') and '/' in v:
-                    roots.add(v)
-                elif '/' not in v and '.' not in v and len(v) >= 6:
-                    names.add(v.lower())
+            for line in txt.splitlines():
+                low_line = line.lower()
+                if not any(k in low_line for k in ('load(', 'preload(', 'diraccess',
+                                                   'fileaccess', 'resourceloader',
+                                                   'res://', '"%s', '.format(', '% ')):
+                    continue
+                for s in STR_PAT.finditer(line):
+                    v = s.group(1)
+                    if v.startswith('res://'):
+                        v = v[6:]
+                    if v.endswith('/') and '/' in v:
+                        roots.add(v)
+                    elif '/' not in v and '.' not in v and len(v) >= 6:
+                        names.add(v.lower())
             if low.endswith('.gd'):
                 for m in CALL_PAT.finditer(txt):
                     arg = m.group(1).strip()
@@ -104,7 +118,15 @@ def scan(proj):
                             opaque.append(f'{rel}:{txt[:m.start()].count(chr(10)) + 1}:{arg}')
                     elif arg:
                         opaque.append(f'{rel}:{txt[:m.start()].count(chr(10)) + 1}:{arg[:60]}')
-    return refs, roots, names, opaque
+    # ننضّف الجذور: نصوص زي "http://" أو جمل عربية آخرها "/" مش مسارات
+    good = set()
+    for r in roots:
+        if not r or r.startswith(('/', 'http:', 'https:', 'user:', 'res:')):
+            continue
+        if not re.fullmatch(r'[A-Za-z0-9_\-./ ]+/', r):
+            continue
+        good.add(r)
+    return refs, good, names, opaque
 
 
 def main():
@@ -160,12 +182,17 @@ def main():
     shipped_dirs = collections.defaultdict(set)
     unref, total_mb = [], 0.0
     cnt = collections.Counter()
+    mb_rule = collections.Counter()
     for rel, full in files:
         if pre_excluded(rel):
             continue
         shipped_dirs[os.path.dirname(rel)].add(os.path.basename(rel))
         if rel in keep:
             cnt[why[rel]] += 1
+            try:
+                mb_rule[why[rel]] += os.path.getsize(full) / 1048576.0
+            except OSError:
+                pass
             continue
         unref.append(rel)
         try:
@@ -188,7 +215,17 @@ def main():
     print(f"UNREF_DYN n={len(opaque)}")
     for o in opaque[:40]:
         print(f"  DYN {o}")
-    print(f"UNREF_KEEP k1={cnt['K1']} k2={cnt['K2']} k3={cnt['K3']} k4={cnt['K4']}")
+    print(f"UNREF_KEEP k1={cnt['K1']} k2={cnt['K2']} k3={cnt['K3']} k4={cnt['K4']} "
+          f"| MB k1={mb_rule['K1']:.1f} k2={mb_rule['K2']:.1f} k3={mb_rule['K3']:.1f} k4={mb_rule['K4']:.1f}")
+    per = collections.defaultdict(float)
+    for rel in unref:
+        try:
+            per[rel.rsplit('/', 1)[0]] += os.path.getsize(os.path.join(proj, rel)) / 1048576.0
+        except OSError:
+            pass
+    for d, mb in sorted(per.items(), key=lambda x: -x[1])[:12]:
+        print(f"  UNREFDIR {d} MB={mb:.1f}")
+    print(f"UNREF_ROOTS n={len(roots)}")
     if a.out == "-":
         print(out)
     else:
