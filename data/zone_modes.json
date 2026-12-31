@@ -34,9 +34,9 @@
   "world_size_source": "zone_modes.json هو المصدر الوحيد — match_rules.json اتشال (backups/retired/match_rules.json، كوميت 51500c4)",
   "world_size_note": "القيمة هنا هي المرجع. مفيش ملف تاني بيحدد مقاس الخريطة."
  },
- "players_cap": 30,
- "match_players": 30,
- "players_cap_evidence": "المصدر الوحيد: players_cap في نفس الملف. net.gd بيقراه في scripts/net.gd (_read_cap) ومفيش رقم في الكود. الاتنين 30 = سقف ENet اللي السيرفر بيفتحه.",
+ "players_cap": 100,
+ "match_players": 100,
+ "players_cap_evidence": "قرار مهند 31-12: السقف 100. المصدر الوحيد players_cap في نفس الملف؛ scripts/net.gd (_read_cap) بيقراه ومفيش رقم في الكود. القياس المطلوب على 100 لاعب لسه ما اتعملش على الكود الحالي.",
  "density_note": "١٠٠ لاعب ÷ ٣٫٩٢ كم² = ٢٥٫٥ لاعب/كم²",
  "default_family": "normal",
  "default_format": "solo",
@@ -152,7 +152,7 @@
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق",
-   "max_players": 30,
+   "max_players": 100,
    "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
@@ -241,7 +241,7 @@
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب",
-   "max_players": 30,
+   "max_players": 100,
    "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
@@ -330,7 +330,7 @@
    "kill_cap": 0,
    "loadout": "progressive",
    "rule_six_words": "كشك: إرجاع واحد لكل فريق",
-   "max_players": 30,
+   "max_players": 100,
    "minutes_note": "اترفعت من 16 لـ18 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
@@ -448,7 +448,7 @@
     }
    },
    "rule_six_words": "لافا بتقفل الأرض كل دقيقة",
-   "max_players": 30,
+   "max_players": 100,
    "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
@@ -544,7 +544,7 @@
     }
    },
    "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×",
-   "max_players": 30,
+   "max_players": 100,
    "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
   },
   {
@@ -638,7 +638,7 @@
     "loot_bonus_pct": 50
    },
    "rule_six_words": "٩ دقايق ودوائر بضعف السرعة",
-   "max_players": 30,
+   "max_players": 100,
    "minutes_note": "٩ دقايق × سرعة دوائر ٢ = ٨ دقايق زون فعلية"
   }
  ],
