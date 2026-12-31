@@ -180,8 +180,13 @@ func _mk_btn(r: Rect2, label: String) -> Button:
 	return b
 
 func _layout_buttons() -> void:
-	var w := size.x
-	var h := size.y
+	# ٣١-١٢: menu.gd بيعطّل content_scale، فالكادر الحقيقي = مقاس النافذة بكسلات مطلقة.
+	# التخطيط كله متكتوب على ٨٤٤×٣٩٠، فبنقسّم على معامل واحد ونسكّل الكادر كوحدة.
+	var _k: float = maxf(size.y / 390.0, 0.5)
+	var w: float = size.x / _k
+	var h: float = 390.0
+	if not is_equal_approx(scale.x, _k):
+		scale = Vector2(_k, _k)
 	for b in _slot_btns + _card_btns + _friend_btns + _hide_btns + _store_btns:
 		if is_instance_valid(b):
 			b.queue_free()
@@ -252,8 +257,8 @@ func _layout_buttons() -> void:
 			var idx := si
 			bs.pressed.connect(func() -> void: _on_buy(idx))
 			_store_btns.append(bs)
-	# زرار ابدأ
-	var bw := 300.0
+	# ٣١-١٢: على كانفس ضيق (١٩٢٠×١٠٨٠ ⇒ w=693) زرار ٣٠٠ كان بيمتد لـ196.7 ويلمس صف أزرار الأصحاب (لـ220).
+	var bw: float = minf(300.0, maxf(w - 460.0, 200.0))
 	if _btn_start == null:
 		_btn_start = _mk_btn(Rect2(0, 0, 1, 1), "ابدأ اللعب")
 		_btn_start.pressed.connect(_on_start)
@@ -273,12 +278,15 @@ func _layout_buttons() -> void:
 	# خانات الشخصيات الأربع
 	var n := 4
 	# ٢٩-١٢ (main ٦:٠٧): ٤ خانات ٨٨×٥٦ بمسافة ٩٦ على h-156 — زي كادر امبارح.
-	# ٣١-١٢: الخانات كانت 232..608 وبتركب على عمود الأصحاب (لـ258) وعلى الأوضاع (من 586).
-	# ٤ × ٨٢ + ٣ × ٨ = ٣٥٢ ⇒ بتتوسّط بين ٢٢٢ و(w−258).
-	var sw := 82.0
+	# ٣١-١٢: الخانات بتتوسّط في الشريط الحر بين عمود الأصحاب (لـ222) وعمود الأوضاع (من w−258)،
+	# وعرضها محسوب من الشريط — على كانفس ضيق (١٩٢٠×١٠٨٠ ⇒ w=693) الشريط ٢١٣ بس.
+	var _bl := 222.0
+	var _bh := w - 258.0
+	var _band: float = maxf(_bh - _bl - 8.0, 120.0)
 	var gap := 8.0
+	var sw: float = clampf((_band - 3.0 * gap) / 4.0, 40.0, 82.0)
 	var total := float(n) * sw + float(n - 1) * gap
-	var sx := (22.0 + 200.0 + (w - 258.0)) * 0.5 - total * 0.5
+	var sx := (_bl + _bh) * 0.5 - total * 0.5
 	var sy := h - 150.0
 	for i in n:
 		var b3 := _mk_btn(Rect2(sx + float(i) * (sw + gap), sy, sw, 56), "شخصية %d" % (i + 1))
@@ -1190,6 +1198,10 @@ func _ui_gate() -> void:
 
 
 func _draw() -> void:
+	# ٣١-١٢: نفس معامل التخطيط — الرسم والتخطيط لازم يشتغلوا في نفس الفراغ.
+	var _k: float = maxf(size.y / 390.0, 0.5)
+	if not is_equal_approx(scale.x, _k):
+		scale = Vector2(_k, _k)
 	# ٣٠-١٢ (build): كل نصوص الكادر بموضعها ومقاسها مرة كل ثانية — التراكم بقى رقم.
 	var _sec := Time.get_ticks_msec() / 1000
 	if _sec != _input_last and _sec > 1:
@@ -1203,8 +1215,8 @@ func _draw() -> void:
 		# ٣١-١٢ (main ٥:٤٦): كل نصوص الشاشة كل ثانية. بقى عند التغيير أو كل ١٠ ثواني.
 		_log_change("TXT_ROWS", "TXT_ROWS n=%d %s" % [_txt_log.size(), " ; ".join(_txt_log)])
 		_txt_log = []
-	var w := size.x
-	var h := size.y
+	var w: float = size.x / _k
+	var h: float = 390.0
 	# ٢٩-١٢ (main ٦:٠٧): الخلفية معتمة زي كادر امبارح — عالم menu.gd الـ3D مش بيبان ورا اللوبي.
 	var steps := 24
 	for i in steps:
@@ -1388,21 +1400,24 @@ func _draw() -> void:
 	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d" % [_rows, _rp, _rp_next])
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 150.0
-	var _sw2 := 82.0
+	var _bl2 := 222.0
+	var _bh2 := w - 258.0
+	var _band2: float = maxf(_bh2 - _bl2 - 8.0, 120.0)
 	var _sg2 := 8.0
+	var _sw2: float = clampf((_band2 - 3.0 * _sg2) / 4.0, 40.0, 82.0)
 	var _tot2 := 4.0 * _sw2 + 3.0 * _sg2
-	var sq_x := (22.0 + 200.0 + (w - 258.0)) * 0.5 - _tot2 * 0.5
+	var sq_x := (_bl2 + _bh2) * 0.5 - _tot2 * 0.5
 	for i in 4:
 		var r3 := Rect2(sq_x + float(i) * (_sw2 + _sg2), sq_y, _sw2, 56)
 		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
-		draw_circle(r3.position + Vector2(41, 22), 13, Color(0.20, 0.18, 0.15))
+		draw_circle(r3.position + Vector2(_sw2 * 0.5, 22), 13, Color(0.20, 0.18, 0.15))
 		# ٢٩-١٢ (main ٦:٢٨): اسم اللاعب من الروستر + رقمه الصغير — زي كادر تليفونه (مش «خانة ١»).
 		var _rs: Array = _roster_names()  # ٢٩-١٢ (main ٦:٤١): الخانات بأسماء الروستر زي كادره
 		var _sn: String = str(_rs[i]) if i < _rs.size() else ""
-		_txt(r3.position + Vector2(4, 30), _sn, 14, TEXT, HORIZONTAL_ALIGNMENT_CENTER, 74)
-		_txt(r3.position + Vector2(4, 46), _ar(str(i + 1)), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 74)
-	# زرار ابدأ
-	var bw := 300.0
+		_txt(r3.position + Vector2(4, 30), _sn, 14, TEXT, HORIZONTAL_ALIGNMENT_CENTER, _sw2 - 8.0)
+		_txt(r3.position + Vector2(4, 46), _ar(str(i + 1)), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, _sw2 - 8.0)
+	# ٣١-١٢: على كانفس ضيق (١٩٢٠×١٠٨٠ ⇒ w=693) زرار ٣٠٠ كان بيمتد لـ196.7 ويلمس صف أزرار الأصحاب (لـ220).
+	var bw: float = minf(300.0, maxf(w - 460.0, 200.0))
 	var br := Rect2(w * 0.5 - bw * 0.5, h - 84, bw, 62)
 	_log_change("LOBBY_GEOM_SLOTS", "LOBBY_GEOM slots_y=%.1f slots_bottom=%.1f slots_x=%.1f..%.1f start_btn=%s gap=%.1f" % [sq_y, sq_y + 56.0, sq_x, sq_x + _tot2, br, br.position.y - (sq_y + 56.0)])
 	draw_rect(br, FIRE, true)
