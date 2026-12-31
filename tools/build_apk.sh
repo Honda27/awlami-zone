@@ -185,12 +185,13 @@ CHUNK_TOTAL=0
 IRC=0
 ITOT=0
 try_chunk() {
-  local n="$1"; local k="$2"
-  run_chunk "$n" "$k" && return 0
-  # إعادة محاولة واحدة للفّة اللي وقعت قبل ما نعتبرها فشل — اللفّة الواحدة
-  # بتبدأ من حالة `.godot/imported` على الديسك فبتكمّل اللي ناقص.
-  echo "CHUNK_RETRY n=$n keep=[$k]"
-  run_chunk "$n" "$k" || CHUNK_FAILS=$((CHUNK_FAILS+1))
+  # ٣١-١٢: كانت بتاخد "$2" بس، فقائمة keep بتاعة اللفّة ٤ (اللي فيها scripts وscenes)
+  # كانت بتتقصّر على أول كلمة — رن 52917138049: CHUNK_START n=4 keep=[.github] و
+  # files فضلت 12099 مش 12984، واللعبة مطلعتش ولا سطر لأن السكربتات مش مستوردة.
+  local n="$1"; shift
+  run_chunk "$n" "$@" && return 0
+  echo "CHUNK_RETRY n=$n keep=[$*]"
+  run_chunk "$n" "$@" || CHUNK_FAILS=$((CHUNK_FAILS+1))
 }
 try_chunk 1 "models/char"
 try_chunk 2 "models"
