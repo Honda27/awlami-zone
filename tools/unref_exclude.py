@@ -91,8 +91,9 @@ def scan(proj):
                     v = s.group(1)
                     if v.startswith('res://'):
                         v = v[6:]
-                    if v.endswith('/') and '/' in v:
-                        roots.add(v)
+                    # قاعدة main: أي مسار من غير امتداد = مجلد، وبيتحسب مستخدم بالكامل
+                    if '/' in v and (v.endswith('/') or not os.path.splitext(v)[1]):
+                        roots.add(v if v.endswith('/') else v + '/')
                     elif '/' not in v and '.' not in v and len(v) >= 6:
                         names.add(v.lower())
             if low.endswith('.gd'):
