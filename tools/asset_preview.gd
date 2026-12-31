@@ -67,6 +67,10 @@ func _attach_animations(target: Node) -> void:
 			elif arr.size() > 0 and arr[Mesh.ARRAY_VERTEX] != null:
 				mesh_tris += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	var hips := 0.0
+	var hips_fwd := 0.0
+	var hips_side := 0.0
+	var hips_vert := 0.0
+	var hips_net := 0.0
 	var lib := AnimationLibrary.new()
 	var count := 0
 	for s in ainst.find_children("*", "AnimationPlayer", true, false):
@@ -86,18 +90,32 @@ func _attach_animations(target: Node) -> void:
 					if kc < 2:
 						continue
 					var p0: Vector3 = an.track_get_key_value(ti, 0)
+					var pn: Vector3 = an.track_get_key_value(ti, kc - 1)
+					# الانسياق الصافي = الفرق الأفقي بين أول وآخر مفتاح. التمايل (يمين
+					# وشمال ويرجع) مش انسياق — ده اللي بيفرق بين حوض بيتنفس وكابتن بيعوم.
+					hips_net = maxf(hips_net, Vector2(pn.x - p0.x, pn.z - p0.z).length())
 					for ki in kc:
 						var pv: Vector3 = an.track_get_key_value(ti, ki)
-						hips = maxf(hips, maxf(absf(pv.x - p0.x), absf(pv.z - p0.z)))
+						hips_side = maxf(hips_side, absf(pv.x - p0.x))
+						hips_fwd = maxf(hips_fwd, absf(pv.z - p0.z))
+						hips_vert = maxf(hips_vert, absf(pv.y - p0.y))
+					hips = maxf(hips, maxf(hips_side, hips_fwd))
 	var ap := AnimationPlayer.new()
 	ap.name = "AnimImported"
 	target.add_child(ap)
 	if count > 0:
 		ap.add_animation_library("ext", lib)
-	var ok := count > 0 and mesh_tris == 0 and src_bones > 0 and src_bones == dst_bones and hips <= 0.01
+	# ٣١-١٢ (main): التلات محاور منفصلين — «الانتقال الأمامي على المحور الرأسي»
+	# عيب بيبان كأن اللعبة بقت مجنونة، مش كأنه عيب أنيميشن. in-place = fwd وvert ≤ 0.02.
+	# حدود main (٣١-١٢): تمايل أفقي ≤ 0.10 · انسياق صافي ≤ 0.02 · رأسي ≤ 0.02
+	var ok := count > 0 and mesh_tris == 0 and src_bones > 0 and src_bones == dst_bones \
+		and hips <= 0.10 and hips_net <= 0.02 and hips_vert <= 0.02
 	print("ASSETANIM ok=", ok, " clips=", count, " bones_src=", src_bones, "/", dst_bones,
 		" same_rig=", src_bones > 0 and src_bones == dst_bones,
-		" mesh_tris=", mesh_tris, " hips_horizontal_m=", snappedf(hips, 0.0001),
+		" mesh_tris=", mesh_tris,
+		" hips_sway_max_m=", snappedf(hips, 0.0001),
+		" hips_net_drift_m=", snappedf(hips_net, 0.0001),
+		" hips_vertical_m=", snappedf(hips_vert, 0.0001),
 		" libs=", ap.get_animation_library_list())
 	ainst.queue_free()
 
