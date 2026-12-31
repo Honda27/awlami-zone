@@ -49,6 +49,10 @@ var _cam: Camera3D = null
 var _hero_rect := Rect2()
 var _hero_last := -1
 var _menu_world: Node3D = null
+var _hero_tick_t := 0.0
+var _arm_prev := Quaternion()
+var _arm_idx := -1
+var _arm_have := false
 var _menu_world_was := false
 # ٢٩-١٢: اتشالوا لأنهم وعود مش موجودة: «٣ من أصحابك أونلاين» (مفيش حضور على السيرفر)
 # و«خصم ٢٠٪ على صندوق الأسلحة» (مفيش صندوق أسلحة في اللعبة).
@@ -1359,6 +1363,55 @@ func _vp_debug_tick() -> void:
 				print("MENUDUMP_END nodes=", _mw.find_children("*", "", true, false).size())
 	if "--vpbisect" in args:
 		_vp_bisect_tick()
+	if "--herotick" in args and t - _hero_tick_t >= 2.0:
+		_hero_tick_t = t
+		var _meshes := 0
+		var _vis := 0
+		var _mm: Array = []
+		if player_model != null and is_instance_valid(player_model):
+			for mi in player_model.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				if m.mesh != null:
+					_meshes += 1
+					if m.is_visible_in_tree():
+						_vis += 1
+			_mm = [player_model.is_inside_tree(), player_model.visible, player_model.scale, player_model.global_position]
+		# ١-١: هل الكليب بيحرّك فعلًا؟ زاوية عظمة الذراع نفسها + الفرق عن آخر قياس.
+		var _arm_deg := -1.0
+		var _arm_delta := -1.0
+		var _clip := "-"
+		var _playing := -1
+		var _pos := -1.0
+		var _sk: Skeleton3D = null
+		var _ap: AnimationPlayer = null
+		if player_model != null and is_instance_valid(player_model):
+			for n in player_model.find_children("*", "Skeleton3D", true, false):
+				_sk = n as Skeleton3D
+				break
+			for n2 in player_model.find_children("*", "AnimationPlayer", true, false):
+				_ap = n2 as AnimationPlayer
+				break
+		if _ap != null:
+			_clip = String(_ap.current_animation)
+			_playing = int(_ap.is_playing())
+			_pos = _ap.current_animation_position
+		if _sk != null:
+			if _arm_idx < 0:
+				for i in _sk.get_bone_count():
+					if String(_sk.get_bone_name(i)).contains("RightArm"):
+						_arm_idx = i
+						break
+			if _arm_idx >= 0:
+				var _q: Quaternion = _sk.get_bone_pose_rotation(_arm_idx)
+				_arm_deg = rad_to_deg(_q.get_angle())
+				if _arm_have:
+					_arm_delta = rad_to_deg(_arm_prev.angle_to(_q))
+				_arm_prev = _q
+				_arm_have = true
+		print("HEROTICK t=%.1f vp=%s tex=%s upd=%d model=%s meshes=%d vis=%d rect=%s cam_current=%s clip=%s playing=%d pos=%.2f arm_deg=%.2f arm_delta_deg=%.2f" % [
+			t, str(_vp.size if _vp != null else Vector2i.ZERO), str(_vp.get_texture() != null if _vp != null else false),
+			int(_vp.render_target_update_mode) if _vp != null else -1, str(_mm), _meshes, _vis, str(_hero_rect),
+			str((_cam.current if _cam != null else false)), _clip, _playing, _pos, _arm_deg, _arm_delta])
 
 func _vp_bisect_tick() -> void:
 	if _bis_done:

@@ -17,10 +17,17 @@ func _start() -> void:
 	if list.is_empty():
 		print("ANIMDRV no_clips")
 		return
+	# ١-١: كليب اللوبي بالاسم الأول — «Idle» قبلها في ترتيب الملف وكان بياخدها
+	# (قِيس: Idle بيحرّك الـHips وبس، الذراع ثابتة ٠٫٠٠°؛ Idle_Lobby بيحرّكها ٣٫٩–٨٫٨°).
 	for n in list:
-		if String(n) == "Idle" or String(n).contains("Idle"):
+		if String(n) == "Idle_Lobby":
 			clip = String(n)
 			break
+	if clip == "":
+		for n2 in list:
+			if String(n2) == "Idle" or String(n2).contains("Idle"):
+				clip = String(n2)
+				break
 	if clip == "":
 		clip = String(list[0])
 	# ٣١-١٢: الكليبات المستوردة بتيجي LOOP_NONE — بتقف بعد طولها (Idle = ٣ ث) والسكلتون بيرجع T-pose.
