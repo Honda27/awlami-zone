@@ -11,6 +11,44 @@ import sys, os, hashlib, collections
 EXT = (".png", ".jpg", ".jpeg", ".webp", ".exr", ".hdr", ".ktx", ".ktx2", ".svg", ".tga", ".bmp")
 SKIP = (".git", ".godot", "android", "build")
 
+
+def shipped_excludes(root):
+    """31-12 (owner): البوابة كانت بتعد كل ملفات الريبو — بما فيها اللي مش بيتشحن.
+    addons-unused/ (450MB) و archive/ (185MB) مستثنيين من الـAPK في export_presets.cfg،
+    فكانوا بيمثلوا 46% تكرار مش موجود في البناء. البوابة بقت تحترم exclude_filter."""
+    path = os.path.join(root, "export_presets.cfg")
+    pats = []
+    if not os.path.exists(path):
+        return pats
+    for line in open(path, encoding="utf-8", errors="replace"):
+        line = line.strip()
+        if line.startswith("exclude_filter="):
+            val = line.split("=", 1)[1].strip().strip('"')
+            for raw in val.split(","):
+                raw = raw.strip()
+                if not raw:
+                    continue
+                # *.uid وأمثالها: امتداد بس. dir/* و dir/*/* : مجلد كامل.
+                if raw.startswith("*."):
+                    pats.append(("ext", raw[1:]))
+                elif "/*" in raw:
+                    pats.append(("dir", raw.split("/*")[0].rstrip("/")))
+                else:
+                    pats.append(("exact", raw))
+    return pats
+
+
+def excluded(rel, pats):
+    rel = rel.replace(os.sep, "/")
+    for kind, val in pats:
+        if kind == "ext" and rel.endswith(val):
+            return True
+        if kind == "dir" and (rel == val or rel.startswith(val + "/")):
+            return True
+        if kind == "exact" and rel == val:
+            return True
+    return False
+
 def main():
     root = "."
     max_pct = 5.0
@@ -20,15 +58,21 @@ def main():
     if "--max-pct" in args:
         max_pct = float(args[args.index("--max-pct") + 1])
 
+    pats = shipped_excludes(root)
     groups = collections.defaultdict(list)
     total = 0
     n = 0
+    skipped = 0
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP]
         for f in filenames:
             if not f.lower().endswith(EXT):
                 continue
             p = os.path.join(dirpath, f)
+            rel0 = os.path.relpath(p, root)
+            if excluded(rel0, pats):
+                skipped += 1
+                continue
             try:
                 st = os.stat(p)
                 h = hashlib.md5()
