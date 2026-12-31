@@ -242,7 +242,7 @@ func _layout_buttons() -> void:
 		_id_input = LineEdit.new()
 		_id_input.placeholder_text = "اسم أو Character ID"
 		_id_input.position = Vector2(18, 48)
-		_id_input.size = Vector2(150, 24)
+		_id_input.size = Vector2(190, 24)
 		add_child(_id_input)
 	var badd := _mk_btn(Rect2(202.0, 48.0, 56, 22), "إضافة")
 	badd.pressed.connect(_on_friend_add)
@@ -1235,6 +1235,8 @@ func _draw() -> void:
 	var h: float = size.y / _k
 	if not is_equal_approx(scale.x, _k):
 		scale = Vector2(_k, _k)
+	# ٣١-١٢: الحقيقة مش الافتراض — مقاس الـControl الفعلي وقت الرسم ومعامل القسمة.
+	_log_period("LOBBY_SCALE", "LOBBY_SCALE size=%s k=%.4f w=%.1f h=%.1f scale=%s vp=%s" % [str(size), _k, w, h, str(scale), str(get_viewport_rect().size)])
 	# ٣٠-١٢ (build): كل نصوص الكادر بموضعها ومقاسها مرة كل ثانية — التراكم بقى رقم.
 	var _sec := Time.get_ticks_msec() / 1000
 	if _sec != _input_last and _sec > 1:
@@ -1328,7 +1330,8 @@ func _draw() -> void:
 	_txt(Vector2(fx, fy - 10), _c1, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
 	_txt(Vector2(fx + 21, fy - 10), "/", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	_txt(Vector2(fx + 33, fy - 10), _c2, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
-	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 140)
+	# ٣١-١٢: كان ٢٠ px بعرض ١٤٠ في عمود ٢٠٠ ⇒ الكلمتين بيركبوا على بعض في الكادر. بقى ١٣ px.
+	_txt(Vector2(fx + 62, fy - 12), "· الأصحاب — دوس لتدعو", 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 134)
 	_log_change("FRIENDS_DRAWN", "FRIENDS drawn=%d cap=%d left=%s right=%s text=%s/%s cp_left=%d cp_right=%d x_left=%.1f x_right=%.1f" % [_fr, _cap, _c1, _c2, _c1, _c2, _c1.unicode_at(0), _c2.unicode_at(0), fx, fx + 33])
 	for i in _fr:
 		var _CHAR_STATUS: Array = ["أونلاين", "غير متصل", "في اللعب"]
@@ -1390,7 +1393,8 @@ func _draw() -> void:
 			_txt(Vector2(_sx2, _sy2), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 148)
 		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
 	_log_change("FRIENDS_PANEL", "FRIENDS_PANEL state=live party=%s members=%d buttons=%d hidden_self=%d hidden_friends=%d held=%d" % [(_party_id if _party_id != "" else "-"), _party_members.size(), _friend_btns.size(), (1 if _hidden_self else 0), _hidden_count(), (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0)])
-	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s pitch=50 rows=134..%.0f face_tex=%s" % [Rect2(fx, fy, 200, 46), 134.0 + 4.0 * 50.0 - 4.0, (_faces[0] != null if _faces.size() > 0 else false)])
+	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s pitch=50 rows=134..%.0f face_tex=%s row_last=%s bottom=%.1f party=334..348 gap_party=%.1f" % [Rect2(fx, fy, 200, 46), 134.0 + 4.0 * 50.0 - 4.0, (_faces[0] != null if _faces.size() > 0 else false),
+		Rect2(fx, fy + float(maxi(_fr - 1, 0)) * 50.0, 200, 46), fy + float(maxi(_fr - 1, 0)) * 50.0 + 46.0, 334.0 - (fy + float(maxi(_fr - 1, 0)) * 50.0 + 46.0)])
 	_log_change("FRIENDS_ROWS", "FRIENDS rows=%d names_src=awlamy|roster faces_src=assets/ui/faces n=%d" % [_fr, _faces.size()])
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
 	var mx := w - 258.0
@@ -1422,7 +1426,9 @@ func _draw() -> void:
 				draw_arc(_ic, 7.0, 0, TAU, 24, _icc, 2.5)
 		_mode_icon_n += 1
 	_log_period("MODE_ICONS", "MODE_ICONS drawn=%d of=%d" % [_mode_icon_n, _nm])
-	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=%.1f h=%.1f" % [_nm, _cards.size(), Rect2(mx, 134.0, 236, _mpitch - 6.0), _mpitch, _mpitch - 6.0])
+	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=%.1f h=%.1f card_last=%s bottom=%.1f" % [_nm, _cards.size(), Rect2(mx, 134.0, 236, _mpitch - 6.0), _mpitch, _mpitch - 6.0,
+		Rect2(mx, 134.0 + float(maxi(_nm - 1, 0)) * _mpitch, 236, _mpitch - 6.0),
+		134.0 + float(maxi(_nm - 1, 0)) * _mpitch + _mpitch - 6.0])
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 134.0 + 4.0 * _mpitch + 6.0
 	var _chh2: float = clampf(h - 4.0 - _cy3, 56.0, 88.0)  # ٢٩-١٢ (main ٦:٤٧): الكارت بيتمدد لسطر RP
@@ -1442,7 +1448,8 @@ func _draw() -> void:
 	var _rp_y: float = _cy3 + _chh2 - 8.0
 	_txt(Vector2(mx + 12, _rp_y), "RP " + _ar(str(_rp)) + " / " + _ar(str(_rp_next)), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 198)
 	_log_change("LOBBY_GEOM_CHAL", "LOBBY_GEOM chal_card=%s bottom=%.1f rp_y=%.1f gap_to_bottom=%.1f" % [sr, _cy3 + _chh2, _rp_y, (_cy3 + _chh2) - _rp_y])
-	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d" % [_rows, _rp, _rp_next])
+	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d box=%s gold=%s gap_from_last_mode=%.1f" % [_rows, _rp, _rp_next, sr, Rect2(sr.position, Vector2(236, 4)),
+		sr.position.y - (134.0 + float(maxi(_nm - 1, 0)) * _mpitch + _mpitch - 6.0)])
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 104.0
 	var _bl2 := 222.0
