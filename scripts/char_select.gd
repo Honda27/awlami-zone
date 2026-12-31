@@ -118,10 +118,62 @@ const BACK_RECT := Rect2(36, 800, 150, 42)
 # 29-12 (main): الشخصية بتلف على المحور Y بس — حيّة من غير كليب Idle
 # اللي كان بيلف الجسم عشوائي ويبوّظ اتجاه الوش.
 func _process(delta: float) -> void:
+	# ٣١-١٢ (main): مسار قياس للهارنس — بيلمس كارت حقيقي بإحداثياته الحقيقية
+	# وبعدها زرار التأكيد، ويطبع النتيجة. مفيش أي تغيير في منطق الشاشة.
+	if OS.get_cmdline_user_args().has("--charprobe"):
+		_charprobe_tick(delta)
 	if is_instance_valid(hero):
 		# 29-12 (main): ميل ±٨° حوالين زاوية الوش — حيّة، ودايمًا قدّام اللاعب.
 		_t += delta
 		hero.rotation_degrees.y = hero_base_yaw + sin(_t * 0.9) * 8.0
+
+
+var _cp_t := 0.0
+var _cp_tapped := false
+var _cp_confirmed := false
+
+
+func _charprobe_tick(delta: float) -> void:
+	_cp_t += delta
+	if not _cp_tapped and _cp_t > 6.0:
+		_cp_tapped = true
+		var idx: int = clampi(sel, 0, maxi(roster.size() - 1, 0))
+		var ctr := Vector2.ZERO
+		if idx < cards.size() and is_instance_valid(cards[idx]):
+			ctr = (cards[idx] as Control).get_global_rect().get_center()
+		print("CHARPROBE tap idx=", idx, " at=", ctr, " cards=", cards.size(),
+			" thumbs=", thumbs_done, " roster=", roster.size())
+		var ev := InputEventScreenTouch.new()
+		ev.index = 0
+		ev.position = ctr
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		var ev2 := InputEventScreenTouch.new()
+		ev2.index = 0
+		ev2.position = ctr
+		ev2.pressed = false
+		Input.parse_input_event(ev2)
+	elif _cp_tapped and not _cp_confirmed and _cp_t > 9.0:
+		_cp_confirmed = true
+		var okc: Vector2 = _ok_rect.get_center()
+		print("CHARPROBE confirm at=", okc, " rect=", _ok_rect)
+		var c1 := InputEventScreenTouch.new()
+		c1.index = 0
+		c1.position = okc
+		c1.pressed = true
+		Input.parse_input_event(c1)
+		var c2 := InputEventScreenTouch.new()
+		c2.index = 0
+		c2.position = okc
+		c2.pressed = false
+		Input.parse_input_event(c2)
+	elif _cp_confirmed and _cp_t > 14.0:
+		var scene_now := ""
+		if get_tree() != null and get_tree().current_scene != null:
+			scene_now = get_tree().current_scene.name
+		print("CHARPROBE_RESULT thumbs=", thumbs_done, " roster=", roster.size(),
+			" sel=", sel, " scene=", scene_now, " t=", snappedf(_cp_t, 0.1))
+		get_tree().quit(0)
 
 
 func _input(event: InputEvent) -> void:

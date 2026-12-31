@@ -252,9 +252,12 @@ fi
 # (exit 143 + «shutdown signal» عند t=1073s) — لأنها استيراد لفة واحدة، وده مقيس عندنا
 # بـrss 15136 ميجا على رانر ١٦ جيجا، فاللي قتل الرامر الذاكرة. الوضع ده بيعيد استخدام
 # اللفّات الأربعة نفسها اللي البناء بيعملها، فالرقم واحد والمسار واحد.
-if [ "$MODE" = "bot" ]; then
-  echo "BOT_AFTER begin sha=$SHA t=$(date -u +%H:%M:%S)"
-  bash "$PROJ/tools/bot_play.sh" 2>&1 | tee "$OUT/bot.log"
+if [ "$MODE" = "bot" ] || [ "$MODE" = "charprobe" ]; then
+  # ٣١-١٢ (main): charprobe نفس مسار البوت (نفس الاستيراد على ٤ لفّات) بس بيمشي
+  # على lobby → char_select ويلمس كارت حقيقي، عشان نقيس من غير Test Lab.
+  if [ "$MODE" = "charprobe" ]; then PROBE=tools/char_probe.sh; else PROBE=tools/bot_play.sh; fi
+  echo "BOT_AFTER begin sha=$SHA t=$(date -u +%H:%M:%S) probe=$PROBE"
+  bash "$PROJ/$PROBE" 2>&1 | tee "$OUT/bot.log"
   BRC=${PIPESTATUS[0]}
   echo "BOT_AFTER rc=$BRC"
   echo "BUILDBOT done rc=$BRC sha=$SHA import_s=$ITOT"
