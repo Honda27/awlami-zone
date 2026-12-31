@@ -52,6 +52,57 @@ def unity(root, emulate=True, agp="7.4.2", compile_sdk=35, purchasing="5.3.1", e
         w(os.path.join(root, "Assets", "EOS", "eos.asset"),
           "EOSConfig:\n  ProductName: x\n  ProductId: 1\n  SandboxId: 2\n  ClientId: 3\n  ClientSecret: 4\n  DeploymentId: 5\n")
 
+
+# ---------- بانى APK مصغّر للاختبار (تحكم كامل في المحاذاة والتوقيع) ----------
+import struct as _st, zlib as _zl, binascii as _bx
+
+def _local(name, data, method, extra_len):
+    n = name.encode()
+    comp = data if method == 0 else _zl.compress(data)[2:-4]
+    crc = _bx.crc32(data) & 0xffffffff
+    hdr = _st.pack("<IHHHHHIIIHH", 0x04034b50, 20, 0, method, 0, 0x21, crc,
+                   len(comp), len(data), len(n), extra_len)
+    return hdr + n + (b"\0" * extra_len) + comp
+
+def make_apk(path, aligned=True, sign=True, arsc_stored=True):
+    entries = [
+        ("resources.arsc", b"A" * 64, 0 if arsc_stored else 8, 4),
+        ("classes.dex", b"D" * 256, 8, 1),
+        ("lib/arm64-v8a/libx.so", b"S" * 128, 0, 4096),
+    ]
+    locals_blob = b""
+    central = []
+    for name, data, method, align in entries:
+        n = name.encode()
+        base = len(locals_blob) + 30 + len(n)
+        pad = 0
+        if aligned:
+            need = (align - (base % align)) % align
+            pad = need if need >= 4 else need + align
+        lho = len(locals_blob)
+        locals_blob += _local(name, data, method, pad)
+        central.append((name, data, method, lho))
+    cd = b""
+    for name, data, method, lho in central:
+        n = name.encode()
+        comp = data if method == 0 else _zl.compress(data)[2:-4]
+        crc = _bx.crc32(data) & 0xffffffff
+        cd += _st.pack("<IHHHHHHIIIHHHHHII", 0x02014b50, 20, 20, 0, method, 0, 0x21, crc,
+                       len(comp), len(data), len(n), 0, 0, 0, 0, 0, lho) + n
+    block = b""
+    if sign:
+        pairs = b""
+        for bid in (0x7109871A, 0xF05368C0):
+            val = b"\0" * 8
+            pairs += _st.pack("<Q", 4 + len(val)) + _st.pack("<I", bid) + val
+        total = len(pairs) + 8 + 16
+        block = _st.pack("<Q", total) + pairs + _st.pack("<Q", total) + b"APK Sig Block 42"
+    cd_start = len(locals_blob) + len(block)
+    eocd = _st.pack("<IHHHHIIH", 0x06054b50, 0, 0, len(central), len(central), len(cd), cd_start, 0)
+    with open(path, "wb") as f:
+        f.write(locals_blob + block + cd + eocd)
+    return path
+
 CASES = []
 def case(name, gate, args, expect):
     CASES.append((name, gate, args, expect))
@@ -94,6 +145,13 @@ def build():
     w(os.path.join(r, "a.js"), 'const k="%s";\n' % fake)
     case("أسرار — مفتاح Google حقيقي", "sec_secrets.py", ["--root", r], "FAIL")
     case("أسرار — البوابة ما تلقطش نفسها", "sec_secrets.py", ["--root", HERE], "PASS")
+    # APK
+    apk_bad = make_apk(os.path.join(TMP, "bad.apk"), aligned=False)
+    case("APK مش متحاذي (zipalign ناقص)", "a_apk.py", ["--apk", apk_bad], "FAIL")
+    apk_nosig = make_apk(os.path.join(TMP, "nosig.apk"), aligned=True, sign=False)
+    case("APK متحاذي بدون توقيع v2", "a_apk.py", ["--apk", apk_nosig], "FAIL")
+    apk_ok = make_apk(os.path.join(TMP, "ok.apk"), aligned=True, sign=True)
+    case("APK متحاذي وموقّع (مانيفست مش مقروء → UNCERTAIN)", "a_apk.py", ["--apk", apk_ok], "UNCERTAIN")
 
 def status_of(gate, args):
     p = subprocess.run([sys.executable, os.path.join(HERE, gate)] + args, capture_output=True, text=True)

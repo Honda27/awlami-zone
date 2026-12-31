@@ -529,6 +529,27 @@ else
   echo "SIGN_SKIPPED no_secret apk_bytes=$SZ"
 fi
 
+# ---------- ٣-ب-٢-أ) بوابة التركيب على الـAPK النهائي (a_apk.py) ----------
+# ١-١-٢٧ (main): بتقرا الملف نفسه مش السكربت اللي بناه — arsc مخزّن ومتحاذي ٤ ·
+# lib/*.so · توقيع v2/v3 · debuggable · versionCode تصاعدي · ABI · exported.
+# المقيس على المنشور القديم: FAIL (dataoff=77962447)؛ وعلى المصحح: PASS.
+# استثناء واحد معلن: لو مفيش مفتاح في البيئة (SIGN_SKIPPED) فغياب v2 متوقع،
+# فالبوابة بتطبع حالتها ومبتوقفش البناء — غير كده أي FAIL بيوقف.
+if [ -f "$PROJ/gate/a_apk.py" ]; then
+  python3 "$PROJ/gate/a_apk.py" --apk "$APK" --require-abi arm64-v8a > "$OUT/a_apk.log" 2>&1
+  AARC=$?
+  grep -aE '^  (FAIL|UNCERTAIN)|^APK_GATE' "$OUT/a_apk.log" | head -12
+  if [ "$AARC" -ne 0 ]; then
+    if [ "$SIGN_REQUIRED" -eq 1 ]; then
+      echo "BUILDAPK ok=false why=a_apk rc=$AARC apk_bytes=$(stat -c%s "$APK" 2>/dev/null || echo 0)"
+      exit 1
+    fi
+    echo "A_APK rc=$AARC signed=0 (مفيش مفتاح في البيئة — غياب v2 متوقع، مش سبب وقف)"
+  else
+    echo "A_APK ok=true"
+  fi
+fi
+
 # ---------- ٣-ب-٢-ب) بوابة التكستشرات على الشحنة نفسها ----------
 # ٣١-١٢ (main): العدّاد القديم كان على الشجرة كلها وبيطلع WARN (مش بيفشل)، وأغلب اللي
 # فيه مسارات مستثناة من التصدير. هنا بنعدّ **اللي بيتحمل فعلًا** جوه الـAPK: التكستشر
