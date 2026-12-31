@@ -23,5 +23,9 @@ func _start() -> void:
 			break
 	if clip == "":
 		clip = String(list[0])
+	# ٣١-١٢: الكليبات المستوردة بتيجي LOOP_NONE — بتقف بعد طولها (Idle = ٣ ث) والسكلتون بيرجع T-pose.
+	var _an: Animation = ap.get_animation(clip)
+	if _an != null:
+		_an.loop_mode = Animation.LOOP_LINEAR
 	ap.play(clip)
 	print("ANIMDRV clip=", clip, " clips=", list.size(), " skel=", int(sk != null), " playing=", int(ap.is_playing()))

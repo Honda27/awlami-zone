@@ -555,7 +555,9 @@ func _attach_gun() -> void:
 		print("GUN no_skeleton")
 		return
 	var hand := ""
-	for nm in ["mixamorig:RightHand", "mixamorig_RightHand", "RightHand", "hand_r", "Bip01 R Hand"]:
+	# ٣١-١٢: الأسماء الخمسة دي مش موجودة في ريج اللوبي خالص — الاسم الفعلي wrist.R (فهرس ٤٦).
+	# حطيته الأول، وhand.R كاحتياطي لريج مستقبلي، والباقي زي ما هو.
+	for nm in ["wrist.R", "hand.R", "mixamorig:RightHand", "mixamorig_RightHand", "RightHand", "hand_r", "Bip01 R Hand"]:
 		if sk.find_bone(nm) >= 0:
 			hand = nm
 			break
@@ -995,6 +997,10 @@ func _load_char() -> void:
 			for want in order:
 				for nm in pl.get_animation_list():
 					if String(nm).to_lower() == want:
+						# ٣١-١٢: الكليب المستورد LOOP_NONE — بيقف بعد طوله (٣ ث) والسكلتون بيرجع T-pose.
+						var _an: Animation = pl.get_animation(String(nm))
+						if _an != null:
+							_an.loop_mode = Animation.LOOP_LINEAR
 						pl.play(String(nm))
 						played = String(nm)
 						break
