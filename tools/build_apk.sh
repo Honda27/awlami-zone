@@ -305,6 +305,20 @@ if [ "$ERC" -ne 0 ] || [ "$SZ" -lt 1000000 ]; then
   exit 1
 fi
 
+# ---------- ٣-ب-٠) launchMode: إطلاق تاني ميعملش نسخة Godot تانية ----------
+# ٣١-١٢ (main): رن الجهاز وقع بـ'SIGABRT pthread_mutex_lock called on a destroyed mutex'
+# بعد إطلاق MAIN/LAUNCHER تاني بـ٠٫١٥ ث على نفس العملية. والمانيفست المصدَّر فيه
+# launchMode=4 (singleInstancePerTask). بنحطه 2 (singleTask) في مكانه — نفس الحجم.
+if [ -f "$PROJ/tools/manifest_patch.py" ]; then
+  python3 "$PROJ/tools/manifest_patch.py" --apk "$APK" --set 2 | tee "$OUT/manifest.log"
+  MPRC=${PIPESTATUS[0]}
+  echo "MANIFEST_PATCH rc=$MPRC"
+  if [ "$MPRC" -ne 0 ] && [ "$MPRC" -ne 4 ]; then
+    echo "BUILDAPK ok=false why=manifest_patch rc=$MPRC"
+    exit 1
+  fi
+fi
+
 # ---------- ٣-ب-١) رقم النسخة: يتطبع من الـAPK نفسه ----------
 # ٣١-١٢ (main): كل إصداراتنا كانت ٣٠٣، فمفيش حاجة على أي جهاز تفرّق بين نسخة النهاردة
 # ونسخة إمبارح. الرقم بقى يتطبع من المانيفست المقروء من جوه الـAPK، ومفيش سكوت لو الأداة غايبة.

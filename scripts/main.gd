@@ -2300,6 +2300,10 @@ func _init() -> void:
 
 
 func _ready():
+	# ٣١-١٢ (main): إحنا أعمى على الأرجومنتس اللي بتوصل للتطبيق. السطر ده بيطبعها
+	# من جوه النسخة المصدَّرة، عشان نعرف الفلاج وصل ولا لأ بالرقم مش بالتخمين.
+	print("ARGV args=", OS.get_cmdline_args(), " user=", OS.get_cmdline_user_args(),
+		" platform=", OS.get_name(), " pkg=", ProjectSettings.get_setting("application/config/name", ""))
 	call_deferred("_physbench")
 	RunLog.boot()
 	call_deferred("_show_prev_log")
