@@ -635,7 +635,7 @@ func _build_ui() -> void:
 	line_lbl = _lbl(ui, Rect2(bw + 32.0, by + bh * 0.56, nmw, bh * 0.40), "", int(clampf(bh * 0.13, 9.0, 11.0)), Color(0.80, 0.84, 0.90), HORIZONTAL_ALIGNMENT_CENTER)
 	line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_build_cards()
+	_build_cards("build_ui")
 
 
 func _ar2(n: int) -> String:
@@ -927,7 +927,7 @@ func _skin_band(img: Image) -> int:
 	return n
 
 
-func _build_cards() -> void:
+func _build_cards(why: String = "unknown") -> void:
 	for c in cards:
 		if is_instance_valid(c):
 			c.queue_free()
@@ -952,7 +952,7 @@ func _build_cards() -> void:
 	for i in roster.size():
 		var x := margin + float(i) * (cw + gap)
 		cards.append(_make_card(x, y0, i, cw, chh))
-	print("CARDS n=", roster.size(), " cw=", snappedf(cw, 0.1), " ch=", snappedf(chh, 0.1),
+	print("CARDS n=", roster.size(), " why=", why, " cw=", snappedf(cw, 0.1), " ch=", snappedf(chh, 0.1),
 		" y0=", snappedf(y0, 0.1), " y1=", snappedf(y1, 0.1), " vp=", Vector2(vw, _ls["vh"]))
 
 
@@ -1030,13 +1030,14 @@ func _make_card(x: float, y: float, i: int, cw: float, ch: float) -> Control:
 	hit.position = Vector2.ZERO
 	hit.size = Vector2(cw, ch)
 	hit.focus_mode = Control.FOCUS_NONE
+	hit.mouse_filter = Control.MOUSE_FILTER_STOP
 	var empty := StyleBoxEmpty.new()
 	hit.add_theme_stylebox_override("normal", empty)
 	hit.add_theme_stylebox_override("hover", empty)
 	hit.add_theme_stylebox_override("pressed", empty)
 	hit.pressed.connect(func():
-		_select(i)
-		_build_cards())
+		print("CARD_PRESS idx=", i, " t_ms=", Time.get_ticks_msec())
+		_select(i))
 	c.add_child(hit)
 	return c
 
@@ -1056,14 +1057,12 @@ func _select(i: int) -> void:
 		hero = null
 
 		hero_ap = null
-	if String(it["path"]) == "" or not FileAccess.file_exists(String(it["path"])):
+	if String(it["path"]) == "" or not _char_exists(String(it["path"])):
+		print("HERO_LOAD_SKIP path=", String(it["path"]))
 		return
-	var d := GLTFDocument.new()
-	var st := GLTFState.new()
-	if d.append_from_file(ProjectSettings.globalize_path(String(it["path"])), st) != OK:
-		return
-	var n := d.generate_scene(st)
+	var n := _load_char_scene(String(it["path"]))
 	if n == null:
+		print("HERO_LOAD_FAIL path=", String(it["path"]))
 		return
 	hero = n
 	_mat_report("HERO_MAT", n)
@@ -1123,13 +1122,47 @@ func _select(i: int) -> void:
 	_fit_shadow(n)
 	hero_base_yaw = fd
 	hero_spin_start = fd
-	_build_cards()
+	_build_cards("select")
 
 
 # 28-12: جلد الفرعون نفسه أزرق في تكستشر الموديل (Image_0، البكسل (56,58,107)).
 # الشيدر ده بيعيد تلوين البكسلات الزرقاء بس لبرونز بنفس السطوع، والدهبي/الأبيض/الأحمر زي ما هما.
 # 29-12: اتجاه الوش مش واحد في كل الباكيتات — موديلاتنا بتتولد واجهتها +Z.
 # ٢٩-١٢ (main ٧:١٢): أي مسار شخصية يتحوّل للمصدر الأساسي لو الملف موجود، وإلا يرجع للبديل.
+# ٣١-١٢ (main): في النسخة المصدّرة مفيش `.glb` خام — فيه `.glb.import` بس.
+# `FileAccess.file_exists("res://x.glb")` بيرجع false، و`GLTFDocument.append_from_file`
+# مش بيلاقي الملف الخام. ده سبب `CHARSELECT thumbs=0 roster=5` بالحرف.
+# الحل: نسأل محرّك الموارد (ResourceLoader) اللي بيشوف المورد المستورد،
+# والرجوع لـGLTFDocument في الشجرة بس لما الخام يكون موجود.
+func _char_exists(p: String) -> bool:
+	if p == "":
+		return false
+	if ResourceLoader.exists(p):
+		return true
+	return FileAccess.file_exists(p)
+
+
+func _load_char_scene(p: String) -> Node:
+	if p == "":
+		return null
+	if ResourceLoader.exists(p):
+		var ps = load(p)
+		if ps is PackedScene:
+			var inst: Node = (ps as PackedScene).instantiate()
+			if inst != null:
+				print("CHAR_LOAD src=packed path=", p)
+				return inst
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(ProjectSettings.globalize_path(p), st) == OK:
+		var n := d.generate_scene(st)
+		if n != null:
+			print("CHAR_LOAD src=gltf path=", p)
+			return n
+	print("CHAR_LOAD src=none path=", p)
+	return null
+
+
 func _resolve_char(p: String) -> String:
 	if p == "":
 		return ""
@@ -1138,9 +1171,9 @@ func _resolve_char(p: String) -> String:
 		alt = CHAR_PRIMARY + p.substr(CHAR_FALLBACK.length())
 	elif p.begins_with(CHAR_PRIMARY):
 		alt = p
-	if FileAccess.file_exists(alt):
+	if _char_exists(alt):
 		return alt
-	if FileAccess.file_exists(p):
+	if _char_exists(p):
 		return p
 	return ""
 
@@ -1217,14 +1250,13 @@ func _build_thumbs() -> void:
 	vp.add_child(sun)
 	for i in roster.size():
 		var it: Dictionary = roster[i]
-		if bool(it["locked"]) or String(it["path"]) == "" or not FileAccess.file_exists(String(it["path"])):
+		if bool(it["locked"]) or String(it["path"]) == "" or not _char_exists(String(it["path"])):
+			print("THUMB_SKIP i=", i, " name=", it["name"], " locked=", int(bool(it["locked"])),
+				" path=", String(it["path"]), " exists=", int(_char_exists(String(it["path"]))))
 			continue
-		var d := GLTFDocument.new()
-		var st := GLTFState.new()
-		if d.append_from_file(ProjectSettings.globalize_path(String(it["path"])), st) != OK:
-			continue
-		var n := d.generate_scene(st)
+		var n := _load_char_scene(String(it["path"]))
 		if n == null:
+			print("THUMB_LOAD_FAIL i=", i, " path=", String(it["path"]))
 			continue
 		print("THUMB_SRC i=", i, " name=", it["name"], " path=", String(it["path"]))
 		_mat_report("THUMB_MAT i=%d" % i, n)
@@ -1299,7 +1331,7 @@ func _build_thumbs() -> void:
 		n.free()
 		await get_tree().process_frame
 		if thumbs_done % 4 == 0:
-			_build_cards()
+			_build_cards("thumbs_mid")
 	print("CHARSELECT thumbs=", thumbs_done, " roster=", roster.size())
 	_select(sel)
-	_build_cards()
+	_build_cards("thumbs_end")
