@@ -264,8 +264,8 @@ func _layout_buttons() -> void:
 	if _btn_start == null:
 		_btn_start = _mk_btn(Rect2(0, 0, 1, 1), "ابدأ اللعب")
 		_btn_start.pressed.connect(_on_start)
-	_btn_start.position = Vector2(w * 0.5 - bw * 0.5, h - 84)
-	_btn_start.size = Vector2(bw, 62)
+	_btn_start.position = Vector2(w * 0.5 - bw * 0.5, h - 56)
+	_btn_start.size = Vector2(bw, 52)
 	# كروت المودات
 	var mx := w - 258.0
 	# ٢٩-١٢ (main ٦:٠٧): ٣ كروت بعنوان ووصف زي كادر امبارح — ٢٣٦×٧٤ بمسافة ٨٤.
@@ -289,9 +289,9 @@ func _layout_buttons() -> void:
 	var sw: float = clampf((_band - 3.0 * gap) / 4.0, 40.0, 82.0)
 	var total := float(n) * sw + float(n - 1) * gap
 	var sx := (_bl + _bh) * 0.5 - total * 0.5
-	var sy := h - 150.0
+	var sy := h - 104.0
 	for i in n:
-		var b3 := _mk_btn(Rect2(sx + float(i) * (sw + gap), sy, sw, 56), "شخصية %d" % (i + 1))
+		var b3 := _mk_btn(Rect2(sx + float(i) * (sw + gap), sy, sw, 44), "شخصية %d" % (i + 1))
 		var k := i
 		b3.pressed.connect(func() -> void: _on_slot(k))
 		_slot_btns.append(b3)
@@ -615,7 +615,9 @@ func _make_viewport() -> void:
 	add_child(_vp)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
+	# ٣١-١٢: خلفية المعاينة شفافة تمامًا — البطل على خلفية اللوبي مباشرة، مش في صندوق.
 	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_color = Color(0, 0, 0, 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.35, 0.30, 0.24)
 	env.ambient_light_energy = 2.1
@@ -1258,7 +1260,7 @@ func _draw() -> void:
 	var _ax0 := 230.0
 	var _ax1: float = maxf(w - 266.0, _ax0 + 60.0)
 	var _ay0 := 112.0
-	var _ay1: float = maxf(h - 158.0, _ay0 + 60.0)
+	var _ay1: float = maxf(h - 112.0, _ay0 + 60.0)
 	var _ah: float = _ay1 - _ay0
 	var _aw: float = _ax1 - _ax0
 	var _hero_h: float = minf(_ah, _aw * 640.0 / 560.0)
@@ -1442,7 +1444,7 @@ func _draw() -> void:
 	_log_change("LOBBY_GEOM_CHAL", "LOBBY_GEOM chal_card=%s bottom=%.1f rp_y=%.1f gap_to_bottom=%.1f" % [sr, _cy3 + _chh2, _rp_y, (_cy3 + _chh2) - _rp_y])
 	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d" % [_rows, _rp, _rp_next])
 	# أربع خانات فريق فاضية زي كادره
-	var sq_y := h - 150.0
+	var sq_y := h - 104.0
 	var _bl2 := 222.0
 	var _bh2 := w - 258.0
 	var _band2: float = maxf(_bh2 - _bl2 - 8.0, 120.0)
@@ -1451,24 +1453,24 @@ func _draw() -> void:
 	var _tot2 := 4.0 * _sw2 + 3.0 * _sg2
 	var sq_x := (_bl2 + _bh2) * 0.5 - _tot2 * 0.5
 	for i in 4:
-		var r3 := Rect2(sq_x + float(i) * (_sw2 + _sg2), sq_y, _sw2, 56)
+		var r3 := Rect2(sq_x + float(i) * (_sw2 + _sg2), sq_y, _sw2, 44)
 		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
-		draw_circle(r3.position + Vector2(_sw2 * 0.5, 22), 13, Color(0.20, 0.18, 0.15))
+		draw_circle(r3.position + Vector2(_sw2 * 0.5, 16), 11, Color(0.20, 0.18, 0.15))
 		# ٢٩-١٢ (main ٦:٢٨): اسم اللاعب من الروستر + رقمه الصغير — زي كادر تليفونه (مش «خانة ١»).
 		var _rs: Array = _roster_names()  # ٢٩-١٢ (main ٦:٤١): الخانات بأسماء الروستر زي كادره
 		var _sn: String = str(_rs[i]) if i < _rs.size() else ""
-		_txt(r3.position + Vector2(4, 30), _sn, 14, TEXT, HORIZONTAL_ALIGNMENT_CENTER, _sw2 - 8.0)
-		_txt(r3.position + Vector2(4, 46), _ar(str(i + 1)), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, _sw2 - 8.0)
+		_txt(r3.position + Vector2(4, 24), _sn, 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER, _sw2 - 8.0)
+		_txt(r3.position + Vector2(4, 38), _ar(str(i + 1)), 10, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, _sw2 - 8.0)
 	# ٣١-١٢: على كانفس ضيق (١٩٢٠×١٠٨٠ ⇒ w=693) زرار ٣٠٠ كان بيمتد لـ196.7 ويلمس صف أزرار الأصحاب (لـ220).
 	var bw: float = minf(300.0, maxf(w - 460.0, 200.0))
-	var br := Rect2(w * 0.5 - bw * 0.5, h - 84, bw, 62)
-	_log_change("LOBBY_GEOM_SLOTS", "LOBBY_GEOM slots_y=%.1f slots_bottom=%.1f slots_x=%.1f..%.1f start_btn=%s gap=%.1f" % [sq_y, sq_y + 56.0, sq_x, sq_x + _tot2, br, br.position.y - (sq_y + 56.0)])
+	var br := Rect2(w * 0.5 - bw * 0.5, h - 56, bw, 52)
+	_log_change("LOBBY_GEOM_SLOTS", "LOBBY_GEOM slots_y=%.1f slots_bottom=%.1f slots_x=%.1f..%.1f start_btn=%s gap=%.1f" % [sq_y, sq_y + 44.0, sq_x, sq_x + _tot2, br, br.position.y - (sq_y + 44.0)])
 	draw_rect(br, FIRE, true)
 	draw_rect(br, GOLD, false, 2.0)
-	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(w * 0.5, h - 22), "ابدأ اللعب", 24, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	# ٢٩-١٢ (main ٦:٤٧): إصدار واحد من مصدر واحد — ثابت menu.gd (GAME_VERSION) مش رقم مكتوب بالإيد.
 	var _ver: String = str((load("res://scripts/menu.gd") as Script).get_script_constant_map().get("GAME_VERSION", "?"))
-	_txt(Vector2(w * 0.5, h - 12), "v" + _ver + " · HPI · HONDA", 11, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(14, h - 6), "v" + _ver + " · HPI · HONDA", 10, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_LEFT)
 	_log_change("VERSION", "VERSION src=menu.gd GAME_VERSION value=%s" % _ver)
 
 
