@@ -299,14 +299,22 @@ fi
 #   ZONE_KEYSTORE_PASS  = كلمة السر (نفسها للـstore وللمفتاح)
 #   ZONE_KEYSTORE_ALIAS = الاسم داخل الـkeystore (افتراضي awlami)
 KS="${ZONE_KEYSTORE_PATH:-/tmp/awlami-sign.keystore}"
-if [ -n "${ZONE_KEYSTORE_B64:-}" ]; then
-  printf '%s' "$ZONE_KEYSTORE_B64" | base64 -d > "$KS"
+# ٣١-١٢: الوركفلو run.yml مش بيمرّر سيكرتات خالص، وbuild.yml بيمرّر
+# AWLAMI_KEYSTORE_B64 / AWLAMI_KEYSTORE_PASSWORD. السكربت بقى يقبل الاسمين.
+KS_B64="${ZONE_KEYSTORE_B64:-${AWLAMI_KEYSTORE_B64:-}}"
+KS_PASS="${ZONE_KEYSTORE_PASS:-${AWLAMI_KEYSTORE_PASSWORD:-}}"
+if [ -n "$KS_B64" ]; then
+  printf '%s' "$KS_B64" | base64 -d > "$KS"
 fi
 SIGN_OK=0
-if [ -f "$KS" ] && [ -n "${ZONE_KEYSTORE_PASS:-}" ]; then
+if [ -f "$KS" ] && [ -n "$KS_PASS" ]; then
   APKSIGNER=$(command -v apksigner 2>/dev/null || true)
   if [ -z "$APKSIGNER" ]; then
-    APKSIGNER=$(ls -1 "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
+    # run.yml بيحط الـSDK في /tmp/androidsdk (build-tools;34.0.0) من غير ANDROID_HOME
+    APKSIGNER=$(ls -1 /tmp/androidsdk/build-tools/*/apksigner \
+      "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner \
+      "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner \
+      2>/dev/null | sort -V | tail -1 || true)
   fi
   if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
     # مفيش build-tools على الرامر: ننزّلها (مجانية) بدل ما نبني نسخة مش موقعة
@@ -318,7 +326,7 @@ if [ -f "$KS" ] && [ -n "${ZONE_KEYSTORE_PASS:-}" ]; then
     echo "SIGN_FAIL why=no_apksigner"
   else
     # apksigner بيقرا السطرين من نفس الملف: الأول للـstore والتاني للمفتاح
-    ( umask 077; printf '%s\n%s\n' "$ZONE_KEYSTORE_PASS" "$ZONE_KEYSTORE_PASS" > /tmp/kspass.txt )
+    ( umask 077; printf '%s\n%s\n' "$KS_PASS" "$KS_PASS" > /tmp/kspass.txt )
     rm -f "$OUT/out-signed.apk"
     "$APKSIGNER" sign --ks "$KS" --ks-key-alias "${ZONE_KEYSTORE_ALIAS:-awlami}" \
       --ks-pass file:/tmp/kspass.txt --key-pass file:/tmp/kspass.txt \
@@ -338,6 +346,8 @@ else
   echo "SIGN_FAIL why=no_keystore_or_pass ks=$KS"
 fi
 SZ=$(stat -c%s "$APK" 2>/dev/null || echo 0)
+# المفتاح المتفكوك ميفضلش على ديسك الرامر بعد التوقيع
+[ -n "$KS_B64" ] && rm -f "$KS"
 echo "SIGN_END ok=$SIGN_OK apk_bytes=$SZ"
 
 # ---------- ٣-ب-٢) بوابة التوقيع: مفيش APK Sig Block = البناء فاشل مش ناجح ----------
