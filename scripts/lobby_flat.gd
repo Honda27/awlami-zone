@@ -930,11 +930,14 @@ func _load_char() -> void:
 	# ٢٩-١٢ (main ٠٠:٣٩): نور وشّه مغطّى بغطاء في v11 — نبدأ بدرية لحد ما يتصلح
 	# ٢٩-١٢ (main ٧:١٦): awlamy الأول، وroster بديل لو الملف ناقص.
 	# 31-12 (owner): الموديل الجديد أولًا — FARIS_flat1 (canonical b468518c). القديمين باقيين بديل.
-	var cands := [_resolve_char("res://assets/characters/FARIS_flat1.glb"),
+	# ١-١-٢٧ (main، من لوج الجهاز): FARIS_flat1 تكستشراته webp جوّه الـglb — على الجهاز
+	# HERO_TEXCHECK missing=2/2 فالكود كان بيخفي النموذج ويسيب مكانه فاضي. نور تكستشراته
+	# PNG (٥ من ٧ سطوح متكسّرة على الجهاز) وعنده Idle_Lobby. نور الأول، وفارس بديل.
+	var cands := [_resolve_char("res://models/char/roster/Awlamy_Nour.glb"),
+		_resolve_char("res://assets/characters/FARIS_flat1.glb"),
 		_resolve_char("res://models/char/roster/Awlamy_Durriya.glb"),
 		_resolve_char("res://models/char/roster/Awlamy_Hassan.glb"),
 		_resolve_char("res://models/char/roster/Awlamy_Aqab.glb"),
-		_resolve_char("res://models/char/roster/Awlamy_Nour.glb"),
 		"res://models/char/pharaoh.glb"]
 	# ٢٩-١٢: اختيار شخصية بكادر معيّن (لأخذ كادر لكل واحد من الأربعة)
 	for a in OS.get_cmdline_user_args():

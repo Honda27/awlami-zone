@@ -244,9 +244,14 @@ func _make_environment():
 	env.adjustment_saturation = 0.85
 	env.adjustment_contrast = 1.10
 	env.adjustment_brightness = 1.0
-	env.ssao_enabled = true
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.2
+	# ١-١-٢٧: SSAO مدعوم في Forward+ بس — على الموبايل كان بيطبع
+	# "SSAO can only be enabled when using the Forward+ renderer" في كل تشغيل.
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		env.ssao_enabled = true
+		env.ssao_radius = 1.6
+		env.ssao_intensity = 2.2
+	else:
+		env.ssao_enabled = false
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.08
@@ -1021,6 +1026,16 @@ func _make_dust():
 
 
 func _glb_load(path: String) -> Node3D:
+	# ١-١-٢٧: في الحزمة المصدّرة مفيش `.glb` خام — اللي بيتشحن هو المورد المستورد.
+	# كان بيرجع null فيطبع LOBBY_BACKDROP missing للأربعة على الجهاز وهي موجودة في الشجرة.
+	if ResourceLoader.exists(path):
+		var _ps: Resource = load(path)
+		if _ps is PackedScene:
+			var _inst: Node = (_ps as PackedScene).instantiate()
+			if _inst is Node3D:
+				return _inst as Node3D
+			if _inst != null:
+				_inst.queue_free()
 	if not FileAccess.file_exists(path):
 		return null
 	var doc := GLTFDocument.new()
