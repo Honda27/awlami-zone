@@ -1171,6 +1171,7 @@ func _draw() -> void:
 	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
 	print("FRIENDS drawn=", _fr, " cap=", _cap, " left=", _c1, " right=", _c2, " text=", _c1, "/", _c2, " cp_left=", _c1.unicode_at(0), " cp_right=", _c2.unicode_at(0), " x_left=", fx, " x_right=", fx + 33)
 	for i in _fr:
+		var _CHAR_STATUS: Array = ["أونلاين", "غير متصل", "في اللعب"]
 		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
 		_box(r, Color(0.08, 0.08, 0.09, 0.88), 1)
 		var _fc: Texture2D = _faces[i] if i < _faces.size() else null
@@ -1189,10 +1190,19 @@ func _draw() -> void:
 		_txt(Vector2(fx + 54, fy + 26 + float(i) * 62.0), _row_name, 17, TEXT)
 		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
 		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
-		var _st_txt: String = ("مخفي" if _hid else ("في الفريق" if _in_party else "ادعُه"))
-		if _row_state != "":
-			_st_txt = _row_state
-		var _st_col: Color = (Color(0.5, 0.5, 0.5) if _hid else (Color(0.55, 0.85, 0.55) if _in_party else Color(0.62, 0.45, 0.35)))
+		# ٣١-١٢ (main ٣:٥٦): «ادعُه» كانت بتطلع في خانة الحالة — دي حالة علاقة مش حضور.
+		# الحالة بتتاخد من الحضور بس، ومفيش سيرفر حضور في اللعبة ⇒ «غير متصل» للكل. مش بنخترع أونلاين.
+		var _presence: String = "offline"
+		var _st_txt: String = "غير متصل"
+		if _presence == "online":
+			_st_txt = "أونلاين"
+		elif _presence == "playing":
+			_st_txt = "في اللعب"
+		if not _CHAR_STATUS.has(_st_txt):
+			print("CHAR_STATUS_FAIL id=", _row_name, " status=", _st_txt)
+			_st_txt = "غير متصل"
+		print("CHAR_ROW id=", i + 1, " name=", _row_name, " status=", _st_txt)
+		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
 		_txt(Vector2(fx + 54, fy + 44 + float(i) * 62.0), _st_txt, 12, _st_col)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
 	_txt(Vector2(fx, fy + float(_fr) * 62.0 + 16.0), "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_LEFT, 236)
@@ -1325,7 +1335,15 @@ func _menutest() -> void:
 	print("MENUTEST pressed_menu_btn=", _btn_menu != null)
 
 
+var _ch_cache: Array = []
+var _ch_loaded := false
+
 func _daily_challenges() -> Array:
+	# ٣١-١٢ (main ٥:٣٠): الدالة دي كانت بتتندَه من _draw كل فريم — قراءة ملف + JSON parse
+	# + سطر لوج ٦٠ مرة في الثانية. الملف ثابت فالكاش مرة واحدة. ده كان سبب جزء من اللوج.
+	if _ch_loaded:
+		return _ch_cache
+	_ch_loaded = true
 	# ٢٩-١٢: مصدر واحد — data/zone_challenges.json. مفيش أرقام مكتوبة في الكود.
 	var f := FileAccess.open("res://data/zone_challenges.json", FileAccess.READ)
 	if f == null:
@@ -1343,5 +1361,6 @@ func _daily_challenges() -> Array:
 	for i in mini(cnt, pool.size()):
 		var it: Dictionary = pool[i]
 		out.append({"text": str(it.get("text", "")), "coins": coins})
-	print("CHALLENGE_CARDS n=", out.size(), " pool=", pool.size(), " coins=", coins, " src=zone_challenges.json")
-	return out
+	print("CHALLENGE_CARDS n=", out.size(), " pool=", pool.size(), " coins=", coins, " src=zone_challenges.json cached=1")
+	_ch_cache = out
+	return _ch_cache

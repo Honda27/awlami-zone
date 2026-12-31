@@ -337,7 +337,25 @@ func _cull_tick() -> void:
 	_cull_last_cut = cut
 
 
+var _perf_last := 0
+
+# ٣١-١٢ (main ٥:١٢): سطر PERF كل ثانية — هو اللي بيحوّل «السقف» من كلام لرقم.
+func _perf_tick() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _perf_last < 1000:
+		return
+	_perf_last = now
+	print("PERF fps=", snappedf(Engine.get_frames_per_second(), 0.1),
+		" frame_ms=", snappedf(1000.0 / maxf(1.0, Engine.get_frames_per_second()), 0.01),
+		" draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		" objects=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		" primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		" video_mem_mb=", snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1))
+
 func _process(delta) -> void:
+	_perf_tick()
+
+
 	_tick_c_proc += 1
 	_tick_report()
 	if OS.get_cmdline_user_args().has("--cull"):
@@ -757,7 +775,12 @@ func _draw_report_later() -> void:
 	_draw_report_done = true
 	for i in 60:
 		await get_tree().process_frame
-	print("DRAWCALL frame=", Engine.get_frames_drawn(), " fps=", snappedf(Engine.get_frames_per_second(), 0.1))
+	# ٣١-١٢ (main ٥:١٢): السطر القديم كان بيطبع Engine.get_frames_drawn() — عدّاد فريمات مش درو كولز.
+	# أي رقم «درو كولز» اتقرا من هنا قبل كده لاغي.
+	print("DRAWCALL draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		" objects=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		" primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		" fps=", snappedf(Engine.get_frames_per_second(), 0.1))
 	draw_report()
 
 

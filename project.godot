@@ -21,8 +21,6 @@ config/icon="res://icon.png"
 
 [autoload]
 
-ZZDelAcct="*res://zz_delacct.gd"
-ZZResTest="*res://zz_restest.gd"
 Settings="*res://scripts/settings.gd"
 SaveSystem="*res://scripts/save_system.gd"
 NetConfig="*res://scripts/net_config.gd"
@@ -36,16 +34,6 @@ Analytics="*res://scripts/analytics.gd"
 Loading="*res://scripts/loading_screen.gd"
 Invites="*res://scripts/invite_manager.gd"
 Reconnect="*res://scripts/reconnect_manager.gd"
-ZZOvl="*res://zz_ovl.gd"
-ZZCoin="*res://zz_cointest.gd"
-ZZLobby="*res://zz_lobbyplayers.gd"
-ZZCast="*res://zz_shadowcast.gd"
-ZZMM="*res://zz_mmclass.gd"
-ZZSpawn="*res://zz_spawnprobe.gd"
-ZZOvl2="*res://zz_overlap2.gd"
-ZZBoot="*res://zz_bootprobe.gd"
-ZZRects="*res://zz_rects.gd"
-ZZRes="*res://zz_resultshot.gd"
 
 [display]
 
@@ -75,7 +63,7 @@ pointing/emulate_mouse_from_touch=true
 [rendering]
 
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 anti_aliasing/quality/msaa_3d=2
