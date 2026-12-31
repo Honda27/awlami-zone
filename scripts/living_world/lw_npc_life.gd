@@ -274,17 +274,24 @@ func _spawn_heroes(n: int) -> void:
 # نفس مسار القائمة: الموديل المستورد بيفقد مادته (HERO_TEXCHECK missing)، فبنعيد بناء
 # المشهد من الـGLB نفسه بـGLTFDocument — المادة بترجع كاملة. ده اللي بيخلي الميش يبان.
 func _load_gltf_fixed(path: String) -> Node3D:
-	var abs_path := ProjectSettings.globalize_path(path)
-	var d := GLTFDocument.new()
-	var st := GLTFState.new()
-	if d.append_from_file(abs_path, st) == OK:
-		var n: Node3D = d.generate_scene(st)
-		if n != null:
-			_fix_skin_paths(n)
-			return n
-	var ps: PackedScene = load(path)
-	if ps != null:
-		return ps.instantiate()
+	# ١-١-٢٧: في الحزمة المصدّرة مفيش `.glb` خام — الملفين UAL1/UAL2 مستثنيين في
+	# exclude_filter، فـ`append_from_file` كان بيطبع ERROR في كل تشغيل على الجهاز:
+	#   Can't open file at path "models/anim/UAL2_Standard.glb"
+	# بنسأل الأول: الخام موجود؟ لو لأ، بنروح على المورد المستورد من غير ما نلمس GLTFDocument.
+	if FileAccess.file_exists(path):
+		var abs_path := ProjectSettings.globalize_path(path)
+		var d := GLTFDocument.new()
+		var st := GLTFState.new()
+		if d.append_from_file(abs_path, st) == OK:
+			var n: Node3D = d.generate_scene(st)
+			if n != null:
+				_fix_skin_paths(n)
+				return n
+	if ResourceLoader.exists(path):
+		var ps: PackedScene = load(path)
+		if ps != null:
+			return ps.instantiate()
+	print("LW_NPC skip path=", path, " raw=", FileAccess.file_exists(path), " res=", ResourceLoader.exists(path))
 	return null
 
 
