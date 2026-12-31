@@ -1,0 +1,120 @@
+name: build-apk
+on:
+  push:
+    branches: [ work3 ]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Godot 4.4 + export templates
+        run: |
+          set -e
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates"
+          curl -sSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4-stable/Godot_v4.4-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.4-stable_linux.x86_64"
+          curl -sSL -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/4.4-stable/Godot_v4.4-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz -d "$HOME/.local/share/godot/export_templates"
+          mv "$HOME/.local/share/godot/export_templates/templates" "$HOME/.local/share/godot/export_templates/4.4.stable"
+          echo "GODOT=$HOME/godot/Godot_v4.4-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Android build-tools 34
+        run: |
+          set -e
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;34.0.0" > /dev/null
+          echo "SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: debug keystore
+        run: |
+          set -e
+          mkdir -p "$HOME/.local/share/godot/keystores"
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore "$HOME/.local/share/godot/keystores/debug.keystore" -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+
+      - name: editor settings (sdk + jdk)
+        run: |
+          set -e
+          "$GODOT" --headless --editor --quit > /dev/null 2>&1 || true
+          S="$HOME/.config/godot/editor_settings-4.4.tres"
+          ls -l "$S" || true
+          python3 - "$S" "$ANDROID_HOME" "$JAVA_HOME" <<'PY'
+          import re,sys
+          p,sdk,jdk=sys.argv[1],sys.argv[2],sys.argv[3]
+          s=open(p,encoding='utf-8').read()
+          s=re.sub(r'export/android/android_sdk_path = "[^"]*"','export/android/android_sdk_path = "%s"'%sdk,s)
+          s=re.sub(r'export/android/java_sdk_path = "[^"]*"','export/android/java_sdk_path = "%s"'%jdk,s)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          grep -E "android_sdk_path|java_sdk_path" "$S"
+
+      - name: import
+        run: |
+          set +e
+          ( while true; do date -u +%H:%M:%S >> /tmp/mem.log; free -m >> /tmp/mem.log; sleep 120; done ) &
+          MEMPID=$!
+          # 31-12: الرن اللي قبله اتقتل عند 53 دقيقة والـdiagnostics ما اشتغلتش لأن الرانر نفسه مات.
+          # timeout بيقطع الاستيراد عند 35 دقيقة عشان خطوة التشخيص تلحق تشتغل.
+          timeout 2100 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1
+          echo "IMPORT_EXIT=$?" | tee -a /tmp/import.log
+          kill $MEMPID 2>/dev/null
+          tail -40 /tmp/import.log
+          echo "---" >> /tmp/diag.txt
+          free -m >> /tmp/diag.txt
+          df -h >> /tmp/diag.txt
+          dmesg 2>/dev/null | tail -30 >> /tmp/diag.txt
+          tail -200 /tmp/import.log >> /tmp/diag.txt
+          tail -200 /tmp/mem.log >> /tmp/diag.txt
+
+      - name: export APK
+        run: |
+          set -e
+          mkdir -p build
+          "$GODOT" --headless --path . --export-debug "Android" "$PWD/build/awlami-zone.apk" > /tmp/exp.log 2>&1 || { tail -40 /tmp/exp.log; exit 1; }
+          tail -10 /tmp/exp.log
+          ls -l build/
+
+      - name: report
+        run: |
+          APK=build/awlami-zone.apk
+          echo "COMMIT=$(git rev-parse HEAD)"
+          echo "APK_BYTES=$(stat -c %s $APK)"
+          echo "APK_SHA256=$(sha256sum $APK | cut -d' ' -f1)"
+          echo "GODOT_VERSION=$("$GODOT" --version)"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs $APK | head -6 || true
+
+      - name: push diagnostics
+        if: always()
+        run: |
+          set +e
+          cp /tmp/import.log /tmp/import.diag 2>/dev/null
+          git config user.email ci@awlamy
+          git config user.name ci
+          git checkout -B ci-diag
+          cp /tmp/import.log ci-import.log 2>/dev/null
+          cp /tmp/diag.txt ci-diag.txt 2>/dev/null
+          cp /tmp/exp.log ci-export.log 2>/dev/null
+          git add -f ci-import.log ci-diag.txt ci-export.log 2>/dev/null
+          git commit -m "ci diagnostics [skip ci]" -q || true
+          git push -f origin ci-diag 2>&1 | tail -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: awlami-zone-apk
+          path: build/awlami-zone.apk

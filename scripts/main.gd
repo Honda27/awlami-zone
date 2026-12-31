@@ -2679,6 +2679,11 @@ func _ready():
 
 func _make_menu():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# 31-12 (owner): اللوبي فيه أزرار Button عادية. main.gd:2445 بيقفل emulate_mouse_from_touch
+	# لمسار الماتش، والاسترجاع في :2696 بيحصل بعد return اللوبي — يعني اللوبي كان بيفضل مقفول.
+	# النتيجة: زرار «ابدأ اللعب» بيستجيب بالماوس في المحرر وبس، ومش بيستجيب للمس على الجهاز.
+	Input.emulate_mouse_from_touch = true
+	print("TOUCH_EMU lobby emulate=", Input.emulate_mouse_from_touch)
 	# ٢٩-١٢ (main): الافتراضي بقى lobby_flat — من غير أي فلاج. menu.gd القديم ورا --menulobby بس.
 	if not OS.get_cmdline_user_args().has("--menulobby"):
 		print("DEFAULT_LOBBY src=lobby_flat")

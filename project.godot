@@ -21,8 +21,6 @@ config/icon="res://icon.png"
 
 [autoload]
 
-ZZDelAcct="*res://zz_delacct.gd"
-ZZResTest="*res://zz_restest.gd"
 Settings="*res://scripts/settings.gd"
 SaveSystem="*res://scripts/save_system.gd"
 NetConfig="*res://scripts/net_config.gd"
@@ -36,16 +34,6 @@ Analytics="*res://scripts/analytics.gd"
 Loading="*res://scripts/loading_screen.gd"
 Invites="*res://scripts/invite_manager.gd"
 Reconnect="*res://scripts/reconnect_manager.gd"
-ZZOvl="*res://zz_ovl.gd"
-ZZCoin="*res://zz_cointest.gd"
-ZZLobby="*res://zz_lobbyplayers.gd"
-ZZCast="*res://zz_shadowcast.gd"
-ZZMM="*res://zz_mmclass.gd"
-ZZSpawn="*res://zz_spawnprobe.gd"
-ZZOvl2="*res://zz_overlap2.gd"
-ZZBoot="*res://zz_bootprobe.gd"
-ZZRects="*res://zz_rects.gd"
-ZZRes="*res://zz_resultshot.gd"
 
 [display]
 
@@ -61,35 +49,6 @@ connection/app_id="6810d33f-a88e-4de3-827e-6c06eda60256"
 connection/app_version="awlamy-1"
 connection/default_region="eu"
 
-[input_devices]
-
-pointing/emulate_mouse_from_touch=true
-
-[physics]
-
-3d/physics_engine="Jolt Physics"
-3d/sleep_threshold_linear=0.1
-3d/sleep_threshold_angular=0.139626
-3d/time_before_sleep=0.5
-
-[rendering]
-
-renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="gl_compatibility"
-textures/vram_compression/import_etc2_astc=true
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
-anti_aliasing/quality/msaa_3d=2
-scaling_3d/scale=0.6
-anti_aliasing/quality/use_debanding=true
-occlusion_culling/use_occlusion_culling=true
-anti_aliasing/quality/screen_space_aa=0
-
-; ٣١-١٢ (main): مفيش ملفات .import في الشجرة، فكل تكستشر كان بياخد الافتراضي
-; Lossless — قياس من APK 7ac05423: 2,423 ملف lossless = 829 ميجا من أصل 947 ميجا
-; تكستشرات، و143 ملف بس ETC2. السطر ده بيخلي الافتراضي VRAM Compressed.
-; ٣١-١٢ (main): السقف ٥١٢ للموبايل — الـAPK ١٫٣٤ جيجا مش هيتثبت على تليفون
-; حقيقي بشكل موثوق (رن الجهاز رجّع "Robo was unable to crawl the test app").
-; ٥١٢² ETC2 RGBA + mipmaps ≈ 1.33 ميجا للتكستشر مقابل 5.33 عند ٢٠٤٨.
 [importer_defaults]
 
 texture={
@@ -129,3 +88,21 @@ jump={
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194320,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+3d/sleep_threshold_angular=0.139626
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+anti_aliasing/quality/msaa_3d=2
+scaling_3d/scale=0.6
+anti_aliasing/quality/use_debanding=true
+occlusion_culling/use_occlusion_culling=true

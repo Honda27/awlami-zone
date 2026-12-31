@@ -11,6 +11,7 @@ source_file="res://sfx/shot_rifle.wav"
 dest_files=["res://.godot/imported/shot_rifle.wav-f694c247f89c1738425f68bf4044cec0.sample"]
 
 [params]
+compress/high_quality=true
 
 force/8_bit=false
 force/mono=false

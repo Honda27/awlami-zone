@@ -178,7 +178,7 @@ const GROUPS := {
 			"res://models/ph/boulder_01/boulder_01.bin",
 			"res://models/ph/namaqualand_boulder_02/namaqualand_boulder_02.bin",
 			"res://models/ph/quiver_tree_01/quiver_tree_01.bin",
-			"res://models/quiver_tree_01/quiver_tree_01_lod.bin",
+			"res://ph/quiver_tree_01/quiver_tree_01_lod.bin",
 		],
 	},
 	"props_desert": {

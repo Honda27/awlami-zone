@@ -1,0 +1,88 @@
+name: probe
+on:
+  push:
+    branches: [ probe ]
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true, fetch-depth: 1 }
+
+      - name: Godot 4.4 + templates
+        run: |
+          set -e
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates"
+          curl -sSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4-stable/Godot_v4.4-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.4-stable_linux.x86_64"
+          curl -sSL -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/4.4-stable/Godot_v4.4-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz -d "$HOME/.local/share/godot/export_templates"
+          mv "$HOME/.local/share/godot/export_templates/templates" "$HOME/.local/share/godot/export_templates/4.4.stable"
+          echo "GODOT=$HOME/godot/Godot_v4.4-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: xvfb + mesa
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri
+          glxinfo -B 2>/dev/null | head -5 || true
+
+      - name: import (long)
+        run: |
+          set +e
+          "$GODOT" --headless --path . --import > /tmp/import.log 2>&1
+          echo "IMPORT_EXIT=$?"
+          tail -3 /tmp/import.log
+          grep -c "reimport: step" /tmp/import.log
+
+      - name: probe drawprobe
+        run: |
+          set +e
+          timeout 900 xvfb-run -a -s "-screen 0 844x390x24" "$GODOT" --path . --resolution 844x390 -- --drawprobe --bots=0 > /tmp/p_draw.log 2>&1
+          echo "DRAW_EXIT=$?"
+          grep -E "DRAWINFO|DRAWPROBE" /tmp/p_draw.log | tail -40
+
+      - name: probe hudshot
+        run: |
+          set +e
+          timeout 600 xvfb-run -a -s "-screen 0 1080x2340x24" "$GODOT" --path . --resolution 1080x2340 -- --hudshot --bots=0 > /tmp/p_hud.log 2>&1
+          echo "HUD_EXIT=$?"
+          grep -E "HUD_BUTTONS|HUD_OVERLAP|HUDAREA" /tmp/p_hud.log | tail -10
+
+      - name: probe kitshow (gun paths)
+        run: |
+          set +e
+          timeout 600 xvfb-run -a -s "-screen 0 844x390x24" "$GODOT" --path . --resolution 844x390 -- --kitshow --bots=0 > /tmp/p_kit.log 2>&1
+          echo "KIT_EXIT=$?"
+          echo "GUNLOAD_count=$(grep -c GUNLOAD /tmp/p_kit.log)"
+          echo "ASSET_FALLBACK_count=$(grep -c ASSET_FALLBACK /tmp/p_kit.log)"
+          grep -E "GUNLOAD|ASSET_FALLBACK" /tmp/p_kit.log | head -20
+
+      - name: publish results
+        if: always()
+        run: |
+          set +e
+          mkdir -p ci-out
+          for f in p_draw p_hud p_kit import; do cp /tmp/$f.log ci-out/$f.log 2>/dev/null; done
+          {
+            echo "COMMIT=$(git rev-parse HEAD)"
+            echo "FREE_BEFORE=$(free -m | head -2 | tail -1)"
+            echo "DRAWINFO=$(grep -c DRAWINFO /tmp/p_draw.log 2>/dev/null)"
+            echo "HUD_BUTTONS=$(grep -m1 HUD_BUTTONS /tmp/p_hud.log 2>/dev/null)"
+            echo "GUNLOAD=$(grep -m1 GUNLOAD /tmp/p_kit.log 2>/dev/null)"
+            echo "ASSET_FALLBACK=$(grep -c ASSET_FALLBACK /tmp/p_kit.log 2>/dev/null)"
+            free -m
+          } > ci-out/summary.txt
+          cat ci-out/summary.txt
+          git config user.email ci@awlamy
+          git config user.name ci
+          git checkout -B ci-probe
+          cp -r ci-out/* .
+          git add -f summary.txt p_draw.log p_hud.log p_kit.log import.log 2>/dev/null
+          git commit -m "probe results [skip ci]" -q || true
+          git push -f origin ci-probe 2>&1 | tail -3

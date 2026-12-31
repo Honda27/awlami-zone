@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/Diffuse_1k.jpg-c21d26cdc6f1613fb52c7f7d8d3071
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

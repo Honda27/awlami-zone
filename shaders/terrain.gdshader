@@ -51,6 +51,13 @@ uniform float road_scale = 0.5;
 const float normal_strength = 1.0;
 uniform float detail_amount : hint_range(0.0, 1.0) = 0.16;
 uniform float macro_amount : hint_range(0.0, 1.0) = 0.55;
+// ٣١-١٢ (main ٥:١٢): خشونة ومعدنية لكل طبقة (عشب · تراب · صخر · رمل) — بقت uniform مش const
+// عشان تتظبط من الكود في رن من غير إعادة بناء، وتتقاس.
+uniform vec4 rough_w = vec4(0.92, 0.88, 0.62, 0.80);
+uniform vec4 metal_w = vec4(0.0, 0.0, 0.10, 0.04);
+uniform float rough_var = 0.18;
+uniform float spec_k = 0.30;
+uniform float emit_k = 0.02;
 const float debug_mag = 0.0;
 
 varying vec3 wpos;
@@ -210,7 +217,15 @@ void fragment() {
 	ALBEDO = mix(albedo, vec3(1.0, 0.0, 1.0), debug_mag);
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_strength;
-	ROUGHNESS = mix(0.99, 0.86, w_rock);
-	SPECULAR = 0.05;
+	// ٣١-١٢ (main ٥:١٢): خشونة ٠٫٩٩ = مفيش لمعة خالص على أي سطح، وspecular ٠٫٠٥ = سطح غير فيزيائي.
+	// القيم بقت لكل طبقة، ومحزومة في vec4 زي scale_w عشان حد GL_MAX_FRAGMENT_UNIFORM_VECTORS.
+	float rough = dot(rough_w, vec4(w_grass, w_dirt, w_rock, w_sand));
+	// تنويع خشونة بالتفصيلة: السطح الواحد بيلمع في بقع ومطفي في بقع — ده اللي بيمنع «بلاستيك».
+	rough = clamp(rough + (det_mix - 0.75) * rough_var, 0.05, 1.0);
+	ROUGHNESS = rough;
+	METALLIC = dot(metal_w, vec4(w_grass, w_dirt, w_rock, w_sand));
+	SPECULAR = spec_k;
+	// انبعاث خفيف جدًا على الصخر بس — تحت hdr_threshold (١٫٦) فمش بيشغّل glow.
+	EMISSION = albedo * emit_k * w_rock;
 	AO = mix(0.93, 1.0, clamp(n.y, 0.0, 1.0));
 }

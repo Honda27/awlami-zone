@@ -20,7 +20,7 @@ dest_files=["res://.godot/imported/soldier_file2.jpg-3a303d9cefc581cb89191f7321a
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

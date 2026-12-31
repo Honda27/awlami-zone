@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/Normal.jpg-608662e40d5feefb6679f2c8a7a1d5b1.s
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

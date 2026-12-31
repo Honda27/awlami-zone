@@ -1,980 +1,980 @@
 {
-	"version": 2,
-	"note": "كل رقم نمط في اللعبة عايش هنا. الكود مابيعرفش رقم واحد من نفسه. النسخة ٢٫٢ — ٢٩ ديسمبر ٢٠٢٦.",
-	"map": {
-		"size_m": 2070,
-		"safe_radius_m": 985,
-		"volcano": {
-			"name": "فوهة",
-			"x": 0,
-			"z": 0
-		},
-		"regions": [
-			"البلدة المصرية",
-			"الرملة المفتوحة",
-			"الأرض الصخرية",
-			"حزام الشجر",
-			"حافة الترعة"
-		],
-		"world_size_m": 2070,
-		"world_half_m": 1035,
-		"playable_half_m": 990,
-		"terrain_patch_half": 250,
-		"naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي).",
-		"first_circle_rule": "أول دائرة = ٠٫٧٥ × HALF = ٧٧٦٫٢٥ م (الأب قال ٧٨٠ تقريبًا) = ١٫٨٩ كم² = ٤٨٪ من الملعب",
-		"livik_reference": {
-			"area_km2": 4,
-			"players": 52,
-			"minutes": 15,
-			"source": "PUBG Mobile FAQ 287 — ليفيك أُضيف ٧ يوليو ٢٠٢٠"
-		},
-		"area_world_km2": 4.28,
-		"area_playable_km2": 3.92,
-		"area_note": "مساحتين مقصودتين: world = ٢٠٧٠² = ٤٫٢٨ كم² (زي HALF في world.gd) · playable = ١٩٨٠² = ٣٫٩٢ كم² (نص ٩٩٠). الكثافة بتتحسب على playable.",
-		"world_size_source": "zone_modes.json هو المصدر الوحيد — match_rules.json اتشال (backups/retired/match_rules.json، كوميت 51500c4)",
-		"world_size_note": "القيمة هنا هي المرجع. مفيش ملف تاني بيحدد مقاس الخريطة."
-	},
-	"players_cap": 100,
-	"match_players": 32,
-	"players_cap_evidence": "MAX_PLAYERS=100 في scripts/net.gd (كوميت 0820a2d) — تشغيل ١٠٠ لاعب: ٧٦٧ ميجا · ٩٢٬٧٦٣ object · ٣٨٪ من ميزانية الجهاز",
-	"density_note": "١٠٠ لاعب ÷ ٣٫٩٢ كم² = ٢٥٫٥ لاعب/كم²",
-	"default_family": "normal",
-	"default_format": "solo",
-	"ranked_entry_matches": 10,
-	"rank_points": {
-		"win": 60,
-		"top10": 25,
-		"per_kill": 12,
-		"kill_cap": 5,
-		"top_n": 10,
-		"max_per_match": 120,
-		"max_per_match_note": "كسب ٦٠ + ٥ قتلات × ١٢ = ١٢٠. أي رقم أكبر من ده في شاشة النتائج مش من البيانات."
-	},
-	"season": {
-		"number": 1,
-		"weeks": 8,
-		"split_weeks": 4,
-		"soft_reset_tiers_down": 1,
-		"finale_days": 1,
-		"season_file": "res://data/zone_season.json"
-	},
-	"circles_superseded_spec_v2": {
-		"count": 6,
-		"first_radius_m": 650,
-		"damage_min": 1,
-		"damage_max": 20,
-		"note": "تصميم النسخة ٢ — اتنقل هنا بعد قرار مدير اللعبة. مش متشال، ومش مستخدم."
-	},
-	"formats": [
-		{
-			"id": "solo",
-			"name": "لوحدك",
-			"family": "normal",
-			"teams": 100,
-			"minutes": 16,
-			"revive": {
-				"type": "self",
-				"after_seconds": 300,
-				"uses": 1
-			},
-			"circles": {
-				"count": 8,
-				"final_circle": true,
-				"first_radius_ratio_of_half": 0.75,
-				"first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
-				"first_radius_m": 776.25,
-				"final_radius_m": 35.0,
-				"total_seconds": 960,
-				"seconds_per_stage": 137,
-				"damage_min": 1.0,
-				"damage_max": 11.0,
-				"damage_unit": "hp_per_second",
-				"shrink_ratio": 0.6423,
-				"table": [
-					{
-						"i": 0,
-						"radius_m": 776.25,
-						"at_seconds": 0,
-						"damage": 1.0
-					},
-					{
-						"i": 1,
-						"radius_m": 498.59,
-						"at_seconds": 137,
-						"damage": 1.0
-					},
-					{
-						"i": 2,
-						"radius_m": 320.24,
-						"at_seconds": 274,
-						"damage": 1.0
-					},
-					{
-						"i": 3,
-						"radius_m": 205.69,
-						"at_seconds": 411,
-						"damage": 2.0
-					},
-					{
-						"i": 4,
-						"radius_m": 132.12,
-						"at_seconds": 549,
-						"damage": 3.0
-					},
-					{
-						"i": 5,
-						"radius_m": 84.86,
-						"at_seconds": 686,
-						"damage": 5.0
-					},
-					{
-						"i": 6,
-						"radius_m": 54.5,
-						"at_seconds": 823,
-						"damage": 7.0
-					},
-					{
-						"i": 7,
-						"radius_m": 35.0,
-						"at_seconds": 960,
-						"damage": 11.0
-					}
-				],
-				"table_keys": {
-					"radius": "radius_m",
-					"time": "at_seconds",
-					"damage": "damage"
-				},
-				"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
-			},
-			"ranked": false,
-			"bots_fill": true,
-			"kill_cap": 0,
-			"loadout": "progressive",
-			"rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق",
-			"max_players": 100,
-			"minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
-		},
-		{
-			"id": "duo",
-			"name": "الاتنين",
-			"family": "normal",
-			"teams": 50,
-			"minutes": 16,
-			"revive": {
-				"type": "teammate",
-				"after_seconds": 4,
-				"uses": 0
-			},
-			"circles": {
-				"count": 8,
-				"final_circle": true,
-				"first_radius_ratio_of_half": 0.75,
-				"first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
-				"first_radius_m": 776.25,
-				"final_radius_m": 35.0,
-				"total_seconds": 960,
-				"seconds_per_stage": 137,
-				"damage_min": 1.0,
-				"damage_max": 11.0,
-				"damage_unit": "hp_per_second",
-				"shrink_ratio": 0.6423,
-				"table": [
-					{
-						"i": 0,
-						"radius_m": 776.25,
-						"at_seconds": 0,
-						"damage": 1.0
-					},
-					{
-						"i": 1,
-						"radius_m": 498.59,
-						"at_seconds": 137,
-						"damage": 1.0
-					},
-					{
-						"i": 2,
-						"radius_m": 320.24,
-						"at_seconds": 274,
-						"damage": 1.0
-					},
-					{
-						"i": 3,
-						"radius_m": 205.69,
-						"at_seconds": 411,
-						"damage": 2.0
-					},
-					{
-						"i": 4,
-						"radius_m": 132.12,
-						"at_seconds": 549,
-						"damage": 3.0
-					},
-					{
-						"i": 5,
-						"radius_m": 84.86,
-						"at_seconds": 686,
-						"damage": 5.0
-					},
-					{
-						"i": 6,
-						"radius_m": 54.5,
-						"at_seconds": 823,
-						"damage": 7.0
-					},
-					{
-						"i": 7,
-						"radius_m": 35.0,
-						"at_seconds": 960,
-						"damage": 11.0
-					}
-				],
-				"table_keys": {
-					"radius": "radius_m",
-					"time": "at_seconds",
-					"damage": "damage"
-				},
-				"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
-			},
-			"ranked": false,
-			"bots_fill": true,
-			"kill_cap": 0,
-			"loadout": "progressive",
-			"rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب",
-			"max_players": 100,
-			"minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
-		},
-		{
-			"id": "squad",
-			"name": "الشلّة",
-			"family": "normal",
-			"teams": 25,
-			"minutes": 18,
-			"revive": {
-				"type": "kiosk",
-				"after_seconds": 0,
-				"uses": 1
-			},
-			"circles": {
-				"count": 8,
-				"final_circle": true,
-				"first_radius_ratio_of_half": 0.75,
-				"first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
-				"first_radius_m": 776.25,
-				"final_radius_m": 35.0,
-				"total_seconds": 960,
-				"seconds_per_stage": 137,
-				"damage_min": 1.0,
-				"damage_max": 11.0,
-				"damage_unit": "hp_per_second",
-				"shrink_ratio": 0.6423,
-				"table": [
-					{
-						"i": 0,
-						"radius_m": 776.25,
-						"at_seconds": 0,
-						"damage": 1.0
-					},
-					{
-						"i": 1,
-						"radius_m": 498.59,
-						"at_seconds": 137,
-						"damage": 1.0
-					},
-					{
-						"i": 2,
-						"radius_m": 320.24,
-						"at_seconds": 274,
-						"damage": 1.0
-					},
-					{
-						"i": 3,
-						"radius_m": 205.69,
-						"at_seconds": 411,
-						"damage": 2.0
-					},
-					{
-						"i": 4,
-						"radius_m": 132.12,
-						"at_seconds": 549,
-						"damage": 3.0
-					},
-					{
-						"i": 5,
-						"radius_m": 84.86,
-						"at_seconds": 686,
-						"damage": 5.0
-					},
-					{
-						"i": 6,
-						"radius_m": 54.5,
-						"at_seconds": 823,
-						"damage": 7.0
-					},
-					{
-						"i": 7,
-						"radius_m": 35.0,
-						"at_seconds": 960,
-						"damage": 11.0
-					}
-				],
-				"table_keys": {
-					"radius": "radius_m",
-					"time": "at_seconds",
-					"damage": "damage"
-				},
-				"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
-			},
-			"ranked": false,
-			"bots_fill": true,
-			"kill_cap": 0,
-			"loadout": "progressive",
-			"rule_six_words": "كشك: إرجاع واحد لكل فريق",
-			"max_players": 100,
-			"minutes_note": "اترفعت من 16 لـ18 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
-		},
-		{
-			"id": "arena",
-			"name": "ساحة",
-			"family": "arena",
-			"teams": 2,
-			"minutes": 8,
-			"kill_target": 40,
-			"respawn_seconds": 3,
-			"circles": {
-				"count": 0
-			},
-			"region": "البلدة المصرية",
-			"ranked": false,
-			"bots_fill": false,
-			"loadout": "fixed",
-			"rule_six_words": "٤٠ قتلة أو ٨ دقايق",
-			"max_players": 16,
-			"fixed_players": 16,
-			"fixed_players_source": "٨ ضد ٨ — مقاس ببجي الرسمي في TDM (pubg.com/en/game-info/arcade/tdm)",
-			"_name_superseded": "الحوش"
-		},
-		{
-			"id": "ash",
-			"name": "تحت الرماد",
-			"family": "event",
-			"teams": 100,
-			"minutes": 16,
-			"revive": {
-				"type": "self",
-				"after_seconds": 300,
-				"uses": 1
-			},
-			"circles": {
-				"count": 8,
-				"final_circle": true,
-				"first_radius_ratio_of_half": 0.75,
-				"first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
-				"first_radius_m": 776.25,
-				"final_radius_m": 35.0,
-				"total_seconds": 960,
-				"seconds_per_stage": 137,
-				"damage_min": 1.0,
-				"damage_max": 11.0,
-				"damage_unit": "hp_per_second",
-				"shrink_ratio": 0.6423,
-				"table": [
-					{
-						"i": 0,
-						"radius_m": 776.25,
-						"at_seconds": 0,
-						"damage": 1.0
-					},
-					{
-						"i": 1,
-						"radius_m": 498.59,
-						"at_seconds": 137,
-						"damage": 1.0
-					},
-					{
-						"i": 2,
-						"radius_m": 320.24,
-						"at_seconds": 274,
-						"damage": 1.0
-					},
-					{
-						"i": 3,
-						"radius_m": 205.69,
-						"at_seconds": 411,
-						"damage": 2.0
-					},
-					{
-						"i": 4,
-						"radius_m": 132.12,
-						"at_seconds": 549,
-						"damage": 3.0
-					},
-					{
-						"i": 5,
-						"radius_m": 84.86,
-						"at_seconds": 686,
-						"damage": 5.0
-					},
-					{
-						"i": 6,
-						"radius_m": 54.5,
-						"at_seconds": 823,
-						"damage": 7.0
-					},
-					{
-						"i": 7,
-						"radius_m": 35.0,
-						"at_seconds": 960,
-						"damage": 11.0
-					}
-				],
-				"table_keys": {
-					"radius": "radius_m",
-					"time": "at_seconds",
-					"damage": "damage"
-				},
-				"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
-			},
-			"ranked": false,
-			"bots_fill": true,
-			"kill_cap": 0,
-			"loadout": "progressive",
-			"event": true,
-			"modifiers": {
-				"lava": {
-					"origin": "فوهة",
-					"every_seconds": 60,
-					"grow_m": 45
-				}
-			},
-			"rule_six_words": "لافا بتقفل الأرض كل دقيقة",
-			"max_players": 100,
-			"minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
-		},
-		{
-			"id": "soiree",
-			"name": "السهرة",
-			"family": "event",
-			"teams": 100,
-			"minutes": 16,
-			"revive": {
-				"type": "self",
-				"after_seconds": 300,
-				"uses": 1
-			},
-			"circles": {
-				"count": 8,
-				"final_circle": true,
-				"first_radius_ratio_of_half": 0.75,
-				"first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
-				"first_radius_m": 776.25,
-				"final_radius_m": 35.0,
-				"total_seconds": 960,
-				"seconds_per_stage": 137,
-				"damage_min": 1.0,
-				"damage_max": 11.0,
-				"damage_unit": "hp_per_second",
-				"shrink_ratio": 0.6423,
-				"table": [
-					{
-						"i": 0,
-						"radius_m": 776.25,
-						"at_seconds": 0,
-						"damage": 1.0
-					},
-					{
-						"i": 1,
-						"radius_m": 498.59,
-						"at_seconds": 137,
-						"damage": 1.0
-					},
-					{
-						"i": 2,
-						"radius_m": 320.24,
-						"at_seconds": 274,
-						"damage": 1.0
-					},
-					{
-						"i": 3,
-						"radius_m": 205.69,
-						"at_seconds": 411,
-						"damage": 2.0
-					},
-					{
-						"i": 4,
-						"radius_m": 132.12,
-						"at_seconds": 549,
-						"damage": 3.0
-					},
-					{
-						"i": 5,
-						"radius_m": 84.86,
-						"at_seconds": 686,
-						"damage": 5.0
-					},
-					{
-						"i": 6,
-						"radius_m": 54.5,
-						"at_seconds": 823,
-						"damage": 7.0
-					},
-					{
-						"i": 7,
-						"radius_m": 35.0,
-						"at_seconds": 960,
-						"damage": 11.0
-					}
-				],
-				"table_keys": {
-					"radius": "radius_m",
-					"time": "at_seconds",
-					"damage": "damage"
-				},
-				"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
-			},
-			"ranked": false,
-			"bots_fill": true,
-			"kill_cap": 0,
-			"loadout": "progressive",
-			"event": true,
-			"modifiers": {
-				"night": {
-					"visibility_pct": 60,
-					"hearing_multiplier": 2.0
-				}
-			},
-			"rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×",
-			"max_players": 100,
-			"minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
-		},
-		{
-			"id": "dugri",
-			"name": "دُغري",
-			"family": "event",
-			"teams": 100,
-			"minutes": 9,
-			"revive": {
-				"type": "self",
-				"after_seconds": 300,
-				"uses": 1
-			},
-			"circles": {
-				"count": 8,
-				"final_circle": true,
-				"first_radius_ratio_of_half": 0.75,
-				"first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
-				"first_radius_m": 776.25,
-				"final_radius_m": 35.0,
-				"total_seconds": 480,
-				"seconds_per_stage": 69,
-				"damage_min": 1.0,
-				"damage_max": 11.0,
-				"damage_unit": "hp_per_second",
-				"shrink_ratio": 0.6423,
-				"table": [
-					{
-						"i": 0,
-						"radius_m": 776.25,
-						"at_seconds": 0,
-						"damage": 1.0
-					},
-					{
-						"i": 1,
-						"radius_m": 498.59,
-						"at_seconds": 69,
-						"damage": 1.0
-					},
-					{
-						"i": 2,
-						"radius_m": 320.24,
-						"at_seconds": 137,
-						"damage": 1.0
-					},
-					{
-						"i": 3,
-						"radius_m": 205.69,
-						"at_seconds": 206,
-						"damage": 2.0
-					},
-					{
-						"i": 4,
-						"radius_m": 132.12,
-						"at_seconds": 274,
-						"damage": 3.0
-					},
-					{
-						"i": 5,
-						"radius_m": 84.86,
-						"at_seconds": 343,
-						"damage": 5.0
-					},
-					{
-						"i": 6,
-						"radius_m": 54.5,
-						"at_seconds": 411,
-						"damage": 7.0
-					},
-					{
-						"i": 7,
-						"radius_m": 35.0,
-						"at_seconds": 480,
-						"damage": 11.0
-					}
-				],
-				"table_keys": {
-					"radius": "radius_m",
-					"time": "at_seconds",
-					"damage": "damage"
-				},
-				"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF",
-				"speed_note": "الزون كله ٨ دقايق — السرعة من الجدول مش مضاعف في الكود"
-			},
-			"ranked": false,
-			"bots_fill": true,
-			"kill_cap": 0,
-			"loadout": "progressive",
-			"event": true,
-			"modifiers": {
-				"loot_bonus_pct": 50
-			},
-			"rule_six_words": "٩ دقايق ودوائر بضعف السرعة",
-			"max_players": 100,
-			"minutes_note": "٩ دقايق × سرعة دوائر ٢ = ٨ دقايق زون فعلية"
-		}
-	],
-	"families": [
-		{
-			"id": "normal",
-			"name": "عادي",
-			"formats": [
-				"solo",
-				"duo",
-				"squad"
-			],
-			"desc": "من غير رتبة — للتعلم واللعب مع أصحاب"
-		},
-		{
-			"id": "ranked",
-			"name": "مصنّف",
-			"formats": [
-				"solo",
-				"duo",
-				"squad"
-			],
-			"desc": "الرقم اللي بيتحسب",
-			"overrides": {
-				"ranked": true,
-				"bots_fill": false,
-				"kill_cap": 5,
-				"circles": {
-					"count": 8,
-					"final_circle": true,
-					"first_radius_ratio_of_half": 0.65,
-					"first_radius_formula": "world_half_m × 0.65 = ٦٧٢٫٧٥",
-					"first_radius_m": 672.75,
-					"final_radius_m": 35.0,
-					"total_seconds": 960,
-					"seconds_per_stage": 137,
-					"damage_min": 1.0,
-					"damage_max": 11.0,
-					"damage_unit": "hp_per_second",
-					"shrink_ratio": 0.6555,
-					"table": [
-						{
-							"i": 0,
-							"radius_m": 672.75,
-							"at_seconds": 0,
-							"damage": 1.0
-						},
-						{
-							"i": 1,
-							"radius_m": 440.99,
-							"at_seconds": 137,
-							"damage": 1.0
-						},
-						{
-							"i": 2,
-							"radius_m": 289.07,
-							"at_seconds": 274,
-							"damage": 1.0
-						},
-						{
-							"i": 3,
-							"radius_m": 189.48,
-							"at_seconds": 411,
-							"damage": 2.0
-						},
-						{
-							"i": 4,
-							"radius_m": 124.21,
-							"at_seconds": 549,
-							"damage": 3.0
-						},
-						{
-							"i": 5,
-							"radius_m": 81.42,
-							"at_seconds": 686,
-							"damage": 5.0
-						},
-						{
-							"i": 6,
-							"radius_m": 53.37,
-							"at_seconds": 823,
-							"damage": 7.0
-						},
-						{
-							"i": 7,
-							"radius_m": 35.0,
-							"at_seconds": 960,
-							"damage": 11.0
-						}
-					],
-					"table_keys": {
-						"radius": "radius_m",
-						"time": "at_seconds",
-						"damage": "damage"
-					},
-					"source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
-				},
-				"entry_after_matches": 10,
-				"circles_note": "المصنّف أضيق: أول دائرة ٦٧٢٫٧٥ (٠٫٦٥ × HALF) بدل ٧٧٦٫٢٥"
-			}
-		},
-		{
-			"id": "arena",
-			"name": "ساحة",
-			"formats": [
-				"arena"
-			],
-			"desc": "٨ دقايق وقتال صافي"
-		},
-		{
-			"id": "event",
-			"name": "حدث",
-			"formats": [
-				"ash",
-				"soiree",
-				"dugri"
-			],
-			"desc": "نمط الأسبوع",
-			"rotation_source": "res://data/zone_season.json",
-			"rotation": {
-				"source": "res://data/zone_season.json",
-				"week_field": "week",
-				"week_field_alt": "season.week",
-				"format_field": "event_format",
-				"fallback_order": [
-					"ash",
-					"soiree",
-					"dugri"
-				],
-				"note": "ملف الموسم ملك وكيل الأحداث. لو مفيش event_format، الدوران يمشي على ترتيب fallback_order بأسبوع الموسم."
-			}
-		}
-	],
-	"ranked_unlock_matches": 10,
-	"ladder": [
-		{
-			"id": "trainee",
-			"name": "تلميذ",
-			"rp": 0,
-			"entry_cost": 0
-		},
-		{
-			"id": "sanayei",
-			"name": "صنايعي",
-			"rp": 400,
-			"entry_cost": 0
-		},
-		{
-			"id": "usta",
-			"name": "أسطى",
-			"rp": 900,
-			"entry_cost": 10
-		},
-		{
-			"id": "moallem",
-			"name": "معلّم",
-			"rp": 1600,
-			"entry_cost": 20
-		},
-		{
-			"id": "pasha",
-			"name": "باشا",
-			"rp": 2500,
-			"entry_cost": 30
-		},
-		{
-			"id": "pasha_awwal",
-			"name": "باشا أول",
-			"rp": 3600,
-			"entry_cost": 40
-		},
-		{
-			"id": "legend",
-			"name": "أسطورة الحتة",
-			"rp": 5000,
-			"entry_cost": 60
-		}
-	],
-	"_superseded_tiers": {
-		"_why": "نسخة قديمة من ladder — الكود بيقرا ladder بس. القيم محفوظة زي ما هي (قاعدة: مفيش حذف).",
-		"rows": [
-			{
-				"id": "trainee",
-				"name": "تلميذ",
-				"rp": 0,
-				"entry_cost": 0
-			},
-			{
-				"id": "sanayei",
-				"name": "صنايعي",
-				"rp": 400,
-				"entry_cost": 0
-			},
-			{
-				"id": "usta",
-				"name": "أسطى",
-				"rp": 900,
-				"entry_cost": 10
-			},
-			{
-				"id": "moallem",
-				"name": "معلّم",
-				"rp": 1600,
-				"entry_cost": 20
-			},
-			{
-				"id": "pasha",
-				"name": "باشا",
-				"rp": 2500,
-				"entry_cost": 30
-			},
-			{
-				"id": "pasha_awwal",
-				"name": "باشا أول",
-				"rp": 3600,
-				"entry_cost": 40
-			},
-			{
-				"id": "legend",
-				"name": "أسطورة الحتة",
-				"rp": 5000,
-				"entry_cost": 60
-			}
-		]
-	},
-	"season_split": {
-		"weeks": 8,
-		"split_weeks": 4,
-		"soft_reset_tiers_down": 1,
-		"finale_days": 1
-	},
-	"lobby_cards": {
-		"source": "zone_modes.json",
-		"rule": "كل كارت في اللوبي بيقرا من families[] — مفيش نص ولا رقم مكتوب في الكود",
-		"cards": [
-			{
-				"family": "normal",
-				"title_key": "name",
-				"formats_key": "formats"
-			},
-			{
-				"family": "ranked",
-				"title_key": "name",
-				"formats_key": "formats"
-			},
-			{
-				"family": "arena",
-				"title_key": "name",
-				"formats_key": "formats"
-			},
-			{
-				"family": "event",
-				"title_key": "name",
-				"formats_key": "formats"
-			}
-		],
-		"number_fields": [
-			"players",
-			"minutes",
-			"rule_six_words"
-		]
-	},
-	"legacy_lobby_names": {
-		"status": "archive_only",
-		"reason": "أسماء اخترعها الاستوديو في كود اللوبي، ومهند مش طالبها، وأحداث الموسم عندها أسماء من ملف القصة — فمفيش مصدرين للأسماء.",
-		"names": [
-			"حرب الشوارع",
-			"صندوق الليل",
-			"سباق الرمل"
-		],
-		"display": false
-	},
-	"players_source": "main.gd:40 bot_count (runtime) — لا يوجد رقم لاعبين في هذا الملف",
-	"legacy": [
-		{
-			"key": "population",
-			"removed_at": "٢٩ ديسمبر ٢٠٢٦، ١:١٥ ص",
-			"was": {
-				"max_players": 100,
-				"bots": 12,
-				"humans": 1,
-				"players_real": 13
-			},
-			"why": "رقم البوتات (١٢) كان مخترع؛ الصح في الكود main.gd:40 bot_count = 29. والبلوك كان بيانات ميتة: lobby_flat.gd مش بيتحمّل، ودوال mode_rules اللي بتقراه صفر نداء.",
-			"instead": "players_source + max_players"
-		},
-		{
-			"key": "match_rules.json",
-			"removed_at": "٢٩ ديسمبر ٢٠٢٦ (كوميت 51500c4)",
-			"why": "كان مصدر تاني لمقاس الخريطة — اتنقل لـbackups/retired/ عشان يفضل مصدر واحد.",
-			"instead": "map.world_size_m في zone_modes.json"
-		},
-		{
-			"key": "shrink_playable_area",
-			"status": "rejected",
-			"why": "عشان ٣٠ لاعب يوصلوا كثافة ليفيك كان لازم الملعب ينزل لـ٢٫٣١ كم² — يقطع ٤٢٪ من خريطة فيها ١٬٥٦٦ بيت مبني ومقاس. القرار: تصغير أول دائرة بدل تصغير الخريطة."
-		}
-	],
-	"players_target": {
-		"value": 52,
-		"status": "هدف تصميمي — مش قيمة شغالة",
-		"why": "Livik: ٤ كم² · ٥٢ لاعب · ~١٥ دقيقة (PUBG Mobile FAQ 287)",
-		"gate": "مش بيترفع قبل قياس أداء على جهاز حقيقي؛ القياس الحالي على سيرفر سوفتوير-رندر",
-		"runtime_source": "main.gd:40 bot_count"
-	},
-	"circles_vs_match_rule": "مدة الزون ≤ مدة الماتش دايمًا. العادي/المصنّف ١٦ دقيقة زون · الشلّة ١٨ · دُغري ٩ بسرعة ٢×",
-	"density_reference": {
-		"density_target_basis": "match_players",
-		"match_players_note": "مقاس من لوج اللعبة: PLAYERS match_players=32 (٢٩ ديسمبر ٢٠٢٦، ٣:٢٨ ص). القيمة الشغالة من main.gd bot_count — والرقم هنا يتبعها. · الرقم نفسه بقى في الجذر (match_players) — مصدر واحد، والمكان ده بيشاور عليه.",
-		"players_cap": 100,
-		"players_cap_note": "سقف تقني (net.gd MAX_PLAYERS) — مش أساس أي حساب كثافة",
-		"players_target": 52,
-		"per_playable_km2_at_match": 8.2,
-		"per_world_km2_at_match": 7.5,
-		"livik_per_km2": 13.0,
-		"ratio_vs_livik": 0.63,
-		"per_playable_km2_at_target": 13.3,
-		"conclusion": "٣٠ لاعب على ٣٫٩٢ كم² = ٧٫٧/كم² في الملعب كله، وجوّه أول دائرة (١٫٨٩ كم²) = ١٥٫٩/كم² — أعلى من ليفيك (١٣٫٠) من أول ثانية.",
-		"playable_km2_needed_to_match_livik_at_30": 2.31,
-		"note": "الأرقام مرجعية للتصميم — مش قيم شغالة.",
-		"per_km2_inside_first_circle": 16.9,
-		"first_circle_area_km2": 1.89,
-		"first_circle_radius_m": 776.25
-	},
-	"physics": {
-		"gravity": 22.0,
-		"jump_velocity": 7.0,
-		"note": "جاذبية ٢٢ مقررة ٢٩ ديسمبر: ذروة ١٫١١٤ م وزمن طيران ٠٫٦٣٦ ث"
-	},
-	"net": {
-		"enet_port": 24545,
-		"layer_port": 7777,
-		"note": "مسارين نقل: ENet عبر المنيو، وطبقة net/ لوضع online"
-	},
-	"progression": {
-		"note": "الرقم الفعلي في zone_season.xp_per_level عبر scripts/xp_rules.gd — المفتاح القديم مش مقروء",
-		"xp_per_level_legacy_unused": 500
-	}
+ "version": 2,
+ "note": "كل رقم نمط في اللعبة عايش هنا. الكود مابيعرفش رقم واحد من نفسه. النسخة ٢٫٢ — ٢٩ ديسمبر ٢٠٢٦.",
+ "map": {
+  "size_m": 2070,
+  "safe_radius_m": 985,
+  "volcano": {
+   "name": "فوهة",
+   "x": 0,
+   "z": 0
+  },
+  "regions": [
+   "البلدة المصرية",
+   "الرملة المفتوحة",
+   "الأرض الصخرية",
+   "حزام الشجر",
+   "حافة الترعة"
+  ],
+  "world_size_m": 2070,
+  "world_half_m": 1035,
+  "playable_half_m": 990,
+  "terrain_patch_half": 250,
+  "naming_note": "world_half_m = world_size_m ÷ ٢ = ١٠٣٥ (زي HALF في scripts/world.gd). playable_half_m = ٩٩٠، منها المساحة ٣٫٩٢ كم². safe_radius_m = ٩٨٥ (حد اللعب الفعلي).",
+  "first_circle_rule": "أول دائرة = ٠٫٧٥ × HALF = ٧٧٦٫٢٥ م (الأب قال ٧٨٠ تقريبًا) = ١٫٨٩ كم² = ٤٨٪ من الملعب",
+  "livik_reference": {
+   "area_km2": 4,
+   "players": 52,
+   "minutes": 15,
+   "source": "PUBG Mobile FAQ 287 — ليفيك أُضيف ٧ يوليو ٢٠٢٠"
+  },
+  "area_world_km2": 4.28,
+  "area_playable_km2": 3.92,
+  "area_note": "مساحتين مقصودتين: world = ٢٠٧٠² = ٤٫٢٨ كم² (زي HALF في world.gd) · playable = ١٩٨٠² = ٣٫٩٢ كم² (نص ٩٩٠). الكثافة بتتحسب على playable.",
+  "world_size_source": "zone_modes.json هو المصدر الوحيد — match_rules.json اتشال (backups/retired/match_rules.json، كوميت 51500c4)",
+  "world_size_note": "القيمة هنا هي المرجع. مفيش ملف تاني بيحدد مقاس الخريطة."
+ },
+ "players_cap": 100,
+ "match_players": 100,
+ "players_cap_evidence": "قرار مهند 31-12: السقف 100. المصدر الوحيد players_cap في نفس الملف؛ scripts/net.gd (_read_cap) بيقراه ومفيش رقم في الكود. القياس المطلوب على 100 لاعب لسه ما اتعملش على الكود الحالي.",
+ "density_note": "١٠٠ لاعب ÷ ٣٫٩٢ كم² = ٢٥٫٥ لاعب/كم²",
+ "default_family": "normal",
+ "default_format": "solo",
+ "ranked_entry_matches": 10,
+ "rank_points": {
+  "win": 60,
+  "top10": 25,
+  "per_kill": 12,
+  "kill_cap": 5,
+  "top_n": 10,
+  "max_per_match": 120,
+  "max_per_match_note": "كسب ٦٠ + ٥ قتلات × ١٢ = ١٢٠. أي رقم أكبر من ده في شاشة النتائج مش من البيانات."
+ },
+ "season": {
+  "number": 1,
+  "weeks": 8,
+  "split_weeks": 4,
+  "soft_reset_tiers_down": 1,
+  "finale_days": 1,
+  "season_file": "res://data/zone_season.json"
+ },
+ "circles_superseded_spec_v2": {
+  "count": 6,
+  "first_radius_m": 650,
+  "damage_min": 1,
+  "damage_max": 20,
+  "note": "تصميم النسخة ٢ — اتنقل هنا بعد قرار مدير اللعبة. مش متشال، ومش مستخدم."
+ },
+ "formats": [
+  {
+   "id": "solo",
+   "name": "لوحدك",
+   "family": "normal",
+   "teams": 100,
+   "minutes": 16,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_ratio_of_half": 0.75,
+    "first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
+    "first_radius_m": 776.25,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 11.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6423,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 776.25,
+      "at_seconds": 0,
+      "damage": 1.0
+     },
+     {
+      "i": 1,
+      "radius_m": 498.59,
+      "at_seconds": 137,
+      "damage": 1.0
+     },
+     {
+      "i": 2,
+      "radius_m": 320.24,
+      "at_seconds": 274,
+      "damage": 1.0
+     },
+     {
+      "i": 3,
+      "radius_m": 205.69,
+      "at_seconds": 411,
+      "damage": 2.0
+     },
+     {
+      "i": 4,
+      "radius_m": 132.12,
+      "at_seconds": 549,
+      "damage": 3.0
+     },
+     {
+      "i": 5,
+      "radius_m": 84.86,
+      "at_seconds": 686,
+      "damage": 5.0
+     },
+     {
+      "i": 6,
+      "radius_m": 54.5,
+      "at_seconds": 823,
+      "damage": 7.0
+     },
+     {
+      "i": 7,
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage": 11.0
+     }
+    ],
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage"
+    },
+    "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "rule_six_words": "إحياء ذاتي واحد بعد ٥ دقايق",
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
+  },
+  {
+   "id": "duo",
+   "name": "الاتنين",
+   "family": "normal",
+   "teams": 50,
+   "minutes": 16,
+   "revive": {
+    "type": "teammate",
+    "after_seconds": 4,
+    "uses": 0
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_ratio_of_half": 0.75,
+    "first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
+    "first_radius_m": 776.25,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 11.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6423,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 776.25,
+      "at_seconds": 0,
+      "damage": 1.0
+     },
+     {
+      "i": 1,
+      "radius_m": 498.59,
+      "at_seconds": 137,
+      "damage": 1.0
+     },
+     {
+      "i": 2,
+      "radius_m": 320.24,
+      "at_seconds": 274,
+      "damage": 1.0
+     },
+     {
+      "i": 3,
+      "radius_m": 205.69,
+      "at_seconds": 411,
+      "damage": 2.0
+     },
+     {
+      "i": 4,
+      "radius_m": 132.12,
+      "at_seconds": 549,
+      "damage": 3.0
+     },
+     {
+      "i": 5,
+      "radius_m": 84.86,
+      "at_seconds": 686,
+      "damage": 5.0
+     },
+     {
+      "i": 6,
+      "radius_m": 54.5,
+      "at_seconds": 823,
+      "damage": 7.0
+     },
+     {
+      "i": 7,
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage": 11.0
+     }
+    ],
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage"
+    },
+    "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "rule_six_words": "إنعاش ٤ ثواني والمنعِش مش بيضرب",
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
+  },
+  {
+   "id": "squad",
+   "name": "الشلّة",
+   "family": "normal",
+   "teams": 25,
+   "minutes": 18,
+   "revive": {
+    "type": "kiosk",
+    "after_seconds": 0,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_ratio_of_half": 0.75,
+    "first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
+    "first_radius_m": 776.25,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 11.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6423,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 776.25,
+      "at_seconds": 0,
+      "damage": 1.0
+     },
+     {
+      "i": 1,
+      "radius_m": 498.59,
+      "at_seconds": 137,
+      "damage": 1.0
+     },
+     {
+      "i": 2,
+      "radius_m": 320.24,
+      "at_seconds": 274,
+      "damage": 1.0
+     },
+     {
+      "i": 3,
+      "radius_m": 205.69,
+      "at_seconds": 411,
+      "damage": 2.0
+     },
+     {
+      "i": 4,
+      "radius_m": 132.12,
+      "at_seconds": 549,
+      "damage": 3.0
+     },
+     {
+      "i": 5,
+      "radius_m": 84.86,
+      "at_seconds": 686,
+      "damage": 5.0
+     },
+     {
+      "i": 6,
+      "radius_m": 54.5,
+      "at_seconds": 823,
+      "damage": 7.0
+     },
+     {
+      "i": 7,
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage": 11.0
+     }
+    ],
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage"
+    },
+    "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "rule_six_words": "كشك: إرجاع واحد لكل فريق",
+   "max_players": 100,
+   "minutes_note": "اترفعت من 16 لـ18 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
+  },
+  {
+   "id": "arena",
+   "name": "ساحة",
+   "family": "arena",
+   "teams": 2,
+   "minutes": 8,
+   "kill_target": 40,
+   "respawn_seconds": 3,
+   "circles": {
+    "count": 0
+   },
+   "region": "البلدة المصرية",
+   "ranked": false,
+   "bots_fill": false,
+   "loadout": "fixed",
+   "rule_six_words": "٤٠ قتلة أو ٨ دقايق",
+   "max_players": 16,
+   "fixed_players": 16,
+   "fixed_players_source": "٨ ضد ٨ — مقاس ببجي الرسمي في TDM (pubg.com/en/game-info/arcade/tdm)",
+   "_name_superseded": "الحوش"
+  },
+  {
+   "id": "ash",
+   "name": "تحت الرماد",
+   "family": "event",
+   "teams": 100,
+   "minutes": 16,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_ratio_of_half": 0.75,
+    "first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
+    "first_radius_m": 776.25,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 11.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6423,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 776.25,
+      "at_seconds": 0,
+      "damage": 1.0
+     },
+     {
+      "i": 1,
+      "radius_m": 498.59,
+      "at_seconds": 137,
+      "damage": 1.0
+     },
+     {
+      "i": 2,
+      "radius_m": 320.24,
+      "at_seconds": 274,
+      "damage": 1.0
+     },
+     {
+      "i": 3,
+      "radius_m": 205.69,
+      "at_seconds": 411,
+      "damage": 2.0
+     },
+     {
+      "i": 4,
+      "radius_m": 132.12,
+      "at_seconds": 549,
+      "damage": 3.0
+     },
+     {
+      "i": 5,
+      "radius_m": 84.86,
+      "at_seconds": 686,
+      "damage": 5.0
+     },
+     {
+      "i": 6,
+      "radius_m": 54.5,
+      "at_seconds": 823,
+      "damage": 7.0
+     },
+     {
+      "i": 7,
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage": 11.0
+     }
+    ],
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage"
+    },
+    "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "event": true,
+   "modifiers": {
+    "lava": {
+     "origin": "فوهة",
+     "every_seconds": 60,
+     "grow_m": 45
+    }
+   },
+   "rule_six_words": "لافا بتقفل الأرض كل دقيقة",
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
+  },
+  {
+   "id": "soiree",
+   "name": "السهرة",
+   "family": "event",
+   "teams": 100,
+   "minutes": 16,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_ratio_of_half": 0.75,
+    "first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
+    "first_radius_m": 776.25,
+    "final_radius_m": 35.0,
+    "total_seconds": 960,
+    "seconds_per_stage": 137,
+    "damage_min": 1.0,
+    "damage_max": 11.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6423,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 776.25,
+      "at_seconds": 0,
+      "damage": 1.0
+     },
+     {
+      "i": 1,
+      "radius_m": 498.59,
+      "at_seconds": 137,
+      "damage": 1.0
+     },
+     {
+      "i": 2,
+      "radius_m": 320.24,
+      "at_seconds": 274,
+      "damage": 1.0
+     },
+     {
+      "i": 3,
+      "radius_m": 205.69,
+      "at_seconds": 411,
+      "damage": 2.0
+     },
+     {
+      "i": 4,
+      "radius_m": 132.12,
+      "at_seconds": 549,
+      "damage": 3.0
+     },
+     {
+      "i": 5,
+      "radius_m": 84.86,
+      "at_seconds": 686,
+      "damage": 5.0
+     },
+     {
+      "i": 6,
+      "radius_m": 54.5,
+      "at_seconds": 823,
+      "damage": 7.0
+     },
+     {
+      "i": 7,
+      "radius_m": 35.0,
+      "at_seconds": 960,
+      "damage": 11.0
+     }
+    ],
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage"
+    },
+    "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "event": true,
+   "modifiers": {
+    "night": {
+     "visibility_pct": 60,
+     "hearing_multiplier": 2.0
+    }
+   },
+   "rule_six_words": "ليل: الرؤية ٦٠٪ والسمع ٢×",
+   "max_players": 100,
+   "minutes_note": "اترفعت من 14 لـ16 عشان الزون ١٦ دقيقة — الزون مايعديش الماتش"
+  },
+  {
+   "id": "dugri",
+   "name": "دُغري",
+   "family": "event",
+   "teams": 100,
+   "minutes": 9,
+   "revive": {
+    "type": "self",
+    "after_seconds": 300,
+    "uses": 1
+   },
+   "circles": {
+    "count": 8,
+    "final_circle": true,
+    "first_radius_ratio_of_half": 0.75,
+    "first_radius_formula": "world_half_m × 0.75 = ١٠٣٥ × ٠٫٧٥ = ٧٧٦٫٢٥",
+    "first_radius_m": 776.25,
+    "final_radius_m": 35.0,
+    "total_seconds": 480,
+    "seconds_per_stage": 69,
+    "damage_min": 1.0,
+    "damage_max": 11.0,
+    "damage_unit": "hp_per_second",
+    "shrink_ratio": 0.6423,
+    "table": [
+     {
+      "i": 0,
+      "radius_m": 776.25,
+      "at_seconds": 0,
+      "damage": 1.0
+     },
+     {
+      "i": 1,
+      "radius_m": 498.59,
+      "at_seconds": 69,
+      "damage": 1.0
+     },
+     {
+      "i": 2,
+      "radius_m": 320.24,
+      "at_seconds": 137,
+      "damage": 1.0
+     },
+     {
+      "i": 3,
+      "radius_m": 205.69,
+      "at_seconds": 206,
+      "damage": 2.0
+     },
+     {
+      "i": 4,
+      "radius_m": 132.12,
+      "at_seconds": 274,
+      "damage": 3.0
+     },
+     {
+      "i": 5,
+      "radius_m": 84.86,
+      "at_seconds": 343,
+      "damage": 5.0
+     },
+     {
+      "i": 6,
+      "radius_m": 54.5,
+      "at_seconds": 411,
+      "damage": 7.0
+     },
+     {
+      "i": 7,
+      "radius_m": 35.0,
+      "at_seconds": 480,
+      "damage": 11.0
+     }
+    ],
+    "table_keys": {
+     "radius": "radius_m",
+     "time": "at_seconds",
+     "damage": "damage"
+    },
+    "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF",
+    "speed_note": "الزون كله ٨ دقايق — السرعة من الجدول مش مضاعف في الكود"
+   },
+   "ranked": false,
+   "bots_fill": true,
+   "kill_cap": 0,
+   "loadout": "progressive",
+   "event": true,
+   "modifiers": {
+    "loot_bonus_pct": 50
+   },
+   "rule_six_words": "٩ دقايق ودوائر بضعف السرعة",
+   "max_players": 100,
+   "minutes_note": "٩ دقايق × سرعة دوائر ٢ = ٨ دقايق زون فعلية"
+  }
+ ],
+ "families": [
+  {
+   "id": "normal",
+   "name": "عادي",
+   "formats": [
+    "solo",
+    "duo",
+    "squad"
+   ],
+   "desc": "من غير رتبة — للتعلم واللعب مع أصحاب"
+  },
+  {
+   "id": "ranked",
+   "name": "مصنّف",
+   "formats": [
+    "solo",
+    "duo",
+    "squad"
+   ],
+   "desc": "الرقم اللي بيتحسب",
+   "overrides": {
+    "ranked": true,
+    "bots_fill": false,
+    "kill_cap": 5,
+    "circles": {
+     "count": 8,
+     "final_circle": true,
+     "first_radius_ratio_of_half": 0.65,
+     "first_radius_formula": "world_half_m × 0.65 = ٦٧٢٫٧٥",
+     "first_radius_m": 672.75,
+     "final_radius_m": 35.0,
+     "total_seconds": 960,
+     "seconds_per_stage": 137,
+     "damage_min": 1.0,
+     "damage_max": 11.0,
+     "damage_unit": "hp_per_second",
+     "shrink_ratio": 0.6555,
+     "table": [
+      {
+       "i": 0,
+       "radius_m": 672.75,
+       "at_seconds": 0,
+       "damage": 1.0
+      },
+      {
+       "i": 1,
+       "radius_m": 440.99,
+       "at_seconds": 137,
+       "damage": 1.0
+      },
+      {
+       "i": 2,
+       "radius_m": 289.07,
+       "at_seconds": 274,
+       "damage": 1.0
+      },
+      {
+       "i": 3,
+       "radius_m": 189.48,
+       "at_seconds": 411,
+       "damage": 2.0
+      },
+      {
+       "i": 4,
+       "radius_m": 124.21,
+       "at_seconds": 549,
+       "damage": 3.0
+      },
+      {
+       "i": 5,
+       "radius_m": 81.42,
+       "at_seconds": 686,
+       "damage": 5.0
+      },
+      {
+       "i": 6,
+       "radius_m": 53.37,
+       "at_seconds": 823,
+       "damage": 7.0
+      },
+      {
+       "i": 7,
+       "radius_m": 35.0,
+       "at_seconds": 960,
+       "damage": 11.0
+      }
+     ],
+     "table_keys": {
+      "radius": "radius_m",
+      "time": "at_seconds",
+      "damage": "damage"
+     },
+     "source": "قرار الأب ٢٩ ديسمبر ٢:٣٤ ص: أول دائرة ٠٫٧٥ × HALF"
+    },
+    "entry_after_matches": 10,
+    "circles_note": "المصنّف أضيق: أول دائرة ٦٧٢٫٧٥ (٠٫٦٥ × HALF) بدل ٧٧٦٫٢٥"
+   }
+  },
+  {
+   "id": "arena",
+   "name": "ساحة",
+   "formats": [
+    "arena"
+   ],
+   "desc": "٨ دقايق وقتال صافي"
+  },
+  {
+   "id": "event",
+   "name": "حدث",
+   "formats": [
+    "ash",
+    "soiree",
+    "dugri"
+   ],
+   "desc": "نمط الأسبوع",
+   "rotation_source": "res://data/zone_season.json",
+   "rotation": {
+    "source": "res://data/zone_season.json",
+    "week_field": "week",
+    "week_field_alt": "season.week",
+    "format_field": "event_format",
+    "fallback_order": [
+     "ash",
+     "soiree",
+     "dugri"
+    ],
+    "note": "ملف الموسم ملك وكيل الأحداث. لو مفيش event_format، الدوران يمشي على ترتيب fallback_order بأسبوع الموسم."
+   }
+  }
+ ],
+ "ranked_unlock_matches": 10,
+ "ladder": [
+  {
+   "id": "trainee",
+   "name": "تلميذ",
+   "rp": 0,
+   "entry_cost": 0
+  },
+  {
+   "id": "sanayei",
+   "name": "صنايعي",
+   "rp": 400,
+   "entry_cost": 0
+  },
+  {
+   "id": "usta",
+   "name": "أسطى",
+   "rp": 900,
+   "entry_cost": 10
+  },
+  {
+   "id": "moallem",
+   "name": "معلّم",
+   "rp": 1600,
+   "entry_cost": 20
+  },
+  {
+   "id": "pasha",
+   "name": "باشا",
+   "rp": 2500,
+   "entry_cost": 30
+  },
+  {
+   "id": "pasha_awwal",
+   "name": "باشا أول",
+   "rp": 3600,
+   "entry_cost": 40
+  },
+  {
+   "id": "legend",
+   "name": "أسطورة الحتة",
+   "rp": 5000,
+   "entry_cost": 60
+  }
+ ],
+ "_superseded_tiers": {
+  "_why": "نسخة قديمة من ladder — الكود بيقرا ladder بس. القيم محفوظة زي ما هي (قاعدة: مفيش حذف).",
+  "rows": [
+   {
+    "id": "trainee",
+    "name": "تلميذ",
+    "rp": 0,
+    "entry_cost": 0
+   },
+   {
+    "id": "sanayei",
+    "name": "صنايعي",
+    "rp": 400,
+    "entry_cost": 0
+   },
+   {
+    "id": "usta",
+    "name": "أسطى",
+    "rp": 900,
+    "entry_cost": 10
+   },
+   {
+    "id": "moallem",
+    "name": "معلّم",
+    "rp": 1600,
+    "entry_cost": 20
+   },
+   {
+    "id": "pasha",
+    "name": "باشا",
+    "rp": 2500,
+    "entry_cost": 30
+   },
+   {
+    "id": "pasha_awwal",
+    "name": "باشا أول",
+    "rp": 3600,
+    "entry_cost": 40
+   },
+   {
+    "id": "legend",
+    "name": "أسطورة الحتة",
+    "rp": 5000,
+    "entry_cost": 60
+   }
+  ]
+ },
+ "season_split": {
+  "weeks": 8,
+  "split_weeks": 4,
+  "soft_reset_tiers_down": 1,
+  "finale_days": 1
+ },
+ "lobby_cards": {
+  "source": "zone_modes.json",
+  "rule": "كل كارت في اللوبي بيقرا من families[] — مفيش نص ولا رقم مكتوب في الكود",
+  "cards": [
+   {
+    "family": "normal",
+    "title_key": "name",
+    "formats_key": "formats"
+   },
+   {
+    "family": "ranked",
+    "title_key": "name",
+    "formats_key": "formats"
+   },
+   {
+    "family": "arena",
+    "title_key": "name",
+    "formats_key": "formats"
+   },
+   {
+    "family": "event",
+    "title_key": "name",
+    "formats_key": "formats"
+   }
+  ],
+  "number_fields": [
+   "players",
+   "minutes",
+   "rule_six_words"
+  ]
+ },
+ "legacy_lobby_names": {
+  "status": "archive_only",
+  "reason": "أسماء اخترعها الاستوديو في كود اللوبي، ومهند مش طالبها، وأحداث الموسم عندها أسماء من ملف القصة — فمفيش مصدرين للأسماء.",
+  "names": [
+   "حرب الشوارع",
+   "صندوق الليل",
+   "سباق الرمل"
+  ],
+  "display": false
+ },
+ "players_source": "main.gd:40 bot_count (runtime) — لا يوجد رقم لاعبين في هذا الملف",
+ "legacy": [
+  {
+   "key": "population",
+   "removed_at": "٢٩ ديسمبر ٢٠٢٦، ١:١٥ ص",
+   "was": {
+    "max_players": 100,
+    "bots": 12,
+    "humans": 1,
+    "players_real": 13
+   },
+   "why": "رقم البوتات (١٢) كان مخترع؛ الصح في الكود main.gd:40 bot_count = 29. والبلوك كان بيانات ميتة: lobby_flat.gd مش بيتحمّل، ودوال mode_rules اللي بتقراه صفر نداء.",
+   "instead": "players_source + max_players"
+  },
+  {
+   "key": "match_rules.json",
+   "removed_at": "٢٩ ديسمبر ٢٠٢٦ (كوميت 51500c4)",
+   "why": "كان مصدر تاني لمقاس الخريطة — اتنقل لـbackups/retired/ عشان يفضل مصدر واحد.",
+   "instead": "map.world_size_m في zone_modes.json"
+  },
+  {
+   "key": "shrink_playable_area",
+   "status": "rejected",
+   "why": "عشان ٣٠ لاعب يوصلوا كثافة ليفيك كان لازم الملعب ينزل لـ٢٫٣١ كم² — يقطع ٤٢٪ من خريطة فيها ١٬٥٦٦ بيت مبني ومقاس. القرار: تصغير أول دائرة بدل تصغير الخريطة."
+  }
+ ],
+ "players_target": {
+  "value": 52,
+  "status": "هدف تصميمي — مش قيمة شغالة",
+  "why": "Livik: ٤ كم² · ٥٢ لاعب · ~١٥ دقيقة (PUBG Mobile FAQ 287)",
+  "gate": "مش بيترفع قبل قياس أداء على جهاز حقيقي؛ القياس الحالي على سيرفر سوفتوير-رندر",
+  "runtime_source": "main.gd:40 bot_count"
+ },
+ "circles_vs_match_rule": "مدة الزون ≤ مدة الماتش دايمًا. العادي/المصنّف ١٦ دقيقة زون · الشلّة ١٨ · دُغري ٩ بسرعة ٢×",
+ "density_reference": {
+  "density_target_basis": "match_players",
+  "match_players_note": "مقاس من لوج اللعبة: PLAYERS match_players=32 (٢٩ ديسمبر ٢٠٢٦، ٣:٢٨ ص). القيمة الشغالة من main.gd bot_count — والرقم هنا يتبعها. · الرقم نفسه بقى في الجذر (match_players) — مصدر واحد، والمكان ده بيشاور عليه.",
+  "players_cap": 100,
+  "players_cap_note": "سقف تقني (net.gd MAX_PLAYERS) — مش أساس أي حساب كثافة",
+  "players_target": 52,
+  "per_playable_km2_at_match": 8.2,
+  "per_world_km2_at_match": 7.5,
+  "livik_per_km2": 13.0,
+  "ratio_vs_livik": 0.63,
+  "per_playable_km2_at_target": 13.3,
+  "conclusion": "٣٠ لاعب على ٣٫٩٢ كم² = ٧٫٧/كم² في الملعب كله، وجوّه أول دائرة (١٫٨٩ كم²) = ١٥٫٩/كم² — أعلى من ليفيك (١٣٫٠) من أول ثانية.",
+  "playable_km2_needed_to_match_livik_at_30": 2.31,
+  "note": "الأرقام مرجعية للتصميم — مش قيم شغالة.",
+  "per_km2_inside_first_circle": 16.9,
+  "first_circle_area_km2": 1.89,
+  "first_circle_radius_m": 776.25
+ },
+ "physics": {
+  "gravity": 22.0,
+  "jump_velocity": 7.0,
+  "note": "جاذبية ٢٢ مقررة ٢٩ ديسمبر: ذروة ١٫١١٤ م وزمن طيران ٠٫٦٣٦ ث"
+ },
+ "net": {
+  "enet_port": 24545,
+  "layer_port": 7777,
+  "note": "مسارين نقل: ENet عبر المنيو، وطبقة net/ لوضع online"
+ },
+ "progression": {
+  "note": "الرقم الفعلي في zone_season.xp_per_level عبر scripts/xp_rules.gd — المفتاح القديم مش مقروء",
+  "xp_per_level_legacy_unused": 500
+ }
 }

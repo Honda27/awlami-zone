@@ -16,7 +16,7 @@ dest_files=["res://.godot/imported/paving_01.jpg-6bc8acfe3b8c584a81c2c25b30484a5
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

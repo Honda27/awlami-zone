@@ -20,7 +20,7 @@ dest_files=["res://.godot/imported/compact_polymer_pistol_0.png-e74e40770c976dc7
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

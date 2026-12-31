@@ -16,7 +16,7 @@ dest_files=["res://.godot/imported/tex0.jpg-dfbf337f88b64632570592df99dc4e2e.cte
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

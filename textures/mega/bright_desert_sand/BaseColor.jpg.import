@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/BaseColor.jpg-77362d4a11b97b0079c6920a57bd312
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

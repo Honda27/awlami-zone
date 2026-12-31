@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/rock.png-446db39b502236036de1a38d94cb3166.s3t
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

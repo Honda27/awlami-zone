@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/nor_gl_1k.jpg-791e7f71c68c4b27b2fdd8bd59b7a44
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
