@@ -27,7 +27,23 @@ if ! unzip -l "$APK" 2>/dev/null | grep -qE 'META-INF/[^ ]+\.(RSA|DSA|EC)$'; the
     echo "GATE apksigner_not_found"
   fi
 fi
-adb install -r "$APK" > "$OUT/install.txt" 2>&1 || { echo "DEVICE ok=false crash=install_failed"; exit 1; }
+# ١-١-٢٧ (main): الرن فشل بـinstall_failed وضاعت السبب لأن مخرج adb كان في ملف
+# مش مرفوع. بقى كل مرحلة بتطبع سطر DEVICE_STAGE، ومخرج التركيب بيتطبع في اللوج.
+echo "DEVICE_STAGE=pre_install"
+echo "DEVICE_DEVICES $(adb devices | tail -n +2 | tr '\n' ' ')"
+echo "DEVICE_BOOT completed=$(adb shell getprop sys.boot_completed 2>&1 | tr -d '\r')"
+echo "DEVICE_DF $(adb shell df /data 2>&1 | tail -1 | tr -d '\r')"
+echo "DEVICE_APK bytes=$(stat -c %s "$APK" 2>/dev/null || echo 0) path=$APK"
+if ! adb install -r "$APK" > "$OUT/install.txt" 2>&1; then
+  echo "DEVICE_INSTALL_FAILED_OUTPUT_BEGIN"
+  cat "$OUT/install.txt"
+  echo "DEVICE_INSTALL_FAILED_OUTPUT_END"
+  echo "DEVICE_PKGS $(adb shell pm list packages 2>/dev/null | grep -c awlami)"
+  echo "DEVICE ok=false crash=install_failed"
+  exit 1
+fi
+echo "DEVICE_STAGE=installed $(head -2 "$OUT/install.txt" | tr '\n' ' ')"
+echo "DEVICE_PKGS $(adb shell pm list packages 2>/dev/null | grep awlami | tr '\n' ' ')"
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n "$ACT" > "$OUT/start.txt" 2>&1 || true
 sleep 45
