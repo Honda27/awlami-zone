@@ -86,9 +86,9 @@ func _dump_input() -> void:
 		print("STARTBTN missing")
 		return
 	var r := _btn_start.get_global_rect()
-	print("STARTBTN visible=", int(_btn_start.is_visible_in_tree()), " disabled=", int(_btn_start.disabled),
-		" mouse_filter=", _btn_start.mouse_filter, " rect=", r,
-		" in_tree=", int(_btn_start.is_inside_tree()), " vp=", vp)
+	_log_change("STARTBTN", ("STARTBTN visible=%d disabled=%d mouse_filter=%d rect=%s in_tree=%d vp=%s" % [
+		int(_btn_start.is_visible_in_tree()), int(_btn_start.disabled), _btn_start.mouse_filter, r,
+		int(_btn_start.is_inside_tree()), vp]))
 	var ctr := r.get_center()
 	var stack: Array = []
 	_collect_hits(get_tree().root, ctr, stack)
@@ -98,12 +98,9 @@ func _dump_input() -> void:
 	# ٣٠-١٢ (main): نسبة على أنهي كادر؟ الكادر = 844×390، والشاشة فيها letterbox.
 	# السطر ده بيحوّل بينهم مرة واحدة وبالرقم، عشان أي مقارنة بكسليّة تبقى على نفس الأساس.
 	var _xf := get_viewport().get_final_transform()
-	print("CANVAS vp=", vp, " screen=", DisplayServer.window_get_size(),
-		" scale=", _xf.get_scale(), " origin=", _xf.origin)
-	print("STARTBTN_SCREEN rect=", _xf * r)
-	print("INPUT_TOP at_canvas=", ctr, " at_screen=", _xf * ctr,
-		" hit=", (String(top.get_path()) if top != null else "<none>"),
-		" candidates=", stack.size())
+	_log_change("CANVAS", "CANVAS vp=%s screen=%s scale=%s origin=%s" % [vp, DisplayServer.window_get_size(), _xf.get_scale(), _xf.origin])
+	_log_change("STARTBTN_SCREEN", "STARTBTN_SCREEN rect=%s" % (_xf * r))
+	_log_change("INPUT_TOP", "INPUT_TOP at_canvas=%s at_screen=%s hit=%s candidates=%d" % [ctr, _xf * ctr, (String(top.get_path()) if top != null else "<none>"), stack.size()])
 	for i in range(maxi(0, stack.size() - 6), stack.size()):
 		var c2: Control = stack[i]
 		print("  HITCAND ", c2.get_path(), " filter=", c2.mouse_filter, " z=", c2.z_index, " rect=", c2.get_global_rect())
@@ -1058,6 +1055,16 @@ func _startprobe_tick() -> void:
 		get_tree().quit(0 if _sp_fired else 2)
 
 
+# ٣١-١٢ (main ٥:٤٣): بعض السطور قيمتها بتتذبذب كل فريم (عدّاد بينقص ويزيد) — «عند التغيير»
+# مش كفاية معاها، فبنتطبع كل ١٠ ثواني بالثابت.
+func _log_period(key: String, line: String, sec: int = 10) -> void:
+	var now := Time.get_ticks_msec()
+	if _log_t.has(key) and now - int(_log_t[key]) < sec * 1000:
+		return
+	_log_t[key] = now
+	_log_last[key] = line
+	print(line)
+
 func _box(r: Rect2, col: Color, r2: int = 0) -> void:
 	_ui_direct += 1
 	draw_rect(r, col, true)
@@ -1256,7 +1263,7 @@ func _draw() -> void:
 	_txt(Vector2(fx + 21, fy - 10), "/", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	_txt(Vector2(fx + 33, fy - 10), _c2, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
 	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
-	print("FRIENDS drawn=", _fr, " cap=", _cap, " left=", _c1, " right=", _c2, " text=", _c1, "/", _c2, " cp_left=", _c1.unicode_at(0), " cp_right=", _c2.unicode_at(0), " x_left=", fx, " x_right=", fx + 33)
+	_log_change("FRIENDS_DRAWN", "FRIENDS drawn=%d cap=%d left=%s right=%s text=%s/%s cp_left=%d cp_right=%d x_left=%.1f x_right=%.1f" % [_fr, _cap, _c1, _c2, _c1, _c2, _c1.unicode_at(0), _c2.unicode_at(0), fx, fx + 33])
 	for i in _fr:
 		var _CHAR_STATUS: Array = ["أونلاين", "غير متصل", "في اللعب"]
 		var r := Rect2(fx, fy + float(i) * 62.0, 236, 54)
@@ -1289,7 +1296,7 @@ func _draw() -> void:
 		if not _CHAR_STATUS.has(_st_txt):
 			print("CHAR_STATUS_FAIL id=", _row_name, " status=", _st_txt)
 			_st_txt = "غير متصل"
-		print("CHAR_ROW id=", i + 1, " name=", _row_name, " status=", _st_txt)
+		_log_change("CHAR_ROW_%d" % (i + 1), "CHAR_ROW id=%d name=%s status=%s" % [i + 1, _row_name, _st_txt])
 		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
 		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 54, fy + 44 + float(i) * 62.0, 0, 14), "", _st_txt, 12, _st_col, -1.0)
 		_ui_flush(_ui.size() - 1)
@@ -1312,9 +1319,9 @@ func _draw() -> void:
 				line = "%s · مملوك" % nm
 			_txt(Vector2(430, 128 + si * 62), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 200)
 		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
-	print("FRIENDS_PANEL state=live party=", (_party_id if _party_id != "" else "-"), " members=", _party_members.size(), " buttons=", _friend_btns.size(), " hidden_self=", (1 if _hidden_self else 0), " hidden_friends=", _hidden_count(), " held=", (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0))
+	_log_change("FRIENDS_PANEL", "FRIENDS_PANEL state=live party=%s members=%d buttons=%d hidden_self=%d hidden_friends=%d held=%d" % [(_party_id if _party_id != "" else "-"), _party_members.size(), _friend_btns.size(), (1 if _hidden_self else 0), _hidden_count(), (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0)])
 	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s face_tex=%s" % [Rect2(fx, fy, 236, 54), (_faces[0] != null if _faces.size() > 0 else false)])
-	print("FRIENDS rows=", _fr, " names_src=awlamy|roster faces_src=assets/ui/faces n=", _faces.size())
+	_log_change("FRIENDS_ROWS", "FRIENDS rows=%d names_src=awlamy|roster faces_src=assets/ui/faces n=%d" % [_fr, _faces.size()])
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
 	var mx := w - 258.0
 	_txt(Vector2(mx, 100), "الأوضاع", 18, GOLD)
@@ -1342,7 +1349,7 @@ func _draw() -> void:
 			_:
 				draw_arc(_ic, 7.0, 0, TAU, 24, _icc, 2.5)
 		_mode_icon_n += 1
-	_log_change("MODE_ICONS", "MODE_ICONS drawn=%d of=%d" % [_mode_icon_n, _nm])
+	_log_period("MODE_ICONS", "MODE_ICONS drawn=%d of=%d" % [_mode_icon_n, _nm])
 	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=56 h=50" % [_nm, _cards.size(), Rect2(mx, 108.0, 236, 50)])
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 108.0 + 4.0 * 56.0 + 6.0
@@ -1363,7 +1370,7 @@ func _draw() -> void:
 	var _rp_y: float = _cy3 + _chh2 - 8.0
 	_txt(Vector2(mx + 12, _rp_y), "RP " + _ar(str(_rp)) + " / " + _ar(str(_rp_next)), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 198)
 	_log_change("LOBBY_GEOM_CHAL", "LOBBY_GEOM chal_card=%s bottom=%.1f rp_y=%.1f gap_to_bottom=%.1f" % [sr, _cy3 + _chh2, _rp_y, (_cy3 + _chh2) - _rp_y])
-	print("CHALLENGE_CARD rows=", _rows, " rp=", _rp, " rp_next=", _rp_next)
+	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d" % [_rows, _rp, _rp_next])
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 150.0
 	var sq_x := w * 0.5 - 190.0
