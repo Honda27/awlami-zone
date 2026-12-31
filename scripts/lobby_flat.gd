@@ -193,39 +193,39 @@ func _layout_buttons() -> void:
 	# ٣٠-١٢ (main): صفوف الأصحاب بقت أزرار حقيقية — كل دوسة دعوة فعلية لنظام Invites.
 	# قبل كده كانت مرسومة ومكتوب عليها «مش شغال»، وده اللي مهند رفضه.
 	for i in 4:
-		var b4 := _mk_btn(Rect2(22.0, 108.0 + float(i) * 62.0, 176, 54), "صاحب %d" % (i + 1))
+		var b4 := _mk_btn(Rect2(22.0, 134.0 + float(i) * 50.0, 196, 46), "صاحب %d" % (i + 1))
 		var fi := i
 		b4.pressed.connect(func() -> void: _on_friend(fi))
 		_friend_btns.append(b4)
 		# ٣٠-١٢ (main): إخفاء صاحب من القائمة — زرار لكل صف، ومفيش صف بيتشال.
-		var b5 := _mk_btn(Rect2(202.0, 108.0 + float(i) * 62.0 + 16.0, 56, 22), "إخفاء")
+		# ٣١-١٢ (قرار main): أزرار الصف بقت صف واحد تحت العمود على ٣٥٢..٣٧٤ — جوه 22..222
+		# فمش بتلمس زرار «ابدأ اللعب» (272..572) ولا خانات الفريق.
+		var _ay := 352.0
+		var b5 := _mk_btn(Rect2(22.0 + float(i) * 50.0, _ay, 48, 22), "إخفاء")
 		var fj := i
 		b5.pressed.connect(func() -> void: _toggle_hide_friend(fj))
 		_hide_btns.append(b5)
 		# ٣٠-١٢ (main): حجز مكان للصاحب في الفريق، وطرده منه — زرارين لكل صف، مفيش زرار بيتشال.
 		# ٣٠-١٢: لو فيه أصحاب مسجّلين، الصف بياخد عملياتهم. ولو مفيش، حجز/طرد زي ما كان.
 		if _fbook != null and _fbook.count() > 0:
-			var bb := _mk_btn(Rect2(266.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "حجب/رفع")
-			var fb := i
-			bb.pressed.connect(func() -> void: _on_block_toggle(fb))
-			_hide_btns.append(bb)
-			var bd := _mk_btn(Rect2(330.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "حذف")
-			var fd := i
-			bd.pressed.connect(func() -> void: _on_friend_delete(fd))
-			_hide_btns.append(bd)
 			if i == 0:
-				var ba := _mk_btn(Rect2(394.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "حذف الكل")
+				var bb := _mk_btn(Rect2(122.0, _ay, 48, 22), "حجب/رفع")
+				bb.pressed.connect(func() -> void: _on_block_toggle(0))
+				_hide_btns.append(bb)
+				var bd := _mk_btn(Rect2(172.0, _ay, 48, 22), "حذف")
+				bd.pressed.connect(func() -> void: _on_friend_delete(0))
+				_hide_btns.append(bd)
+				var ba := _mk_btn(Rect2(72.0, _ay, 48, 22), "حذف الكل")
 				ba.pressed.connect(_on_friend_delete_all)
 				_hide_btns.append(ba)
 		else:
-			var br := _mk_btn(Rect2(266.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "احجز")
-			var fr2 := i
-			br.pressed.connect(func() -> void: _on_reserve(fr2))
-			_hide_btns.append(br)
-			var bk := _mk_btn(Rect2(330.0, 108.0 + float(i) * 62.0 + 16.0, 60, 22), "اطرد")
-			var fk := i
-			bk.pressed.connect(func() -> void: _on_kick(fk))
-			_hide_btns.append(bk)
+			if i == 0:
+				var br := _mk_btn(Rect2(72.0, _ay, 48, 22), "احجز")
+				br.pressed.connect(func() -> void: _on_reserve(0))
+				_hide_btns.append(br)
+				var bk := _mk_btn(Rect2(122.0, _ay, 48, 22), "اطرد")
+				bk.pressed.connect(func() -> void: _on_kick(0))
+				_hide_btns.append(bk)
 	# إخفاء نفسك — تظهر أوفلاين لأصحابك وانت موجود.
 	var b6 := _mk_btn(Rect2(22.0, 78.0, 96, 22), ("أنا مخفي" if _hidden_self else "أنا ظاهر"))
 	b6.pressed.connect(_toggle_hide_self)
@@ -248,7 +248,7 @@ func _layout_buttons() -> void:
 			var sk: Dictionary = _skins[si]
 			var nm := String(sk.get("name", "?"))
 			var pr := int(sk.get("price", 0))
-			var bs := _mk_btn(Rect2(430.0, 108.0 + float(si) * 62.0 + 16.0, 150, 22), "%s · %d" % [nm, pr])
+			var bs := _mk_btn(Rect2(232.0 + float(si % 2) * 158.0, 154.0 + float(si / 2) * 50.0, 148, 22), "%s · %d" % [nm, pr])
 			var idx := si
 			bs.pressed.connect(func() -> void: _on_buy(idx))
 			_store_btns.append(bs)
@@ -262,20 +262,23 @@ func _layout_buttons() -> void:
 	# كروت المودات
 	var mx := w - 258.0
 	# ٢٩-١٢ (main ٦:٠٧): ٣ كروت بعنوان ووصف زي كادر امبارح — ٢٣٦×٧٤ بمسافة ٨٤.
-	var _top := 108.0
-	var _pitch := 62.0
+	# ٣١-١٢: نفس معادلة الرسم — الأزرار كانت على ١٠٨/٦٢ والكروت بقت على ١٣٤/محسوب، فالضغط كان بيقع على الكارت الغلط.
+	var _top: float = 134.0
+	var _pitch: float = clampf((h - 4.0 - 134.0 - 6.0 - 56.0) / 4.0, 40.0, 56.0)
 	for i in _cards.size():
-		var b2 := _mk_btn(Rect2(mx, _top + float(i) * _pitch, 236, 56), "الوضع %d" % (i + 1))
+		var b2 := _mk_btn(Rect2(mx, _top + float(i) * _pitch, 236, _pitch - 6.0), "الوضع %d" % (i + 1))
 		var idx := i
 		b2.pressed.connect(func() -> void: _on_card(idx))
 		_card_btns.append(b2)
 	# خانات الشخصيات الأربع
 	var n := 4
 	# ٢٩-١٢ (main ٦:٠٧): ٤ خانات ٨٨×٥٦ بمسافة ٩٦ على h-156 — زي كادر امبارح.
-	var sw := 88.0
+	# ٣١-١٢: الخانات كانت 232..608 وبتركب على عمود الأصحاب (لـ258) وعلى الأوضاع (من 586).
+	# ٤ × ٨٢ + ٣ × ٨ = ٣٥٢ ⇒ بتتوسّط بين ٢٢٢ و(w−258).
+	var sw := 82.0
 	var gap := 8.0
 	var total := float(n) * sw + float(n - 1) * gap
-	var sx := w * 0.5 - total * 0.5
+	var sx := (22.0 + 200.0 + (w - 258.0)) * 0.5 - total * 0.5
 	var sy := h - 150.0
 	for i in n:
 		var b3 := _mk_btn(Rect2(sx + float(i) * (sw + gap), sy, sw, 56), "شخصية %d" % (i + 1))
@@ -1268,26 +1271,26 @@ func _draw() -> void:
 	_txt(Vector2(fx, fy - 10), _c1, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
 	_txt(Vector2(fx + 21, fy - 10), "/", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	_txt(Vector2(fx + 33, fy - 10), _c2, 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 20)
-	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 180)
+	_txt(Vector2(fx + 62, fy - 10), "· الأصحاب — دوس لتدعو", 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 140)
 	_log_change("FRIENDS_DRAWN", "FRIENDS drawn=%d cap=%d left=%s right=%s text=%s/%s cp_left=%d cp_right=%d x_left=%.1f x_right=%.1f" % [_fr, _cap, _c1, _c2, _c1, _c2, _c1.unicode_at(0), _c2.unicode_at(0), fx, fx + 33])
 	for i in _fr:
 		var _CHAR_STATUS: Array = ["أونلاين", "غير متصل", "في اللعب"]
-		var r := Rect2(fx, fy + float(i) * 56.0, 236, 50)
+		var r := Rect2(fx, fy + float(i) * 50.0, 200, 46)
 		_box(r, Color(0.08, 0.08, 0.09, 0.88), 1)
 		var _fc: Texture2D = _faces[i] if i < _faces.size() else null
 		if _fc != null:
 			# ٢٩-١٢ (main ٦:١٦): وش حقيقي من assets/ui/faces — مش دايرة رمادية.
-			draw_texture_rect(_fc, Rect2(fx + 9, fy + 7 + float(i) * 56.0, 36, 36), false)
-			draw_arc(Vector2(fx + 27, fy + 25 + float(i) * 56.0), 18, 0, TAU, 32, BORDER, 1.5)
+			draw_texture_rect(_fc, Rect2(fx + 8, fy + 6 + float(i) * 50.0, 34, 34), false)
+			draw_arc(Vector2(fx + 25, fy + 23 + float(i) * 50.0), 17, 0, TAU, 32, BORDER, 1.5)
 		else:
-			draw_circle(Vector2(fx + 27, fy + 25 + float(i) * 56.0), 18, Color(0.22, 0.20, 0.17))
+			draw_circle(Vector2(fx + 25, fy + 23 + float(i) * 50.0), 17, Color(0.22, 0.20, 0.17))
 		var _row_name := str(_rn0[i])
 		var _row_state := ""
 		if _fbook != null and _fbook.count() > 0 and i < _fbook.count():
 			var _e: Dictionary = _fbook.list()[i]
 			_row_name = String(_e.get("name", _e.get("id", "?")))
 			_row_state = String(_e.get("state", ""))
-		_ui_add("friend_name_%d" % i, "text", Rect2(fx + 54, fy + 24 + float(i) * 56.0, 0, 20), "", _row_name, 17, TEXT, -1.0)
+		_ui_add("friend_name_%d" % i, "text", Rect2(fx + 50, fy + 20 + float(i) * 50.0, 130, 18), "", _row_name, 17, TEXT, 130.0)
 		_ui_flush(_ui.size() - 1)
 		var _in_party: bool = _party_members.has("friend%d" % (i + 1))
 		var _hid: bool = bool(_hidden_friends.get("friend%d" % (i + 1), false))
@@ -1304,14 +1307,16 @@ func _draw() -> void:
 			_st_txt = "غير متصل"
 		_log_change("CHAR_ROW_%d" % (i + 1), "CHAR_ROW id=%d name=%s status=%s" % [i + 1, _row_name, _st_txt])
 		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
-		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 54, fy + 42 + float(i) * 56.0, 0, 14), "", _st_txt, 12, _st_col, -1.0)
+		_ui_add("friend_status_%d" % i, "text", Rect2(fx + 50, fy + 36 + float(i) * 50.0, 130, 13), "", _st_txt, 12, _st_col, 130.0)
 		_ui_flush(_ui.size() - 1)
 	# ٢٩-١٢ (main ٩:٣٧): البانل مرسوم بس مفيش وراه حسابات — يتقفل بكلمة صريحة بدل ما يوهم.
-	_ui_add("party_line", "text", Rect2(fx, fy + float(_fr) * 56.0 + 16.0, 236, 14), "", "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), 236.0)
+	_ui_add("party_line", "text", Rect2(fx, 334.0, 200, 14), "", "في الفريق: %d من %d" % [_party_members.size(), _cap], 12, Color(0.7, 0.65, 0.58), 200.0)
 	_ui_flush(_ui.size() - 1)
 	# ٣٠-١٢ (عيب ٢١): المتجر — الاسم والسعر من data/skins.json، والمملوك بيتعلّم.
 	if _store_open:
-		_txt(Vector2(430, 96), "المتجر — سكنات", 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 200)
+		# ٣١-١٢ (قرار main): المتجر عمودين جوه 232..538 × 124..226 — العمود الواحد كان
+		# بيركب على خانات الفريق (240..296) وعلى عمود الأوضاع (من 586).
+		_txt(Vector2(232, 124), "المتجر — سكنات", 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 306)
 		var owned_n := 0
 		for si in mini(_skins.size(), 4):
 			var sk: Dictionary = _skins[si]
@@ -1323,10 +1328,12 @@ func _draw() -> void:
 			var line := "%s · %d" % [nm, pr]
 			if has_it:
 				line = "%s · مملوك" % nm
-			_txt(Vector2(430, 128 + si * 62), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 200)
+			var _sx2: float = 232.0 + float(si % 2) * 158.0
+			var _sy2: float = 142.0 + float(si / 2) * 50.0
+			_txt(Vector2(_sx2, _sy2), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 148)
 		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
 	_log_change("FRIENDS_PANEL", "FRIENDS_PANEL state=live party=%s members=%d buttons=%d hidden_self=%d hidden_friends=%d held=%d" % [(_party_id if _party_id != "" else "-"), _party_members.size(), _friend_btns.size(), (1 if _hidden_self else 0), _hidden_count(), (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0)])
-	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s face_tex=%s" % [Rect2(fx, fy, 236, 54), (_faces[0] != null if _faces.size() > 0 else false)])
+	_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM friends_row0=%s pitch=50 rows=134..%.0f face_tex=%s" % [Rect2(fx, fy, 200, 46), 134.0 + 4.0 * 50.0 - 4.0, (_faces[0] != null if _faces.size() > 0 else false)])
 	_log_change("FRIENDS_ROWS", "FRIENDS rows=%d names_src=awlamy|roster faces_src=assets/ui/faces n=%d" % [_fr, _faces.size()])
 	# مودات يمين — ٣ كروت بعنوان ووصف، الأرقام من data/zone_modes.json
 	var mx := w - 258.0
@@ -1358,7 +1365,7 @@ func _draw() -> void:
 				draw_arc(_ic, 7.0, 0, TAU, 24, _icc, 2.5)
 		_mode_icon_n += 1
 	_log_period("MODE_ICONS", "MODE_ICONS drawn=%d of=%d" % [_mode_icon_n, _nm])
-	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=56 h=50" % [_nm, _cards.size(), Rect2(mx, 108.0, 236, 50)])
+	_log_change("MODE_CARDS", "MODE_CARDS drawn=%d total=%d card0=%s pitch=%.1f h=%.1f" % [_nm, _cards.size(), Rect2(mx, 134.0, 236, _mpitch - 6.0), _mpitch, _mpitch - 6.0])
 	# كارت التحديات — من zone_challenges.json + سطر RP من SaveSystem
 	var _cy3 := 134.0 + 4.0 * _mpitch + 6.0
 	var _chh2: float = clampf(h - 4.0 - _cy3, 56.0, 88.0)  # ٢٩-١٢ (main ٦:٤٧): الكارت بيتمدد لسطر RP
@@ -1381,20 +1388,23 @@ func _draw() -> void:
 	_log_change("CHALLENGE_CARD", "CHALLENGE_CARD rows=%d rp=%d rp_next=%d" % [_rows, _rp, _rp_next])
 	# أربع خانات فريق فاضية زي كادره
 	var sq_y := h - 150.0
-	var sq_x := w * 0.5 - 190.0
+	var _sw2 := 82.0
+	var _sg2 := 8.0
+	var _tot2 := 4.0 * _sw2 + 3.0 * _sg2
+	var sq_x := (22.0 + 200.0 + (w - 258.0)) * 0.5 - _tot2 * 0.5
 	for i in 4:
-		var r3 := Rect2(sq_x + float(i) * 96.0, sq_y, 88, 56)
+		var r3 := Rect2(sq_x + float(i) * (_sw2 + _sg2), sq_y, _sw2, 56)
 		_box(r3, Color(0.10, 0.09, 0.10, 0.9), 1)
-		draw_circle(r3.position + Vector2(44, 22), 13, Color(0.20, 0.18, 0.15))
+		draw_circle(r3.position + Vector2(41, 22), 13, Color(0.20, 0.18, 0.15))
 		# ٢٩-١٢ (main ٦:٢٨): اسم اللاعب من الروستر + رقمه الصغير — زي كادر تليفونه (مش «خانة ١»).
 		var _rs: Array = _roster_names()  # ٢٩-١٢ (main ٦:٤١): الخانات بأسماء الروستر زي كادره
 		var _sn: String = str(_rs[i]) if i < _rs.size() else ""
-		_txt(r3.position + Vector2(4, 30), _sn, 14, TEXT, HORIZONTAL_ALIGNMENT_CENTER, 80)
-		_txt(r3.position + Vector2(4, 46), _ar(str(i + 1)), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		_txt(r3.position + Vector2(4, 30), _sn, 14, TEXT, HORIZONTAL_ALIGNMENT_CENTER, 74)
+		_txt(r3.position + Vector2(4, 46), _ar(str(i + 1)), 11, Color(0.6, 0.56, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 74)
 	# زرار ابدأ
 	var bw := 300.0
 	var br := Rect2(w * 0.5 - bw * 0.5, h - 84, bw, 62)
-	_log_change("LOBBY_GEOM_SLOTS", "LOBBY_GEOM slots_y=%.1f slots_bottom=%.1f start_btn=%s gap=%.1f" % [sq_y, sq_y + 56.0, br, br.position.y - (sq_y + 56.0)])
+	_log_change("LOBBY_GEOM_SLOTS", "LOBBY_GEOM slots_y=%.1f slots_bottom=%.1f slots_x=%.1f..%.1f start_btn=%s gap=%.1f" % [sq_y, sq_y + 56.0, sq_x, sq_x + _tot2, br, br.position.y - (sq_y + 56.0)])
 	draw_rect(br, FIRE, true)
 	draw_rect(br, GOLD, false, 2.0)
 	_txt(Vector2(w * 0.5, h - 44), "ابدأ اللعب", 26, Color(1, 0.96, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
