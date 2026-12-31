@@ -37,6 +37,8 @@ RC=$?
 echo "CHARPROBE_WALL rc=$RC"
 kill "$XPID" 2>/dev/null || true
 
+echo "== الأرجومنتس اللي وصلت للتطبيق =="
+grep -aE '^ARGV ' "$LOG" | head -3
 echo "== مسار الزر =="
 grep -aE '^FLAT_START |^STARTBTN_TOUCH |^STARTBTN_MOUSE |^STARTBTN_RESULT ' "$LOG" | head -10
 echo "== تحميل الشخصيات =="
