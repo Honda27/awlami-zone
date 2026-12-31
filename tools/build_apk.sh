@@ -293,6 +293,34 @@ echo "IMPORTED_COUNT total=$IMPORTED_N scn=$SCN_N ctex=$CTEX_N sample=$SAMPLE_N 
 
 # ---------- ٣) التصدير ----------
 E0=$(date +%s)
+# ---------- ٣-أ-٣) استثناء اللي مش مستخدم من الشحنة (مش من الشجرة) ----------
+# ٣١-١٢ (main): ٨١٥ ميجا من ١١٦٨ ميجا في الـAPK ملفات مش بيشاور عليها أي مشهد ولا
+# سكربت (٦٩٫٨٪)، لأن export_filter=all_resources بيشحن الشجرة كلها. بنولّد قايمة
+# استثناء من الشحنة بس، وبنطبقها على نسخة الـCI من export_presets.cfg. الشجرة
+# المرفوعة ما بتتغيّرش — مفيش حذف ولا نقل.
+if [ -f "$PROJ/tools/unref_exclude.py" ]; then
+  python3 "$PROJ/tools/unref_exclude.py" "$PROJ" --out /tmp/unref_excl.txt | tee "$OUT/unref.log"
+  URC=${PIPESTATUS[0]}
+  if [ "$URC" -eq 0 ] && [ -s /tmp/unref_excl.txt ]; then
+    python3 - "$PROJ/export_presets.cfg" /tmp/unref_excl.txt <<'PY2'
+import re, sys
+cfg, add = sys.argv[1], open(sys.argv[2], encoding='utf-8').read().strip()
+s = open(cfg, encoding='utf-8').read()
+m = re.search(r'^exclude_filter="(.*)"\s*$', s, re.M)
+if m:
+    merged = (m.group(1) + "," + add).strip(",")
+    s = s[:m.start()] + 'exclude_filter="%s"' % merged + s[m.end():]
+    open(cfg, 'w', encoding='utf-8').write(s)
+    print("UNREF_MERGE ok=true bytes=%d" % len(add))
+else:
+    print("UNREF_MERGE ok=false why=no_exclude_filter")
+PY2
+    echo "UNREF_APPLIED entries=$(tr -cd ',' < /tmp/unref_excl.txt | wc -c)"
+  else
+    echo "UNREF_SKIP rc=$URC"
+  fi
+fi
+
 rm -f "$APK"
 "$G" --headless --path "$PROJ" --export-release Android "$APK" > "$OUT/export.log" 2>&1
 ERC=$?
