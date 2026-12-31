@@ -23,6 +23,7 @@ var _player: Node = null
 var _hud: Control = null
 var _noise_pct := -1.0
 var _grab_warned := false
+var _yaw_sign := 1.0
 var _stick_down := false
 var _look_down := false
 
@@ -194,7 +195,12 @@ func _hold(id: String, secs: float) -> bool:
 
 func _stick_at() -> Vector2:
 	var anchor: Vector2 = _hud_const("STICK_ANCHOR", Vector2(0.18, 0.80))
-	return _hud.size * anchor
+	var sz: Vector2 = _hud.size
+	# لو الـControl لسه مقاسه مش متحسب (size صفر في أول فريم)، بنستخدم مقاس الـviewport —
+	# وإلا الجويسستيك بيتحسب على (0,0) والنقرة تروح في الركن.
+	if sz.x < 50.0 or sz.y < 50.0:
+		sz = get_viewport().get_visible_rect().size
+	return sz * anchor
 
 
 func _stick_press() -> void:
@@ -242,7 +248,7 @@ func _face_to(target: Vector3) -> void:
 	if cam != null and is_instance_valid(cam):
 		fov = float(cam.get("fov"))
 	var k: float = float(p.get("mouse_sense")) * (fov / 75.0)
-	var rel_x: float = clampf(-delta / maxf(k * LOOK_REL, 0.00001), -700.0, 700.0)
+	var rel_x: float = clampf(-delta / maxf(k * LOOK_REL, 0.00001), -700.0, 700.0) * _yaw_sign
 	_drag(1, _look_at_pt(), Vector2(rel_x, 0.0))
 	await _wait(0.08)
 
@@ -513,9 +519,9 @@ func _step_loot() -> void:
 	var ctx: Dictionary = await _begin("loot")
 	var l0 := int(ctx["st"].get("loot", -1))
 	var ch0 := int(ctx["st"].get("chests", -1))
-	var target: Variant = _game.call("nearest_loot", _pos(), 60.0)
+	var target: Variant = _game.call("nearest_loot", _pos(), 90.0)
 	if target == null:
-		await _end(ctx, "no_loot_within_60m loot_n=%d" % l0, false)
+		await _end(ctx, "no_loot_within_90m loot_n=%d" % l0, false)
 		return
 	var reach_before: bool = _game.call("loot_in_reach", _pos()) != null
 	var walked := false
@@ -538,11 +544,22 @@ func _walk_toward(target: Vector3, max_sec: float) -> bool:
 	_stick_press()
 	var t := 0.0
 	var got := false
+	# تصحيح ذاتي لاتجاه النظر: لو المسافة مابتقلشش بعد ١.٢ ثانية، إشارة الـyaw مقلوبة
+	# (خطأ في الإشارة واحد بس هو أخطر نقطة في الخطوة دي — اللاعب يمشي بعيد ومايوصلش).
+	var d_start: float = _pos().distance_to(target)
+	var checked := false
 	while t < max_sec:
 		await _face_to(target)
 		_stick_push(STICK_FWD)
 		await _wait(0.25)
 		t += 0.33
+		if not checked and t >= 1.2:
+			checked = true
+			var d_now: float = _pos().distance_to(target)
+			if d_now > d_start - 0.3:
+				_yaw_sign = -_yaw_sign
+				print("BOT_WALK yaw_sign_flip sign=", _yaw_sign, " d0=", snappedf(d_start, 0.1),
+					" d1=", snappedf(d_now, 0.1), " yaw=", snappedf(float(_player.get("yaw")), 0.01))
 		if _game.call("loot_in_reach", _pos()) != null:
 			got = true
 			break
