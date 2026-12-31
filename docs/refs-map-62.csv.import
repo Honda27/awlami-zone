@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cvrc2t005ys6u"
+
+[deps]
+
+files=["res://docs/refs-map-62.أول ٣ مواضع.translation", "res://docs/refs-map-62.أقرب ملف موجود.translation", "res://docs/refs-map-62.درجة التطابق.translation", "res://docs/refs-map-62.مثلثات.translation", "res://docs/refs-map-62.بايت.translation"]
+
+source_file="res://docs/refs-map-62.csv"
+dest_files=["res://docs/refs-map-62.أول ٣ مواضع.translation", "res://docs/refs-map-62.أقرب ملف موجود.translation", "res://docs/refs-map-62.درجة التطابق.translation", "res://docs/refs-map-62.مثلثات.translation", "res://docs/refs-map-62.بايت.translation"]
+
+[params]
+
+compress=true
+delimiter=0
