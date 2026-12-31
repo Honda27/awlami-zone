@@ -1,0 +1,15 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+path="res://.godot/imported/Awlamy_Hassan_LOD2.glb-67862f85ddb6a3605da442f37e441eec.scn"
+
+[deps]
+
+source_file="res://models/char/roster/Awlamy_Hassan_LOD2.glb"
+dest_files=["res://.godot/imported/Awlamy_Hassan_LOD2.glb-67862f85ddb6a3605da442f37e441eec.scn"]
+
+[params]
+
+gltf/embedded_image_handling=1
