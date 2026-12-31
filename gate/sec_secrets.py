@@ -30,6 +30,7 @@ SKIP_DIRS = {".git", "node_modules", "Library", "Temp", "obj", "build", "dist", 
 SKIP_EXT = {".png", ".jpg", ".jpeg", ".webp", ".exr", ".hdr", ".fbx", ".glb", ".gltf", ".bin", ".apk", ".pck",
             ".dll", ".so", ".a", ".jar", ".zip", ".7z", ".mp4", ".wav", ".ogg", ".ttf", ".otf", ".asset", ".unity"}
 MAX_BYTES = 2 * 1024 * 1024
+SELF = os.path.basename(__file__)
 
 def mask(s):
     s = s.strip()
@@ -46,6 +47,8 @@ def main():
         dn[:] = [d for d in dn if d not in SKIP_DIRS]
         for f in fn:
             if os.path.splitext(f)[1].lower() in SKIP_EXT:
+                continue
+            if f == SELF:
                 continue
             files.append(os.path.relpath(os.path.join(dp, f), root))
 
