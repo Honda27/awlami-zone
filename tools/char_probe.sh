@@ -45,6 +45,10 @@ echo "== الصور والكروت =="
 grep -aE '^CHARSELECT thumbs=|^CARDS n=' "$LOG" | tail -8
 echo "== اللمس =="
 grep -aE '^CARD_PRESS |^CHARPROBE |^CHARPROBE_RESULT |^CHARSELECT_CONFIRM ' "$LOG" | head -12
+echo "== آخر ٤٠ سطر من لوج اللعبة =="
+tail -40 "$LOG" 2>/dev/null | cut -c1-200
+echo "== أول ١٠ سطور =="
+head -10 "$LOG" 2>/dev/null | cut -c1-200
 echo "== كادر =="
 ls -l /tmp/run-out/charprobe*.png 2>/dev/null | head -5
 

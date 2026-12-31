@@ -175,17 +175,27 @@ run_chunk() {
   CHUNK_TOTAL=$(( CHUNK_TOTAL + t_s ))
   echo "CHUNK_END n=$idx keep=[$name] rc=$rc t_s=$t_s files_before=$f0 files_after=$(nfiles) rss_peak_mb=$peak"
   cleanup
-  return 0
+  # ٣١-١٢: كانت `return 0` دايمًا، فلفّة بترجع rc=134 (SIGABRT) كانت بتتحسب ناجحة
+  # و`IMPORT_CHUNKS fails=0` بيطلع كدب. (رن 52914544428: chunk 3 rc=134 والبوابة قالت 0.)
+  return "$rc"
 }
 
 CHUNK_FAILS=0
 CHUNK_TOTAL=0
 IRC=0
 ITOT=0
-run_chunk 1 "models/char" || CHUNK_FAILS=$((CHUNK_FAILS+1))
-run_chunk 2 "models" || CHUNK_FAILS=$((CHUNK_FAILS+1))
-run_chunk 3 "assets" || CHUNK_FAILS=$((CHUNK_FAILS+1))
-run_chunk 4 $REST_KEEP || CHUNK_FAILS=$((CHUNK_FAILS+1))
+try_chunk() {
+  local n="$1"; local k="$2"
+  run_chunk "$n" "$k" && return 0
+  # إعادة محاولة واحدة للفّة اللي وقعت قبل ما نعتبرها فشل — اللفّة الواحدة
+  # بتبدأ من حالة `.godot/imported` على الديسك فبتكمّل اللي ناقص.
+  echo "CHUNK_RETRY n=$n keep=[$k]"
+  run_chunk "$n" "$k" || CHUNK_FAILS=$((CHUNK_FAILS+1))
+}
+try_chunk 1 "models/char"
+try_chunk 2 "models"
+try_chunk 3 "assets"
+try_chunk 4 $REST_KEEP
 echo "IMPORT_CHUNKS fails=$CHUNK_FAILS"
 
 # ---------- ٢) لفة كاملة أخيرة: لازم تكون سريعة لأن كله متستورد ----------
