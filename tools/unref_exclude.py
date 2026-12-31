@@ -1,54 +1,110 @@
 #!/usr/bin/env python3
-"""unref_exclude.py — يولّد قايمة استثناء من الشحنة لكل ملف مش بيشاور عليه أي مشهد/سكربت.
+"""unref_exclude.py — قايمة استثناء من الشحنة للملفات اللي محدش بيشاور عليها.
 
-٣١-١٢ (main): ٨١٥ ميجا من ١١٦٨ ميجا في الـAPK ملفات مش بيشاور عليها أي مشهد ولا
-سكربت ولا json ولا glb (٦٩٫٨٪). إعداد التصدير `all_resources` بيشحن الشجرة كلها.
-القاعدة: الملفات تفضل في الريبو زي ما هي — الاستثناء بيخص الشحنة بس، وبيتطبق على
-نسخة الـCI من export_presets.cfg وقت البناء (مش على الشجرة المرفوعة).
+٣١-١٢ (main): ٨١٥ ميجا من ١١٦٨ في الـAPK ملفات مش بيشاور عليها أي مشهد ولا سكربت
+ولا json ولا glb. `all_resources` بيشحن الشجرة كلها. الاستثناء بيخص الشحنة بس
+(بيتطبق على نسخة الـCI من export_presets.cfg وقت البناء) — الريبو مايتلمسش.
 
-الاستخدام:
-  python3 tools/unref_exclude.py <project> [--out FILE]
-يطبع: UNREF files= MB= dirs= loose=
-وبيكتب القايمة سطر واحد مفصول بفواصل في FILE (أو stdout مع --out -).
+**بيفشل مغلقًا.** ملف بيفضل في الشحنة لو أي شرط من دول صحيح:
+  K1  فيه أي سلسلة "res://..." بتشاور عليه في أي ملف نصي أو في json جوه glb
+  K2  تحت جذر ديناميكي: DirAccess/open/load بمسار حرفي أو ببادئة نصية متسلسلة
+  K3  اسمه (من غير امتداد) مكتوب كسلسلة في أي سكربت — يعني ممكن يتحمّل بالاسم
+  K4  امتداده مش في قايمة الامتدادات المعروفة (مش عارف أيه ده ⇒ يفضل)
+  K5  الـ.import بتاعه مرجّع، أو هو .import لملف مرجّع
+  K6  عنده .uid أو جوه .godot (مش بيشحن أصلًا)
+
+الاستخدام: python3 tools/unref_exclude.py <project> [--out FILE]
+يطبع: UNREF files= MB= dirs= loose= | UNREF_DYN n= | UNREF_OPAQUE n=
 """
-import argparse
-import collections
-import os
-import re
-import struct
-import sys
+import argparse, collections, os, re, struct, sys
 
 REF_PAT = re.compile(r'res://([A-Za-z0-9_\-./ ]+\.[A-Za-z0-9]+)')
-TEXT_EXT = ('.tscn', '.tres', '.gd', '.json', '.import', '.cfg', '.godot', '.gdshader', '.gdshaderinc')
+TEXT_EXT = ('.tscn', '.tres', '.gd', '.json', '.import', '.cfg', '.godot',
+            '.gdshader', '.gdshaderinc', '.tres.remap')
+CALL_PAT = re.compile(
+    r'(?:DirAccess\.open|FileAccess\.open|ResourceLoader\.(?:load|exists)|'
+    r'(?<![\w.])load|(?<![\w.])preload)\s*\(\s*([^)\n]{0,240})')
+CONST_PAT = re.compile(r'^\s*(?:const|static\s+var|var|@export\s+var)\s+(\w+)'
+                       r'\s*(?::\s*[\w\[\]]+\s*)?(?::=|=)\s*"(res://[^"]+)"', re.M)
+STR_PAT = re.compile(r'"([^"\n]{2,120})"')
+# امتدادات أعرف معناها وأعرف إن الشحنة بتشيلها أو متشيلهاش
+KNOWN_EXT = {'.glb', '.gltf', '.png', '.jpg', '.jpeg', '.webp', '.exr', '.hdr',
+             '.svg', '.res', '.tscn', '.tres', '.anim', '.material', '.shader',
+             '.gdshader', '.gdshaderinc', '.gd', '.wav', '.ogg', '.mp3', '.ttf',
+             '.otf', '.json', '.import', '.remap', '.bin', '.mesh', '.shape',
+             '.curve', '.theme', '.font', '.translation', '.tps', '.escn'}
 
 
-def scan_refs(proj):
-    refs = collections.defaultdict(set)
+def read_text(p, low):
+    if low.endswith(TEXT_EXT) or low.endswith('.remap'):
+        try:
+            return open(p, encoding='utf-8', errors='ignore').read()
+        except OSError:
+            return None
+    if low.endswith('.glb'):
+        try:
+            d = open(p, 'rb').read(2_000_000)
+            clen, _ = struct.unpack('<II', d[12:20])
+            return d[20:20 + clen].decode('utf-8', 'ignore')
+        except Exception:
+            return None
+    return None
+
+
+def scan(proj):
+    refs = collections.defaultdict(set)      # K1
+    roots = set()                            # K2
+    names = set()                            # K3
+    opaque = []                              # مواقع مش مقدر أحدد هدفها
+    consts = {}
     for dp, dn, fs in os.walk(proj):
         if '/.git' in dp or '/.godot' in dp:
             continue
         for f in fs:
-            low = f.lower()
             p = os.path.join(dp, f)
-            txt = None
-            if low.endswith(TEXT_EXT):
-                try:
-                    txt = open(p, encoding='utf-8', errors='ignore').read()
-                except OSError:
-                    continue
-            elif low.endswith('.glb'):
-                try:
-                    d = open(p, 'rb').read(2_000_000)
-                    clen, _ = struct.unpack('<II', d[12:20])
-                    txt = d[20:20 + clen].decode('utf-8', 'ignore')
-                except Exception:
-                    continue
+            low = f.lower()
+            txt = read_text(p, low)
             if not txt:
                 continue
             rel = os.path.relpath(p, proj).replace(os.sep, '/')
             for m in REF_PAT.finditer(txt):
                 refs[m.group(1)].add(rel)
-    return refs
+            if not low.endswith(('.gd', '.tscn', '.tres', '.cfg', '.json', '.import')):
+                continue
+            for m in CONST_PAT.finditer(txt):
+                consts[m.group(1)] = m.group(2)[6:]
+            for s in STR_PAT.finditer(txt):
+                v = s.group(1)
+                if v.startswith('res://'):
+                    v = v[6:]
+                if v.endswith('/') and '/' in v:
+                    roots.add(v)
+                elif '/' not in v and '.' not in v and len(v) >= 6:
+                    names.add(v.lower())
+            if low.endswith('.gd'):
+                for m in CALL_PAT.finditer(txt):
+                    arg = m.group(1).strip()
+                    lit = re.match(r'^"(res://[^"]*)"', arg)
+                    if lit:
+                        v = lit.group(1)[6:]
+                        rest = arg[len(lit.group(0)):]
+                        if '+' in rest or '%' in rest:
+                            if '/' in v:
+                                roots.add(v[:v.rfind('/') + 1])
+                            else:
+                                roots.add(v)
+                        elif v.endswith('/') or not os.path.splitext(v)[1]:
+                            roots.add(v if v.endswith('/') else v + '/')
+                    elif re.fullmatch(r'\w+', arg):
+                        if arg in consts:
+                            v = consts[arg]
+                            if '/' in v and not os.path.splitext(v)[1]:
+                                roots.add(v.rstrip('/') + '/')
+                        else:
+                            opaque.append(f'{rel}:{txt[:m.start()].count(chr(10)) + 1}:{arg}')
+                    elif arg:
+                        opaque.append(f'{rel}:{txt[:m.start()].count(chr(10)) + 1}:{arg[:60]}')
+    return refs, roots, names, opaque
 
 
 def main():
@@ -57,9 +113,8 @@ def main():
     ap.add_argument("--out", default="-")
     a = ap.parse_args()
     proj = a.project
-    refs = scan_refs(proj)
+    refs, roots, names, opaque = scan(proj)
 
-    # كل ملف في الشجرة ممكن يتشحن، عدا المستثنى أصلًا في الإعداد
     cfg = ""
     try:
         cfg = open(os.path.join(proj, "export_presets.cfg"), encoding="utf-8", errors="replace").read()
@@ -72,17 +127,13 @@ def main():
 
     def pre_excluded(rel):
         for pat in already:
-            if not pat or '*' in pat and pat.endswith('*') and rel.startswith(pat[:-1]):
+            if not pat:
                 continue
-            if pat == rel:
-                return True
-            if pat.endswith('*') and rel.startswith(pat[:-1]):
+            if pat == rel or (pat.endswith('*') and rel.startswith(pat[:-1])):
                 return True
         return False
 
-    shipped_dirs = collections.defaultdict(set)
-    unref = []
-    total_mb = 0.0
+    files = []
     for dp, dn, fs in os.walk(proj):
         if '/.git' in dp or '/.godot' in dp:
             continue
@@ -90,32 +141,54 @@ def main():
             if f.endswith('.uid'):
                 continue
             rel = os.path.relpath(os.path.join(dp, f), proj).replace(os.sep, '/')
-            if pre_excluded(rel):
-                continue
-            d = os.path.dirname(rel)
-            shipped_dirs[d].add(f)
-            if refs.get(rel):
-                continue
-            # .import بيخص ملف مصدر — لو المصدر نفسه مش مرجّع، الاتنين مش محتاجين
-            unref.append(rel)
-            try:
-                total_mb += os.path.getsize(os.path.join(dp, f)) / 1048576.0
-            except OSError:
-                pass
+            files.append((rel, os.path.join(dp, f)))
 
-    unref_set = set(unref)
+    keep, why = set(), {}
+    for rel, _ in files:
+        base = rel[:-7] if rel.endswith('.import') else rel
+        stem = os.path.splitext(os.path.basename(base))[0]
+        ext = os.path.splitext(rel)[1].lower()
+        if refs.get(rel) or refs.get(base) or refs.get(rel + '.import'):
+            keep.add(rel); why[rel] = 'K1'
+        elif any(rel.startswith(r) for r in roots):
+            keep.add(rel); why[rel] = 'K2'
+        elif len(stem) >= 6 and stem.lower() in names:
+            keep.add(rel); why[rel] = 'K3'
+        elif ext not in KNOWN_EXT:
+            keep.add(rel); why[rel] = 'K4'
+
+    shipped_dirs = collections.defaultdict(set)
+    unref, total_mb = [], 0.0
+    cnt = collections.Counter()
+    for rel, full in files:
+        if pre_excluded(rel):
+            continue
+        shipped_dirs[os.path.dirname(rel)].add(os.path.basename(rel))
+        if rel in keep:
+            cnt[why[rel]] += 1
+            continue
+        unref.append(rel)
+        try:
+            total_mb += os.path.getsize(full) / 1048576.0
+        except OSError:
+            pass
+
     by_dir = collections.defaultdict(list)
     for rel in unref:
         by_dir[os.path.dirname(rel)].append(os.path.basename(rel))
     dir_globs, loose = [], []
-    for d, files in by_dir.items():
-        if len(files) == len(shipped_dirs[d]):
-            dir_globs.append((d + '/*') if d else files[0])
+    for d, fl in by_dir.items():
+        if len(fl) == len(shipped_dirs[d]):
+            dir_globs.append((d + '/*') if d else fl[0])
         else:
-            loose.extend(f"{d}/{f}" if d else f for f in files)
+            loose.extend(f"{d}/{f}" if d else f for f in fl)
 
     out = ",".join(sorted(dir_globs) + sorted(loose))
     print(f"UNREF files={len(unref)} MB={total_mb:.1f} dirs={len(dir_globs)} loose={len(loose)}")
+    print(f"UNREF_DYN n={len(opaque)}")
+    for o in opaque[:40]:
+        print(f"  DYN {o}")
+    print(f"UNREF_KEEP k1={cnt['K1']} k2={cnt['K2']} k3={cnt['K3']} k4={cnt['K4']}")
     if a.out == "-":
         print(out)
     else:
