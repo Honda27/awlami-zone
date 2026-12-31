@@ -9,6 +9,11 @@ PKG="com.awlami.zone"
 mkdir -p "$OUT"
 adb wait-for-device
 adb shell input keyevent 82 >/dev/null 2>&1 || true
+# ١-١-٢٧ (main): الرن 53056617693 طلع «tap_no_response» والسبب مش اللعبة —
+# الصورة كانت overlay أندرويد «Viewing full screen / Got it» فوق اللعبة،
+# والدوس وقع على السكريم. الحل: نأكد تأكيد الـimmersive قبل التشغيل.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 # ٢٩-١٢: الـAPK اللي بيطلع من --export-debug مش موقّع، وأندرويد بيرفضه بـ
 # INSTALL_PARSE_FAILED_NO_CERTIFICATES. فبنوقّعه بمفتاح debug مؤقت قبل التركيب.
 if ! unzip -l "$APK" 2>/dev/null | grep -qE 'META-INF/[^ ]+\.(RSA|DSA|EC)$'; then
@@ -46,7 +51,13 @@ echo "DEVICE_STAGE=installed $(head -2 "$OUT/install.txt" | tr '\n' ' ')"
 echo "DEVICE_PKGS $(adb shell pm list packages 2>/dev/null | grep awlami | tr '\n' ' ')"
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n "$ACT" > "$OUT/start.txt" 2>&1 || true
-sleep 45
+# ١-١-٢٧: المقيس إن اللعبة بتوصل SPLASH pct=62 عند ٣٦ ثانية على swiftshader،
+# فـ٤٥ ثانية مش كفاية. بنستنى لحد ١٥٠ ثانية أو لحد ما الـsplash يخلص.
+for _i in $(seq 1 30); do
+  adb logcat -d 2>/dev/null | grep -q 'SPLASH pct=100' && break
+  sleep 5
+done
+echo "DEVICE_STAGE=waited splash=$(adb logcat -d 2>/dev/null | grep -a 'SPLASH pct=' | tail -1 | sed 's/.*SPLASH/SPLASH/' | tr -d '\r')"
 adb exec-out screencap -p > "$OUT/shot1.png"
 W=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
 H=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
