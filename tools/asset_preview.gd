@@ -13,6 +13,7 @@ const MIN_NONBG_PCT := 2.0   # أقل نسبة بكسلات مش خلفية تع
 
 var _glb := ""
 var _out := ""
+var _anim_glb := ""
 
 
 func _initialize() -> void:
@@ -23,7 +24,54 @@ func _initialize() -> void:
 		return
 	_glb = String(args[0])
 	_out = String(args[1])
+	if args.size() > 2:
+		_anim_glb = String(args[2])
 	_run.call_deferred()
+
+
+# ٣١-١٢ (main): تركيب حركة على الميش من غير إعادة تارجت — نفس ريج ميكسامو.
+# بيتحمّل ملف الأنيميشن كـAnimationLibrary على AnimationPlayer جوه المشهد،
+# وبيتأكد إن عدد العظام واحد في الاتنين (ده شرط «من غير تارجت»).
+func _attach_animations(target: Node) -> void:
+	if _anim_glb == "" or not FileAccess.file_exists(_anim_glb):
+		if _anim_glb != "":
+			print("ASSETANIM ok=false why=no_file path=", _anim_glb)
+		return
+	var adoc := GLTFDocument.new()
+	var astate := GLTFState.new()
+	if adoc.append_from_file(_anim_glb, astate) != OK:
+		print("ASSETANIM ok=false why=gltf_append path=", _anim_glb)
+		return
+	var ainst := adoc.generate_scene(astate)
+	if ainst == null:
+		print("ASSETANIM ok=false why=no_scene")
+		return
+	var dst_bones := 0
+	for sk in target.find_children("*", "Skeleton3D", true, false):
+		dst_bones = maxi(dst_bones, (sk as Skeleton3D).get_bone_count())
+	var src_bones := 0
+	for sk2 in ainst.find_children("*", "Skeleton3D", true, false):
+		src_bones = maxi(src_bones, (sk2 as Skeleton3D).get_bone_count())
+	var lib := AnimationLibrary.new()
+	var count := 0
+	for s in ainst.find_children("*", "AnimationPlayer", true, false):
+		var sap := s as AnimationPlayer
+		if sap == null:
+			continue
+		for nm in sap.get_animation_list():
+			var an := sap.get_animation(nm)
+			if an != null:
+				lib.add_animation(nm, an)
+				count += 1
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimImported"
+	target.add_child(ap)
+	if count > 0:
+		ap.add_animation_library("ext", lib)
+	print("ASSETANIM ok=", count > 0, " clips=", count, " bones_src=", src_bones,
+		" bones_dst=", dst_bones, " same_rig=", src_bones > 0 and src_bones == dst_bones,
+		" libs=", ap.get_animation_library_list())
+	ainst.queue_free()
 
 
 func _coverage(img: Image) -> float:
@@ -70,6 +118,8 @@ func _run() -> void:
 	# فالقياس بيطلع بمقاس الميش الخام (×0.01 على موديلات Mixamo) مش بمقاس العالم.
 	await process_frame
 	inst.force_update_transform()
+
+	_attach_animations(inst)
 
 	# نطاق الموديل: من عظام السكلتون أولًا — الميشات المسلوحة مقاسها في مساحة
 	# السكلتون، فتحويل العقدة بيطلع صندوق أصغر من المرئي (شوفناها: ٠٫٠١٨ للموديل
