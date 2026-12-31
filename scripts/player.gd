@@ -222,7 +222,7 @@ void fragment() {
 
 
 const VIEW_GUN_FILES = {"ar": "AR_m4", "smg": "P90", "pistol": "Pistol", "sniper": "SniperRifle"}
-# 22-12: أسلحة Polyy (CC0) — ٢٥ سلاح حديث في models/guns_polyy/full/
+# 22-12: أسلحة Polyy (CC0) — ٦ أسلحة حديثة في guns_polyy/full/ (الجذر؛ models/guns_polyy فاضي)
 const VIEW_GUN_POLYY = {"ar": "modern_tactical_carbine", "smg": "compact_submachine_gun", "pistol": "compact_polymer_pistol", "sniper": "bolt_action_sniper_rifle", "shotgun": "pump_action_shotgun", "lmg": "belt_fed_light_machine_gun"}
 # 22-12: أسلحة Polyy هي الافتراضي (أحسن من القديمة). --oldguns يرجّع القديمة.
 static var polyy_guns := not OS.get_cmdline_user_args().has("--oldguns")
@@ -315,11 +315,13 @@ func _build_view_gun(kind: String):
 	var path := "res://models/guns/%s.glb" % fname
 	var is_polyy := false
 	if polyy_guns and VIEW_GUN_POLYY.has(kind):
-		var pp := "res://models/guns_polyy/full/%s.glb" % String(VIEW_GUN_POLYY[kind])
+		var pp := "res://guns_polyy/full/%s.glb" % String(VIEW_GUN_POLYY[kind])
 		if ResourceLoader.exists(pp):
 			path = pp
 			fname = String(VIEW_GUN_POLYY[kind])
 			is_polyy = true
+		else:
+			print("ASSET_FALLBACK path=", pp, " used=", path)
 	if not ResourceLoader.exists(path):
 		return
 	# الموديل مربوط بعظام (أجزاء السلاح موزعة على عظام) — نركبه ثم نظبط مقاسه بعد فريم
