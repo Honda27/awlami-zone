@@ -124,7 +124,7 @@ func open(as_mode: String, ip: String = "", role: String = ""):
 	if as_mode == "client" and ip.strip_edges() == "":
 		ip = NetConfig.server_url()
 		if ip.strip_edges() == "":
-			_say("العنوان قادم من الشبكة — أعد المحاولة بعد قليل")
+			_say("اللعب الجماعي محتاج عنوان أوضة — اكتبه في الحقل، واللعب الفردي شغال")
 			return
 	leave()
 	var peer = ENetMultiplayerPeer.new()
@@ -152,7 +152,7 @@ func _open_online(role: String, ip: String) -> void:
 	if role == "client" and ip.strip_edges() == "":
 		ip = NetConfig.server_url()
 		if ip.strip_edges() == "":
-			_say("العنوان لسه بيجي من النت — جرّب تاني بعد شوية")
+			_say("اللعب الجماعي محتاج عنوان أوضة — اكتبه في الحقل، واللعب الفردي شغال")
 			return
 	var script: GDScript = load("res://net/net_layer.gd")
 	if script == null:

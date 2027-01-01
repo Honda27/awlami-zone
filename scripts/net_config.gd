@@ -3,15 +3,18 @@ extends Node
 # ممنوع العنوان يكون مكتوب في الكود.
 
 const ENDPOINT := "https://awlami-watch.elberens54.workers.dev/games/net.json"
+# ٢-١-٢٧: الافتراضيات المحلية جوه الـAPK. السيرفر تحديث اختياري، مش شرط للعب.
+const LOCAL := "res://data/net_defaults.json"
 const CACHE := "user://net_last.json"
 const RETRY_SECONDS := 8.0
-const MAX_TRIES := 8
+# ٢-١-٢٧: كان ٨ محاولات × ٨ ثواني على مسار الفتح = ~دقيقة كاملة من طلبات فاشلة (٤٢٩).
+const MAX_TRIES := 2
 const GameClock = preload("res://scripts/game_clock.gd")
 
 var url := ""
 var updated_at := ""
 var from := ""
-var state := "idle"   # idle / loading / ready / cached / failed
+var state := "idle"   # idle / loading / ready / cached / local / failed
 var tries := 0
 var _http: HTTPRequest
 var _retry_t := 0.0
@@ -22,11 +25,33 @@ signal resolved
 
 
 func _ready() -> void:
+	load_local()
 	load_cache()
 	_http = HTTPRequest.new()
-	_http.timeout = 6.0
+	_http.timeout = 2.5
 	add_child(_http)
 	_http.request_completed.connect(_on_done)
+
+
+func load_local() -> bool:
+	# الافتراضيات اللي جوه الـAPK — بتتحمّل قبل أي شبكة، والكاش بيكسبها لو موجود.
+	var f := FileAccess.open(LOCAL, FileAccess.READ)
+	if f == null:
+		print("NETCFG no_local path=", LOCAL)
+		return false
+	var txt := f.get_as_text()
+	f.close()
+	var d = JSON.parse_string(txt)
+	if typeof(d) != TYPE_DICTIONARY:
+		return false
+	var u := str((d as Dictionary).get("url", "")).strip_edges()
+	if u != "" and url == "":
+		url = u
+		updated_at = str((d as Dictionary).get("updated_at", ""))
+		from = "apk"
+	state = "local"
+	print("NETCFG local url=", url, " enet_port=", (d as Dictionary).get("enet_port", "-"))
+	return true
 
 
 func load_cache() -> bool:
@@ -97,8 +122,9 @@ func _fail() -> void:
 		state = "cached"
 		print("NETCFG fallback cache url=", url, " tries=", tries)
 	else:
-		state = "failed"
-		print("NETCFG no_url tries=", tries)
+		# ٢-١-٢٧: مفيش عنوان من الشبكة ≠ لعبة واقفة. الحالة «محلي» واللعب الفردي ماشي.
+		state = "local"
+		print("NETCFG no_url tries=", tries, " state=local")
 	if tries < MAX_TRIES:
 		_retry_t = RETRY_SECONDS
 		# 27-12: إعادة المحاولة بعد ٨ ثواني حقيقية (كانت بزمن المحاكاة).
