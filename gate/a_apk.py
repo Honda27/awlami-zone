@@ -32,55 +32,29 @@ def align_of(apk_path, info):
         return info.header_offset + 30 + name_len + extra_len
 
 def signing_block(apk_path):
-    """يرجّع set من معرّفات الكتل الموجودة (v2/v3) أو set فارغة."""
+    """يرجّع set من معرّفات كتل التوقيع الموجودة (v2/v3) — بتقرا إزاحة الـcentral directory من EOCD."""
     ids = set()
     size = os.path.getsize(apk_path)
-    # ١-١-٢٧: نافذة ٦٤ كيلو بتفوّت الكتلة لما الـcentral directory أكبر منها (عندنا
-    # ١٬٠٨٧٬٩٨٨ بايت) ⇒ «no_v2» كاذبة على ملف موقّع. الصح: EOCD → cd_offset.
     with open(apk_path, "rb") as f:
-        f.seek(max(0, size - 70000))
-        et = f.read()
-        i = et.rfind(b"PK\x05\x06")
-        if i >= 0:
-            cd_off = struct.unpack("<I", et[i + 16:i + 20])[0]
-            if 24 <= cd_off <= size:
-                f.seek(cd_off - 24)
-                head = f.read(24)
-                if head[8:24] == SIG_MAGIC:
-                    bsz = struct.unpack("<Q", head[0:8])[0]
-                    start = cd_off - 8 - bsz
-                    if start >= 0:
-                        f.seek(start)
-                        blk = f.read(bsz + 8)
-                        pos = 8
-                        while pos + 12 <= len(blk):
-                            plen = struct.unpack("<Q", blk[pos:pos + 8])[0]
-                            pid = struct.unpack("<I", blk[pos + 8:pos + 12])[0]
-                            ids.add(pid)
-                            if plen < 4:
-                                break
-                            pos += 8 + plen
-                        if ids:
-                            return ids
-    with open(apk_path, "rb") as f:
-        f.seek(max(0, size - 65536))
+        f.seek(max(0, size - 65557))
         tail = f.read()
-    idx = tail.rfind(SIG_MAGIC)
-    if idx < 0:
+        eocd = tail.rfind(b"PK\x05\x06")
+        if eocd < 0 or eocd + 22 > len(tail):
+            return ids
+        cd_size, cd_off = struct.unpack("<II", tail[eocd + 12:eocd + 20])
+        # الكتلة بتقعد قبل الـcentral directory مباشرة
+        if cd_off < 32:
+            return ids
+        f.seek(cd_off - 24)
+        head = f.read(24)
+    if len(head) < 24 or head[-16:] != SIG_MAGIC:
         return ids
-    # آخر ٢٤ بايت: حجم الكتلة (٨) + السحر (١٦)
-    if idx < 8:
-        return ids
-    try:
-        block_size = struct.unpack("<Q", tail[idx - 8:idx])[0]
-    except struct.error:
-        return ids
-    end = idx + 16
-    start = end - block_size - 8
-    if start < 0:
+    block_size = struct.unpack("<Q", head[0:8])[0]
+    start_off = cd_off - block_size - 8
+    if start_off < 0:
         return ids
     with open(apk_path, "rb") as f:
-        f.seek(start)
+        f.seek(start_off)
         block = f.read(block_size + 8)
     pos = 8
     while pos + 12 <= len(block):
@@ -92,86 +66,11 @@ def signing_block(apk_path):
         pos += 8 + plen
     return ids
 
-def aapt2_manifest(apk):
-    """بديل لما قارئ AXML المحلي يفشل: aapt2 dump badging + xmltree."""
-    import glob, shutil, subprocess
-    tool = shutil.which("aapt2")
-    if not tool:
-        cands = []
-        for pat in ("/tmp/bt/*/aapt2",
-                    os.environ.get("ANDROID_HOME", "") + "/build-tools/*/aapt2",
-                    os.environ.get("ANDROID_SDK_ROOT", "") + "/build-tools/*/aapt2"):
-            cands += glob.glob(pat)
-        if cands:
-            tool = sorted(cands)[-1]
-    if not tool:
-        return None
-    try:
-        out = subprocess.run([tool, "dump", "badging", apk], capture_output=True, text=True, timeout=180).stdout
-        tree = subprocess.run([tool, "dump", "xmltree", "--file", "AndroidManifest.xml", apk],
-                              capture_output=True, text=True, timeout=180).stdout
-    except Exception:
-        return None
-    man = {}
-    for line in out.splitlines():
-        if line.startswith("package:"):
-            for kv in line[len("package:"):].split():
-                if "=" in kv:
-                    k, v = kv.split("=", 1)
-                    v = v.strip("'")
-                    if k == "versionCode":
-                        try:
-                            man["versionCode"] = int(v)
-                        except ValueError:
-                            pass
-                    elif k == "name":
-                        man["package"] = v
-        elif line.startswith("sdkVersion:"):
-            try:
-                man["minSdk"] = int(line.split(":", 1)[1].strip().strip("'"))
-            except ValueError:
-                pass
-        elif line.startswith("targetSdkVersion:"):
-            try:
-                man["targetSdk"] = int(line.split(":", 1)[1].strip().strip("'"))
-            except ValueError:
-                pass
-        elif line.startswith("application-debuggable"):
-            man["debuggable"] = True
-    miss, acts, cur = 0, 0, None
-    for line in tree.splitlines():
-        st = line.strip()
-        if st.startswith("E: activity"):
-            if cur is not None:
-                acts += 1
-                if cur["filter"] and not cur["exported"]:
-                    miss += 1
-            cur = {"filter": False, "exported": False}
-            continue
-        if cur is not None:
-            if st.startswith("E: intent-filter"):
-                cur["filter"] = True
-            elif "exported(" in st:
-                cur["exported"] = True
-        if "extractNativeLibs(" in st:
-            man["extractNativeLibs"] = st.rsplit("=", 1)[-1].strip() == "true"
-        elif "debuggable(" in st:
-            man["debuggable"] = st.rsplit("=", 1)[-1].strip() == "true"
-    if cur is not None:
-        acts += 1
-        if cur["filter"] and not cur["exported"]:
-            miss += 1
-    if miss:
-        man["_missing_exported"] = miss
-    return man or None
-
-
 def axml_attrs(data):
-    """قارئ AXML مبسّط: بيرجّع dict بالاسم → قيمة نصية/رقمية. فشل = None."""
+    """قارئ AXML: بيرجّع dict بالسمات + عدّاد exported الناقص. فشل = None."""
     if len(data) < 8 or struct.unpack("<H", data[0:2])[0] != 0x0003:
         return None
     try:
-        # ١) string pool
         pos = 8
         typ, hsize, csize = struct.unpack("<HHI", data[pos:pos + 8])
         if typ != 0x0001:
@@ -192,20 +91,19 @@ def axml_attrs(data):
             else:
                 ln = struct.unpack("<H", data[p:p + 2])[0]; p += 2
                 strings.append(data[p:p + ln * 2].decode("utf-16-le", "replace"))
-        # ٢) البحث عن start/end tags مع تتبّع الشجرة (للـexported)
         pos = pos + csize
         out = {}
-        stack = []          # [{"tag":..,"attrs":{..},"has_if":bool}]
+        stack = []
         missing_exported = 0
         while pos + 8 <= len(data):
             typ, hsize, csize = struct.unpack("<HHI", data[pos:pos + 8])
             if csize < 8:
                 break
-            if typ == 0x0102:  # START_TAG
-                ns_i, name_i, attr_start, attr_size, attr_count = struct.unpack("<IIHHH", data[pos + 8:pos + 22])
+            if typ == 0x0102:
+                ns_i, name_i, attr_start, attr_size, attr_count = struct.unpack("<IIHHH", data[pos + hsize:pos + hsize + 14])
                 tag = strings[name_i] if name_i < len(strings) else "?"
                 attrs = {}
-                apos = pos + 8 + attr_start
+                apos = pos + hsize + attr_start
                 for _ in range(attr_count):
                     ns, nm, raw, _sz, _res0, vtype, vdata = struct.unpack("<IIIHBBI", data[apos:apos + 20])
                     apos += 20
@@ -222,7 +120,7 @@ def axml_attrs(data):
                 stack.append({"tag": tag, "attrs": attrs, "has_if": False})
                 if tag == "intent-filter" and len(stack) >= 2:
                     stack[-2]["has_if"] = True
-            elif typ == 0x0103:  # END_TAG
+            elif typ == 0x0103:
                 if stack:
                     e = stack.pop()
                     if e["tag"] in ("activity", "activity-alias", "service", "receiver") \
@@ -233,7 +131,6 @@ def axml_attrs(data):
         return out
     except Exception:
         return None
-
 
 def _text_manifest(data):
     """احتياطي للاختبار/الأدوات: مانيفست نصي — بيرجّع نفس شكل القاموس."""
@@ -266,6 +163,13 @@ def _text_manifest(data):
     out["_missing_exported"] = bad
     return out
 
+def _int(v):
+    """المانيفست النصي بيرجّع نصوص — نحوّل بأمان."""
+    try:
+        return int(str(v))
+    except (TypeError, ValueError):
+        return None
+
 def main():
     a = sys.argv[1:]
     if "--apk" not in a:
@@ -281,6 +185,7 @@ def main():
     with zipfile.ZipFile(apk) as z:
         infos = z.infolist()
         by_name = {i.filename: i for i in infos}
+        deep_bad = z.testzip() if "--deep" in a else None   # داخل الـwith: الملف مقفول بره
 
         arsc = by_name.get("resources.arsc")
         if arsc is None:
@@ -294,19 +199,27 @@ def main():
 
         libs = [i for i in infos if i.filename.startswith("lib/") and i.filename.endswith(".so")]
         abis = sorted({i.filename.split("/")[1] for i in libs})
-        compressed_libs = []
+        # ملاحظة: الحكم على المكتبات بيتأجل لبعد قراءة المانيفست — لأن extractNativeLibs=true
+        # بيخلي النظام يفك الضغط وقت التثبيت، والمضغوط/غير المتحاذي يبقى قانوني (مش عيب تركيب).
+        lib_findings = []
         for i in libs:
             if i.compress_type != zipfile.ZIP_STORED:
-                compressed_libs.append(i.filename)
+                lib_findings.append((i.filename, "compressed_so", "مكتبة أصلية مضغوطة"))
             else:
                 off = align_of(apk, i)
                 if off is not None and off % 4096 != 0:
-                    fails.append((i.filename, "so_unaligned", "إزاحة %d مش من مضاعفات ٤٠٩٦" % off))
-        for i in libs:
-            off = align_of(apk, i)
-            if off is not None and off % 16384 != 0:
-                notes.append((i.filename, "page_16k", "مش متحاذي ١٦ كيلوبايت — شرط أندرويد ١٥+ لـtargetSdk 35 (معلومة مش حكم)"))
-                break
+                    lib_findings.append((i.filename, "so_unaligned", "إزاحة %d مش من مضاعفات ٤٠٩٦" % off))
+        lib_16k = [(i.filename, "page_16k", "إزاحة %d مش متحاذية ١٦ كيلوبايت" % (align_of(apk, i) or 0))
+                   for i in libs if (align_of(apk, i) or 0) % 16384 != 0][:1]
+
+        # مداخل مكررة: نفس الاسم مرتين في الـzip — المُثبِّت بيرفض أو بيقرا نسخة عشوائية
+        seen, dups = set(), []
+        for i in infos:
+            if i.filename in seen:
+                dups.append(i.filename)
+            seen.add(i.filename)
+        if dups:
+            fails.append(("zip", "duplicate_entries", "%d مدخل مكرر: %s" % (len(dups), ",".join(dups[:5]))))
         if require_abi and abis and require_abi not in abis:
             fails.append(("abi", "missing_abi", "مفيش %s — الموجود: %s" % (require_abi, ",".join(abis))))
 
@@ -314,22 +227,9 @@ def main():
         dexes = [i for i in infos if i.filename.startswith("classes") and i.filename.endswith(".dex")]
         dex_bytes = sum(i.file_size for i in dexes)
 
-    if len(dexes) > 1 and man is not None and str(man.get("minSdkVersion", "")).isdigit() and int(man.get("minSdkVersion")) < 21:
-        fails.append(("dex", "multidex_below_21", "%d ملفات dex وminSdk<21 — محتاج multidex" % len(dexes)))
-
     sigs = signing_block(apk)
     if V2_ID not in sigs:
         fails.append(("signature", "no_v2", "مفيش توقيع v2 — أندرويد ١١+ بيرفض"))
-    if not v1:
-        minsdk = None
-        try:
-            minsdk = int(str(man.get("minSdkVersion"))) if man and str(man.get("minSdkVersion", "")).isdigit() else None
-        except Exception:
-            minsdk = None
-        if minsdk is not None and minsdk < 24:
-            uncertain.append(("signature", "no_v1", "minSdk=%d ومفيش توقيع v1 — أندرويد < ٧ محتاجه" % minsdk))
-        else:
-            notes.append(("signature", "no_v1", "مفيش v1 — مقبول لو minSdk ≥ 24"))
     if V3_ID not in sigs:
         uncertain.append(("signature", "no_v3", "مفيش v3 (اختياري بس مستحسن على targetSdk حديث)"))
 
@@ -337,16 +237,6 @@ def main():
     with zipfile.ZipFile(apk) as z:
         if "AndroidManifest.xml" in z.namelist():
             man = axml_attrs(z.read("AndroidManifest.xml"))
-    if man is None:
-        man = aapt2_manifest(apk)
-    if compressed_libs:
-        enl = man.get("extractNativeLibs") if man else None
-        if enl is False:
-            for n in compressed_libs:
-                fails.append((n, "compressed_so", "مكتبة أصلية مضغوطة وextractNativeLibs=false — أندرويد بيرفضها"))
-        elif enl is None:
-            uncertain.append(("lib", "compressed_so",
-                              "%d مكتبة مضغوطة وextractNativeLibs مش مقروء" % len(compressed_libs)))
     if man is None:
         with zipfile.ZipFile(apk) as z:
             if "AndroidManifest.xml" in z.namelist():
@@ -367,11 +257,70 @@ def main():
                 if int(vc) <= int(pman.get("versionCode")):
                     fails.append(("manifest", "versionCode_not_increasing",
                                   "versionCode=%s مش أكبر من السابق %s — التحديث هيترفض" % (vc, pman.get("versionCode"))))
+        if len(dexes) > 1 and str(man.get("minSdkVersion", "")).isdigit() and int(man.get("minSdkVersion")) < 21:
+            fails.append(("dex", "multidex_below_21", "%d ملفات dex وminSdk<21 — محتاج multidex" % len(dexes)))
         if man.get("_missing_exported"):
             fails.append(("manifest", "exported_missing",
                           "%d عنصر فيه intent-filter بدون android:exported — أندرويد ١٢+ يرفض التركيب" % man["_missing_exported"]))
+        if man.get("testOnly") in (True, 1):
+            fails.append(("manifest", "test_only", "testOnly=true — adb install بيرفضه بدون -t"))
         if man.get("extractNativeLibs") is False and not libs:
             uncertain.append(("manifest", "extract_false_no_libs", "extractNativeLibs=false ومفيش libs"))
+
+        # minSdk مقابل جهاز معروف: minSdk أعلى من إصدار الجهاز = INSTALL_FAILED_OLDER_SDK
+        if "--device-api" in a:
+            try:
+                api = int(a[a.index("--device-api") + 1])
+                ms = _int(man.get("minSdkVersion"))
+                if ms is not None and ms > api:
+                    fails.append(("manifest", "min_sdk_above_device", "minSdk=%d والجهاز API %d" % (ms, api)))
+            except (ValueError, IndexError):
+                uncertain.append(("args", "bad_device_api", "--device-api مش رقم"))
+
+        # versionCode متوقع (من التاج/اسم النسخة): يمسك النسخة القديمة اللي بتتبعت بالغلط
+        if "--expect-version-code" in a:
+            try:
+                exp = int(a[a.index("--expect-version-code") + 1])
+                if vc is not None and int(vc) != exp:
+                    fails.append(("manifest", "versionCode_mismatch", "versionCode=%s والمتوقع %d — الملف مش النسخة اللي مسمّاة" % (vc, exp)))
+            except (ValueError, IndexError):
+                uncertain.append(("args", "bad_expect_vc", "--expect-version-code مش رقم"))
+
+    # === v1: إلزامي لأندرويد < ٧ (API < 24) — الحكم بعد قراءة المانيفست ===
+    if not v1:
+        ms = _int(man.get("minSdkVersion")) if man else None
+        if ms is not None and ms < 24:
+            fails.append(("signature", "no_v1", "minSdk=%d ومفيش توقيع v1 — أندرويد < ٧ بيرفض التركيب" % ms))
+        elif ms is not None:
+            notes.append(("signature", "no_v1", "مفيش v1 — مقبول: minSdk=%d ≥ 24" % ms))
+        else:
+            uncertain.append(("signature", "no_v1", "مفيش v1 وminSdk مش معروف — مش حكم"))
+
+    # === الحكم على المكتبات الأصلية، مربوط بـextractNativeLibs ===
+    ext = man.get("extractNativeLibs") if man else None
+    for (fn, code, msg) in lib_findings:
+        if ext is False:
+            fails.append((fn, code, msg + " — وextractNativeLibs=false بيرفضها"))
+        elif ext is True:
+            notes.append((fn, code, msg + " — قانوني: extractNativeLibs=true والنظام بيفك الضغط وقت التثبيت (بدء أبطأ)"))
+        else:
+            # المانيفست مش مقروء أو الحقل غايب: مش عارف — والحكم هنا مش جائز
+            uncertain.append((fn, code, msg + " — وextractNativeLibs مش معروف، فمش حكم"))
+    # شرط ١٦ كيلوبايت: بيفرق مع targetSdk 35+ (أندرويد ١٥+ ومتجر Play)
+    ts = _int(man.get("targetSdkVersion")) if man else None
+    if lib_16k:
+        if isinstance(ts, int) and ts >= 35:
+            fails.append((lib_16k[0][0], "page_16k", "targetSdk=%d ومكتبة مش متحاذية ١٦ كيلوبايت — أندرويد ١٥+ بيقفل التطبيق" % ts))
+        else:
+            notes.append((lib_16k[0][0], "page_16k", "مش متحاذي ١٦ كيلوبايت — مطلوب لما targetSdk يبقى ٣٥+ (دلوقتي %s)" % ts))
+
+    # ٦٤ بت: Play بيرفض APK فيه armeabi-v7a من غير arm64
+    if "armeabi-v7a" in abis and "arm64-v8a" not in abis:
+        notes.append(("abi", "no_64bit", "فيه armeabi-v7a من غير arm64-v8a — Play بيرفض، التركيب الجانبي بيمشي"))
+
+    # سلامة الـzip (--deep): مدخل تالف = INSTALL_FAILED_INVALID_APK
+    if deep_bad:
+        fails.append((deep_bad, "crc_bad", "مدخل تالف (CRC) — التركيب هيفشل"))
 
     status = "FAIL" if fails else ("UNCERTAIN" if uncertain else "PASS")
     print("APK_GATE apk=%s entries=%d dex=%d dex_bytes=%d abis=%s sigs=%s status=%s"

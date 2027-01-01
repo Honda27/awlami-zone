@@ -64,14 +64,14 @@ def _local(name, data, method, extra_len):
                    len(comp), len(data), len(n), extra_len)
     return hdr + n + (b"\0" * extra_len) + comp
 
-def make_apk(path, aligned=True, sign=True, arsc_stored=True, manifest=None):
+def make_apk(path, aligned=True, sign=True, arsc_stored=True, manifest=None, so_compressed=False):
     entries = [
         ("resources.arsc", b"A" * 64, 0 if arsc_stored else 8, 4),
         ("classes.dex", b"D" * 256, 8, 1),
-        ("lib/arm64-v8a/libx.so", b"S" * 128, 0, 4096),
+        ("lib/arm64-v8a/libx.so", b"S" * 128, 8 if so_compressed else 0, 4096),
     ]
     if manifest is not None:
-        entries.append(("AndroidManifest.xml", manifest.encode(), 0, 4))
+        entries.append(("AndroidManifest.xml", manifest if isinstance(manifest, bytes) else manifest.encode(), 0, 4))
     locals_blob = b""
     central = []
     for name, data, method, align in entries:
@@ -147,17 +147,18 @@ def make_axml(tree):
                     attrblob += _st.pack("<IIIHBBI", 0xFFFFFFFF, sid(a), sid(str(v)), 8, 0, 0x03, sid(str(v)))
             ext = _st.pack("<IIHHHHHH", 0xFFFFFFFF, sid(tag), 20, 20, len(attrs), 0, 0, 0)
             chunk = ext + attrblob
-            body += _st.pack("<HHI", 0x0102, 8 + len(chunk), 8 + len(chunk)) + chunk
+            body += _st.pack("<HHI", 0x0102, 16, 16 + len(chunk)) + _st.pack("<II", 0, 0) + chunk
             emit(kids)
             end = _st.pack("<II", 0xFFFFFFFF, sid(tag))
-            body += _st.pack("<HHI", 0x0103, 8 + len(end), 8 + len(end)) + end
+            body += _st.pack("<HHI", 0x0103, 16, 16 + len(end)) + _st.pack("<II", 0, 0) + end
     emit(tree)
     total = 8 + len(pool) + len(body)
     return _st.pack("<HHI", 0x0003, 8, total) + pool + body
 
 CASES = []
-def case(name, gate, args, expect):
-    CASES.append((name, gate, args, expect))
+def case(name, gate, args, expect, code=None):
+    """code: كود الشرط اللي لازم يظهر في المخرجات — بيثبت إن البوابة فشلت على العيب الصح مش على أي عيب."""
+    CASES.append((name, gate, args, expect, code))
 
 def build():
     # Godot
@@ -172,7 +173,7 @@ def build():
     case("بدون apk — لازم SKIP مش FAIL", "g_size.py", ["--root", r], "SKIP")
     r = os.path.join(TMP, "g_big"); big = godot(r, apk_mb=300)
     case("APK ٣٠٠ ميجا بسقف صريح ٢٥٠", "g_size.py", ["--root", r, "--apk", big, "--max-apk-mb", "250"], "FAIL")
-    case("APK ٣٠٠ ميجا بدون سقف صريح — ملاحظة مش فشل", "g_size.py", ["--root", r, "--apk", big], "PASS")
+    case("APK ٣٠٠ ميجا بدون سقف صريح — ملاحظة مش فشل (حد جوجل بلاي ٥٠٠)", "g_size.py", ["--root", r, "--apk", big], "PASS")
     # Unity
     r = os.path.join(TMP, "u_clean"); unity(r)
     case("unity سليم", "u_input.py", ["--root", r], "PASS")
@@ -199,8 +200,13 @@ def build():
     case("أسرار — مفتاح Google حقيقي", "sec_secrets.py", ["--root", r], "FAIL")
     case("أسرار — البوابة ما تلقطش نفسها", "sec_secrets.py", ["--root", HERE], "PASS")
     # APK
-    apk_bad = make_apk(os.path.join(TMP, "bad.apk"), aligned=False)
-    case("APK مش متحاذي (zipalign ناقص)", "a_apk.py", ["--apk", apk_bad], "FAIL")
+    _man_noext = make_axml([("manifest", [("versionCode", 304)],
+                             [("uses-sdk", [("minSdkVersion", 26), ("targetSdkVersion", 34)], []),
+                              ("application", [("extractNativeLibs", False)], [])])])
+    apk_bad = make_apk(os.path.join(TMP, "bad.apk"), aligned=False, manifest=_man_noext)
+    case("APK مش متحاذي + extractNativeLibs=false", "a_apk.py", ["--apk", apk_bad], "FAIL", "so_unaligned")
+    apk_unk = make_apk(os.path.join(TMP, "unk.apk"), aligned=False)
+    case("APK مش متحاذي والمانيفست مش مقروء → UNCERTAIN مش PASS", "a_apk.py", ["--apk", apk_unk], "UNCERTAIN", "so_unaligned")
     apk_nosig = make_apk(os.path.join(TMP, "nosig.apk"), aligned=True, sign=False)
     case("APK متحاذي بدون توقيع v2", "a_apk.py", ["--apk", apk_nosig], "FAIL")
     apk_ok = make_apk(os.path.join(TMP, "ok.apk"), aligned=True, sign=True)
@@ -220,23 +226,59 @@ def build():
     case("AXML ثنائي: activity بدون exported", "a_apk.py", ["--apk", apk_bin], "FAIL")
     case("APK متحاذي وموقّع (مانيفست مش مقروء → UNCERTAIN)", "a_apk.py", ["--apk", apk_ok], "UNCERTAIN")
 
+    # ---- extractNativeLibs: المضغوط قانوني لما true (إيجابية كاذبة اتصلحت ١ يناير على APK حقيقي) ----
+    def axml_man(vc=304, min_sdk=26, target_sdk=34, ext=None):
+        app = [] if ext is None else [("extractNativeLibs", ext)]
+        return make_axml([("manifest", [("versionCode", vc), ("package", "x.y")],
+                           [("uses-sdk", [("minSdkVersion", min_sdk), ("targetSdkVersion", target_sdk)], []),
+                            ("application", app, [])])])
+    a1 = make_apk(os.path.join(TMP, "ext_true.apk"), aligned=True, sign=True,
+                  manifest=axml_man(ext=True), so_compressed=True)
+    case(".so مضغوط + extractNativeLibs=true — قانوني (ممنوع FAIL)", "a_apk.py", ["--apk", a1], "PASS")
+    a2 = make_apk(os.path.join(TMP, "ext_false.apk"), aligned=True, sign=True,
+                  manifest=axml_man(ext=False), so_compressed=True)
+    case(".so مضغوط + extractNativeLibs=false", "a_apk.py", ["--apk", a2], "FAIL", "compressed_so")
+    a3 = make_apk(os.path.join(TMP, "vc.apk"), aligned=True, sign=True, manifest=axml_man(vc=304))
+    case("versionCode=304 والتاج بيقول 306", "a_apk.py",
+         ["--apk", a3, "--expect-version-code", "306"], "FAIL", "versionCode_mismatch")
+    case("versionCode مطابق للمتوقع", "a_apk.py",
+         ["--apk", a3, "--expect-version-code", "304"], "PASS")
+    case("minSdk=26 والجهاز API 24", "a_apk.py",
+         ["--apk", a3, "--device-api", "24"], "FAIL", "min_sdk_above_device")
+    a4 = make_apk(os.path.join(TMP, "p16.apk"), aligned=True, sign=True, manifest=axml_man(target_sdk=35))
+    case("targetSdk 35 ومكتبة مش متحاذية ١٦ك", "a_apk.py", ["--apk", a4], "FAIL", "page_16k")
+    a5 = make_apk(os.path.join(TMP, "dup.apk"), aligned=True, sign=True)
+    with _zf.ZipFile(a5, "a") as z:
+        z.writestr("classes.dex", b"D" * 256)
+    case("مدخل مكرر في الـzip", "a_apk.py", ["--apk", a5], "FAIL", "duplicate_entries")
+    a6 = make_apk(os.path.join(TMP, "tonly.apk"), aligned=True, sign=True,
+                  manifest=make_axml([("manifest", [("versionCode", 304)],
+                                       [("uses-sdk", [("minSdkVersion", 26)], []),
+                                        ("application", [("testOnly", True)], [])])]))
+    case("testOnly=true — adb install بيرفضه", "a_apk.py", ["--apk", a6], "FAIL", "test_only")
+    a7 = make_apk(os.path.join(TMP, "ms21.apk"), aligned=True, sign=True,
+                  manifest=axml_man(min_sdk=21))
+    case("minSdk=21 بدون توقيع v1", "a_apk.py", ["--apk", a7], "FAIL", "no_v1")
+
 def status_of(gate, args):
     p = subprocess.run([sys.executable, os.path.join(HERE, gate)] + args, capture_output=True, text=True)
-    out = (p.stdout or "").strip().splitlines()
+    full = p.stdout or ""
+    out = full.strip().splitlines()
     first = out[0] if out else ""
     for s in ("SKIP", "INCOMPLETE", "UNCERTAIN", "FAIL", "PASS-OFF", "PASS"):
         if "status=%s" % s in first or first.endswith(s):
-            return "PASS" if s == "PASS-OFF" else s, first
-    return {0: "PASS", 1: "FAIL", 2: "UNCERTAIN", 3: "INCOMPLETE"}.get(p.returncode, "FAIL"), first
+            return "PASS" if s == "PASS-OFF" else s, first, full
+    return {0: "PASS", 1: "FAIL", 2: "UNCERTAIN", 3: "INCOMPLETE"}.get(p.returncode, "FAIL"), first, full
 
 def main():
     build()
     bad = 0
-    for name, gate, args, expect in CASES:
-        got, first = status_of(gate, args)
-        ok = (got == expect)
+    for name, gate, args, expect, code in CASES:
+        got, first, full = status_of(gate, args)
+        ok = (got == expect) and (code is None or code in full)
         bad += 0 if ok else 1
-        print("%s %-46s %-16s متوقع=%-6s جاب=%-6s" % ("OK  " if ok else "FAIL", name, gate, expect, got))
+        print("%s %-50s %-16s متوقع=%-6s جاب=%-6s%s"
+              % ("OK  " if ok else "FAIL", name, gate, expect, got, "" if code is None else " code=" + code))
         if not ok:
             print("     %s" % first)
     print("SELFTEST cases=%d ok=%d bad=%d" % (len(CASES), len(CASES) - bad, bad))
