@@ -105,6 +105,56 @@ def make_apk(path, aligned=True, sign=True, arsc_stored=True, manifest=None):
         f.write(locals_blob + block + cd + eocd)
     return path
 
+
+# ---------- بانى AXML بسيط (مانيفست ثنائي حقيقي للاختبار) ----------
+def make_axml(tree):
+    """tree = [(tag, [(attr, value), ...], [children...]), ...] — متداخل حقيقي."""
+    strings, idx = [], {}
+    def sid(x):
+        if x not in idx:
+            idx[x] = len(strings); strings.append(x)
+        return idx[x]
+    sid("android"); sid("")
+    def walk(nodes):
+        for tag, attrs, kids in nodes:
+            sid(tag)
+            for a, v in attrs:
+                sid(a); sid(str(v))
+            walk(kids)
+    walk(tree)
+    def enc16(x):
+        raw = x.encode("utf-16-le")
+        return _st.pack("<H", len(x)) + raw + b"\0\0"
+    data = b"".join(enc16(x) for x in strings)
+    offs, cur = [], 0
+    for x in strings:
+        offs.append(cur); cur += len(enc16(x))
+    pool_hdr = 28 + 4 * len(strings)
+    pool = _st.pack("<HHI", 0x0001, 28, pool_hdr + len(data))
+    pool += _st.pack("<IIIII", len(strings), 0, 0, pool_hdr, 0)
+    pool += b"".join(_st.pack("<I", o) for o in offs) + data
+    body = b""
+    def emit(nodes):
+        nonlocal body
+        for tag, attrs, kids in nodes:
+            attrblob = b""
+            for a, v in attrs:
+                if isinstance(v, bool):
+                    attrblob += _st.pack("<IIIHBBI", 0xFFFFFFFF, sid(a), 0xFFFFFFFF, 8, 0, 0x12, 1 if v else 0)
+                elif isinstance(v, int):
+                    attrblob += _st.pack("<IIIHBBI", 0xFFFFFFFF, sid(a), 0xFFFFFFFF, 8, 0, 0x10, v)
+                else:
+                    attrblob += _st.pack("<IIIHBBI", 0xFFFFFFFF, sid(a), sid(str(v)), 8, 0, 0x03, sid(str(v)))
+            ext = _st.pack("<IIHHHHHH", 0xFFFFFFFF, sid(tag), 20, 20, len(attrs), 0, 0, 0)
+            chunk = ext + attrblob
+            body += _st.pack("<HHI", 0x0102, 8 + len(chunk), 8 + len(chunk)) + chunk
+            emit(kids)
+            end = _st.pack("<II", 0xFFFFFFFF, sid(tag))
+            body += _st.pack("<HHI", 0x0103, 8 + len(end), 8 + len(end)) + end
+    emit(tree)
+    total = 8 + len(pool) + len(body)
+    return _st.pack("<HHI", 0x0003, 8, total) + pool + body
+
 CASES = []
 def case(name, gate, args, expect):
     CASES.append((name, gate, args, expect))
@@ -160,6 +210,14 @@ def build():
     man_ok = '<manifest package="x" versionCode="1" minSdkVersion="26"><application><activity exported="true"><intent-filter><action/></intent-filter></activity></application></manifest>'
     apk_expok = make_apk(os.path.join(TMP, "expok.apk"), aligned=True, sign=True, manifest=man_ok)
     case("APK فيه exported صريح", "a_apk.py", ["--apk", apk_expok], "PASS")
+    # مانيفست ثنائي حقيقي (AXML) — بدون exported
+    axml_bad = make_axml([("manifest", [("versionCode", 7), ("minSdkVersion", 26)],
+                           [("activity", [], [("intent-filter", [], [("action", [], [])])])])])
+    apk_bin = make_apk(os.path.join(TMP, "bin.apk"), aligned=True, sign=True)
+    import zipfile as _zf
+    with _zf.ZipFile(apk_bin, "a") as z:
+        z.writestr("AndroidManifest.xml", axml_bad)
+    case("AXML ثنائي: activity بدون exported", "a_apk.py", ["--apk", apk_bin], "FAIL")
     case("APK متحاذي وموقّع (مانيفست مش مقروء → UNCERTAIN)", "a_apk.py", ["--apk", apk_ok], "UNCERTAIN")
 
 def status_of(gate, args):

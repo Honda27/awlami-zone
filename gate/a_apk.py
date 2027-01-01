@@ -35,35 +35,33 @@ def signing_block(apk_path):
     """يرجّع set من معرّفات الكتل الموجودة (v2/v3) أو set فارغة."""
     ids = set()
     size = os.path.getsize(apk_path)
-    # ١-١-٢٧ (main): نافذة ٦٤ كيلو بتفوّت الكتلة على أي APK الـcentral directory
-    # بتاعه أكبر من كده (عندنا ١٬٠٨٧٬٩٨٨ بايت) ⇒ «no_v2» كاذبة على ملف موقّع فعلًا.
-    # الصح: EOCD → إزاحة الـCD → الـ٢٤ بايت اللي قبله.
-    cd_off = None
+    # ١-١-٢٧: نافذة ٦٤ كيلو بتفوّت الكتلة لما الـcentral directory أكبر منها (عندنا
+    # ١٬٠٨٧٬٩٨٨ بايت) ⇒ «no_v2» كاذبة على ملف موقّع. الصح: EOCD → cd_offset.
     with open(apk_path, "rb") as f:
         f.seek(max(0, size - 70000))
         et = f.read()
         i = et.rfind(b"PK\x05\x06")
         if i >= 0:
             cd_off = struct.unpack("<I", et[i + 16:i + 20])[0]
-        if cd_off and 24 <= cd_off <= size:
-            f.seek(cd_off - 24)
-            head = f.read(24)
-            if head[8:24] == SIG_MAGIC:
-                bsz = struct.unpack("<Q", head[0:8])[0]
-                start = cd_off - 8 - bsz
-                if start >= 0:
-                    f.seek(start)
-                    block = f.read(bsz + 8)
-                    pos = 8
-                    while pos + 12 <= len(block):
-                        plen = struct.unpack("<Q", block[pos:pos + 8])[0]
-                        pid = struct.unpack("<I", block[pos + 8:pos + 12])[0]
-                        ids.add(pid)
-                        if plen < 4:
-                            break
-                        pos += 8 + plen
-                    if ids:
-                        return ids
+            if 24 <= cd_off <= size:
+                f.seek(cd_off - 24)
+                head = f.read(24)
+                if head[8:24] == SIG_MAGIC:
+                    bsz = struct.unpack("<Q", head[0:8])[0]
+                    start = cd_off - 8 - bsz
+                    if start >= 0:
+                        f.seek(start)
+                        blk = f.read(bsz + 8)
+                        pos = 8
+                        while pos + 12 <= len(blk):
+                            plen = struct.unpack("<Q", blk[pos:pos + 8])[0]
+                            pid = struct.unpack("<I", blk[pos + 8:pos + 12])[0]
+                            ids.add(pid)
+                            if plen < 4:
+                                break
+                            pos += 8 + plen
+                        if ids:
+                            return ids
     with open(apk_path, "rb") as f:
         f.seek(max(0, size - 65536))
         tail = f.read()
@@ -194,17 +192,19 @@ def axml_attrs(data):
             else:
                 ln = struct.unpack("<H", data[p:p + 2])[0]; p += 2
                 strings.append(data[p:p + ln * 2].decode("utf-16-le", "replace"))
-        # ٢) البحث عن start tags
+        # ٢) البحث عن start/end tags مع تتبّع الشجرة (للـexported)
         pos = pos + csize
         out = {}
-        cur_tag = None
+        stack = []          # [{"tag":..,"attrs":{..},"has_if":bool}]
+        missing_exported = 0
         while pos + 8 <= len(data):
             typ, hsize, csize = struct.unpack("<HHI", data[pos:pos + 8])
             if csize < 8:
                 break
             if typ == 0x0102:  # START_TAG
-                ns_i, name_i, attr_start, attr_size, attr_count = struct.unpack("<IIHHH", data[pos + 8:pos + 24])
-                cur_tag = strings[name_i] if name_i < len(strings) else "?"
+                ns_i, name_i, attr_start, attr_size, attr_count = struct.unpack("<IIHHH", data[pos + 8:pos + 22])
+                tag = strings[name_i] if name_i < len(strings) else "?"
+                attrs = {}
                 apos = pos + 8 + attr_start
                 for _ in range(attr_count):
                     ns, nm, raw, _sz, _res0, vtype, vdata = struct.unpack("<IIIHBBI", data[apos:apos + 20])
@@ -212,16 +212,24 @@ def axml_attrs(data):
                     aname = strings[nm] if nm < len(strings) else "?"
                     if vtype == 0x03:
                         val = strings[vdata] if vdata < len(strings) else ""
-                    elif vtype in (0x10, 0x11):
-                        val = vdata
                     elif vtype == 0x12:
                         val = bool(vdata)
                     else:
                         val = vdata
-                    key = ("%s:%s" % (cur_tag, aname)) if cur_tag else aname
-                    out[key] = val
+                    attrs[aname] = val
+                    out["%s:%s" % (tag, aname)] = val
                     out.setdefault(aname, val)
+                stack.append({"tag": tag, "attrs": attrs, "has_if": False})
+                if tag == "intent-filter" and len(stack) >= 2:
+                    stack[-2]["has_if"] = True
+            elif typ == 0x0103:  # END_TAG
+                if stack:
+                    e = stack.pop()
+                    if e["tag"] in ("activity", "activity-alias", "service", "receiver") \
+                       and e["has_if"] and "exported" not in e["attrs"]:
+                        missing_exported += 1
             pos += csize
+        out["_missing_exported"] = missing_exported
         return out
     except Exception:
         return None
