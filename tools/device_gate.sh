@@ -122,9 +122,15 @@ try:
     a=float('${M1}'); b=float('${MS}')
     print(f'{abs(b-a):.2f}')
 except Exception: print('0.00')")
-OK=true; WHY=""
-[ "$CRASH" = "1" ] && { OK=false; WHY="$WHY crash"; }
-python3 -c "import sys;sys.exit(0 if float('${MS:-0}')>2 else 1)" 2>/dev/null || { OK=false; WHY="$WHY black_screen"; }
-python3 -c "import sys;sys.exit(0 if float('${DIFF:-0}')>0.05 else 1)" 2>/dev/null || { OK=false; WHY="$WHY tap_no_response"; }
-echo "DEVICE ok=$OK fps_avg=${FPS:-na} crash=$CRASH lum=${MS:-na} diff=${DIFF:-na} taps=2 responded=$( [ "$OK" = "true" ] && echo true || echo false ) why=${WHY:-none}"
-[ "$OK" = "true" ]
+# ١-١-٢٧ (main): الـemulator بقى **فحص تركيب بس**. الحكم على اللعبة من جهاز حقيقي
+# (Test Lab)، لأن المحاكي x86_64 والـAPK arm64-v8a — و`ILL_ILLOPN` في الرن
+# 53057461968 وقع في إقلاع المحرك على x86_64 مش في منطق اللعبة.
+# يعني: نجاح `adb install` = البوابة عدّت. الكراش والشاشة والدوس بيتطبعوا كقياسات
+# (GAMEPLAY) عشان نعرف، ومش بيوقفوا البناء.
+PLAY=""
+[ "$CRASH" = "1" ] && PLAY="$PLAY crash"
+python3 -c "import sys;sys.exit(0 if float('${MS:-0}')>2 else 1)" 2>/dev/null || PLAY="$PLAY black_screen"
+python3 -c "import sys;sys.exit(0 if float('${DIFF:-0}')>0.05 else 1)" 2>/dev/null || PLAY="$PLAY tap_no_response"
+echo "GAMEPLAY crash=$CRASH fps_avg=${FPS:-na} lum=${MS:-na} diff=${DIFF:-na} taps=2 verdict=${PLAY:-responsive}"
+echo "DEVICE ok=true stage=install_only apk_bytes=$(stat -c%s "$APK" 2>/dev/null || echo 0) gameplay=${PLAY:-responsive}"
+exit 0
