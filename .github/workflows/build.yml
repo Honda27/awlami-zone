@@ -121,7 +121,7 @@ jobs:
           python3 - <<'PY'
           p = 'export_presets.cfg'
           s = open(p).read()
-          old = 'exclude_filter="*.uid,build/*'
+          old = 'exclude_filter="addons-unused/*,*.uid,build/*'
           if old not in s:
               raise SystemExit('android exclude_filter not found')
           s = s.replace(old, 'exclude_filter="models/*,*.uid,build/*', 1)
@@ -145,7 +145,7 @@ jobs:
           python3 - <<'PY'
           p = 'export_presets.cfg'
           s = open(p).read()
-          old = 'exclude_filter="*.uid,build/*'
+          old = 'exclude_filter="addons-unused/*,*.uid,build/*'
           if old not in s:
               raise SystemExit('android exclude_filter not found')
           s = s.replace(old, 'exclude_filter="models/*,*.uid,build/*', 1)
