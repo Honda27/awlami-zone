@@ -630,16 +630,16 @@ func _attach_gun() -> void:
 			var _g: Node = (_ps as PackedScene).instantiate()
 			if _g is Node3D:
 				gun = _g as Node3D
-	# ALLOW_SOURCE_PATH: البديل ده للشجرة بس (append_from_file). في الحزمة المصدّرة
-	# بيرجع false وده مقصود — المسار الأساسي فوقه ResourceLoader.exists.
-	if gun == null and FileAccess.file_exists(gp):
+	# البديل ده للشجرة بس (append_from_file). في الحزمة المصدّرة بيرجع false وده
+	# مقصود — المسار الأساسي فوقه ResourceLoader.exists.
+	if gun == null and FileAccess.file_exists(gp):  # ALLOW_SOURCE_PATH
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
 		if doc.append_from_file(ProjectSettings.globalize_path(gp), st, 0, gp.get_base_dir()) == OK:
 			gun = doc.generate_scene(st)
 	if gun == null:
-		# ALLOW_SOURCE_PATH: تشخيص بس — بيطبع هل الخام موجود في الشجرة.
-		print("GUN load_fail=", gp, " res=", ResourceLoader.exists(gp), " raw=", FileAccess.file_exists(gp))
+		# تشخيص بس — بيطبع هل الخام موجود في الشجرة.
+		print("GUN load_fail=", gp, " res=", ResourceLoader.exists(gp), " raw=", FileAccess.file_exists(gp))  # ALLOW_SOURCE_PATH
 		return
 	var ba := BoneAttachment3D.new()
 	ba.name = "GunSocket"
