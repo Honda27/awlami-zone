@@ -158,7 +158,7 @@ jobs:
         env:
           ZONE_PROJ: ${{ github.workspace }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash tools/zone-build.sh apk 303 out.apk
+        run: bash tools/zone-build.sh apk ${{ inputs.version_code }} out.apk
 
       - name: Stage packs for upload
         if: always()
