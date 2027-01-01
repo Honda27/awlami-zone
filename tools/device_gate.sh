@@ -51,6 +51,9 @@ echo "DEVICE_STAGE=installed $(head -2 "$OUT/install.txt" | tr '\n' ' ')"
 echo "DEVICE_PKGS $(adb shell pm list packages 2>/dev/null | grep awlami | tr '\n' ' ')"
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n "$ACT" > "$OUT/start.txt" 2>&1 || true
+# ١-١-٢٧ (main): من غير البروب مفيش رقم أداء — r39 لازم يطلع REAL_FPS وDRAWS total.
+# بنشغّل الـPerf autoload من أول ثانية بعد الإقلاع، ومدة ٢٠ ثانية كفاية على جهاز حقيقي.
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 # ١-١-٢٧: المقيس إن اللعبة بتوصل SPLASH pct=62 عند ٣٦ ثانية على swiftshader،
 # فـ٤٥ ثانية مش كفاية. بنستنى لحد ١٥٠ ثانية أو لحد ما الـsplash يخلص.
 for _i in $(seq 1 30); do
@@ -69,6 +72,8 @@ adb exec-out screencap -p > "$OUT/shot_tap_start.png"
 adb shell input tap "$X2" "$Y2"; sleep 3
 adb exec-out screencap -p > "$OUT/shot_tap_char.png"
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+# ١-١-٢٧ (main): سطور الأداء تتطبع في لوج الرن نفسه — مش تتوه في logcat.
+grep -aE 'REAL_FPS|DRAWS total|DRAWS group' "$OUT/logcat.txt" | tail -12 || true
 adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx.txt" 2>/dev/null || true
 CRASH=0
 # ٢٩-١٢: الفحص القديم كان بيمسك «has died» لأي تطبيق على الجهاز (جوجل مابس مثلاً)

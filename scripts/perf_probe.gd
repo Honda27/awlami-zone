@@ -57,10 +57,15 @@ func start(seconds: float = 60.0, warm: float = 3.0) -> void:
 
 
 func _ready() -> void:
-	# بدون تشغيل تلقائي: القياس بيبدأ من main لما الماتش يبدأ.
 	# للتشغيل اليدوي على جهاز: godot -- --perf
 	if "--perf" in OS.get_cmdline_user_args():
 		start(_perf_sec())
+		return
+	# ١-١-٢٧ (main): بوابة الجهاز مش بتقدر تمرّر --perf للأندرويد، فمفيش رقم أداء
+	# بيطلع منها خالص. بقى المسبار بيبدأ تلقائيًا ٢٠ ثانية بعد الإقلاع ويطبع
+	# REAL_FPS وDRAWS total — قياس مش تسجيل، واللعب ما بيتأثرش.
+	if not OS.has_feature("editor"):
+		start(20.0, 3.0)
 
 
 func _perf_sec() -> float:
