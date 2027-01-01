@@ -57,6 +57,7 @@ def _resolve(lines, idx, arg):
 
 def scan():
     bad = []
+    marked = []
     for p in sorted(glob.glob(os.path.join(ROOT, 'scripts', '**', '*.gd'), recursive=True)):
         rel = os.path.relpath(p, ROOT)
         lines = open(p, encoding='utf-8', errors='ignore').read().split('\n')
@@ -65,6 +66,9 @@ def scan():
                 continue
             for m in CALL.finditer(line):
                 if ALLOW in line or (i > 0 and ALLOW in lines[i - 1]):
+                    # ١-١-٢٧ (main): العلامة بتقفل بوابة، فلازم تتحسب. الرقم بيطلع
+                    # في كل رن — لو بيتزايد يبقى البوابة بتتعلم تتجاهل.
+                    marked.append((rel, i + 1))
                     continue
                 arg = _arg(line, m.end())
                 src = _resolve(lines, i, arg)
@@ -77,7 +81,7 @@ def scan():
                 if 'res://data/' in low or 'res://.godot' in low:
                     continue
                 bad.append((rel, i + 1, m.group(1), arg[:60], src[:80]))
-    return bad
+    return bad, marked
 
 
 MODELS_KEEP = os.path.join(ROOT, 'tools', 'model_filter.py')
@@ -120,12 +124,12 @@ def keep_gate():
 
 
 def main():
-    bad = scan()
+    bad, marked = scan()
     if '--list' in sys.argv:
         for rel, ln, fn, arg, src in bad:
             print('%s:%d %s(%s) <- %s' % (rel, ln, fn, arg, src))
     if bad:
-        print('ASSET_PATHS FAIL n=%d' % len(bad))
+        print('ASSET_PATHS FAIL n=%d allow_marked=%d' % (len(bad), len(marked)))
         for rel, ln, fn, arg, src in bad[:20]:
             print('  %s:%d %s(%s)' % (rel, ln, fn, arg))
         print('الاصلاح: ResourceLoader.exists ثم load، أو trim_suffix(".import") '
@@ -137,8 +141,10 @@ def main():
         for d in bad_keep:
             print('  مجلد بيتعدّد ومش محمي في model_filter.KEEP_ALWAYS: %s' % d)
         return 1
-    print('ASSET_PATHS OK n=0 keep_prefixes=%d scanned_model_dirs=%d'
-          % (len(keep), len(scanned_model_dirs())))
+    print('ASSET_PATHS OK n=0 allow_marked=%d keep_prefixes=%d scanned_model_dirs=%d'
+          % (len(marked), len(keep), len(scanned_model_dirs())))
+    for rel, ln in marked:
+        print('  allow_marked %s:%d' % (rel, ln))
     return 0
 
 
