@@ -64,12 +64,14 @@ def _local(name, data, method, extra_len):
                    len(comp), len(data), len(n), extra_len)
     return hdr + n + (b"\0" * extra_len) + comp
 
-def make_apk(path, aligned=True, sign=True, arsc_stored=True):
+def make_apk(path, aligned=True, sign=True, arsc_stored=True, manifest=None):
     entries = [
         ("resources.arsc", b"A" * 64, 0 if arsc_stored else 8, 4),
         ("classes.dex", b"D" * 256, 8, 1),
         ("lib/arm64-v8a/libx.so", b"S" * 128, 0, 4096),
     ]
+    if manifest is not None:
+        entries.append(("AndroidManifest.xml", manifest.encode(), 0, 4))
     locals_blob = b""
     central = []
     for name, data, method, align in entries:
@@ -152,6 +154,12 @@ def build():
     apk_nosig = make_apk(os.path.join(TMP, "nosig.apk"), aligned=True, sign=False)
     case("APK متحاذي بدون توقيع v2", "a_apk.py", ["--apk", apk_nosig], "FAIL")
     apk_ok = make_apk(os.path.join(TMP, "ok.apk"), aligned=True, sign=True)
+    man_bad = '<manifest package="x"><application><activity><intent-filter><action/></intent-filter></activity></application></manifest>'
+    apk_exp = make_apk(os.path.join(TMP, "exp.apk"), aligned=True, sign=True, manifest=man_bad)
+    case("APK فيه activity بدون exported", "a_apk.py", ["--apk", apk_exp], "FAIL")
+    man_ok = '<manifest package="x" versionCode="1" minSdkVersion="26"><application><activity exported="true"><intent-filter><action/></intent-filter></activity></application></manifest>'
+    apk_expok = make_apk(os.path.join(TMP, "expok.apk"), aligned=True, sign=True, manifest=man_ok)
+    case("APK فيه exported صريح", "a_apk.py", ["--apk", apk_expok], "PASS")
     case("APK متحاذي وموقّع (مانيفست مش مقروء → UNCERTAIN)", "a_apk.py", ["--apk", apk_ok], "UNCERTAIN")
 
 def status_of(gate, args):
