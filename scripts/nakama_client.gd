@@ -5,7 +5,13 @@ extends Node
 #  • معرّف الجهاز يتولّد مرة ويتحفظ في user://nakama.json (مع التوكن وrefresh_token).
 #  • التوكن المنتهي بيتجدد من /v2/account/session/refresh.
 
-const BASE := "https://nl-ams04.altare.global:30957/nakama"  # ٢٩-١٢: كان http — التوكن كان بيمشي مكشوف
+# ١-١-٢٧ (main): السيرفر بيخدم HTTP عادي على 30957 (TLS عليه = WRONG_VERSION_NUMBER)،
+# و443 شهادة Cloudflare Origin مش موثوقة و/nakama بيرجّع 404. فالعنوان المباشر
+# بـhttps كان بيموّت كل نداء في الـhandshake.
+# الحل: Worker اسمه awlami-nakama على workers.dev بيدي TLS بشهادة Let's Encrypt
+# ويوصّل لنفس السيرفر (HTTP للـorigin من جوه Cloudflare).
+# الأصل المباشر (بدون TLS) محفوظ هنا للمرجع فقط: http://nl-ams04.altare.global:30957/nakama
+const BASE := "https://awlami-nakama.elberens54.workers.dev/nakama"
 const SAVE := "user://nakama.json"
 const TIMEOUT_S := 6.0
 # 23-12 (مقاس): السيرفر بيرفض أي نداء من غير مفتاح الخادم — `401 Server key required`.
