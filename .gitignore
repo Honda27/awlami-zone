@@ -2,3 +2,5 @@
 *.translation
 assets/library/**/*.import
 assets/library/**/*.uid
+# ١-١-٢٧: بيتكتب وقت البناء ومش بيتكوميت (commit-back بيعمل churn)
+data/build_sha.json

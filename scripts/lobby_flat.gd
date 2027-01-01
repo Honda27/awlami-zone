@@ -61,6 +61,14 @@ var _events: Array = ["خصم ٢٠٪ على صندوق الأسلحة"]  # ٢٩-
 
 
 func _ready() -> void:
+	# ١-١-٢٧ (main): بصمة الكوميت اللي البناء اتعمل منه — الرقم الوحيد اللي بيقول
+	# إحنا شايفين كود أنهي كوميت. الرقم ده بيحطه tools/build_apk.sh وقت البناء.
+	var _bs := "unknown"
+	if FileAccess.file_exists("res://data/build_sha.json"):
+		var _j = JSON.parse_string(FileAccess.get_file_as_string("res://data/build_sha.json"))
+		if typeof(_j) == TYPE_DICTIONARY and _j.has("sha"):
+			_bs = str(_j["sha"])
+	print("BUILD_SHA=", _bs)
 	# ٣١-١٢ (الدَمب أثبت): عالم المنيو MenuWorld لسه شغّال تحت اللوبي المسطّح،
 	# وأي ميش فيه بيبان من ورا البانلز الشفافة — ده المثلث/الصندوق الغامق.
 	# اللوبي المسطّح مش المفروض يكون فوق عالم 3D خالص. بنخفيه وبنرجّعه لما اللوبي يخرج.
