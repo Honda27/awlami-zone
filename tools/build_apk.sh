@@ -66,6 +66,14 @@ fi
 
 MODE="${1:-build}"
 SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo none)
+# ١-١-٢٧ (main): بصمة الكوميت جوه التطبيق — اللوبي بيقرا data/build_sha.json ويطبع
+# BUILD_SHA=<sha> أول سطر. **قبل أي فرع**: أول مرة حطيتها جوه فرع الاستيراد المجزّأ،
+# والرن 53064192965 مشي في الفرع التاني فما اتكتبتش (صفر ذكر ليها في اللوج).
+mkdir -p "$PROJ/data"
+printf '{"sha":"%s","short":"%s","built":"%s"}\n' \
+  "$(git -C "$PROJ" rev-parse HEAD 2>/dev/null || echo none)" \
+  "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$PROJ/data/build_sha.json"
+echo "BUILD_SHA_FILE $(cat "$PROJ/data/build_sha.json")"
 mem_mb() { awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 rss_mb() { awk '/VmRSS/{print int($2/1024)}' "/proc/$1/status" 2>/dev/null || echo 0; }
 disk_free_mb() { df -m "$PROJ" 2>/dev/null | awk 'NR==2{print $4}'; }
@@ -241,14 +249,6 @@ if [ "$CHUNK_FAILS" -eq 0 ] && [ "${IMPORT_FINAL_PASS:-0}" != "1" ]; then
   echo "IMPORT_FINAL skipped=chunks_ok files=$(nfiles) chunks=4"
   echo "IMPORT_END rc=0 total_s=$ITOT files=$(nfiles) final=skipped_chunks_ok"
 else
-# ١-١-٢٧ (main): بصمة الكوميت جوه التطبيق. اللوبي بيقرا data/build_sha.json
-# ويطبع BUILD_SHA=<sha> أول سطر — عشان منخمّنش اللي جوه الـAPK.
-mkdir -p "$PROJ/data"
-printf '{"sha":"%s","short":"%s","built":"%s"}\n' \
-  "$(git -C "$PROJ" rev-parse HEAD 2>/dev/null || echo none)" \
-  "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$PROJ/data/build_sha.json"
-echo "BUILD_SHA_FILE $(cat "$PROJ/data/build_sha.json")"
-
 echo "CHUNK_START n=final keep=[ALL] t=$(date +%s) timeout_s=$CHUNK_TIMEOUT"
 "$G" --headless --path "$PROJ" --import > "$OUT/import_final.log" 2>&1 &
 PID=$!
