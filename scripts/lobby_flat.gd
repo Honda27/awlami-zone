@@ -1553,6 +1553,31 @@ func _draw() -> void:
 			(_cam != null and _cam.current),
 			str(_cam.global_position) if _cam != null else "-",
 		])
+		# ١-١-٢٧ (main): خمس قيم بتفصل سبب اختفاء البطل في سطر واحد —
+		# vis=false (شجرة/أب مخفي) · frustum=false (موضع) · layers & cull=0 (طبقات)
+		# · draws عالي (بيترسم والجهاز مش لاحق).
+		var _dm: MeshInstance3D = null
+		if player_model != null:
+			for _m2 in player_model.find_children("*", "MeshInstance3D", true, false):
+				_dm = _m2 as MeshInstance3D
+				break
+		var _dcam: Camera3D = _cam if _cam != null else get_viewport().get_camera_3d()
+		var _dvis := false
+		var _dfr := false
+		var _dlay := 0
+		var _dcull := 0
+		if _dm != null:
+			_dvis = _dm.is_visible_in_tree()
+			_dlay = _dm.layers
+		if _dcam != null:
+			_dcull = _dcam.cull_mask
+			if _dm != null:
+				_dfr = _dcam.is_position_in_frustum(_dm.global_position)
+		print("HERO_DIAG vis=%s frustum=%s layers=%d cull=%d draws=%d mesh=%s pm=%s" % [
+			_dvis, _dfr, _dlay, _dcull,
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			(_dm.name if _dm != null else "-"),
+			(player_model.name if player_model != null else "-")])
 		# مفيش SubViewportContainer في اللوبي — الرسم مباشر بـdraw_texture_rect،
 		# فالمقاس اللي بيهم = _vp.size مقابل المستطيل اللي بيترسم فيه.
 		print("HERO_SIZES vp=%s drawn_rect=%s ratio=%.3f win=%s k=%.4f" % [
