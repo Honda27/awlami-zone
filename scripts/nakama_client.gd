@@ -214,7 +214,16 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 	_busy = false
 	last_status = code
 	if result != HTTPRequest.RESULT_SUCCESS:
-		print("NAKAMA offline — result=", result, " tag=", tag)
+		# ١-١-٢٧ (main): السيرفر على 30957 بيخدم HTTP عادي، والعنوان في BASE بـhttps
+		# ⇒ كل نداء بيموت في الـhandshake من غير ما حد يفهم ليه. بنقول السبب بالاسم
+		# (المقيس: TLS على 30957 = WRONG_VERSION_NUMBER، وعلى 443 شهادة Cloudflare
+		# Origin لـ*.altare.global و/نكاما/ بيرجّع 404 — يعني مفيش TLS عام للـAPI).
+		if result == HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+			print("NAKAMA_TLS_MISMATCH base=", BASE, " tag=", tag,
+				" — المنفذ بيخدم HTTP مش HTTPS؛ اللعب محلي لحد ما يبقى فيه endpoint TLS")
+		else:
+			print("NAKAMA offline — result=", result, " tag=", tag)
+		online = false
 		_pump()
 		return
 	var txt := body.get_string_from_utf8()
