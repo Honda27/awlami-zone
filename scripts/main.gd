@@ -2354,6 +2354,8 @@ func _ready():
 	RunLog.boot()
 	_deferred_boot_probes.call_deferred()
 	print("BUILD_TAG ", BuildTag.TAG)
+	print("BUILD_SHA ", BuildTag.SHA)
+	print("BUILD_STAMP ", BuildTag.STAMP)
 	# ٢٩-١٢: موديول التحليلات المحلي (٢٢) — بلا شبكة، بيكتب أحداث محلية بس.
 	Analytics.start()
 	# ٢٩-١٢: `NetConfig.refresh()` كان صفر نداء في كود اللعبة — لاعب جديد بيقعد على عنوان ""

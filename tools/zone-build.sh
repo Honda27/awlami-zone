@@ -139,6 +139,11 @@ deploy)
   ;;
 apk)
   VC="$1"; OUTAPK="${2:-/tmp/zone-vc$VC.apk}"
+  # ٢-١-٢٠٢٧ (main): البصمة كانت ثابتة — scripts/build_tag.gd كان مكتوب بإيد على "vc300-7eea132"
+  # ومفيش SHA فيه أصلًا، ومحدش بينادي tools/make_build_tag.sh. أي لوج بقى مجهول النسخة
+  # (BUILD_SHA=unknown في r38). بنولّد الملف هنا قبل أول استيراد، فالـimport والتصدير واللوج
+  # كلهم بيشوفوا نفس البصمة: vc<versionCode>-<sha7> + الـsha الكامل.
+  bash "$PROJ/tools/make_build_tag.sh" "$VC" || { echo "REFUSE: build tag (البصمة ما اتكتبتش)"; exit 1; }
   export JAVA_HOME=/downloads/jdk17 PATH=/downloads/jdk17/bin:/tmp/androidsdk/build-tools/34.0.0:$PATH
   # Android export requires ETC2/ASTC texture import (the Android preset sets texture_format/etc2_astc).
   # Without it Godot 4.4 fails with "configuration errors:" and an EMPTY error list. Measured 26 Dec 2026.
