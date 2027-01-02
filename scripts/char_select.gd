@@ -237,6 +237,8 @@ func _go_back() -> void:
 	# ٢-١-٢٠٢٧ (main): نفس قاعدة مسار «تأكيد» — وقف الشجرة القديمة قبل تبديل المشهد.
 	Net.count_tree_scripts()
 	Net.freeze_tree(get_tree().root)
+	# ٢-١-٢٠٢٧ (main): فريم كامل بعد التجميد وقبل تبديل المشهد — نفس قاعدة مسار «تأكيد».
+	await get_tree().process_frame
 	get_tree().change_scene_to_file("res://main.tscn")
 
 

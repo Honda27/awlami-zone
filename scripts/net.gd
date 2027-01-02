@@ -266,7 +266,12 @@ func begin(new_seed: int, ids: Array):
 	count_tree_scripts()
 	freeze_tree(get_tree().root)
 	Engine.set_meta("awlamy_reload_at", Time.get_ticks_msec())
-	get_tree().call_deferred("reload_current_scene")
+	# ٢-١-٢٠٢٧ (main): فريم كامل بين التجميد والتحميل. اللوج المقاس (vc320) بيقول إن
+	# السطور الستين بتحصل في تفكيك المشهد القديم (31.510 بعد reload_called بـ4 مللي)،
+	# فالتجميد لازم ياخد فريمه قبل ما الشجرة تتحرر. الـawait على SceneTree نفسه، مش على
+	# عقدة متجمّدة، فالكوروتين بيكمل عادي.
+	await get_tree().process_frame
+	get_tree().reload_current_scene()
 
 
 ## ٢-١-٢٠٢٧ (main): كل عقدة في الشجرة القديمة بتوقف process/physics/input قبل التحميل.
