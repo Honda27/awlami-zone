@@ -254,7 +254,11 @@ func begin(new_seed: int, ids: Array):
 	match_seed = new_seed
 	roster = ids
 	started = true
-	get_tree().reload_current_scene()
+	# ٢-١-٢٠٢٧ (main): begin() بتتنادى من جوه إشارة زرار «تأكيد» (char_select → menu → start_match).
+	# reload_current_scene جوه الإشارة كانت بتحرر الشجرة والنود لسه جوه الـemit: ٦٠ خطأ
+	# "Parameter data.tree is null" في get_tree، وبعدها SIGSEGV في VkThread.
+	# التأجيل لفريم: الشجرة تتحرر بعد ما الإشارة والتنظيف يخلصوا.
+	get_tree().call_deferred("reload_current_scene")
 
 
 func _physics_process(delta):

@@ -51,6 +51,7 @@ var _t := 0.0
 var _last_face_sym := 0
 var disc_mi: MeshInstance3D
 var thumbs_done := 0
+var _thumbs_abort := false   # ٢-١-٢٠٢٧: بنوقف حلقة الصور لو الشاشة اتقفلت/اتحررت
 var cards: Array = []
 var name_lbl: Label = null
 var line_lbl: Label = null
@@ -215,8 +216,13 @@ func _confirm_choice() -> void:
 	print("META_SET after=", Engine.get_meta("awlamy_start_match", false))
 	print("CHARSELECT_CONFIRM id=", id, " path=", p2, " saved=", Settings.character_id, " start_match=true")
 	if as_overlay:
-		confirmed.emit(p2)
+		# ٢-١-٢٠٢٧ (main): الترتيب بقى نوقف الشغل ونفصل النود الأول، وبعدها نطلق الإشارة.
+		# قبل كده كنا بنطلق الإشارة (وفيها start_match → reload_current_scene) وإحنا لسه جوه
+		# النود، وبعدها queue_free على شجرة بتتحرر = get_tree() بترجع null وانهيار في VkThread.
+		set_process(false)
+		_thumbs_abort = true
 		queue_free()
+		confirmed.emit(p2)
 	else:
 		_go_back()
 
@@ -1317,6 +1323,12 @@ func _build_thumbs() -> void:
 	sun.light_energy = 1.6
 	vp.add_child(sun)
 	for i in roster.size():
+		# ٢-١-٢٠٢٧: الشاشة ممكن تتحرر وإحنا لسه في الحلقة (ضغط «تأكيد» أثناء بناء الصور).
+		if _thumbs_abort or not is_inside_tree():
+			if is_instance_valid(vp):
+				vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			print("CHARSELECT thumbs_abort i=", i)
+			return
 		var it: Dictionary = roster[i]
 		if bool(it["locked"]) or String(it["path"]) == "" or not _char_exists(String(it["path"])):
 			print("THUMB_SKIP i=", i, " name=", it["name"], " locked=", int(bool(it["locked"])),
@@ -1383,7 +1395,17 @@ func _build_thumbs() -> void:
 		var best_deg := THUMB_YAW
 		n.rotation_degrees = Vector3(0, best_deg, 0)
 		await RenderingServer.frame_post_draw
+		if _thumbs_abort or not is_inside_tree():
+			if is_instance_valid(vp):
+				vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			print("CHARSELECT thumbs_abort i=", i)
+			return
 		await RenderingServer.frame_post_draw
+		if _thumbs_abort or not is_inside_tree():
+			if is_instance_valid(vp):
+				vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			print("CHARSELECT thumbs_abort i=", i)
+			return
 		print("THUMB_KIDS i=", i, " vp_children=", vp.get_child_count())
 		var best_img: Image = vp.get_texture().get_image()
 		print("THUMB_ANGLE i=", i, " name=", it["name"], " deg=", best_deg, " facing=0")
@@ -1393,11 +1415,11 @@ func _build_thumbs() -> void:
 			roster[i]["crop"] = _head_crop(best_img)
 			thumbs_done += 1
 		vp.remove_child(n)
-		# ٢٩-١٢ (main ٠٧:١٥): `queue_free` مؤجّل للفريم اللي بعده، فالموديل كان
-		# بيفضل مرسوم في صورة الشخصية اللي بعده (شبح حسان في كارت درية).
-		# `free()` فوري بعد الفصل — والـawait فريم للتأكيد.
-		n.free()
-		await get_tree().process_frame
+		# ٢-١-٢٠٢٧ (main): `free()` فوري على موديل جوه SubViewport بـUPDATE_ALWAYS بيحرر
+		# موارد وخيط الرسم لسه شايفها = SIGSEGV في VkThread. الفصل بيحصل فورًا (الشبح مش
+		# بيرجع لأن النود مش ابن الـviewport)، والتحرير مؤجّل، وفريم زيادة قبل الصورة اللي بعدها.
+		n.queue_free()
+		await RenderingServer.frame_post_draw
 		if thumbs_done % 4 == 0:
 			_build_cards("thumbs_mid")
 	print("CHARSELECT thumbs=", thumbs_done, " roster=", roster.size())
