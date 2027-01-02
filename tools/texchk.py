@@ -105,8 +105,9 @@ def main():
                 mi = re.search(r'^importer="([^"]*)"', txt, re.M)
                 imp = mi.group(1) if mi else None
                 ms = re.search(r'^source_file="res://([^"]*)"', txt, re.M)
-                if ms:
-                    src_ok = os.path.exists(_resolve(ms.group(1)))
+                # ٢-١-٢٧: .import من غير source_file خالص = مصدره مش معروف/مش موجود
+                # (بقايا صور اتشالت). مش تكستشر في اللعبة، فبيتسجل يتيم.
+                src_ok = os.path.exists(_resolve(ms.group(1))) if ms else False
             records.append((rel, unused, remaps, err, imp, src_ok))
 
     # ٢-١-٢٧ (main): البوابة كانت بتعد كل .import كأنه تكستشر — .csv و.drawio.png
