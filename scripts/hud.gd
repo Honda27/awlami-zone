@@ -1108,6 +1108,9 @@ func hud_audit() -> void:
 			if (rects[i][2] as Vector2).distance_to(rects[j][2]) < float(rects[i][3]) + float(rects[j][3]):
 				overlaps += 1
 				ids.append(String(rects[i][1]) + "/" + String(rects[j][1]))
+				# ٢-١-٢٠٢٧ (main): التراكب بالبكسل = (r1+r2) − المسافة بين المركزين.
+				var _d: float = (rects[i][2] as Vector2).distance_to(rects[j][2])
+				print("HUD_OVERLAP_PAIR a=", rects[i][1], " b=", rects[j][1], " dist_px=", snappedf(_d * _ps2, 0.1), " need_px=", snappedf((float(rects[i][3]) + float(rects[j][3])) * _ps2, 0.1), " overlap_px=", snappedf(((float(rects[i][3]) + float(rects[j][3])) - _d) * _ps2, 0.1))
 	# ٢٩-١٢ (main ٣:٣٤): كل زرار — اسمه ومقاسه ومقطوع ولا لأ
 	var _ps2: float = float(DisplayServer.window_get_size().y) / maxf(size.y, 1.0)
 	var min_margin := 1e9
@@ -1121,6 +1124,8 @@ func hud_audit() -> void:
 		var lfs2: float = clampf(24.0 * (r2 * 2.0 * 0.86) / maxf(lw2, 1.0), 12.0, 24.0)
 		var fits: bool = _text_size(lbl, lfs2).x <= r2 * 2.0 * 0.86
 		print("HUD_LABEL btn=", b[0], " text=", lbl, " clipped=", not fits, " fs=", int(lfs2), " need=", int(_text_size(lbl, lfs2).x), " avail=", int(r2 * 2.0 * 0.86))
+		# ٢-١-٢٠٢٧ (main): إحداثيات كل زرار بالبكسل — عشان التراكب يتقاس مش يتوصف.
+		print("HUD_RECT btn=", b[0], " text=", lbl, " rect=[P:(", snappedf((c2.x - r2) * _ps2, 0.1), ", ", snappedf((c2.y - r2) * _ps2, 0.1), ") S:(", snappedf(r2 * 2.0 * _ps2, 0.1), ", ", snappedf(r2 * 2.0 * _ps2, 0.1), ")] center=(", snappedf(c2.x * _ps2, 0.1), ", ", snappedf(c2.y * _ps2, 0.1), ") r_px=", snappedf(r2 * _ps2, 0.1))
 		min_margin = minf(min_margin, minf(minf(c2.x - r2, size.x - (c2.x + r2)), minf(c2.y - r2, size.y - (c2.y + r2))) * _ps2)
 	print("HUD_EDGE min_margin=", int(min_margin))
 	print("HUD_STICK x=", STICK_ANCHOR.x, " y=", STICK_ANCHOR.y)
