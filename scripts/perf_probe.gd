@@ -221,6 +221,11 @@ func _process(delta: float) -> void:
 		# والنود اللي شغالة process/physics_process. الرقم المسطح (1060 مللي) مش بيقول مين فيهم.
 		var _proc_ms := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		var _phys_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		# ٢-١-٢٧ (main ٤:١٨): ساعة المحاكاة مقابل ساعة الحقيقية في نفس النافذة — نفس رقم
+		# CLOCKDRIFT بس على سطر الرن اللي بيتقرأ على الجهاز. ratio أقل من ١ = المحاكاة
+		# بتجري أبطأ من الحقيقي، وsteps هي سقف خطوات الفيزيك اللي بيسقّفها.
+		var _wall_s := float(Time.get_ticks_usec() - _win_us) / 1000000.0
+		var _clock := _win_t / maxf(_wall_s, 0.001)
 		var _shapes := 0
 		var _proc_nodes := 0
 		var _phys_nodes := 0
@@ -254,7 +259,9 @@ func _process(delta: float) -> void:
 			" proc_ms=", snappedf(_proc_ms, 0.01),
 			" rest_ms=", snappedf(maxf(_avg - _proc_ms - _phys_ms, 0.0), 0.01),
 			" shapes=", _shapes, " proc_nodes=", _proc_nodes, " phys_nodes=", _phys_nodes,
-			" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+			" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			" wall_s=", snappedf(_wall_s, 0.01), " clock_ratio=", snappedf(_clock, 0.01),
+			" steps=", Engine.max_physics_steps_per_frame, " ticks=", Engine.physics_ticks_per_second)
 		_win_us = Time.get_ticks_usec()
 		_printed_1s = false
 		_win_t = 0.0
