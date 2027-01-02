@@ -7967,15 +7967,21 @@ func _plane_shot(path: String) -> void:
 # نفسها: اسم المحرك المقروء من إعدادات المشروع وقت التشغيل، وعدد أجسام الفيزيا،
 # ومتوسط زمن خطوة الفيزيا على ٦٠ خطوة حقيقية.
 func _physbench() -> void:
+	# ٢-١-٢٠٢٧ (main): الرقم القديم كان متعارض مع الساعة — 60 خطوة فيزيا «٤١٧ مللي للخطوة»
+	# يعني 25 ث، واللوج بيقول إنهم خلصوا في ~1.7 ث. فبنطبع الزمن الحقيقي جانب الرقم،
+	# والفرق بينهم هو اللي يقول الوحدة غلط ولا لأ.
+	var _w0 := Time.get_ticks_usec()
 	var sum := 0.0
 	var n := 0
 	for _i in 60:
 		await get_tree().physics_frame
 		sum += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
 		n += 1
+	var _wall_ms := float(Time.get_ticks_usec() - _w0) / 1000.0
 	var bodies := 0
 	for b in get_tree().get_root().find_children("*", "RigidBody3D", true, false):
 		bodies += 1
 	print("PHYSBENCH engine=", ProjectSettings.get_setting("physics/3d/physics_engine", "GodotPhysics3D"),
 		" frames=", n, " avg_ms=", snappedf(sum / float(maxi(1, n)) * 1000.0, 0.01),
-		" rigid_bodies=", bodies, " phys_ticks=", Engine.physics_ticks_per_second)
+		" rigid_bodies=", bodies, " phys_ticks=", Engine.physics_ticks_per_second,
+		" wall_ms=", snappedf(_wall_ms, 0.01), " wall_ms_per_step=", snappedf(_wall_ms / float(maxi(1, n)), 0.01))
