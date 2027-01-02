@@ -50,6 +50,10 @@ func _ready() -> void:
 	_http.use_threads = true
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
+	# ٢-١-٢٠٢٧ (main): اللودر بقى autoload (ZonePacks) — بيقرا المانيفست بدري عشان أي مشهد
+	# يلاقي الحزم. السطر ده هو اللي بيثبت في اللوج إن الـautoload اشتغل.
+	print("PACKS autoload ready base=", PACKS_BASE_URL)
+	load_manifest()
 
 
 # ---------------------------------------------------------------- manifest
