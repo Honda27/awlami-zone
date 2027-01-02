@@ -2304,6 +2304,21 @@ func _init() -> void:
 # النسخة المصدَّرة مفيهاش ملفات المصدر (فيها المستورد بس)، فوجود الملف في الشجرة
 # مش دليل. السطر ده بيحمّل كل مسار في data/asset_manifest.json بـload() ويطبع العدّ،
 # وبيتنفذ في أي تشغيل: رن الـCI وعلى تليفون مهند — ونفس الرقم هو الحكم.
+func _deferred_boot_probes() -> void:
+	# ٢-١-٢٠٢٧ (main): سطر باسم العقدة وحالتها قبل أي شغل — جودو بيطبع node.h:485 من غير اسم.
+	print("BOOT_PROBES node=", get_path(), " inside=", is_inside_tree(),
+		" started=", Net.started, " want_match=", Engine.get_meta("awlamy_start_match", false))
+	if not is_inside_tree():
+		print("BOOT_PROBES skipped=not_inside_tree")
+		return
+	if Net.started or Engine.get_meta("awlamy_start_match", false):
+		print("BOOT_PROBES skipped=match_starting")
+		return
+	_asset_load_probe()
+	_physbench()
+	_show_prev_log()
+
+
 func _asset_load_probe() -> void:
 	var man := "res://data/asset_manifest.json"
 	if not FileAccess.file_exists(man):
@@ -2332,10 +2347,12 @@ func _ready():
 	# من جوه النسخة المصدَّرة، عشان نعرف الفلاج وصل ولا لأ بالرقم مش بالتخمين.
 	print("ARGV args=", OS.get_cmdline_args(), " user=", OS.get_cmdline_user_args(),
 		" platform=", OS.get_name(), " pkg=", ProjectSettings.get_setting("application/config/name", ""))
-	call_deferred("_asset_load_probe")
-	call_deferred("_physbench")
+	# ٢-١-٢٠٢٧ (main): الفحوصات المؤجّلة كانت بتشتغل في نفس الفريم اللي الماتش بيبدأ فيه
+	# (AUTO_START from char_select) — أي بعد ما الشجرة القديمة اتحررت، فبتنادي get_tree()
+	# على عقدة بره الشجرة: 66 خطأ data.tree is null والانهيار بعد آخرها بـ0 مللي.
+	# بقت مؤجّلة عبر دالة واحدة بتتحقق من الشجرة ومن بدء الماتش قبل أي شغل.
 	RunLog.boot()
-	call_deferred("_show_prev_log")
+	_deferred_boot_probes.call_deferred()
 	print("BUILD_TAG ", BuildTag.TAG)
 	# ٢٩-١٢: موديول التحليلات المحلي (٢٢) — بلا شبكة، بيكتب أحداث محلية بس.
 	Analytics.start()
