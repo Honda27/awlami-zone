@@ -144,6 +144,12 @@ apk)
   # Without it Godot 4.4 fails with "configuration errors:" and an EMPTY error list. Measured 26 Dec 2026.
   # ٢٦-١٢ (main ١٠:٢٥): استيراد قبل التصدير — من غيره بنك الصوت بيطلع clips=0 missing=21
   timeout 300 $G --headless --path "$PROJ" --import 2>&1 | grep -aiE 'SFX_BANK|ERROR: Failed' | head -3 || true
+  # ٢-١-٢٠٢٧ (main): توحيد ملفات الاستيراد المتطابقة. Godot بيفهرس كل مسار لوحده،
+  # فالمحتوى المتطابق بيطلع .ctex/.scn متطابقين وكلهم بيتشحنوا في الـAPK (175 مجموعة /
+  # 1217 ملف / 190.5 ميجا مقاسة على build-40). بنختار نسخة قانونية ونعيد كتابة path
+  # في كل .import، وبعدها نشيل نسخ الكاش المكررة. مفيش أصل بيتحذف ومفيش مشهد بيتلمس.
+  echo "== TEXDEDUPE"
+  python3 "$PROJ/tools/texdedupe.py" "$PROJ" || { echo "REFUSE: texdedupe (import بيشاور على ملف مش موجود)"; exit 1; }
   # ٣٠-١٢ (main): بوابة التكستشرات — ٢٠١ ملف .import بيطلب s3tc.ctex والكاش كان ناقصه،
   # فالمادة كانت بتترسم لون فلات. أي null في اللعبة = الرن فاشل (مش تحذير).
   echo "== TEXCHK"
