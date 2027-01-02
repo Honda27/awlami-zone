@@ -153,6 +153,30 @@ apk)
   # فالمحتوى المتطابق بيطلع .ctex/.scn متطابقين وكلهم بيتشحنوا في الـAPK (175 مجموعة /
   # 1217 ملف / 190.5 ميجا مقاسة على build-40). بنختار نسخة قانونية ونعيد كتابة path
   # في كل .import، وبعدها نشيل نسخ الكاش المكررة. مفيش أصل بيتحذف ومفيش مشهد بيتلمس.
+  # ٢-١-٢٠٢٧ (main): تصدير الحزم بقى هنا — الأسماء بتتقرا من export_presets.cfg بدل لوب ثابت
+  # في build.yml. اللوب هناك كان بيعدّد pack-characters اللي اتقسمت لـchar-a/char-b/char-c،
+  # والـPAT مالوش workflow scope لتعديله. المانيفست بيتكتب هنا كمان بعد ما كل الحزم توجد.
+  echo "== PACKEXPORT"
+  mkdir -p /tmp/packs
+  _PN=$(python3 - "$PROJ/export_presets.cfg" <<'PYN'
+import re, sys
+t = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for b in re.split(r'(?=\[preset\.\d+\])', t):
+    nm = re.search(r'^name="(pack-[^"]+)"', b, re.M)
+    inc = re.search(r'^include_filter="([^"]*)"', b, re.M)
+    if nm and inc and inc.group(1).strip():
+        print(nm.group(1))
+PYN
+)
+  for p in $_PN; do
+    out="/tmp/packs/${p#pack-}.pck"
+    echo "== export-pack $p -> $out"
+    timeout 900 $G --headless --path "$PROJ" --export-pack "$p" "$out" 2>&1 | grep -aiE '^ERROR|failed' | grep -viE 'fusion|DPITexture' | head -3 || true
+  done
+  ls -l /tmp/packs || true
+  echo "PACKS TOTAL: $(du -cb /tmp/packs/*.pck 2>/dev/null | tail -1)"
+  ( cd "$PROJ" && python3 gate/make_packs.py /tmp/packs "" ) || { echo "REFUSE: packs manifest"; exit 1; }
+  [ -f /tmp/packs/manifest.json ] || { echo "REFUSE: no manifest.json"; exit 1; }
   # ٢-١-٢٠٢٧ (main): بوابة تغطية الحزم — كل مجلد تحت models/ لازم يكون في حزمة أو استثناء مسمّى.
   echo "== PACKCOVER"
   python3 "$PROJ/gate/pack_cover.py" "$PROJ" || { echo "REFUSE: pack coverage (مجلد موديلات بره الحزم)"; exit 1; }
