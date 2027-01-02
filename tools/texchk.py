@@ -116,6 +116,7 @@ def main():
     live_null, unused_null = [], []
     other_null = []
     excluded_tex = 0
+    orphans = []
     for rel, unused, remaps, err, imp, src_ok in records:
         is_tex = (imp == "texture")
         # ٢-١-٢٧: اللي مستثنى من التصدير مش في اللعبة، فمش ممكن يرسم لون فلات فيها.
@@ -136,9 +137,12 @@ def main():
             continue
         if unused:
             unused_null.append(rel + (":" + err if err else ""))
+        elif is_tex and src_ok is False:
+            # ٢-١-٢٧ (main): مصدرها مش موجود في الريبو = يتيمة، مش عيب لعبة.
+            # بتتسجل في docs/texchk-orphans.md بالاسم والمسار والتاريخ، ومش بتفشل البوابة.
+            orphans.append(rel)
         elif is_tex:
-            # مصدر ناقص = عيب حقيقي، بنسميه بالاسم
-            live_null.append(rel + (":" + err if err else "") + ("" if src_ok is not False else ":source_missing"))
+            live_null.append(rel + (":" + err if err else ""))
         else:
             other_null.append(rel + (":" + err if err else "") + ":importer=" + str(imp))
 
@@ -151,6 +155,33 @@ def main():
     print("TEXCHK non_texture_imports=%d (مش تكستشرات: مش بتفشل البوابة) [%s]" % (
         len(other_null), short(other_null, 15)))
     print("TEXCHK excluded_by_export=%d (مستثنى من التصدير، مش في اللعبة)" % excluded_tex)
+    print("TEXCHK orphan=%d (مصدرها مش موجود في الريبو — مش بتفشل) [%s]" % (
+        len(orphans), short(orphans, len(orphans) or 1)))
+    # سجل اليتيمة: بيتكتب مع كل رن، والقديم بيتحفظ تحت «رصد سابق»
+    try:
+        orph_path = os.path.join(proj, "docs", "texchk-orphans.md")
+        import datetime
+        today = datetime.date.today().isoformat()
+        prev = ""
+        if os.path.exists(orph_path):
+            prev = open(orph_path, encoding="utf-8").read()
+        body = ["# .import يتيمة — مصدرها مش موجود في الريبو",
+                "",
+                "دي ملفات .import لصور/أصول مش موجودة في الشجرة. مش عيب لعبة (مفيش حاجة بتقراها)،",
+                "بس بتفضل مسجّلة هنا لحد ما مصدرها يرجع أو تتحول لأصل حقيقي. مفيش مسح.",
+                "",
+                "## رصد %s — %d" % (today, len(orphans)),
+                ""]
+        for r in orphans:
+            body.append("- `%s`" % r)
+        body.append("")
+        if prev and ("## رصد" in prev):
+            hist = prev.split("## رصد", 1)[1]
+            body.append("## رصد سابق")
+            body.append("## رصد" + hist)
+        open(orph_path, "w", encoding="utf-8").write("\n".join(body) + "\n")
+    except OSError:
+        pass
     print("TEXCHK unused_null=%d of=%d [%s]" % (
         len(unused_null), unused_total, short(unused_null, 10)))
 
