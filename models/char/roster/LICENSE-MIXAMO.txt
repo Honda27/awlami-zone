@@ -1,0 +1,23 @@
+MIXAMO — نص الرخصة والاستخدام
+================================
+الملف ده بيوثّق مصدر موديلات `models/char/roster/` (Awlamy_Durriya · Awlamy_Nour · Awlamy_Hassan · Awlamy_Aqab + LOD1/LOD2).
+
+المصدر: Mixamo — https://www.mixamo.com
+صفحة الشروط: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html (آخر تحديث: ١٤ سبتمبر ٢٠٢١)
+
+النص بالحرف من الصفحة:
+> You can use both characters and animations royalty free for personal, commercial, and non-profit projects including:
+> - Incorporate characters into illustrations and graphic art.
+> - 3D print characters.
+> - Create films.
+> - Create video games.
+
+يعني: استخدام تجاري مسموح، ومفيش نسبة واجبة.
+
+الدليل اللي جوه الملفات نفسها (مش مأخوذ من حد):
+- كل الـGLB متصدّرة من Blender: `asset.generator = "Khronos glTF Blender I/O v4.2.83"`.
+- الريج اسمه `Awlamy_Rig` وكل العظام باسم `mixamorig:*` (٧٢ عقدة).
+- التكستشرات بأسماء عائلات Mixamo: `Ch06_*` · `Ch12_*` · `Ch22_*` · `Ch23_*`.
+
+ملاحظة: مفيش سجل تنزيل ولا إيميل محفوظ في الريبو — التوثيق قايم على الملفات نفسها + شروط Mixamo المنشورة.
+لو المشروع اتحوّل لحساب Enterprise أو Federated، راجع الصفحة تاني: Mixamo مش متاح للنوعين دول.

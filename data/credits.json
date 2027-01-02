@@ -29,6 +29,13 @@
    "license": "CC BY 4.0 — «Egyptian Boat by anybody»",
    "url": "https://sketchfab.com/3d-models/egyptian-boat-e1fe51efcfaf4c0da17b9ccd505691f5",
    "note": "نسبة واجبة: Egyptian Boat by anybody — CC BY 4.0 — «Egyptian Boat by anybody»"
+  },
+  {
+   "title": "Low Poly Forest Tree Pack — 99.Miles",
+   "detail": "Low Poly Forest Tree Pack — 99.Miles (https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b)",
+   "license": "CC BY 4.0 — «Low Poly Forest Tree Pack by 99.Miles»",
+   "url": "https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b",
+   "note": "نسبة واجبة: Low Poly Forest Tree Pack — 99.Miles — CC BY 4.0 — «Low Poly Forest Tree Pack by 99.Miles»"
   }
  ],
  "families": [
@@ -133,9 +140,14 @@
    "license": "CC0 1.0"
   },
   {
+   "family": "forest",
+   "source": "Low Poly Forest Tree Pack — 99.Miles (https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b)",
+   "license": "CC BY 4.0 — «Low Poly Forest Tree Pack by 99.Miles»"
+  },
+  {
    "family": "roster",
-   "source": "Awlamy_Durriya · Awlamy_Nour · Awlamy_Hassan · Awlamy_Aqab + LOD1/LOD2 (`models/char/roster/`, ١٢ ملف GLB)",
-   "license": "**غير موثّقة — المصدر مش مسجّل**"
+   "source": "Awlamy_Durriya · Awlamy_Nour · Awlamy_Hassan · Awlamy_Aqab + LOD1/LOD2 (`models/char/roster/`, ١٣ ملف GLB) — Mixamo (mixamo.com)",
+   "license": "Mixamo licence — استخدام تجاري مجاني بلا نسبة"
   },
   {
    "family": "gloot",
