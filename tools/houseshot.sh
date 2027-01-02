@@ -7,7 +7,7 @@ PROJ="${ZONE_PROJ:-$PWD}"
 G=/workspace/godot44/Godot_v4.4-stable_linux.x86_64
 OUT="${OUT_DIR:-/tmp/run-out}"
 mkdir -p /workspace/shots "$OUT"
-if [ "$#" -gt 0 ]; then USER_ARGS="$*"; else USER_ARGS="--tplearly --doorsenter --houseshot"; fi
+if [ "$#" -gt 0 ]; then USER_ARGS="$*"; else USER_ARGS="--flatpress --autoconfirm --tplearly --doorsenter --houseshot"; fi
 echo "HOUSESHOT_RUN proj=$PROJ args=$USER_ARGS godot=$G"
 [ -x "$G" ] || { echo "HOUSESHOT no_godot at $G"; exit 2; }
 # رندر برمجي: الـrunner ماعندهوش GPU. llvmpipe بيدّي OpenGL 3.3 وهو اللي Godot بيطلبه.
@@ -19,7 +19,7 @@ if ! command -v xvfb-run >/dev/null 2>&1; then
   sudo apt-get install -y -qq xvfb >/dev/null 2>&1 || true
 fi
 RUN=( "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 960x540 -- "$@" )
-[ "$#" -gt 0 ] || RUN=( "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 960x540 -- --tplearly --doorsenter --houseshot )
+[ "$#" -gt 0 ] || RUN=( "$G" --path "$PROJ" --rendering-driver opengl3 --resolution 960x540 -- --flatpress --autoconfirm --tplearly --doorsenter --houseshot )
 LOG="$OUT/houseshot.log"
 if command -v xvfb-run >/dev/null 2>&1; then
   timeout 420 xvfb-run -a -s "-screen 0 1280x720x24" "${RUN[@]}" 2>&1 | tee "$LOG"
