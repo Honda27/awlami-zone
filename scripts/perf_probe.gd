@@ -7,6 +7,10 @@ const DiagLog = preload("res://scripts/diag_log.gd")
 
 signal finished(report: Dictionary)
 
+# 2-1-2027 (main): mفتاح الطباعة الغزيرة. على أندرويد كل print بيتبعت لـlogcat وكتابته
+# متزامنة — المقاس: 64065 سطر في 37 ث = ~1900 سطر للفريم عند 0.9 fps.
+# السطور مش بتتشال: بتتطبع بس لما الفلاج يفتح (بناء debug أو --verbose).
+var verbose := false
 var duration := 60.0
 var warmup := 3.0
 var running := false
@@ -29,6 +33,11 @@ var _overhead_sum := 0
 var _overhead_n := 0
 # ٢-١-٢٠٢٧ (main): نافذة قياس كل ثانيتين لمرحلة الماتش — الفريم بعد الماتش نزل لـ٠٫٩ fps
 # (avg_ms≈1060 ثابت في vc321 وvc322)، ومحتاجين نعرف الحاجة الواحدة اللي بتتعاد كل فريم.
+var _win_us := Time.get_ticks_usec()
+var _printed_1s := false
+var _cnt_shapes := 0
+var _cnt_proc := 0
+var _cnt_phys := 0
 var _win_t := 0.0
 var _win_frames := 0
 var _win_ms := 0.0
@@ -63,6 +72,7 @@ func start(seconds: float = 60.0, warm: float = 3.0) -> void:
 
 
 func _ready() -> void:
+	verbose = OS.has_feature("debug") or OS.get_cmdline_user_args().has("--verbose")
 	# للتشغيل اليدوي على جهاز: godot -- --perf
 	if "--perf" in OS.get_cmdline_user_args():
 		start(_perf_sec())
@@ -195,6 +205,14 @@ func _process(delta: float) -> void:
 	_win_ms += ms
 	if ms > _win_max:
 		_win_max = ms
+	var _wall_ms := float(Time.get_ticks_usec() - _win_us) / float(maxi(1, _win_frames)) / 1000.0
+	if _win_t >= 1.0 and not _printed_1s:
+		_printed_1s = true
+		var _pm := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		var _phm := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		print("TIMEBUDGET frame_ms=", snappedf(_wall_ms, 0.01), " proc_ms=", snappedf(_pm, 0.01), " phys_ms=", snappedf(_phm, 0.01), " rest_ms=", snappedf(maxf(_wall_ms - _pm - _phm, 0.0), 0.01))
+		print("PHYSCOUNT bodies=", int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)), " shapes=", _cnt_shapes, " pairs=", int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS)))
+		print("PROCCOUNT proc_nodes=", _cnt_proc, " phys_nodes=", _cnt_phys, " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 	if _win_t >= 2.0:
 		var _avg := _win_ms / float(maxi(1, _win_frames))
 		# ٢-١-٢٠٢٧ (main): تفصيل — سكربت · فيزيا · الباقي (محرك/رسم)، وعدد أشكال التصادم
@@ -205,16 +223,22 @@ func _process(delta: float) -> void:
 		var _proc_nodes := 0
 		var _phys_nodes := 0
 		var _stack: Array = [get_tree().root]
+		_cnt_shapes = 0
+		_cnt_proc = 0
+		_cnt_phys = 0
 		while _stack.size() > 0:
 			var _nd = _stack.pop_back()
 			if _nd == null:
 				continue
 			if _nd is CollisionShape3D or _nd is CollisionPolygon3D:
 				_shapes += 1
+				_cnt_shapes += 1
 			if _nd.is_processing():
 				_proc_nodes += 1
+				_cnt_proc += 1
 			if _nd.is_physics_processing():
 				_phys_nodes += 1
+				_cnt_phys += 1
 			for _c in _nd.get_children():
 				_stack.append(_c)
 		print("MATCH_PERF win_s=", snappedf(_win_t, 0.01), " frames=", _win_frames,
@@ -229,6 +253,8 @@ func _process(delta: float) -> void:
 			" rest_ms=", snappedf(maxf(_avg - _proc_ms - _phys_ms, 0.0), 0.01),
 			" shapes=", _shapes, " proc_nodes=", _proc_nodes, " phys_nodes=", _phys_nodes,
 			" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		_win_us = Time.get_ticks_usec()
+		_printed_1s = false
 		_win_t = 0.0
 		_win_frames = 0
 		_win_ms = 0.0

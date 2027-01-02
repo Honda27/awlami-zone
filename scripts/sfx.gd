@@ -138,7 +138,7 @@ static func enter_scene(state: String) -> void:
 
 
 static func _log(id: String, at: Variant, p: Node, gain: float) -> void:
-	print("SFX kind=", id, " scene=", _audio_scene, " at=", at, " playing=", p.playing, " len=", snappedf(p.stream.get_length(), 0.001), " gain_db=", gain, " asset=", p.stream.resource_path if p.stream.resource_path != "" else BANK + id + ".ogg")
+	if Perf.verbose: print("SFX kind=", id, " scene=", _audio_scene, " at=", at, " playing=", p.playing, " len=", snappedf(p.stream.get_length(), 0.001), " gain_db=", gain, " asset=", p.stream.resource_path if p.stream.resource_path != "" else BANK + id + ".ogg")
 
 
 # باص لكل مصدر فيه lowpass + باص Echo مشترك واحد.

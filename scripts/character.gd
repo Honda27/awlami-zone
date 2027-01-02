@@ -602,7 +602,7 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 	if dead or air != "ground" or cooldown > FIRE_EPS or reload_left > FIRE_EPS:
 		# ٢٤-١٢: قياس سبب رفض الطلقة — بدل التخمين.
 		# ٣٠-١٢: بأربع خانات عشرية — عشان الباقي الصغير يبان مش يتقري 0.0.
-		print("FIRE_REJECT air=", air, " dead=", dead, " cd=%.4f" % cooldown, " reload=%.4f" % reload_left)
+		if Perf.verbose: print("FIRE_REJECT air=", air, " dead=", dead, " cd=%.4f" % cooldown, " reload=%.4f" % reload_left)
 		return false
 	if clips[weapon] <= 0:
 		if self == game.player:
@@ -611,7 +611,7 @@ func try_fire(target_point: Vector3, extra_spread: float = 0.0) -> bool:
 		return false
 	var spec = WEAPONS[weapon]
 	clips[weapon] -= 1
-	print("SHOT ", weapon, " clip=", clips[weapon], "/", spec["mag"])
+	if Perf.verbose: print("SHOT ", weapon, " clip=", clips[weapon], "/", spec["mag"])
 	add_recoil(weapon)
 	cooldown = spec["rate"]
 	_cooldown_until_ms = GameClock.until(spec["rate"])

@@ -1248,7 +1248,7 @@ func _combattest() -> void:
 			_shot += 1
 			_shots_to_kill = _shot
 			if _shot <= 3 or _shot % 5 == 0:
-				print("SHOT n=", _shot, " dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " hit=", _fired, " bot_hp=", snappedf(_bt.hp, 0.1))
+				if Perf.verbose: print("SHOT n=", _shot, " dist=", snappedf(_bt.global_position.distance_to(player.global_position), 0.1), " hit=", _fired, " bot_hp=", snappedf(_bt.hp, 0.1))
 		await get_tree().process_frame
 	print("COMBATTEST bot_hp_before=", snappedf(_bhp0, 0.1), " bot_hp_after=", snappedf(_bt.hp, 0.1),
 		" player_hp_after=", snappedf(player.hp, 0.1), " hits=", _hits, " bot_dead=", _bt.dead,
@@ -6730,7 +6730,7 @@ func loot_in_reach(at: Vector3) -> Variant:
 			_bn = _it2
 	if _bn != null:
 		var _nd = _bn.get("node", null)
-		print("REACH at=", at, " nearest=", snappedf(_best, 0.01), " kind=", String(_bn.get("kind", "?")),
+		if Perf.verbose: print("REACH at=", at, " nearest=", snappedf(_best, 0.01), " kind=", String(_bn.get("kind", "?")),
 			" in_tree=", (_nd.is_inside_tree() if _nd != null else false), " local=", (_nd.position if _nd != null else Vector3.ZERO),
 			" global=", (_nd.global_position if _nd != null else Vector3.ZERO), " threshold=2.2 result=false")
 	return null
