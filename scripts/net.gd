@@ -258,7 +258,9 @@ func begin(new_seed: int, ids: Array):
 	# reload_current_scene جوه الإشارة كانت بتحرر الشجرة والنود لسه جوه الـemit: ٦٠ خطأ
 	# "Parameter data.tree is null" في get_tree، وبعدها SIGSEGV في VkThread.
 	# التأجيل لفريم: الشجرة تتحرر بعد ما الإشارة والتنظيف يخلصوا.
+	print("CHAR_APPLY reload_called seed=", new_seed, " ms=", Time.get_ticks_msec())
 	get_tree().call_deferred("reload_current_scene")
+	print("CHAR_APPLY reload_returned ms=", Time.get_ticks_msec())
 
 
 func _physics_process(delta):

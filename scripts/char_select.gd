@@ -219,10 +219,12 @@ func _confirm_choice() -> void:
 		# ٢-١-٢٠٢٧ (main): الترتيب بقى نوقف الشغل ونفصل النود الأول، وبعدها نطلق الإشارة.
 		# قبل كده كنا بنطلق الإشارة (وفيها start_match → reload_current_scene) وإحنا لسه جوه
 		# النود، وبعدها queue_free على شجرة بتتحرر = get_tree() بترجع null وانهيار في VkThread.
+		print("CHAR_APPLY begin id=", id, " ms=", Time.get_ticks_msec())
 		set_process(false)
 		_thumbs_abort = true
 		queue_free()
 		confirmed.emit(p2)
+		print("CHAR_APPLY emit_done id=", id, " ms=", Time.get_ticks_msec())
 	else:
 		_go_back()
 
