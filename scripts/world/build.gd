@@ -920,8 +920,39 @@ func run(g):
 					_img1.save_png("/workspace/shots/house_floor2.png")
 					print("HOUSESHOT floor2 cam_y=", snappedf(_cam.global_position.y, 0.01), " bytes=", _img1.get_data().size())
 					_lamp.global_position = Vector3(_base.x, _base.y + 3.0, _base.z + 6.0)
-					_cam.global_position = Vector3(_base.x, _base.y + 1.7, _base.z + 11.0)
-					_cam.look_at(Vector3(_base.x, _base.y + 1.4, _base.z + 3.0), Vector3.UP)
+					# ٢-١-٢٧ (main ٤:١٧): الكادر ده طلع حيطة بني فلات — لون واحد ٣٣١٣٩٣ من ٥١٨٤٠٠ بكسل
+					# (٦٣٫٩٪) وحجم الـPNG ٤٠٧٤ بايت. الكاميرا كانت على z+11 ثابتة، والبيوت بتتبني
+					# بمسافة min_spacing=12.0 — يعني ممكن تبقى جوّه مبنى تاني. بدل رقم ثابت: بنجرّب
+					# مسافات من 9.0 لـ3.9، وبناخد أول مسافة مفيش حاجة في أول ٢ متر جوّامها،
+					# وبنطبع كل محاولة بأول جسم خبط فيه ومسافته — قياس مش تجربة.
+					var _look := Vector3(_base.x, _base.y + 1.4, _base.z + 3.0)
+					var _pick_d := -1.0
+					var _pick_hit := "-"
+					var _dd := 9.0
+					while _dd >= 3.9:
+						var _cp := Vector3(_base.x, _base.y + 1.7, _base.z + _dd)
+						var _dir := (_look - _cp).normalized()
+						var _pq := PhysicsRayQueryParameters3D.create(_cp, _cp + _dir * 2.0)
+						var _pr: Dictionary = H.get_world_3d().direct_space_state.intersect_ray(_pq)
+						var _blocked := not _pr.is_empty()
+						var _nm := "-"
+						var _hm := -1.0
+						if _blocked:
+							var _col = _pr["collider"]
+							_nm = str((_col as Node).name) if _col is Node else str(_col)
+							_hm = snappedf(_cp.distance_to(_pr["position"] as Vector3), 0.01)
+						print("HOUSESHOT door_probe dist=", snappedf(_dd, 0.1), " blocked=", str(_blocked), " hit=", _nm, " hit_m=", _hm)
+						if not _blocked and _pick_d < 0.0:
+							_pick_d = _dd
+							_pick_hit = _nm
+						_dd -= 1.0
+					if _pick_d < 0.0:
+						_pick_d = 9.0
+						print("HOUSESHOT door_pick none_clear fallback=", snappedf(_pick_d, 0.1))
+					else:
+						print("HOUSESHOT door_pick dist=", snappedf(_pick_d, 0.1), " first_hit=", _pick_hit)
+					_cam.global_position = Vector3(_base.x, _base.y + 1.7, _base.z + _pick_d)
+					_cam.look_at(_look, Vector3.UP)
 					_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 					for _k10 in 3:
 						await H.game.get_tree().process_frame
