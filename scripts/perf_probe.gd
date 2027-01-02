@@ -27,6 +27,12 @@ var _temp_start := -1.0
 var _sample_t := 0.0
 var _overhead_sum := 0
 var _overhead_n := 0
+# ٢-١-٢٠٢٧ (main): نافذة قياس كل ثانيتين لمرحلة الماتش — الفريم بعد الماتش نزل لـ٠٫٩ fps
+# (avg_ms≈1060 ثابت في vc321 وvc322)، ومحتاجين نعرف الحاجة الواحدة اللي بتتعاد كل فريم.
+var _win_t := 0.0
+var _win_frames := 0
+var _win_ms := 0.0
+var _win_max := 0.0
 
 
 func start(seconds: float = 60.0, warm: float = 3.0) -> void:
@@ -182,6 +188,28 @@ func _process(delta: float) -> void:
 		if fps < 30.0:
 			_slow += 1
 	# قراءة مؤشرات الذاكرة ٤ مرات في الثانية بس، مش كل إطار
+	# ٢-١-٢٠٢٧ (main): سطر كل ثانيتين — متوسط الفريم، أطول فريم، الرسمات، الأجسام،
+	# أزواج التصادم، وزمن الفيزيا. رقم واحد لكل حاجة، من غير تخمين.
+	_win_t += delta
+	_win_frames += 1
+	_win_ms += ms
+	if ms > _win_max:
+		_win_max = ms
+	if _win_t >= 2.0:
+		var _avg := _win_ms / float(maxi(1, _win_frames))
+		print("MATCH_PERF win_s=", snappedf(_win_t, 0.01), " frames=", _win_frames,
+			" avg_ms=", snappedf(_avg, 0.01), " max_ms=", snappedf(_win_max, 0.01),
+			" fps=", snappedf(1000.0 / maxf(_avg, 0.001), 0.1),
+			" draws=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			" objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+			" bodies=", int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)),
+			" pairs=", int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS)),
+			" phys_ms=", snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
+			" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		_win_t = 0.0
+		_win_frames = 0
+		_win_ms = 0.0
+		_win_max = 0.0
 	_sample_t += delta
 	if _sample_t >= 0.25:
 		_sample_t = 0.0
