@@ -50,6 +50,32 @@ def in_apk(path, blob):
         return (stem + '.ctex') in blob
     return False
 
+def export_excludes(root):
+    """٢-١-٢٠٢٧ (main): exclude_filter بتاع الـpresets قرار تصدير مقصود.
+    كل مسار مستثنى بالفلتر بيتطبع EXCLUDED_BY_EXPORT ويتعدّى، مش بيفشّل البناء —
+    نفس منطق texchk بعد b579ac1. الفشل يفضل للمسارات اللي المفروض تكون في الـAPK ومش فيه."""
+    pats = []
+    p = os.path.join(root, 'export_presets.cfg')
+    if not os.path.exists(p):
+        return pats
+    txt = open(p, encoding='utf-8', errors='ignore').read()
+    for m in re.finditer(r'^exclude_filter="([^"]*)"', txt, re.M):
+        for g in m.group(1).split(','):
+            g = g.strip()
+            if g and g not in pats:
+                pats.append(g)
+    return pats
+
+
+def excluded_by_export(path, pats):
+    """Godot بيطابق exclude_filter بـString.match: * بتمشي على / كمان، ? حرف واحد."""
+    for g in pats:
+        rx = '^' + ''.join('.*' if c == '*' else '.' if c == '?' else re.escape(c) for c in g) + '$'
+        if re.match(rx, path):
+            return True
+    return False
+
+
 def main():
     root, apk = sys.argv[1], sys.argv[2]
     srcs = referenced(root)
@@ -62,16 +88,23 @@ def main():
     # ومفيش .pck بيطلع أصلًا — فالبوابة عدّت على APK مفيهوش ولا موديل واللعبة فاضية.
     # دلوقتي كل مسار مستخدم لازم يكون جوه الـAPK فعلًا. tools/ بس هي المستثناة (سكربتات تطوير).
     packed = []
+    excl_pats = export_excludes(root)
+    excluded = []
     for p in sorted(code_paths):
         if p.startswith('tools/'):
             packed.append(p)
             continue
         if in_apk(p, blob):
             continue
+        if excluded_by_export(p, excl_pats):
+            excluded.append(p)
+            continue
         (uncovered if os.path.exists(os.path.join(root, p)) else dead).append(p)
-    print(f"EXPORT_COVER referenced={len(paths)} code={len(code_paths)} preset_only={len(preset_only)} packed={len(packed)} dead={len(dead)} uncovered={len(uncovered)}")
+    print(f"EXPORT_COVER referenced={len(paths)} code={len(code_paths)} preset_only={len(preset_only)} packed={len(packed)} dead={len(dead)} uncovered={len(uncovered)} excluded_by_export={len(excluded)}")
     for p in preset_only:
         print("PRESET_ONLY", p)
+    for p in excluded:
+        print("EXCLUDED_BY_EXPORT", p)
     for p in dead:
         print("DEAD      ", p)
     for p in uncovered:

@@ -185,7 +185,10 @@ PY
   apksigner sign --ks /downloads/1giZKp-awlami-b6ae.keystore --ks-key-alias awlami --ks-pass file:/tmp/ks2.txt --key-pass file:/tmp/ks2.txt --out "${OUTAPK%.apk}-signed.apk" "${OUTAPK%.apk}-aligned.apk" || exit 1
   shred -u /tmp/ks2.txt "$KS"
   echo "APK ok export_wall=$((t1-t0))s size=$(stat -c%s "${OUTAPK%.apk}-signed.apk")"
-  bash "$PROJ/gate/apk_guard.sh" "${OUTAPK%.apk}-signed.apk" | tail -2
+  # ٢-١-٢٠٢٧ (main): الـpipe على tail كان بيبلع exit code الحارس — بناء فشل APK_GUARD كمّل ونشر APK 734MB.
+  _GUARD_OUT=$(bash "$PROJ/gate/apk_guard.sh" "${OUTAPK%.apk}-signed.apk"); _GUARD_RC=$?
+  printf '%s\n' "$_GUARD_OUT" | tail -2
+  [ "$_GUARD_RC" -eq 0 ] || { echo "REFUSE: apk guard"; exit 1; }
   # ٢٩-١٢: الـrelease بينشر $OUTAPK — فبنسيبه هو الملف الموقّع نفسه، مش غير موقّع.
   cp -f "${OUTAPK%.apk}-signed.apk" "$OUTAPK"
   # 26-12 (طلب main): البوابة تتأكد إن شغل الفريقين وصل فعلًا مش بس الكوميت موجود

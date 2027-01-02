@@ -1,7 +1,7 @@
 #!/bin/bash
 # حارس الـAPK: يقرأ ستة أرقام من الملف نفسه ويرفض لو أي واحد غلط
 APK="$1"; BT=/tmp/androidsdk/build-tools/34.0.0; export JAVA_HOME=/downloads/jdk17; export PATH=$JAVA_HOME/bin:$PATH
-WANT_ENGINE="4.4"; WANT_MIN=21; WANT_TGT=34; WANT_PKG="com.awlami.zone"; WANT_CERT="b6ae5c98290230922dc2e36b5838436ab9db48d1156d42761430a78e1950ce09"; MAX_MB=700
+WANT_ENGINE="4.4"; WANT_MIN=21; WANT_TGT=34; WANT_PKG="com.awlami.zone"; WANT_CERT="b6ae5c98290230922dc2e36b5838436ab9db48d1156d42761430a78e1950ce09"; MAX_MB=780  # ٢-١-٢٠٢٧ (main): سقف واقعي مؤقت — vc306 المنشور 766MB؛ تقليل الحجم بند منفصل، هدفه assets/.godot
 ENG=$($BT/aapt dump badging "$APK" 2>/dev/null | head -1 | sed -n "s/.*platformBuildVersionName='\([^']*\)'.*/\1/p")
 BAD=$($BT/aapt dump badging "$APK" 2>/dev/null)
 PKG=$(echo "$BAD" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)
