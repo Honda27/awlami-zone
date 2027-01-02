@@ -115,8 +115,14 @@ def main():
     live_total = live_ok = unused_total = unused_ok = 0
     live_null, unused_null = [], []
     other_null = []
+    excluded_tex = 0
     for rel, unused, remaps, err, imp, src_ok in records:
         is_tex = (imp == "texture")
+        # ٢-١-٢٧: اللي مستثنى من التصدير مش في اللعبة، فمش ممكن يرسم لون فلات فيها.
+        if not unused and _excluded(rel):
+            if is_tex:
+                excluded_tex += 1
+            continue
         if unused:
             unused_total += 1
         elif is_tex:
@@ -144,6 +150,7 @@ def main():
         live_total, live_ok, len(live_null), short(live_null, len(live_null) or 1)))
     print("TEXCHK non_texture_imports=%d (مش تكستشرات: مش بتفشل البوابة) [%s]" % (
         len(other_null), short(other_null, 15)))
+    print("TEXCHK excluded_by_export=%d (مستثنى من التصدير، مش في اللعبة)" % excluded_tex)
     print("TEXCHK unused_null=%d of=%d [%s]" % (
         len(unused_null), unused_total, short(unused_null, 10)))
 
