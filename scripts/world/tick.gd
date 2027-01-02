@@ -32,7 +32,11 @@ func tick(delta):
 	H._grass.grass_step(_gb)
 	H.perf_us += Time.get_ticks_usec() - _t0
 	# ٢٨-١٢ (living world): نبضة طبقة الحياة — بتتنفّذ بس لو الخطوة اتبنت بالعلم --lw.
-	var _lw = H.get_meta("lw", null)
+	# ٢-١-٢٧ (main ٤:٢٠): الـdefault بـnull **مش** بيمنع الخطأ — في المحرك الشرط `p_default != Variant()`
+	# وnull يساوي Variant()، فالفرع اللي بيرمي ERR_FAIL_V_MSG هو اللي بيشتغل (object.cpp:1049-1055).
+	# النتيجة: سطر على stderr كل تيك — ١٥٢ مرة في u17 على الجهاز و٢٨ في رن البيت #149.
+	# الحارس has_meta بيقفل الطباعة من غير ما يغيّر السلوك.
+	var _lw = H.get_meta("lw") if H.has_meta("lw") else null
 	if _lw != null:
 		_lw.tick(delta)
 	H.perf_frames += 1
