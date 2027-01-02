@@ -78,8 +78,13 @@ def main() -> int:
         if os.path.exists(md5):
             os.remove(md5)
 
-    # تحقق: كل .import بيشاور على ملف موجود؟
+    # تحقق: مفيش .import بيشاور على ملف احنا شلناه.
+    # ٢-١-٢٠٢٧ (main): الفحص الأول كان بيعدّ أي مرجع لملف مش موجود — وفشل على ٥ يتيمة
+    # قديمة معروفة (addons/steam_audio, save_system, hbao, gevp) كانت ناقصة قبل الخطوة
+    # أصلاً، وtexchk بيصنّفها «يتيمة» ومش بيفشل عليها. الفحص دلوقتي على اللي احنا شلناه بس.
+    deleted = set(mapping.keys())
     dangling = 0
+    pre_missing = 0
     for dp, dn, fs in os.walk(root):
         dn[:] = [d for d in dn if d not in ('.git', '.godot')]
         for f in fs:
@@ -87,12 +92,17 @@ def main() -> int:
                 continue
             t = open(os.path.join(dp, f), encoding='utf-8', errors='ignore').read()
             for m in REF.finditer(t):
-                if not os.path.exists(os.path.join(cache, m.group(1))):
+                name = m.group(1)
+                if os.path.exists(os.path.join(cache, name)):
+                    continue
+                if name in deleted:
                     dangling += 1
-                    print("TEXDEDUPE dangling_import", os.path.join(dp, f), m.group(1))
+                    print("TEXDEDUPE dangling_import", os.path.join(dp, f), name)
+                else:
+                    pre_missing += 1
 
     print(f"TEXDEDUPE groups={groups} files={len(mapping)} bytes={saved} "
-          f"rewritten_imports={rewritten} dangling={dangling}")
+          f"rewritten_imports={rewritten} dangling={dangling} pre_missing={pre_missing}")
     return 1 if dangling else 0
 
 if __name__ == "__main__":
