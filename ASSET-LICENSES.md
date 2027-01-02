@@ -22,16 +22,17 @@
 | egypt-props | Poly Haven ceramic_pot (polyhaven.com/a/ceramic_pot) | CC0 1.0 |
 | animals | camel_slim.glb + donkey_slim.glb (grab3d، عبر وكيل المصادر) | CC0 1.0 |
 | textures | Poly Haven coast_sand_01 (polyhaven.com/a/coast_sand_01) | CC0 1.0 |
+| forest | Low Poly Forest Tree Pack — 99.Miles (https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b) | CC BY 4.0 — «Low Poly Forest Tree Pack by 99.Miles» |
 
 ### Shared audio library
 
 The current game bank is the field-recording revision. See `sfx/library/CREDITS.txt` for CC BY 3.0 attribution and change notices, and `sfx/library/index.json` for recorded lineage. Unmapped alternate recordings are retained in `legacy/sfx/library_recordings_unmapped/` and the prior bank is also retained as an independent source archive.
 
 See `sfx/library/index.json` for the original author, source URL, source file, license and measured loudness of each new sound. The 73 effects and music assets derive from CC0 sources. The 6 generated Arabic announcer cues are marked separately under [Gemini API terms](https://ai.google.dev/gemini-api/terms) and are not offered as CC0. Prior assets remain in `sfx/`.
-| roster | Awlamy_Durriya · Awlamy_Nour · Awlamy_Hassan · Awlamy_Aqab + LOD1/LOD2 (`models/char/roster/`, ١٢ ملف GLB) | **غير موثّقة — المصدر مش مسجّل** |
+| roster | Awlamy_Durriya · Awlamy_Nour · Awlamy_Hassan · Awlamy_Aqab + LOD1/LOD2 (`models/char/roster/`, ١٣ ملف GLB) — Mixamo (mixamo.com) | Mixamo licence — استخدام تجاري مجاني بلا نسبة |
 | gloot | gloot inventory addon (github.com/peter-kish/gloot) — moved out of addons-unused/ to addons/gloot | MIT |
 
-### Roster — المصدر مش مسجّل (٢٩-١٢)
+### Roster — Mixamo (اتوثّق ٢ يناير ٢٠٢٧)
 
 المسار: `models/char/roster/` — ١٢ ملف: الأربعة الأساسيين + `_LOD1` و`_LOD2` لكل واحد.
 الأحجام: `Awlamy_Durriya.glb` ٦٬٣٣٩٬٨١٦ بايت · `Awlamy_Nour.glb` ٦٬١٧٤٬٢٤٠ · `Awlamy_Aqab.glb` ٦٬٤٥٣٬٩٠٤ · `Awlamy_Hassan.glb` ٤٬٤٦٥٬٢٤٤` (والباقي LOD أصغر).
@@ -42,7 +43,11 @@ See `sfx/library/index.json` for the original author, source URL, source file, l
 - الخامات/التكستشرات بأسماء Mixamo: `Ch06_*` (نور) · `Ch12_*` (حسن) · `Ch22_*` (درية) · `Ch23_*` (عقاب).
 - مفيش حقل `copyright` ولا `author` جوه أي ملف من الأربعة.
 
-**الحالة: الرخصة مش موثقة.** مفيش سجل تنزيل ولا إيميل ولا سطر في المشروع بيقول منين جت. لازم تتحقق قبل أي إصدار مدفوع — التفاصيل في `docs/roster-source.md`.
+**الحالة: موثّقة (٢ يناير ٢٠٢٧).** الريج والخامات Mixamo، وشروط Mixamo بتسمح بالاستخدام التجاري من غير نسبة. النص بالحرف من صفحة الأسئلة الشائعة (آخر تحديث ١٤ سبتمبر ٢٠٢١) — https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html:
+
+> You can use both characters and animations royalty free for personal, commercial, and non-profit projects including: … Create video games.
+
+نص الرخصة محفوظ مع الملفات في `models/char/roster/LICENSE-MIXAMO.txt`. التفاصيل في `docs/roster-source.md`.
 
 ## OpenStreetMap — ODbL 1.0 (نسبة مصدر إلزامية)
 
