@@ -60,10 +60,6 @@
   "value": "mobile",
   "reason": "رندر الموبايل"
  },
- "rendering/renderer/rendering_method.mobile": {
-  "value": "gl_compatibility",
-  "reason": "gl_compatibility عشان أجهزة أندرويد القديمة"
- },
  "rendering/textures/vram_compression/import_etc2_astc": {
   "value": "true",
   "reason": "ضغط ETC2/ASTC مطلوب لأندرويد"
@@ -110,9 +106,5 @@
  },
  "rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile": {
   "reason": "ظل ناعم على الموبايل (1 بدل الافتراضي 0) عشان حدود الظل متبانش مسننة على شاشة صغيرة"
- },
- "rendering/rendering_device/driver.android": {
-  "value": "opengl3",
-  "reason": "بناء تشخيصي (٢ يناير ٢٠٢٧): OpenGL بدل فولكان لتحديد مكان SIGSEGV في VkThread — الانهيار بيتكرر على نفس العنوان 0x370 في vc313/vc314/vc316"
  }
 }
