@@ -99,37 +99,59 @@ def main():
                             remaps.append(mm.group(1))
                 if not remaps:
                     err = "no_remap"
-            records.append((rel, unused, remaps, err))
+            imp = None
+            src_ok = None
+            if not err or err == "no_remap":
+                mi = re.search(r'^importer="([^"]*)"', txt, re.M)
+                imp = mi.group(1) if mi else None
+                ms = re.search(r'^source_file="res://([^"]*)"', txt, re.M)
+                if ms:
+                    src_ok = os.path.exists(_resolve(ms.group(1)))
+            records.append((rel, unused, remaps, err, imp, src_ok))
 
+    # ٢-١-٢٧ (main): البوابة كانت بتعد كل .import كأنه تكستشر — .csv و.drawio.png
+    # وملفات التوثيق كانت بتتحسب «هترسم لون فلات» وهي مش تكستشرات أصلًا.
+    # البوابة بقت على importer="texture" بس، وصارمة زي ما هي على اللي يتبقى.
     live_total = live_ok = unused_total = unused_ok = 0
     live_null, unused_null = [], []
-    for rel, unused, remaps, err in records:
+    other_null = []
+    for rel, unused, remaps, err, imp, src_ok in records:
+        is_tex = (imp == "texture")
         if unused:
             unused_total += 1
-        else:
+        elif is_tex:
             live_total += 1
         ok = (err is None) and any(os.path.exists(_resolve(r)) for r in remaps)
         if ok:
             if unused:
                 unused_ok += 1
-            else:
+            elif is_tex:
                 live_ok += 1
+            continue
+        if unused:
+            unused_null.append(rel + (":" + err if err else ""))
+        elif is_tex:
+            # مصدر ناقص = عيب حقيقي، بنسميه بالاسم
+            live_null.append(rel + (":" + err if err else "") + ("" if src_ok is not False else ":source_missing"))
         else:
-            (unused_null if unused else live_null).append(rel + (":" + err if err else ""))
+            other_null.append(rel + (":" + err if err else "") + ":importer=" + str(imp))
 
     def short(lst, n=30):
         s = ", ".join(lst[:n])
         return s + (" ...(+%d)" % (len(lst) - n) if len(lst) > n else "")
 
-    print("TEXCHK live total=%d live_ok=%d live_null=%d [%s] unused_null=%d of=%d [%s]" % (
-        live_total, live_ok, len(live_null), short(live_null),
+    print("TEXCHK textures total=%d ok=%d fail=%d [%s]" % (
+        live_total, live_ok, len(live_null), short(live_null, len(live_null) or 1)))
+    print("TEXCHK non_texture_imports=%d (مش تكستشرات: مش بتفشل البوابة) [%s]" % (
+        len(other_null), short(other_null, 15)))
+    print("TEXCHK unused_null=%d of=%d [%s]" % (
         len(unused_null), unused_total, short(unused_null, 10)))
 
     if apk_imported is not None:
         sh_total = sh_ok = 0
         sh_null = []
         sh_unmatched = 0
-        for rel, unused, remaps, err in records:
+        for rel, unused, remaps, err, imp, src_ok in records:
             if unused or _excluded(rel):
                 continue
             bases = [_key(r.rsplit("/", 1)[-1]) for r in remaps]
