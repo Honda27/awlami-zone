@@ -114,7 +114,13 @@ def main():
     REQUIRED = [("plane", "military-transport-fixed"), ("character", "Awlamy_Aqab"),
                 ("palm", "tree_palmTall"), ("weapon", "modern_tactical_carbine")]
     missing_named = []
-    for label, needle in REQUIRED:
+    # ٢-١-٢٠٢٧ (main): لما models/* يبقى مستثنى بقرار (نسخة صغيرة تتركب)، الأسماء
+    # الأربعة الإجبارية مش موجودة بطبيعتها. بنطبعها كسطر صريح بدل ما نفشل البوابة —
+    # البوابة تفضل تفشل لو موديلز مش مستثناة والاسم مش موجود.
+    models_excluded = any(g.strip() in ('models/*', 'models/**') for g in excl_pats)
+    if models_excluded:
+        print("EXPORT_COVER models_excluded=1 required_skipped=%d" % len(REQUIRED))
+    for label, needle in ([] if models_excluded else REQUIRED):
         hit = [l for l in blob.splitlines() if needle in l and l.strip().endswith(('.scn', '.glb', '.gltf', '.res'))]
         print(f"EXPORT_COVER need {label}: needle={needle} hits={len(hit)}")
         if not hit:
