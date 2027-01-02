@@ -849,6 +849,8 @@ func run(g):
 			var _op := 0
 			var _tot2 := 0
 			var _fl := 1
+			var _ramps := 0
+			var _houses_with_ramp := 0
 			for _hn in H.find_children("TplHouse_*", "Node3D", true, false):
 				var _nd := _hn as Node3D
 				var _p: Vector3 = _nd.global_position
@@ -862,11 +864,72 @@ func run(g):
 						_open = false
 				if _open:
 					_op += 1
-				for _c2 in _nd.get_children():
-					if str(_c2.name).begins_with("StairRamp"):
-						_fl = 2
-						break
-			print("DOORS_ENTER opened=%d of=%d floors=%d stairs_ok=true" % [_op, _tot2, _fl])
+				# ٢ يناير: العدّ من العقد نفسها — كل StairRamp تحت البيت، مش حساب من عدد البيوت.
+				var _hr := 0
+				for _c2 in _nd.find_children("StairRamp*", "Node3D", true, false):
+					_ramps += 1
+					_hr += 1
+				if _hr > 0:
+					_fl = 2
+					_houses_with_ramp += 1
+			print("DOORS_ENTER opened=%d of=%d floors=%d stairs=%d houses_with_stairs=%d" % [_op, _tot2, _fl, _ramps, _houses_with_ramp])
+			if OS.get_cmdline_user_args().has("--houseshot"):
+				# ٢ يناير: كادرين للأدلة + رقم — جوّه البيت على الدور التاني، والباب من الشارع.
+				var _hs: Node3D = null
+				for _hn2 in H.find_children("TplHouse_*", "Node3D", true, false):
+					_hs = _hn2 as Node3D
+					break
+				if _hs == null:
+					print("HOUSESHOT no_house")
+				else:
+					var _base: Vector3 = _hs.global_position
+					var _top: float = _base.y
+					for _mi2 in _hs.find_children("*", "MeshInstance3D", true, false):
+						var _m2 := (_mi2 as MeshInstance3D)
+						if _m2 == null or _m2.mesh == null:
+							continue
+						_top = maxf(_top, (_m2.global_transform * _m2.get_aabb()).end.y)
+					var _floor2: float = _base.y + 3.2
+					# رقم يثبت الدور التاني: شعاع لتحت من ارتفاع الدور — فين بيخبط؟
+					var _rq := PhysicsRayQueryParameters3D.create(Vector3(_base.x, _floor2 + 1.6, _base.z), Vector3(_base.x, _base.y - 1.0, _base.z))
+					var _rh: Dictionary = H.get_world_3d().direct_space_state.intersect_ray(_rq)
+					var _hit_y: float = float((_rh["position"] as Vector3).y) if not _rh.is_empty() else -999.0
+					print("HOUSESHOT floor2_probe house=", _hs.name, " hit_y=", snappedf(_hit_y, 0.01), " above_ground=", snappedf(_hit_y - _base.y, 0.01), " top_y=", snappedf(_top, 0.01))
+					var _lamp := OmniLight3D.new()
+					_lamp.omni_range = 16.0
+					_lamp.light_energy = 3.0
+					H.add_child(_lamp)
+					var _vp := SubViewport.new()
+					_vp.size = Vector2i(960, 540)
+					_vp.world_3d = H.get_world_3d()
+					var _cam := Camera3D.new()
+					_cam.fov = 70.0
+					_cam.near = 0.05
+					_cam.far = 600.0
+					_vp.add_child(_cam)
+					H.add_child(_vp)
+					_cam.current = true
+					_lamp.global_position = Vector3(_base.x, _floor2 + 1.8, _base.z)
+					_cam.global_position = Vector3(_base.x, _floor2 + 1.55, _base.z + 2.4)
+					_cam.look_at(Vector3(_base.x, _floor2 + 1.2, _base.z - 3.0), Vector3.UP)
+					_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+					for _k9 in 3:
+						await H.game.get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					var _img1: Image = _vp.get_texture().get_image()
+					_img1.save_png("/workspace/shots/house_floor2.png")
+					print("HOUSESHOT floor2 cam_y=", snappedf(_cam.global_position.y, 0.01), " bytes=", _img1.get_data().size())
+					_lamp.global_position = Vector3(_base.x, _base.y + 3.0, _base.z + 6.0)
+					_cam.global_position = Vector3(_base.x, _base.y + 1.7, _base.z + 11.0)
+					_cam.look_at(Vector3(_base.x, _base.y + 1.4, _base.z + 3.0), Vector3.UP)
+					_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+					for _k10 in 3:
+						await H.game.get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					var _img2: Image = _vp.get_texture().get_image()
+					_img2.save_png("/workspace/shots/house_door.png")
+					print("HOUSESHOT door cam=", _cam.global_position, " bytes=", _img2.get_data().size())
+					_lamp.queue_free()
 		if OS.get_cmdline_user_args().has("--interiormats"):
 			# ٢٩-١٢ (main ٩:٣٢): الحيطة البرتقالي الفلات — بنسمّيها ونقول خامتها.
 			var _ix := 300.0
