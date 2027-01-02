@@ -1,0 +1,807 @@
+{
+  "buildings": [
+    {
+      "bytes": 4936,
+      "dir": "res://models/buildings",
+      "name": "wall_ashlar_door_m",
+      "path": "res://models/buildings/wall_ashlar_door_m.glb",
+      "tris": 48
+    },
+    {
+      "bytes": 2436,
+      "dir": "res://models/buildings",
+      "name": "roof_flat_deck_a",
+      "path": "res://models/buildings/roof_flat_deck_a.glb",
+      "tris": 12
+    },
+    {
+      "bytes": 25304,
+      "dir": "res://models/buildings",
+      "name": "wall_board_a",
+      "path": "res://models/buildings/wall_board_a.glb",
+      "tris": 192
+    },
+    {
+      "bytes": 33080,
+      "dir": "res://models/buildings",
+      "name": "roof_gable40_s50_end",
+      "path": "res://models/buildings/roof_gable40_s50_end.glb",
+      "tris": 166
+    },
+    {
+      "bytes": 12504,
+      "dir": "res://models/buildings",
+      "name": "wall_ashlar_window_a",
+      "path": "res://models/buildings/wall_ashlar_window_a.glb",
+      "tris": 156
+    },
+    {
+      "bytes": 14440,
+      "dir": "res://models/buildings",
+      "name": "wall_board_door_m",
+      "path": "res://models/buildings/wall_board_door_m.glb",
+      "tris": 60
+    },
+    {
+      "bytes": 20040,
+      "dir": "res://models/buildings",
+      "name": "rock_a",
+      "path": "res://models/buildings/rock_a.glb",
+      "tris": 90
+    },
+    {
+      "bytes": 133384,
+      "dir": "res://models/buildings",
+      "name": "EgyBazaar01",
+      "path": "res://models/buildings/egyptian/EgyBazaar01.glb",
+      "tris": 1044
+    },
+    {
+      "bytes": 96172,
+      "dir": "res://models/buildings",
+      "name": "EgyDome",
+      "path": "res://models/buildings/egyptian/EgyDome.glb",
+      "tris": 856
+    },
+    {
+      "bytes": 93824,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse01",
+      "path": "res://models/buildings/egyptian/EgyHouse01.glb",
+      "tris": 468
+    },
+    {
+      "bytes": 109792,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse02",
+      "path": "res://models/buildings/egyptian/EgyHouse02.glb",
+      "tris": 696
+    },
+    {
+      "bytes": 103072,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse03",
+      "path": "res://models/buildings/egyptian/EgyHouse03.glb",
+      "tris": 600
+    },
+    {
+      "bytes": 105588,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse04",
+      "path": "res://models/buildings/egyptian/EgyHouse04.glb",
+      "tris": 636
+    },
+    {
+      "bytes": 103072,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse05",
+      "path": "res://models/buildings/egyptian/EgyHouse05.glb",
+      "tris": 600
+    },
+    {
+      "bytes": 119016,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse06",
+      "path": "res://models/buildings/egyptian/EgyHouse06.glb",
+      "tris": 828
+    },
+    {
+      "bytes": 101372,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse07",
+      "path": "res://models/buildings/egyptian/EgyHouse07.glb",
+      "tris": 576
+    },
+    {
+      "bytes": 97188,
+      "dir": "res://models/buildings",
+      "name": "EgyHouse08",
+      "path": "res://models/buildings/egyptian/EgyHouse08.glb",
+      "tris": 516
+    },
+    {
+      "bytes": 96212,
+      "dir": "res://models/buildings",
+      "name": "EgyMinaret",
+      "path": "res://models/buildings/egyptian/EgyMinaret.glb",
+      "tris": 860
+    },
+    {
+      "bytes": 175852,
+      "dir": "res://models/buildings",
+      "name": "arab-house-01",
+      "path": "res://models/buildings/egyptian/arab-house-01.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 186852,
+      "dir": "res://models/buildings",
+      "name": "arab-house-02",
+      "path": "res://models/buildings/egyptian/arab-house-02.glb",
+      "tris": 2599
+    },
+    {
+      "bytes": 215256,
+      "dir": "res://models/buildings",
+      "name": "arab-villa",
+      "path": "res://models/buildings/egyptian/arab-villa.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 178716,
+      "dir": "res://models/buildings",
+      "name": "bazaar",
+      "path": "res://models/buildings/egyptian/bazaar.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 39604,
+      "dir": "res://models/buildings",
+      "name": "door-01",
+      "path": "res://models/buildings/egyptian/door-01.glb",
+      "tris": 120
+    },
+    {
+      "bytes": 165812,
+      "dir": "res://models/buildings",
+      "name": "egy-bazaar-01",
+      "path": "res://models/buildings/egyptian/egy-bazaar-01.glb",
+      "tris": 1128
+    },
+    {
+      "bytes": 186080,
+      "dir": "res://models/buildings",
+      "name": "egy-dome-02",
+      "path": "res://models/buildings/egyptian/egy-dome-02.glb",
+      "tris": 3200
+    },
+    {
+      "bytes": 124396,
+      "dir": "res://models/buildings",
+      "name": "egy-dome",
+      "path": "res://models/buildings/egyptian/egy-dome.glb",
+      "tris": 880
+    },
+    {
+      "bytes": 122888,
+      "dir": "res://models/buildings",
+      "name": "egy-house-01",
+      "path": "res://models/buildings/egyptian/egy-house-01.glb",
+      "tris": 504
+    },
+    {
+      "bytes": 139696,
+      "dir": "res://models/buildings",
+      "name": "egy-house-02",
+      "path": "res://models/buildings/egyptian/egy-house-02.glb",
+      "tris": 744
+    },
+    {
+      "bytes": 132972,
+      "dir": "res://models/buildings",
+      "name": "egy-house-03",
+      "path": "res://models/buildings/egyptian/egy-house-03.glb",
+      "tris": 648
+    },
+    {
+      "bytes": 136332,
+      "dir": "res://models/buildings",
+      "name": "egy-house-04",
+      "path": "res://models/buildings/egyptian/egy-house-04.glb",
+      "tris": 696
+    },
+    {
+      "bytes": 132132,
+      "dir": "res://models/buildings",
+      "name": "egy-house-05",
+      "path": "res://models/buildings/egyptian/egy-house-05.glb",
+      "tris": 636
+    },
+    {
+      "bytes": 149764,
+      "dir": "res://models/buildings",
+      "name": "egy-house-06",
+      "path": "res://models/buildings/egyptian/egy-house-06.glb",
+      "tris": 888
+    },
+    {
+      "bytes": 131276,
+      "dir": "res://models/buildings",
+      "name": "egy-house-07",
+      "path": "res://models/buildings/egyptian/egy-house-07.glb",
+      "tris": 624
+    },
+    {
+      "bytes": 125412,
+      "dir": "res://models/buildings",
+      "name": "egy-house-08",
+      "path": "res://models/buildings/egyptian/egy-house-08.glb",
+      "tris": 540
+    },
+    {
+      "bytes": 138892,
+      "dir": "res://models/buildings",
+      "name": "egy-minaret-02",
+      "path": "res://models/buildings/egyptian/egy-minaret-02.glb",
+      "tris": 1116
+    },
+    {
+      "bytes": 123596,
+      "dir": "res://models/buildings",
+      "name": "egy-minaret",
+      "path": "res://models/buildings/egyptian/egy-minaret.glb",
+      "tris": 872
+    },
+    {
+      "bytes": 169828,
+      "dir": "res://models/buildings",
+      "name": "egy-mosque-01",
+      "path": "res://models/buildings/egyptian/egy-mosque-01.glb",
+      "tris": 1920
+    },
+    {
+      "bytes": 101680,
+      "dir": "res://models/buildings",
+      "name": "egy-ruin-01",
+      "path": "res://models/buildings/egyptian/egy-ruin-01.glb",
+      "tris": 204
+    },
+    {
+      "bytes": 103416,
+      "dir": "res://models/buildings",
+      "name": "egy-ruin-02",
+      "path": "res://models/buildings/egyptian/egy-ruin-02.glb",
+      "tris": 232
+    },
+    {
+      "bytes": 116980,
+      "dir": "res://models/buildings",
+      "name": "egy-rural-01",
+      "path": "res://models/buildings/egyptian/egy-rural-01.glb",
+      "tris": 416
+    },
+    {
+      "bytes": 112756,
+      "dir": "res://models/buildings",
+      "name": "egy-rural-02",
+      "path": "res://models/buildings/egyptian/egy-rural-02.glb",
+      "tris": 352
+    },
+    {
+      "bytes": 104984,
+      "dir": "res://models/buildings",
+      "name": "egy-wall-01",
+      "path": "res://models/buildings/egyptian/egy-wall-01.glb",
+      "tris": 240
+    },
+    {
+      "bytes": 184552,
+      "dir": "res://models/buildings",
+      "name": "kasbah",
+      "path": "res://models/buildings/egyptian/kasbah.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 175944,
+      "dir": "res://models/buildings",
+      "name": "minaret",
+      "path": "res://models/buildings/egyptian/minaret.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 189120,
+      "dir": "res://models/buildings",
+      "name": "mosque-domed",
+      "path": "res://models/buildings/egyptian/mosque-domed.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 182632,
+      "dir": "res://models/buildings",
+      "name": "mosque-small",
+      "path": "res://models/buildings/egyptian/mosque-small.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 205464,
+      "dir": "res://models/buildings",
+      "name": "nile-village",
+      "path": "res://models/buildings/egyptian/nile-village.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 32140,
+      "dir": "res://models/buildings",
+      "name": "tent-01",
+      "path": "res://models/buildings/egyptian/tent-01.glb",
+      "tris": 82
+    },
+    {
+      "bytes": 196888,
+      "dir": "res://models/buildings",
+      "name": "town-building",
+      "path": "res://models/buildings/egyptian/town-building.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 42356,
+      "dir": "res://models/buildings",
+      "name": "wall-01",
+      "path": "res://models/buildings/egyptian/wall-01.glb",
+      "tris": 180
+    },
+    {
+      "bytes": 174464,
+      "dir": "res://models/buildings",
+      "name": "windcatcher",
+      "path": "res://models/buildings/egyptian/windcatcher.glb",
+      "tris": 2600
+    },
+    {
+      "bytes": 6280,
+      "dir": "res://models/buildings",
+      "name": "wall_cob_door_m",
+      "path": "res://models/buildings/wall_cob_door_m.glb",
+      "tris": 36
+    },
+    {
+      "bytes": 4048,
+      "dir": "res://models/buildings",
+      "name": "door_plank_m",
+      "path": "res://models/buildings/door_plank_m.glb",
+      "tris": 36
+    },
+    {
+      "bytes": 6764,
+      "dir": "res://models/buildings",
+      "name": "wall_cob_a",
+      "path": "res://models/buildings/wall_cob_a.glb",
+      "tris": 56
+    },
+    {
+      "bytes": 5768,
+      "dir": "res://models/buildings",
+      "name": "wall_ashlar_a",
+      "path": "res://models/buildings/wall_ashlar_a.glb",
+      "tris": 60
+    },
+    {
+      "bytes": 73780,
+      "dir": "res://models/buildings",
+      "name": "shopfront_shutter_a",
+      "path": "res://models/buildings/shopfront_shutter_a.glb",
+      "tris": 444
+    },
+    {
+      "bytes": 56620,
+      "dir": "res://models/buildings",
+      "name": "egy_station",
+      "path": "res://models/buildings/awlamy/egy_station.glb",
+      "tris": 660
+    },
+    {
+      "bytes": 66580,
+      "dir": "res://models/buildings",
+      "name": "egy_mosque",
+      "path": "res://models/buildings/awlamy/egy_mosque.glb",
+      "tris": 792
+    },
+    {
+      "bytes": 85228,
+      "dir": "res://models/buildings",
+      "name": "egy_residential",
+      "path": "res://models/buildings/awlamy/egy_residential.glb",
+      "tris": 1044
+    },
+    {
+      "bytes": 41868,
+      "dir": "res://models/buildings",
+      "name": "egy_small",
+      "path": "res://models/buildings/awlamy/egy_small.glb",
+      "tris": 468
+    },
+    {
+      "bytes": 50668,
+      "dir": "res://models/buildings",
+      "name": "egy_clinic",
+      "path": "res://models/buildings/awlamy/egy_clinic.glb",
+      "tris": 576
+    },
+    {
+      "bytes": 70204,
+      "dir": "res://models/buildings",
+      "name": "egy_warehouse",
+      "path": "res://models/buildings/awlamy/egy_warehouse.glb",
+      "tris": 840
+    },
+    {
+      "bytes": 104852,
+      "dir": "res://models/buildings",
+      "name": "egy_large",
+      "path": "res://models/buildings/awlamy/egy_large.glb",
+      "tris": 1320
+    },
+    {
+      "bytes": 84968,
+      "dir": "res://models/buildings",
+      "name": "egy_souq",
+      "path": "res://models/buildings/awlamy/egy_souq.glb",
+      "tris": 1020
+    },
+    {
+      "bytes": 343396,
+      "dir": "res://models/buildings",
+      "name": "egy_tower",
+      "path": "res://models/buildings/awlamy/egy_tower.glb",
+      "tris": 4320
+    },
+    {
+      "bytes": 23488,
+      "dir": "res://models/buildings",
+      "name": "rock_c",
+      "path": "res://models/buildings/rock_c.glb",
+      "tris": 122
+    },
+    {
+      "bytes": 28756,
+      "dir": "res://models/buildings",
+      "name": "roof_gable40_s50_strip",
+      "path": "res://models/buildings/roof_gable40_s50_strip.glb",
+      "tris": 144
+    },
+    {
+      "bytes": 21728,
+      "dir": "res://models/buildings",
+      "name": "wall_cob_window_a",
+      "path": "res://models/buildings/wall_cob_window_a.glb",
+      "tris": 220
+    },
+    {
+      "bytes": 23932,
+      "dir": "res://models/city",
+      "name": "road-curve",
+      "path": "res://models/city/kenney-city-roads/road-curve.glb",
+      "tris": 308
+    },
+    {
+      "bytes": 10100,
+      "dir": "res://models/city",
+      "name": "road-crossroad",
+      "path": "res://models/city/kenney-city-roads/road-crossroad.glb",
+      "tris": 116
+    },
+    {
+      "bytes": 5528,
+      "dir": "res://models/city",
+      "name": "detail-awning",
+      "path": "res://models/city/kenney-city-commercial/detail-awning.glb",
+      "tris": 40
+    },
+    {
+      "bytes": 138480,
+      "dir": "res://models/city",
+      "name": "building-skyscraper-b",
+      "path": "res://models/city/kenney-city-commercial/building-skyscraper-b.glb",
+      "tris": 1592
+    },
+    {
+      "bytes": 5544,
+      "dir": "res://models/city",
+      "name": "detail-awning-wide",
+      "path": "res://models/city/kenney-city-commercial/detail-awning-wide.glb",
+      "tris": 40
+    },
+    {
+      "bytes": 16336,
+      "dir": "res://models/city",
+      "name": "low-detail-building-b",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-b.glb",
+      "tris": 200
+    },
+    {
+      "bytes": 111336,
+      "dir": "res://models/city",
+      "name": "building-skyscraper-a",
+      "path": "res://models/city/kenney-city-commercial/building-skyscraper-a.glb",
+      "tris": 1292
+    },
+    {
+      "bytes": 26812,
+      "dir": "res://models/city",
+      "name": "low-detail-building-h",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-h.glb",
+      "tris": 378
+    },
+    {
+      "bytes": 16404,
+      "dir": "res://models/city",
+      "name": "low-detail-building-j",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-j.glb",
+      "tris": 188
+    },
+    {
+      "bytes": 149524,
+      "dir": "res://models/city",
+      "name": "building-skyscraper-c",
+      "path": "res://models/city/kenney-city-commercial/building-skyscraper-c.glb",
+      "tris": 1704
+    },
+    {
+      "bytes": 167148,
+      "dir": "res://models/city",
+      "name": "building-skyscraper-d",
+      "path": "res://models/city/kenney-city-commercial/building-skyscraper-d.glb",
+      "tris": 1892
+    },
+    {
+      "bytes": 18736,
+      "dir": "res://models/city",
+      "name": "low-detail-building-wide-b",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-wide-b.glb",
+      "tris": 246
+    },
+    {
+      "bytes": 12736,
+      "dir": "res://models/city",
+      "name": "low-detail-building-wide-a",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-wide-a.glb",
+      "tris": 156
+    },
+    {
+      "bytes": 10320,
+      "dir": "res://models/city",
+      "name": "detail-parasol-a",
+      "path": "res://models/city/kenney-city-commercial/detail-parasol-a.glb",
+      "tris": 96
+    },
+    {
+      "bytes": 101880,
+      "dir": "res://models/city",
+      "name": "building-skyscraper-e",
+      "path": "res://models/city/kenney-city-commercial/building-skyscraper-e.glb",
+      "tris": 1156
+    },
+    {
+      "bytes": 15112,
+      "dir": "res://models/city",
+      "name": "low-detail-building-m",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-m.glb",
+      "tris": 188
+    },
+    {
+      "bytes": 12128,
+      "dir": "res://models/city",
+      "name": "low-detail-building-l",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-l.glb",
+      "tris": 150
+    },
+    {
+      "bytes": 209728,
+      "dir": "res://models/city",
+      "name": "building-i",
+      "path": "res://models/city/kenney-city-commercial/building-i.glb",
+      "tris": 2544
+    },
+    {
+      "bytes": 246976,
+      "dir": "res://models/city",
+      "name": "building-k",
+      "path": "res://models/city/kenney-city-commercial/building-k.glb",
+      "tris": 2960
+    },
+    {
+      "bytes": 6716,
+      "dir": "res://models/city",
+      "name": "detail-overhang-wide",
+      "path": "res://models/city/kenney-city-commercial/detail-overhang-wide.glb",
+      "tris": 64
+    },
+    {
+      "bytes": 127384,
+      "dir": "res://models/city",
+      "name": "building-h",
+      "path": "res://models/city/kenney-city-commercial/building-h.glb",
+      "tris": 1512
+    },
+    {
+      "bytes": 440652,
+      "dir": "res://models/city",
+      "name": "building-j",
+      "path": "res://models/city/kenney-city-commercial/building-j.glb",
+      "tris": 5246
+    },
+    {
+      "bytes": 6704,
+      "dir": "res://models/city",
+      "name": "detail-overhang",
+      "path": "res://models/city/kenney-city-commercial/detail-overhang.glb",
+      "tris": 64
+    },
+    {
+      "bytes": 8716,
+      "dir": "res://models/city",
+      "name": "low-detail-building-d",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-d.glb",
+      "tris": 106
+    },
+    {
+      "bytes": 301004,
+      "dir": "res://models/city",
+      "name": "building-m",
+      "path": "res://models/city/kenney-city-commercial/building-m.glb",
+      "tris": 3740
+    },
+    {
+      "bytes": 341232,
+      "dir": "res://models/city",
+      "name": "building-n",
+      "path": "res://models/city/kenney-city-commercial/building-n.glb",
+      "tris": 4350
+    },
+    {
+      "bytes": 290516,
+      "dir": "res://models/city",
+      "name": "building-l",
+      "path": "res://models/city/kenney-city-commercial/building-l.glb",
+      "tris": 3512
+    },
+    {
+      "bytes": 106408,
+      "dir": "res://models/city",
+      "name": "building-b",
+      "path": "res://models/city/kenney-city-commercial/building-b.glb",
+      "tris": 1276
+    },
+    {
+      "bytes": 102788,
+      "dir": "res://models/city",
+      "name": "building-c",
+      "path": "res://models/city/kenney-city-commercial/building-c.glb",
+      "tris": 1195
+    },
+    {
+      "bytes": 11768,
+      "dir": "res://models/city",
+      "name": "low-detail-building-i",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-i.glb",
+      "tris": 152
+    },
+    {
+      "bytes": 7556,
+      "dir": "res://models/city",
+      "name": "low-detail-building-k",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-k.glb",
+      "tris": 86
+    },
+    {
+      "bytes": 12284,
+      "dir": "res://models/city",
+      "name": "low-detail-building-c",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-c.glb",
+      "tris": 142
+    },
+    {
+      "bytes": 95160,
+      "dir": "res://models/city",
+      "name": "building-d",
+      "path": "res://models/city/kenney-city-commercial/building-d.glb",
+      "tris": 1100
+    },
+    {
+      "bytes": 108936,
+      "dir": "res://models/city",
+      "name": "building-a",
+      "path": "res://models/city/kenney-city-commercial/building-a.glb",
+      "tris": 1252
+    },
+    {
+      "bytes": 166356,
+      "dir": "res://models/city",
+      "name": "building-g",
+      "path": "res://models/city/kenney-city-commercial/building-g.glb",
+      "tris": 2006
+    },
+    {
+      "bytes": 148952,
+      "dir": "res://models/city",
+      "name": "building-f",
+      "path": "res://models/city/kenney-city-commercial/building-f.glb",
+      "tris": 1794
+    },
+    {
+      "bytes": 128208,
+      "dir": "res://models/city",
+      "name": "building-e",
+      "path": "res://models/city/kenney-city-commercial/building-e.glb",
+      "tris": 1509
+    },
+    {
+      "bytes": 12120,
+      "dir": "res://models/city",
+      "name": "detail-parasol-b",
+      "path": "res://models/city/kenney-city-commercial/detail-parasol-b.glb",
+      "tris": 120
+    },
+    {
+      "bytes": 5904,
+      "dir": "res://models/city",
+      "name": "low-detail-building-n",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-n.glb",
+      "tris": 62
+    },
+    {
+      "bytes": 14340,
+      "dir": "res://models/city",
+      "name": "low-detail-building-a",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-a.glb",
+      "tris": 188
+    },
+    {
+      "bytes": 16320,
+      "dir": "res://models/city",
+      "name": "low-detail-building-g",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-g.glb",
+      "tris": 200
+    },
+    {
+      "bytes": 6932,
+      "dir": "res://models/city",
+      "name": "low-detail-building-f",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-f.glb",
+      "tris": 88
+    },
+    {
+      "bytes": 8240,
+      "dir": "res://models/city",
+      "name": "low-detail-building-e",
+      "path": "res://models/city/kenney-city-commercial/low-detail-building-e.glb",
+      "tris": 96
+    },
+    {
+      "bytes": 44348,
+      "dir": "res://models/city",
+      "name": "road-curve",
+      "path": "res://models/city/road-curve.glb",
+      "tris": 308
+    },
+    {
+      "bytes": 30868,
+      "dir": "res://models/city",
+      "name": "road-crossroad",
+      "path": "res://models/city/road-crossroad.glb",
+      "tris": 116
+    }
+  ],
+  "buildings_count": 113,
+  "generated": "2026-12-29T20:18:54",
+  "vehicles": [
+    {
+      "bytes": 1712688,
+      "dir": "res://models/plane",
+      "name": "mintplane",
+      "path": "res://models/plane/mintplane.glb",
+      "tris": 19168
+    }
+  ],
+  "vehicles_count": 1
+}

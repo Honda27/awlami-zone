@@ -1,0 +1,13 @@
+موديلات الطيارة في المجلد ده — CC0 (ملك عام).
+
+1) mintplane.glb
+   المصدر: https://mint.gg/free-3d-models/military-cargo-plane
+   الرابط المباشر: https://mint.gg/free-3d-models/download/military-cargo-plane.glb
+   الرخصة: CC0 (مكتوبة على صفحة الموديل)
+
+2) military-transport-lod0.glb
+   المصدر: https://tevy.dev/models/military-transport
+   الرابط المباشر: https://tevy.dev/models/military-transport/v1/lod0.glb
+   الرخصة: CC0 (مكتوبة على صفحة الموديل)
+
+اتنزّلوا 2026-12-24، والبصمة الأولى لكل ملف glTF (GLB صالح).

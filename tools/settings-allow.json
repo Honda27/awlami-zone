@@ -1,0 +1,118 @@
+{
+ "_note": "كل إعداد في project.godot متغيّر عن افتراضي جودوت الرسمي لازم يبقى هنا بسبب مكتوب. لو القيمة اتغيّرت لقيمة تانية غير المسموحة، البناء يفشل.",
+ "application/config/name": {
+  "value": "أولامي زون",
+  "reason": "اسم اللعبة اللي بيظهر على الجهاز"
+ },
+ "application/run/main_scene": {
+  "value": "res://main.tscn",
+  "reason": "المشهد الأول اللي بيفتح"
+ },
+ "application/run/max_fps": {
+  "value": "60",
+  "reason": "سقف ٦٠ فريم عشان البطارية على الموبايل"
+ },
+ "application/boot_splash/bg_color": {
+  "value": "Color(0.03, 0.05, 0.04, 1)",
+  "reason": "لون شاشة البداية زي هوية اللعبة"
+ },
+ "application/boot_splash/show_image": {
+  "value": "false",
+  "reason": "مفيش صورة بداية — الشاشة لون بس"
+ },
+ "application/boot_splash/fullsize": {
+  "value": "false",
+  "reason": "الشاشة مش fullsize زي ما التصميم بيطلب"
+ },
+ "application/config/icon": {
+  "value": "res://icon.png",
+  "reason": "أيقونة التطبيق"
+ },
+ "display/window/size/viewport_width": {
+  "value": "844",
+  "reason": "أفقي ٨٤٤ زي تصميم الواجهة"
+ },
+ "display/window/size/viewport_height": {
+  "value": "390",
+  "reason": "أفقي ٣٩٠ زي تصميم الواجهة"
+ },
+ "display/window/stretch/mode": {
+  "value": "canvas_items",
+  "reason": "الواجهة تتمدد مع الشاشة"
+ },
+ "display/window/stretch/aspect": {
+  "value": "expand",
+  "reason": "مساحة زيادة تروح للعرض مش شرايط سودة"
+ },
+ "display/window/handheld/orientation": {
+  "value": "4",
+  "reason": "قفل الوضع الأفقي على الموبايل"
+ },
+ "input_devices/pointing/emulate_mouse_from_touch": {
+  "value": "true",
+  "reason": "أزرار الواجهة بتقرا ماوس؛ قفل التحويل بيقتل كل زرار على أي جهاز لمس"
+ },
+ "physics/3d/physics_engine": {
+  "value": "Jolt Physics",
+  "reason": "محرك الفيزياء اللي المشروع متظبط عليه"
+ },
+ "rendering/renderer/rendering_method": {
+  "value": "mobile",
+  "reason": "رندر الموبايل"
+ },
+ "rendering/renderer/rendering_method.mobile": {
+  "value": "gl_compatibility",
+  "reason": "gl_compatibility عشان أجهزة أندرويد القديمة"
+ },
+ "rendering/textures/vram_compression/import_etc2_astc": {
+  "value": "true",
+  "reason": "ضغط ETC2/ASTC مطلوب لأندرويد"
+ },
+ "rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality": {
+  "value": "3",
+  "reason": "جودة ظل ناعم أعلى من الافتراضي"
+ },
+ "rendering/anti_aliasing/quality/msaa_3d": {
+  "value": "2",
+  "reason": "MSAA 2x للعالم"
+ },
+ "rendering/scaling_3d/scale": {
+  "value": "0.6",
+  "reason": "مقياس رندر ٠.٦ عشان الذاكرة والأداء على الموبايل"
+ },
+ "rendering/anti_aliasing/quality/use_debanding": {
+  "value": "true",
+  "reason": "منع التدرج اللوني المتقطع"
+ },
+ "rendering/occlusion_culling/use_occlusion_culling": {
+  "value": "true",
+  "reason": "قص الأشياء المخفية"
+ },
+ "fusion/connection/app_id": {
+  "reason": "إعداد إضافة Nakama (معرّف التطبيق) — مفيش ليه افتراضي في جودوت"
+ },
+ "fusion/connection/app_version": {
+  "reason": "إعداد إضافة Nakama (إصدار التطبيق) — مفيش ليه افتراضي في جودوت"
+ },
+ "fusion/connection/default_region": {
+  "reason": "إعداد إضافة Nakama (المنطقة) — مفيش ليه افتراضي في جودوت"
+ },
+ "rendering/screen_space_aa": {
+  "value": "0",
+  "reason": "سطر ميت: الاسم الصح rendering/anti_aliasing/quality/screen_space_aa وقيمته ٠ = الافتراضي، فمفيش أثر سلوكي — محتاج تصحيح من صاحب project.godot"
+ },
+ "gui/theme/custom_font": {
+  "value": "res://fonts/IBMPlexSansArabic-Bold.ttf",
+  "reason": "خط عربي واحد لكل النصوص — قبل كده ThemeDB.fallback_font (Open Sans) مالوش عربي فالنص بيطلع مربعات"
+ },
+ "importer_defaults/texture": {
+  "reason": "افتراضيات استيراد التكستشر: ضغط VRAM (compress/mode 2) وسقف ٥١٢ بكسل (size_limit 512) لتقليل حجم الحزمة على الموبايل"
+ },
+ "rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile": {
+  "reason": "ظل ناعم على الموبايل (1 بدل الافتراضي 0) عشان حدود الظل متبانش مسننة على شاشة صغيرة"
+ },
+ "rendering/rendering_device/driver.android": {
+  "value": "opengl3",
+  "reason": "بناء تشخيصي (٢ يناير ٢٠٢٧): OpenGL بدل فولكان لتحديد مكان SIGSEGV في VkThread — الانهيار بيتكرر على نفس العنوان 0x370 في vc313/vc314/vc316"
+ }
+}

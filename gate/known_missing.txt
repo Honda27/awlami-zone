@@ -1,0 +1,3 @@
+# مسارات مكسورة معروفة ومُسجَّلة بالاسم — مش مسموح بزيادتها من غير سبب مكتوب هنا.
+# الصيغة: <res://path> | <السبب>
+res://addons/rpg_core/events.gd | addons/weather/plugin.gd (الأدون مش مفعّل في project.godot ومش بيتشحن) — مرجع ثابت لـaddon مش موجود

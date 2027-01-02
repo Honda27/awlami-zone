@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "note": "الرتب والسلم. الأرقام اللي في zone_modes.json (الرتب السبع · نقاط الماتش · سقف القتلات) هي المصدر الوحيد — الملف ده بيقرا منها ومايكرّرهاش. اللي هنا بس: MMR وقواعد الموسم.",
+ "sources": {
+  "tiers_and_points": "res://data/zone_modes.json (tiers · rank_points · ranked_entry_matches)",
+  "design_spec": "zone-modes-spec-v1 نسخة ٢ — قسم ٣ (السلم · سبليتين · ريسِت ناعم · سقف ٥ قتلات)"
+ },
+ "mmr": {
+  "what": "رقم مهارة مخفي للماتش ميكينج، مش ظاهر للاعب ومش عملة.",
+  "start": 1000,
+  "max_gain": 60,
+  "max_loss": 60,
+  "kill_bonus": 2,
+  "provisional_matches": 5,
+  "provisional_multiplier": 2,
+  "floor": 100,
+  "curve": "linear_by_placement",
+  "curve_note": "دلتا المركز = max_gain × (١ − ٢×(المركز−١)÷(عدد اللاعبين−١)) — الأول +٦٠ والأخير −٦٠ والوسط صفر. مبنية على رقم الماتش المكسوب في التصميم (+٦٠) عشان الاتنين يمشوا مع بعض.",
+  "added_numbers": "start · kill_bonus · provisional_matches · provisional_multiplier · floor — مش في التصميم، قرار هندسي محتاج موافقة"
+ },
+ "ladder": {
+  "split_weeks": 4,
+  "season_weeks": 8,
+  "soft_reset": {
+   "tiers_down": 1,
+   "keep_percent": 60,
+   "applies_at": "split"
+  },
+  "decay": {
+   "enabled": true,
+   "inactive_days": 7,
+   "rp_per_day": 50,
+   "floor_tier": "trainee"
+  },
+  "leaderboard": {
+   "legend_slots": 500
+  },
+  "season_reward_per_tier": {
+   "trainee": 0,
+   "craftsman": 200,
+   "usta": 400,
+   "moallem": 700,
+   "pasha": 1000,
+   "pasha_awwal": 1500,
+   "legend": 2500
+  },
+  "added_numbers": "soft_reset.keep_percent · decay · season_reward_per_tier · legend_slots — مش في التصميم، قرار هندسي محتاج موافقة"
+ }
+}

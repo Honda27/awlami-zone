@@ -1,0 +1,4 @@
+colormap.png — Kenney "City Kit (Roads)" 2.2 (CC0 1.0), taken unmodified from the official pack
+(Models/GLB format/Textures/colormap.png) published by Kenney on OpenGameArt:
+https://opengameart.org/content/city-kit-roads — the road .glb files in this folder reference
+"Textures/colormap.png" as an external texture; without it Godot logs "Can't open file".

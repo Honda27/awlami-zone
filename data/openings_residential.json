@@ -1,0 +1,20 @@
+{
+ "asset": "egy-residential",
+ "collider": "colliders_residential.json",
+ "threshold_m": 0.0,
+ "openings": [
+  {
+   "name": "door",
+   "box": [
+    1.25,
+    2.4,
+    0.0,
+    2.1,
+    -0.09999999999999999,
+    0.2
+   ],
+   "floor_m": 0.0,
+   "kind": "door"
+  }
+ ]
+}

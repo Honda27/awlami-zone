@@ -1,0 +1,9 @@
+# مرجع بناء العالم — الأرقام اللي طلعت مطابقة قبل التفكيك (26-12).
+# أي فرق لازم يتكتب هنا بسبب مكتوب، وإلا الاختبار يفشل.
+terrain_tris=191552
+curbs_tris=9904
+streetbase_cells=2462
+sidewalk_segments=2228
+centerline_segments=883
+road_widths=3.2:79 6.0:146 7.0:184 8.0:43
+roads_lake_cut=138

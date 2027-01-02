@@ -1,0 +1,26 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://compass_hud/compass_bar.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://compass_hud/assets/arrow_basic_n.png" id="2_n"]
+[ext_resource type="Texture2D" path="res://compass_hud/assets/arrow_basic_e.png" id="3_e"]
+[ext_resource type="Texture2D" path="res://compass_hud/assets/arrow_basic_s.png" id="4_s"]
+[ext_resource type="Texture2D" path="res://compass_hud/assets/arrow_basic_w.png" id="5_w"]
+[ext_resource type="Texture2D" path="res://compass_hud/assets/button_rectangle_flat.png" id="6_panel"]
+
+[node name="CompassHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 20.0
+offset_right = 320.0
+offset_bottom = 64.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+panel_texture = ExtResource("6_panel")
+cardinal_north = ExtResource("2_n")
+cardinal_east = ExtResource("3_e")
+cardinal_south = ExtResource("4_s")
+cardinal_west = ExtResource("5_w")

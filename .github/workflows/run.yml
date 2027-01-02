@@ -9,6 +9,10 @@ name: run
 #   import  - run a headless Godot import first
 #   timeout - job timeout in minutes (default 40)
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.script }}
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
@@ -24,14 +28,18 @@ on:
         description: "run a headless Godot import before the script"
         type: boolean
         required: false
-        default: false
+        default: true
       timeout:
         description: "job timeout in minutes"
         required: false
         default: "40"
+      sha:
+        description: "commit SHA to run (blank = canonical head). Pinned so the tree cannot move under the run."
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   run:
@@ -39,10 +47,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(inputs.timeout) }}
     steps:
-      - name: Checkout canonical
+      - name: Checkout (pinned SHA when given)
         uses: actions/checkout@v4
         with:
-          ref: canonical
+          ref: ${{ inputs.sha != '' && inputs.sha || 'canonical' }}
           fetch-depth: 1
 
       - name: JDK 17
@@ -140,3 +148,27 @@ jobs:
           name: run-log
           path: run-out/**
           if-no-files-found: warn
+
+      - name: Commit back small outputs
+        if: always()
+        run: |
+          set -uo pipefail
+          git config user.name "instinct-runner"
+          git config user.email "runner@instinct.local"
+          # الناتج الصغير بس يرجع للريبو: glb/gltf محوّلة + الكتالوجات + التراخيص.
+          # الخام الكبير (FBX/zip/psd) ميتحفظش — السكربت بينزّله تاني.
+          git add -A -- data ASSET-LICENSES.md 2>/dev/null || true
+          if [ -d models ]; then
+            find models -type f \( -name '*.glb' -o -name '*.gltf' -o -name '*.bin' -o -name '*.png' \) -size -5M -print0 2>/dev/null | xargs -0 -r git add -- 2>/dev/null || true
+          fi
+          if [ -d assets ]; then
+            find assets -type f \( -name '*.json' -o -name '*.tres' \) -size -1M -print0 2>/dev/null | xargs -0 -r git add -- 2>/dev/null || true
+          fi
+          for f in $(git diff --cached --name-only); do
+            sz=$(stat -c%s "$f" 2>/dev/null || echo 0)
+            if [ "$sz" -gt 5242880 ]; then echo "COMMITBACK skip big: $f ($sz bytes)"; git reset -q -- "$f"; fi
+          done
+          if git diff --cached --quiet; then echo "COMMITBACK nothing to commit"; exit 0; fi
+          git diff --cached --stat | tail -8
+          git commit -q -m "runner: outputs from $GITHUB_WORKFLOW #$GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD))"
+          git push origin HEAD:canonical && echo "COMMITBACK pushed $(git rev-parse --short HEAD)"

@@ -1,0 +1,11 @@
+#!/bin/bash
+# 24-12: wrapper — بيصلّح refs/heads/master من اللقطة القديمة قبل أي أمر جيت.
+# الاستخدام: export PATH=/workspace/zone2/proj/tools/bin:$PATH  (أو نادي tools/git.sh)
+REAL=$(command -v /usr/bin/git 2>/dev/null || command -v /bin/git 2>/dev/null || echo git)
+case "$1" in
+  reset|rebase|merge|checkout|clean) exec "$REAL" "$@" ;;
+esac
+if [ -x /workspace/zone2/proj/tools/fix_head.sh ]; then
+  /workspace/zone2/proj/tools/fix_head.sh >/dev/null 2>&1
+fi
+exec "$REAL" "$@"

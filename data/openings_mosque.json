@@ -1,0 +1,72 @@
+{
+ "asset": "egy-mosque",
+ "collider": "colliders_mosque.json",
+ "threshold_m": 0.0,
+ "openings": [
+  {
+   "name": "door",
+   "box": [
+    10.7,
+    11.0,
+    0.0,
+    2.1,
+    0.05,
+    2.08
+   ],
+   "floor_m": 0.0,
+   "kind": "door"
+  },
+  {
+   "name": "door",
+   "box": [
+    10.7,
+    11.0,
+    0.0,
+    2.1,
+    2.08,
+    4.11
+   ],
+   "floor_m": 0.0,
+   "kind": "door"
+  },
+  {
+   "name": "door",
+   "box": [
+    10.7,
+    11.0,
+    0.0,
+    2.1,
+    4.11,
+    6.14
+   ],
+   "floor_m": 0.0,
+   "kind": "door"
+  },
+  {
+   "name": "door",
+   "box": [
+    10.7,
+    11.0,
+    0.0,
+    2.1,
+    6.14,
+    8.17
+   ],
+   "floor_m": 0.0,
+   "kind": "door"
+  },
+  {
+   "name": "door",
+   "box": [
+    10.7,
+    11.0,
+    0.0,
+    2.1,
+    8.17,
+    10.2
+   ],
+   "floor_m": 0.0,
+   "kind": "door"
+  }
+ ]
+}

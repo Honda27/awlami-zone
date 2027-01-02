@@ -1,0 +1,10 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bn73md7lcmdl5"
+path.etc2="res://.godot/imported/plugin_logo.png-1f0305143f7a1a7c79d7f4bc7c21433d.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}

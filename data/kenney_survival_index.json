@@ -1,0 +1,407 @@
+{
+ "folder": "addons-unused/kenney-survival",
+ "count": 80,
+ "license": "CC0 1.0 (License.txt from the pack)",
+ "items": [
+  {
+   "path": "res://addons-unused/kenney-survival/barrel-open.glb",
+   "name": "barrel-open",
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/barrel.glb",
+   "name": "barrel",
+   "mb": 0.033
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/bedroll-frame.glb",
+   "name": "bedroll-frame",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/bedroll-packed.glb",
+   "name": "bedroll-packed",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/bedroll.glb",
+   "name": "bedroll",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/bottle-large.glb",
+   "name": "bottle-large",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/bottle.glb",
+   "name": "bottle",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/box-large-open.glb",
+   "name": "box-large-open",
+   "mb": 0.016
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/box-large.glb",
+   "name": "box-large",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/box-open.glb",
+   "name": "box-open",
+   "mb": 0.016
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/box.glb",
+   "name": "box",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/bucket.glb",
+   "name": "bucket",
+   "mb": 0.007
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/campfire-fishing-stand.glb",
+   "name": "campfire-fishing-stand",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/campfire-pit.glb",
+   "name": "campfire-pit",
+   "mb": 0.025
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/campfire-stand.glb",
+   "name": "campfire-stand",
+   "mb": 0.008
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/chest.glb",
+   "name": "chest",
+   "mb": 0.034
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/fence-doorway.glb",
+   "name": "fence-doorway",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/fence-fortified.glb",
+   "name": "fence-fortified",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/fence.glb",
+   "name": "fence",
+   "mb": 0.006
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/fish-large.glb",
+   "name": "fish-large",
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/fish.glb",
+   "name": "fish",
+   "mb": 0.03
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/floor-hole.glb",
+   "name": "floor-hole",
+   "mb": 0.016
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/floor-old.glb",
+   "name": "floor-old",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/floor.glb",
+   "name": "floor",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/grass-large.glb",
+   "name": "grass-large",
+   "mb": 0.018
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/grass.glb",
+   "name": "grass",
+   "mb": 0.006
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/metal-panel-narrow.glb",
+   "name": "metal-panel-narrow",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/metal-panel-screws-half.glb",
+   "name": "metal-panel-screws-half",
+   "mb": 0.027
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/metal-panel-screws-narrow.glb",
+   "name": "metal-panel-screws-narrow",
+   "mb": 0.017
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/metal-panel-screws.glb",
+   "name": "metal-panel-screws",
+   "mb": 0.027
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/metal-panel.glb",
+   "name": "metal-panel",
+   "mb": 0.023
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/patch-grass-large.glb",
+   "name": "patch-grass-large",
+   "mb": 0.003
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/patch-grass.glb",
+   "name": "patch-grass",
+   "mb": 0.003
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/resource-planks.glb",
+   "name": "resource-planks",
+   "mb": 0.008
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/resource-stone-large.glb",
+   "name": "resource-stone-large",
+   "mb": 0.012
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/resource-stone.glb",
+   "name": "resource-stone",
+   "mb": 0.005
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/resource-wood.glb",
+   "name": "resource-wood",
+   "mb": 0.007
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-a.glb",
+   "name": "rock-a",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-b.glb",
+   "name": "rock-b",
+   "mb": 0.014
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-c.glb",
+   "name": "rock-c",
+   "mb": 0.011
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-flat-grass.glb",
+   "name": "rock-flat-grass",
+   "mb": 0.062
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-flat.glb",
+   "name": "rock-flat",
+   "mb": 0.024
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-sand-a.glb",
+   "name": "rock-sand-a",
+   "mb": 0.009
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-sand-b.glb",
+   "name": "rock-sand-b",
+   "mb": 0.017
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/rock-sand-c.glb",
+   "name": "rock-sand-c",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/signpost-single.glb",
+   "name": "signpost-single",
+   "mb": 0.004
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/signpost.glb",
+   "name": "signpost",
+   "mb": 0.006
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-canvas.glb",
+   "name": "structure-canvas",
+   "mb": 0.011
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-floor.glb",
+   "name": "structure-floor",
+   "mb": 0.018
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-metal-doorway.glb",
+   "name": "structure-metal-doorway",
+   "mb": 0.018
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-metal-floor.glb",
+   "name": "structure-metal-floor",
+   "mb": 0.032
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-metal-roof.glb",
+   "name": "structure-metal-roof",
+   "mb": 0.039
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-metal-wall.glb",
+   "name": "structure-metal-wall",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-metal.glb",
+   "name": "structure-metal",
+   "mb": 0.018
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure-roof.glb",
+   "name": "structure-roof",
+   "mb": 0.021
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/structure.glb",
+   "name": "structure",
+   "mb": 0.009
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tent-canvas-half.glb",
+   "name": "tent-canvas-half",
+   "mb": 0.015
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tent-canvas.glb",
+   "name": "tent-canvas",
+   "mb": 0.016
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tent.glb",
+   "name": "tent",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-axe-upgraded.glb",
+   "name": "tool-axe-upgraded",
+   "mb": 0.013
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-axe.glb",
+   "name": "tool-axe",
+   "mb": 0.008
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-hammer-upgraded.glb",
+   "name": "tool-hammer-upgraded",
+   "mb": 0.009
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-hammer.glb",
+   "name": "tool-hammer",
+   "mb": 0.006
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-hoe-upgraded.glb",
+   "name": "tool-hoe-upgraded",
+   "mb": 0.01
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-hoe.glb",
+   "name": "tool-hoe",
+   "mb": 0.006
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-pickaxe-upgraded.glb",
+   "name": "tool-pickaxe-upgraded",
+   "mb": 0.011
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-pickaxe.glb",
+   "name": "tool-pickaxe",
+   "mb": 0.008
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-shovel-upgraded.glb",
+   "name": "tool-shovel-upgraded",
+   "mb": 0.016
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tool-shovel.glb",
+   "name": "tool-shovel",
+   "mb": 0.011
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-autumn-tall.glb",
+   "name": "tree-autumn-tall",
+   "mb": 0.019
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-autumn-trunk.glb",
+   "name": "tree-autumn-trunk",
+   "mb": 0.007
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-autumn.glb",
+   "name": "tree-autumn",
+   "mb": 0.019
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-log-small.glb",
+   "name": "tree-log-small",
+   "mb": 0.009
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-log.glb",
+   "name": "tree-log",
+   "mb": 0.009
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-tall.glb",
+   "name": "tree-tall",
+   "mb": 0.024
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree-trunk.glb",
+   "name": "tree-trunk",
+   "mb": 0.007
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/tree.glb",
+   "name": "tree",
+   "mb": 0.021
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/workbench-anvil.glb",
+   "name": "workbench-anvil",
+   "mb": 0.029
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/workbench-grind.glb",
+   "name": "workbench-grind",
+   "mb": 0.024
+  },
+  {
+   "path": "res://addons-unused/kenney-survival/workbench.glb",
+   "name": "workbench",
+   "mb": 0.025
+  }
+ ]
+}

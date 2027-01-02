@@ -1,0 +1,671 @@
+{
+ "schema": "awlamy.loot/1",
+ "version": 1,
+ "note": "جدول الغنائم الوحيد في زون. كل صنف له وزن لكل بركة (w)، ومجموع أوزان الفئة في البركة = حصتها من targets. مفيش رقم غنائم مكتوب في الكود.",
+ "rarities": [
+  {
+   "id": "common",
+   "tier": 1,
+   "title": "عادي",
+   "color": "#b0b6bd"
+  },
+  {
+   "id": "uncommon",
+   "tier": 2,
+   "title": "غير شائع",
+   "color": "#4caf50"
+  },
+  {
+   "id": "rare",
+   "tier": 3,
+   "title": "نادر",
+   "color": "#2196f3"
+  },
+  {
+   "id": "epic",
+   "tier": 4,
+   "title": "ملحمي",
+   "color": "#9c27b0"
+  },
+  {
+   "id": "legendary",
+   "tier": 5,
+   "title": "أسطوري",
+   "color": "#ff9800"
+  }
+ ],
+ "targets": {
+  "ground": {
+   "weapon": 16,
+   "ammo": 30,
+   "heal": 22,
+   "armor": 9,
+   "helmet": 8,
+   "bag": 7,
+   "scope": 8
+  },
+  "chest": {
+   "weapon": 30,
+   "ammo": 16,
+   "heal": 14,
+   "armor": 14,
+   "helmet": 11,
+   "bag": 7,
+   "scope": 8
+  },
+  "ammo": {
+   "ammo": 100
+  },
+  "supply": {
+   "weapon": 40,
+   "armor": 18,
+   "helmet": 14,
+   "heal": 14,
+   "scope": 14
+  }
+ },
+ "containers": [
+  {
+   "id": "chest",
+   "title": "صندوق",
+   "kind": "chest",
+   "pool": "chest",
+   "rolls": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "ammo_box",
+   "title": "صندوق ذخيرة",
+   "kind": "ammo_box",
+   "pool": "ammo",
+   "rolls": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "supply_drop",
+   "title": "إنزال جوي",
+   "kind": "supply_drop",
+   "pool": "supply",
+   "rolls": [
+    3,
+    4
+   ]
+  }
+ ],
+ "spawn": {
+  "seed": 20261229,
+  "max_ground_items": 1200,
+  "max_containers": 600,
+  "per_building": {
+   "ground_items": [
+    1,
+    2
+   ],
+   "containers": {
+    "chest": 0.55,
+    "ammo_box": 0.3
+   }
+  },
+  "hot_container_every": 10,
+  "ground_scatter": {
+   "count": 45,
+   "radius_m": 1240
+  },
+  "min_separation_m": 0.9
+ },
+ "items": [
+  {
+   "key": "pistol",
+   "kind": "pistol",
+   "title": "مسدس",
+   "category": "weapon",
+   "rarity": "common",
+   "w": {
+    "ground": 1.6,
+    "chest": 3.3028
+   }
+  },
+  {
+   "key": "akm",
+   "kind": "akm",
+   "title": "AKM",
+   "category": "weapon",
+   "rarity": "common",
+   "w": {
+    "ground": 2.16,
+    "chest": 3.3028
+   }
+  },
+  {
+   "key": "smg",
+   "kind": "smg",
+   "title": "رشاش",
+   "category": "weapon",
+   "rarity": "common",
+   "w": {
+    "ground": 1.76,
+    "chest": 3.3028
+   }
+  },
+  {
+   "key": "ar",
+   "kind": "ar",
+   "title": "بندقية هجومية",
+   "category": "weapon",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 1.6,
+    "chest": 2.7523
+   }
+  },
+  {
+   "key": "scarl",
+   "kind": "scarl",
+   "title": "SCAR-L",
+   "category": "weapon",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 1.44,
+    "chest": 2.4771
+   }
+  },
+  {
+   "key": "qbz95",
+   "kind": "qbz95",
+   "title": "QBZ95",
+   "category": "weapon",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 1.44,
+    "chest": 2.4771
+   }
+  },
+  {
+   "key": "m416",
+   "kind": "m416",
+   "title": "M416",
+   "category": "weapon",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.44,
+    "chest": 2.4771,
+    "supply": 4.0
+   }
+  },
+  {
+   "key": "g36c",
+   "kind": "g36c",
+   "title": "G36C",
+   "category": "weapon",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.44,
+    "chest": 2.4771,
+    "supply": 4.0
+   }
+  },
+  {
+   "key": "ace32",
+   "kind": "ace32",
+   "title": "بندقية ACE32",
+   "category": "weapon",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.12,
+    "chest": 1.9266,
+    "supply": 4.8
+   }
+  },
+  {
+   "key": "beryl",
+   "kind": "beryl",
+   "title": "بندقية Beryl M762",
+   "category": "weapon",
+   "rarity": "rare",
+   "w": {
+    "ground": 0.96,
+    "chest": 1.6514,
+    "supply": 4.8
+   }
+  },
+  {
+   "key": "mutant",
+   "kind": "mutant",
+   "title": "بندقية Mk47 Mutant",
+   "category": "weapon",
+   "rarity": "epic",
+   "w": {
+    "ground": 0.64,
+    "chest": 2.2018,
+    "supply": 9.6
+   }
+  },
+  {
+   "key": "sniper",
+   "kind": "sniper",
+   "title": "قناصة",
+   "category": "weapon",
+   "rarity": "epic",
+   "w": {
+    "ground": 0.4,
+    "chest": 1.3761,
+    "supply": 10.0
+   }
+  },
+  {
+   "key": "sniper_awm",
+   "kind": "sniper",
+   "title": "قناصة AWM",
+   "category": "weapon",
+   "rarity": "legendary",
+   "w": {
+    "chest": 0.2752,
+    "supply": 2.8
+   }
+  },
+  {
+   "key": "ammo_556",
+   "kind": "ammo_556",
+   "title": "ذخيرة ٥٫٥٦",
+   "category": "ammo",
+   "rarity": "common",
+   "w": {
+    "ground": 4.2,
+    "chest": 2.24,
+    "ammo": 14.0
+   },
+   "amount": [
+    20,
+    45
+   ]
+  },
+  {
+   "key": "ammo_762",
+   "kind": "ammo_762",
+   "title": "ذخيرة ٧٫٦٢",
+   "category": "ammo",
+   "rarity": "common",
+   "w": {
+    "ground": 4.2,
+    "chest": 2.24,
+    "ammo": 14.0
+   },
+   "amount": [
+    20,
+    45
+   ]
+  },
+  {
+   "key": "ammo_9mm",
+   "kind": "ammo_9mm",
+   "title": "ذخيرة ٩ مم",
+   "category": "ammo",
+   "rarity": "common",
+   "w": {
+    "ground": 3.6,
+    "chest": 1.92,
+    "ammo": 12.0
+   },
+   "amount": [
+    25,
+    60
+   ]
+  },
+  {
+   "key": "ammo_45",
+   "kind": "ammo_45",
+   "title": "ذخيرة ٠٫٤٥",
+   "category": "ammo",
+   "rarity": "common",
+   "w": {
+    "ground": 3.3,
+    "chest": 1.76,
+    "ammo": 11.0
+   },
+   "amount": [
+    20,
+    40
+   ]
+  },
+  {
+   "key": "ammo_12g",
+   "kind": "ammo_12g",
+   "title": "ذخيرة شوزن",
+   "category": "ammo",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 2.7,
+    "chest": 1.44,
+    "ammo": 9.0
+   },
+   "amount": [
+    8,
+    20
+   ]
+  },
+  {
+   "key": "ammo_4570",
+   "kind": "ammo_4570",
+   "title": "ذخيرة ٠٫٤٥–٧٠",
+   "category": "ammo",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 2.4,
+    "chest": 1.28,
+    "ammo": 8.0
+   },
+   "amount": [
+    10,
+    25
+   ]
+  },
+  {
+   "key": "ammo_300",
+   "kind": "ammo_300",
+   "title": "ذخيرة ٠٫٣٠٠",
+   "category": "ammo",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 2.4,
+    "chest": 1.28,
+    "ammo": 8.0
+   },
+   "amount": [
+    8,
+    20
+   ]
+  },
+  {
+   "key": "ammo_50",
+   "kind": "ammo_50",
+   "title": "ذخيرة ٠٫٥٠",
+   "category": "ammo",
+   "rarity": "rare",
+   "w": {
+    "ground": 2.1,
+    "chest": 1.12,
+    "ammo": 7.0
+   },
+   "amount": [
+    6,
+    15
+   ]
+  },
+  {
+   "key": "ammo_40mm",
+   "kind": "ammo_40mm",
+   "title": "قنبلة ٤٠",
+   "category": "ammo",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.8,
+    "chest": 0.96,
+    "ammo": 6.0
+   },
+   "amount": [
+    2,
+    6
+   ]
+  },
+  {
+   "key": "ammo_arrow",
+   "kind": "ammo_arrow",
+   "title": "سهم",
+   "category": "ammo",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.5,
+    "chest": 0.8,
+    "ammo": 5.0
+   },
+   "amount": [
+    8,
+    16
+   ]
+  },
+  {
+   "key": "ammo_flare",
+   "kind": "ammo_flare",
+   "title": "صاروخ إشارة",
+   "category": "ammo",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.2,
+    "chest": 0.64,
+    "ammo": 4.0
+   },
+   "amount": [
+    1,
+    3
+   ]
+  },
+  {
+   "key": "ammo_60mm",
+   "kind": "ammo_60mm",
+   "title": "قذيفة هاون",
+   "category": "ammo",
+   "rarity": "epic",
+   "w": {
+    "ground": 0.6,
+    "chest": 0.32,
+    "ammo": 2.0
+   },
+   "amount": [
+    1,
+    3
+   ]
+  },
+  {
+   "key": "armor",
+   "kind": "armor",
+   "title": "درع",
+   "category": "armor",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 6.3,
+    "chest": 8.68,
+    "supply": 9.0
+   },
+   "levels": {
+    "1": 70,
+    "2": 25,
+    "3": 5
+   }
+  },
+  {
+   "key": "armor_t2",
+   "kind": "armor",
+   "title": "درع ٢",
+   "category": "armor",
+   "rarity": "rare",
+   "w": {
+    "ground": 2.07,
+    "chest": 3.92,
+    "supply": 6.3
+   },
+   "levels": {
+    "2": 80,
+    "3": 20
+   }
+  },
+  {
+   "key": "armor_t3",
+   "kind": "armor",
+   "title": "درع ٣",
+   "category": "armor",
+   "rarity": "epic",
+   "w": {
+    "ground": 0.63,
+    "chest": 1.4,
+    "supply": 2.7
+   },
+   "levels": {
+    "3": 100
+   }
+  },
+  {
+   "key": "helmet",
+   "kind": "helmet",
+   "title": "خوذة",
+   "category": "helmet",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 5.6,
+    "chest": 6.82,
+    "supply": 7.0
+   },
+   "levels": {
+    "1": 70,
+    "2": 25,
+    "3": 5
+   }
+  },
+  {
+   "key": "helmet_t2",
+   "kind": "helmet",
+   "title": "خوذة ٢",
+   "category": "helmet",
+   "rarity": "rare",
+   "w": {
+    "ground": 1.84,
+    "chest": 3.08,
+    "supply": 4.9
+   },
+   "levels": {
+    "2": 80,
+    "3": 20
+   }
+  },
+  {
+   "key": "helmet_t3",
+   "kind": "helmet",
+   "title": "خوذة ٣",
+   "category": "helmet",
+   "rarity": "epic",
+   "w": {
+    "ground": 0.56,
+    "chest": 1.1,
+    "supply": 2.1
+   },
+   "levels": {
+    "3": 100
+   }
+  },
+  {
+   "key": "bag",
+   "kind": "bag",
+   "title": "شنطة",
+   "category": "bag",
+   "rarity": "common",
+   "w": {
+    "ground": 5.95,
+    "chest": 5.6
+   },
+   "levels": {
+    "1": 80,
+    "2": 18,
+    "3": 2
+   }
+  },
+  {
+   "key": "bag_t2",
+   "kind": "bag",
+   "title": "شنطة ٢",
+   "category": "bag",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 1.05,
+    "chest": 1.4
+   },
+   "levels": {
+    "2": 75,
+    "3": 25
+   }
+  },
+  {
+   "key": "scope",
+   "kind": "scope",
+   "title": "سكوب",
+   "category": "scope",
+   "rarity": "common",
+   "w": {
+    "ground": 6.8,
+    "chest": 6.4,
+    "supply": 9.8
+   },
+   "levels": {
+    "1": 80,
+    "2": 18,
+    "3": 2
+   }
+  },
+  {
+   "key": "scope_t2",
+   "kind": "scope",
+   "title": "سكوب ٢",
+   "category": "scope",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 1.2,
+    "chest": 1.6,
+    "supply": 4.2
+   },
+   "levels": {
+    "2": 70,
+    "3": 30
+   }
+  },
+  {
+   "key": "bandage",
+   "kind": "bandage",
+   "title": "ضمادة",
+   "category": "heal",
+   "rarity": "common",
+   "w": {
+    "ground": 11.0,
+    "chest": 6.72,
+    "supply": 4.9
+   },
+   "amount": [
+    2,
+    4
+   ]
+  },
+  {
+   "key": "firstaid",
+   "kind": "firstaid",
+   "title": "إسعاف",
+   "category": "heal",
+   "rarity": "uncommon",
+   "w": {
+    "ground": 7.7,
+    "chest": 5.04,
+    "supply": 5.6
+   },
+   "amount": [
+    1,
+    2
+   ]
+  },
+  {
+   "key": "medkit",
+   "kind": "medkit",
+   "title": "علاج",
+   "category": "heal",
+   "rarity": "rare",
+   "w": {
+    "ground": 3.3,
+    "chest": 2.24,
+    "supply": 3.5
+   },
+   "amount": [
+    1,
+    1
+   ]
+  }
+ ]
+}

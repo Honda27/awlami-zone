@@ -1,0 +1,257 @@
+{
+  "map": {
+    "name_ar": "أولامي زون",
+    "half_m": 1035.0,
+    "map_m2": 4284900.0,
+    "playable_half_m": 990.0,
+    "playable_m2": 3920400.0,
+    "border": "square",
+    "volcano_center": [
+      0.0,
+      0.0
+    ]
+  },
+  "zones": [
+    {
+      "id": "sand",
+      "name_ar": "الرملة المفتوحة",
+      "shape": "rect",
+      "x0": -990.0,
+      "z0": -990.0,
+      "x1": 990.0,
+      "z1": -200.0,
+      "area_m2": 1564200.0,
+      "pct_of_playable": 39.9
+    },
+    {
+      "id": "rock",
+      "name_ar": "الأرض الصخرية",
+      "shape": "rect",
+      "x0": -990.0,
+      "z0": 200.0,
+      "x1": 990.0,
+      "z1": 990.0,
+      "area_m2": 1564200.0,
+      "pct_of_playable": 39.9
+    },
+    {
+      "id": "trees",
+      "name_ar": "حزام الشجر",
+      "shape": "rect",
+      "x0": -990.0,
+      "z0": -200.0,
+      "x1": -200.0,
+      "z1": 200.0,
+      "area_m2": 316000.0,
+      "pct_of_playable": 8.06
+    },
+    {
+      "id": "volcano",
+      "name_ar": "الفوهة",
+      "shape": "rect",
+      "x0": -200.0,
+      "z0": -200.0,
+      "x1": 125.0,
+      "z1": 200.0,
+      "crater": {
+        "cx": 0.0,
+        "cz": 0.0,
+        "r": 125.0,
+        "rim_h_m": 55.0,
+        "crater_depth_m": 28.0
+      },
+      "area_m2": 130000.0,
+      "pct_of_playable": 3.32
+    },
+    {
+      "id": "town",
+      "name_ar": "البلدة المصرية",
+      "shape": "rect",
+      "x0": 125.0,
+      "z0": -200.0,
+      "x1": 525.0,
+      "z1": 200.0,
+      "area_m2": 160000.0,
+      "pct_of_playable": 4.08
+    },
+    {
+      "id": "canal",
+      "name_ar": "حافة الترعة",
+      "shape": "rect",
+      "x0": 525.0,
+      "z0": -200.0,
+      "x1": 990.0,
+      "z1": 200.0,
+      "area_m2": 186000.0,
+      "pct_of_playable": 4.74
+    }
+  ],
+  "check": {
+    "sum_m2": 3920400.0,
+    "playable_m2": 3920400.0,
+    "match": true,
+    "volcano_at_origin": true,
+    "zones": 6
+  },
+  "settlements": [
+    {
+      "id": "v1",
+      "name_ar": "قرية الرملة الغربية",
+      "zone": "sand",
+      "kind": "village",
+      "cx": -720,
+      "cz": -620,
+      "radius_m": 95,
+      "buildings": 60
+    },
+    {
+      "id": "v2",
+      "name_ar": "قرية الرملة الشرقية",
+      "zone": "sand",
+      "kind": "village",
+      "cx": 640,
+      "cz": -700,
+      "radius_m": 85,
+      "buildings": 45
+    },
+    {
+      "id": "v3",
+      "name_ar": "عزبة الرملة",
+      "zone": "sand",
+      "kind": "village",
+      "cx": -260,
+      "cz": -860,
+      "radius_m": 70,
+      "buildings": 38
+    },
+    {
+      "id": "cp1",
+      "name_ar": "نقطة تفتيش الرملة",
+      "zone": "sand",
+      "kind": "checkpoint",
+      "cx": 180,
+      "cz": -420,
+      "radius_m": 26,
+      "buildings": 10
+    },
+    {
+      "id": "ru1",
+      "name_ar": "أطلال الرملة",
+      "zone": "sand",
+      "kind": "ruins",
+      "cx": -520,
+      "cz": -330,
+      "radius_m": 75,
+      "buildings": 40
+    },
+    {
+      "id": "v4",
+      "name_ar": "قرية الصخر الشمالية",
+      "zone": "rock",
+      "kind": "village",
+      "cx": -700,
+      "cz": 640,
+      "radius_m": 90,
+      "buildings": 55
+    },
+    {
+      "id": "v5",
+      "name_ar": "قرية الصخر الجنوبية",
+      "zone": "rock",
+      "kind": "village",
+      "cx": 560,
+      "cz": 760,
+      "radius_m": 80,
+      "buildings": 40
+    },
+    {
+      "id": "cp2",
+      "name_ar": "نقطة تفتيش الصخر",
+      "zone": "rock",
+      "kind": "checkpoint",
+      "cx": -120,
+      "cz": 470,
+      "radius_m": 28,
+      "buildings": 12
+    },
+    {
+      "id": "cp3",
+      "name_ar": "نقطة تفتيش الوادي",
+      "zone": "rock",
+      "kind": "checkpoint",
+      "cx": 420,
+      "cz": 520,
+      "radius_m": 28,
+      "buildings": 12
+    },
+    {
+      "id": "ru2",
+      "name_ar": "أطلال الصخر",
+      "zone": "rock",
+      "kind": "ruins",
+      "cx": -380,
+      "cz": 860,
+      "radius_m": 80,
+      "buildings": 45
+    },
+    {
+      "id": "ru3",
+      "name_ar": "أطلال الوادي",
+      "zone": "rock",
+      "kind": "ruins",
+      "cx": 260,
+      "cz": 900,
+      "radius_m": 70,
+      "buildings": 35
+    },
+    {
+      "id": "v6",
+      "name_ar": "قرية الترعة",
+      "zone": "canal",
+      "kind": "village",
+      "cx": 760,
+      "cz": 60,
+      "radius_m": 85,
+      "buildings": 50
+    },
+    {
+      "id": "wh1",
+      "name_ar": "مخزن الترعة الشمالي",
+      "zone": "canal",
+      "kind": "warehouse",
+      "cx": 600,
+      "cz": -120,
+      "radius_m": 45,
+      "buildings": 25
+    },
+    {
+      "id": "wh2",
+      "name_ar": "مخزن الترعة الجنوبي",
+      "zone": "canal",
+      "kind": "warehouse",
+      "cx": 880,
+      "cz": 120,
+      "radius_m": 45,
+      "buildings": 25
+    },
+    {
+      "id": "cp4",
+      "name_ar": "نقطة تفتيش الترعة",
+      "zone": "canal",
+      "kind": "checkpoint",
+      "cx": 560,
+      "cz": -40,
+      "radius_m": 26,
+      "buildings": 10
+    }
+  ],
+  "settlements_check": {
+    "total_buildings": 502,
+    "by_zone": {
+      "sand": 193,
+      "rock": 199,
+      "canal": 110
+    },
+    "count": 15
+  }
+}

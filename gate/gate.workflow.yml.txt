@@ -1,0 +1,33 @@
+name: gate
+on:
+  push:
+    branches: [canonical]
+  pull_request:
+    branches: [canonical]
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: assets gate
+        run: bash gate/assets.sh
+      - name: platforms gate
+        run: bash gate/platforms.sh
+      - name: licenses gate
+        run: bash gate/licenses.sh
+      - name: p0 landing gate (headless, 3 runs)
+        env:
+          GODOT_BIN: /opt/godot/godot
+        run: |
+          if [ -x "$GODOT_BIN" ]; then bash gate/p0-landing.sh; else echo "P0 SKIPPED: godot not installed on runner"; fi
+      - name: release report
+        if: always()
+        run: bash gate/release.sh || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-report
+          path: release-report.md

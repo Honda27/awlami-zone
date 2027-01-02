@@ -1,0 +1,58 @@
+{
+ "folder": "models/buildings/quaternius",
+ "count": 10,
+ "license": "CC0 (OpenGameArt lowpoly-buildings)",
+ "converted_by": "tools/obj2glb.py",
+ "items": [
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/Bank.glb",
+   "name": "Bank",
+   "mb": 0.87
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/Flat.glb",
+   "name": "Flat",
+   "mb": 0.11
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/Flat2.glb",
+   "name": "Flat2",
+   "mb": 0.136
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/Hospital.glb",
+   "name": "Hospital",
+   "mb": 0.282
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/House.glb",
+   "name": "House",
+   "mb": 0.297
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/House2.glb",
+   "name": "House2",
+   "mb": 0.106
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/House3.glb",
+   "name": "House3",
+   "mb": 0.241
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/House4.glb",
+   "name": "House4",
+   "mb": 0.109
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/House5.glb",
+   "name": "House5",
+   "mb": 0.151
+  },
+  {
+   "path": "res:///tmp/v9/models/buildings/quaternius/Shop.glb",
+   "name": "Shop",
+   "mb": 0.102
+  }
+ ]
+}

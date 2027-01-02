@@ -1,0 +1,115 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="أولامي زون"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4")
+run/max_fps=60
+boot_splash/bg_color=Color(0.03, 0.05, 0.04, 1)
+boot_splash/show_image=false
+boot_splash/fullsize=false
+config/icon="res://icon.png"
+
+[autoload]
+
+Settings="*res://scripts/settings.gd"
+SaveSystem="*res://scripts/save_system.gd"
+NetConfig="*res://scripts/net_config.gd"
+Perf="*res://scripts/perf_probe.gd"
+Net="*res://scripts/net.gd"
+ZonePacks="*res://scripts/zone_packs.gd"
+Combat="*res://scripts/combat.gd"
+Sfx="*res://scripts/sfx.gd"
+Nakama="*res://scripts/nakama_client.gd"
+Haptics="*res://scripts/haptics.gd"
+Analytics="*res://scripts/analytics.gd"
+Loading="*res://scripts/loading_screen.gd"
+Invites="*res://scripts/invite_manager.gd"
+Reconnect="*res://scripts/reconnect_manager.gd"
+
+[display]
+
+window/size/viewport_width=844
+window/size/viewport_height=390
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[fusion]
+
+connection/app_id="6810d33f-a88e-4de3-827e-6c06eda60256"
+connection/app_version="awlamy-1"
+connection/default_region="eu"
+
+[importer_defaults]
+
+texture={
+"compress/mode": 2,
+"process/size_limit": 512
+}
+
+[input]
+
+move_forward={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":87,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+move_back={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":83,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+move_left={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":65,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+move_right={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":68,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+fire={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":32,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+jump={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194320,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+3d/sleep_threshold_angular=0.139626
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="gl_compatibility"
+rendering_device/driver.android="opengl3"
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+anti_aliasing/quality/msaa_3d=2
+scaling_3d/scale=0.6
+anti_aliasing/quality/use_debanding=true
+occlusion_culling/use_occlusion_culling=true
+
+[gui]
+
+theme/custom_font="res://fonts/IBMPlexSansArabic-Bold.ttf"

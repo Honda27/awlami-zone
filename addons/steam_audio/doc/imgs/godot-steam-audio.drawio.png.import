@@ -1,0 +1,10 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bh5tu56gv3gvo"
+path.etc2="res://.godot/imported/godot-steam-audio.drawio.png-4466fa68baaadd479895f0bd543d4d4b.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}

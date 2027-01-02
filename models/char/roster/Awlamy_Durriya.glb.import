@@ -1,0 +1,15 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+path="res://.godot/imported/Awlamy_Durriya.glb-10e55e6de7f54c7a712192d5bbd0beb7.scn"
+
+[deps]
+
+source_file="res://models/char/roster/Awlamy_Durriya.glb"
+dest_files=["res://.godot/imported/Awlamy_Durriya.glb-10e55e6de7f54c7a712192d5bbd0beb7.scn"]
+
+[params]
+
+gltf/embedded_image_handling=1

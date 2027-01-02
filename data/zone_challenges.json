@@ -1,0 +1,155 @@
+{
+ "version": 2,
+ "note": "التحديات كلها هنا. الكود بيقرا. الريسِت ٤ صباحًا بتوقيت القاهرة.",
+ "reset": {
+  "hour": 4,
+  "timezone": "Africa/Cairo"
+ },
+ "daily": {
+  "count": 3,
+  "coins": 40,
+  "reroll_free_per_day": 1,
+  "reroll_cost": 50,
+  "session_minutes": 35,
+  "pool": [
+   {
+    "id": "daily_survive",
+    "verb": "ابقَ",
+    "text": "مركز أول ٢٠",
+    "metric": "placement",
+    "target": 20,
+    "compare": "lte"
+   },
+   {
+    "id": "daily_kills",
+    "verb": "اضرب",
+    "text": "٣ قتلات",
+    "metric": "kills",
+    "target": 3,
+    "compare": "gte"
+   },
+   {
+    "id": "daily_move",
+    "verb": "اتحرك",
+    "text": "٤٠٠ م في ماتش",
+    "metric": "distance_m",
+    "target": 400,
+    "compare": "gte"
+   },
+   {
+    "id": "daily_revive",
+    "verb": "انقذ",
+    "text": "إنعاش واحد",
+    "metric": "revives",
+    "target": 1,
+    "compare": "gte"
+   },
+   {
+    "id": "daily_loot",
+    "verb": "جهّز",
+    "text": "٦ صناديق",
+    "metric": "loot_crates",
+    "target": 6,
+    "compare": "gte"
+   }
+  ]
+ },
+ "weekly": {
+  "coins_per": 100,
+  "mission": {
+   "id": "weekly_mission",
+   "coins": 400,
+   "unlock_after_matches": 5,
+   "text": "الأسبوع ده",
+   "metric": "matches",
+   "target": 5
+  },
+  "pool": [
+   {
+    "id": "weekly_win",
+    "text": "كسب ماتش",
+    "metric": "wins",
+    "target": 1,
+    "coins": 100
+   },
+   {
+    "id": "weekly_top5",
+    "text": "مركز أول ٥",
+    "metric": "top5",
+    "target": 3,
+    "coins": 100
+   },
+   {
+    "id": "weekly_kills",
+    "text": "١٥ قتلة",
+    "metric": "kills",
+    "target": 15,
+    "coins": 100
+   },
+   {
+    "id": "weekly_revives",
+    "text": "٥ إنعاشات",
+    "metric": "revives",
+    "target": 5,
+    "coins": 100
+   },
+   {
+    "id": "weekly_distance",
+    "text": "٣٬٠٠٠ م",
+    "metric": "distance_m",
+    "target": 3000,
+    "coins": 100
+   },
+   {
+    "id": "weekly_ranked",
+    "text": "٣ ماتشات مصنّف",
+    "metric": "ranked_matches",
+    "target": 3,
+    "coins": 100
+   },
+   {
+    "id": "weekly_second_chance",
+    "text": "إحياء ذاتي أو كشك",
+    "metric": "second_chances",
+    "target": 2,
+    "coins": 100
+   }
+  ]
+ },
+ "season": {
+  "weeks": 8,
+  "levels": 60,
+  "coins_per_level": 50,
+  "double_from_level": 51,
+  "double_multiplier": 2,
+  "big_reward_level": 60
+ },
+ "economy": {
+  "currency": "قرش",
+  "match_avg": 20,
+  "win_bonus": 5,
+  "early_quit_penalty": 10,
+  "prices": {
+   "common": 1000,
+   "premium": 3000,
+   "season_set": 12000,
+   "reroll": 50
+  },
+  "season_total_expected": 23500,
+  "season_total_breakdown": {
+   "matches": 4480,
+   "daily": 6720,
+   "weekly": 5600,
+   "mission": 3200,
+   "levels": 3500
+  }
+ },
+ "no_chore_rules": [
+  "مفيش تحدي بيكلف أكتر من ١٢ دقيقة",
+  "٣ أفعال مختلفة كل يوم",
+  "مفيش تحدي على مسافة قتل أو سلاح معيّن"
+ ],
+ "reset_hour": 4,
+ "top5_threshold": 5,
+ "top5_note": "حد «أول ٥» اللي بيستخدمه match_metrics — رقم واحد في مكان واحد"
+}

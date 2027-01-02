@@ -1,0 +1,195 @@
+{
+ "database": "AWLAMY LIVING WORLD — ASSET_DATABASE",
+ "updated": "2026-12-28",
+ "note": "كل أصل في طبقة الحياة يتسجل هنا: المصدر، الرخصة، الرخصة من صفحة الأصل، الحجم، والحالة. القياس يحكم: mem_parsed مش حجم الملف.",
+ "assets": [
+  {
+   "asset": "sky3d",
+   "kind": "addon",
+   "provides": "DAY_NIGHT_SYSTEM (شمس/قمر/نجوم/غلاف جوي)",
+   "source": "https://github.com/TokisanGames/Sky3D",
+   "version": "2.2-dev (main, 2026-12-28)",
+   "license": "MIT",
+   "license_file": "addons/sky_3d/LICENSE.txt",
+   "third_party": "addons/sky_3d/assets/thirdparty (نص الرخصة جوه كل مجلد)",
+   "installed_path": "addons/sky_3d",
+   "disk_bytes": 12275721,
+   "zip_bytes": 12275721,
+   "godot": "4.4 (يدعم gl_compatibility — shaders/SkyMaterial-Compat.gdshader)",
+   "status": "مثبّت — في انتظار الاستيراد: نسيج الأصول جوه الإضافة لم يُستورد (Godot scan thread aborted عند 1333 مورد)",
+   "measured": {
+    "classes_registered": 6,
+    "scripts": 7,
+    "shaders": 4
+   }
+  },
+  {
+   "asset": "nimblux_fx_rain",
+   "kind": "addon",
+   "provides": "WEATHER_SYSTEM — مطر/رشاش/رِبَل على الأرض (شيدر بس، صفر تكستشر)",
+   "source": "https://github.com/kai777123/godot-4-free-rain-vfx",
+   "version": "main (2026-12-28)",
+   "license": "MIT",
+   "license_file": "addons/nimblux_fx/LICENSE",
+   "credits_file": "addons/nimblux_fx/CREDITS.txt",
+   "installed_path": "addons/nimblux_fx",
+   "disk_bytes": 122880,
+   "godot": "4.4",
+   "status": "شغال — كادر مطر 1280x720 فيه خطوط مطر ورِبَل على الأرض",
+   "measured": {
+    "classes_registered": 3,
+    "max_drops": 22000,
+    "drops_in_rain": 9000,
+    "drops_in_storm": 22000,
+    "fog_begin_rain": 120,
+    "fog_end_rain": 2200,
+    "ambient_rain": 0.38
+   }
+  },
+  {
+   "asset": "lw_procedural_life_meshes",
+   "kind": "own_work",
+   "provides": "NPC_LIFE_SYSTEM + ANIMAL(طيور) + VEHICLE(مرور) — ميشات مولّدة في الكود",
+   "source": "كود داخلي: scripts/living_world/lw_npc_life.gd",
+   "license": "ملك المشروع",
+   "installed_path": "scripts/living_world/lw_npc_life.gd",
+   "status": "السلوك شغال بأرقام — الشكل مرفوض (كبسولات/صناديق) ومحتاج أصول شخصيات وأنيميشن",
+   "measured": {
+    "civ": 48,
+    "cars": 10,
+    "birds": 18,
+    "avg_walk_mps": 1.38,
+    "draw_sets": 3
+   }
+  },
+  {
+   "asset": "lw_ambience_wind_rain",
+   "kind": "own_work_audio",
+   "provides": "WORLD_AUDIO — طبقات ريح ومطر مولّدة داخل المشروع",
+   "source": "ffmpeg: anoisesrc pink/brown + filters (كود التوليد في سجل الشغل)",
+   "license": "ملك المشروع — مفيش طرف تالت",
+   "installed_path": "sfx/library/ambience/lw_wind_loop.ogg · lw_rain_loop.ogg",
+   "disk_bytes": 198546,
+   "status": "شغال — بيتشغّل ويتظبط مع الطقس والوقت",
+   "measured": {
+    "wind_len_s": 14.0,
+    "rain_len_s": 12.0,
+    "wind_mean_db": -18.3,
+    "wind_max_db": -4.3,
+    "rain_mean_db": -23.0,
+    "rain_max_db": -10.2
+   }
+  },
+  {
+   "asset": "rb_arab_civilians",
+   "kind": "project_model",
+   "provides": "NPC_LIFE طبقة الشخصيات الحقيقية بأنيميشن مشي",
+   "source": "موجود في المشروع: models/char/new/rb-arab-man-keffiyeh-rifle.glb · rb-arab-woman-abaya-rifle.glb",
+   "license": "حسب ASSET-LICENSES.md (Rocketbox/Microsoft MIT + أصول المشروع)",
+   "installed_path": "models/char/new/",
+   "disk_bytes": 0,
+   "status": "مبني: ١٠ شخصيات بتتحرك بأنيميشن Rifle_Walk جوه الماتش — مفيش كادر لسه",
+   "measured": {
+    "heroes": 10,
+    "hero_fail": 0,
+    "clips": [
+     "Idle_Carry",
+     "Reloading",
+     "Rifle_Idle",
+     "Rifle_Run",
+     "Rifle_Walk"
+    ]
+   }
+  },
+  {
+   "asset": "kenney_cube_pets",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — كلاب/قطط/بقر/ببغاء بأنيميشن idle/walk/run",
+   "source": "https://github.com/shorepine/kenney (3d/cube-pets) — أصل kenney.nl Animal/Cube Pets",
+   "license": "CC0 1.0 (Kenney)",
+   "installed_path": "models/living/animals/",
+   "files": {
+    "dog.glb": 119544,
+    "cat.glb": 165164,
+    "cow.glb": 128084,
+    "parrot.glb": 154124
+   },
+   "status": "مرفوض — شكل المكعبات مش مقبول (قرار main ٢٨ ديسمبر)",
+   "measured": {
+    "animals": 8,
+    "clips": [
+     "static",
+     "idle",
+     "walk",
+     "run"
+    ],
+    "disk_bytes": 566916
+   },
+   "rejected": true
+  },
+  {
+   "asset": "quaternius_ultimate_animals",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — Husky · ShibaInu · Donkey · Cow (١٢–١٣ أنيميشن لكل حيوان)",
+   "source": "https://github.com/Tekh-ops/Ultimate-Animated-Animals-July-2021 (نفس باك Quaternius Ultimate Animated Animals، يوليو ٢٠٢١)",
+   "license": "CC0 1.0 — نص الرخصة في الحزمة (License.txt: LowPoly Models by @Quaternius, CC0 1.0 Universal)",
+   "installed_path": "models/living/animals/",
+   "files": {
+    "Husky.gltf": 3059366,
+    "ShibaInu.gltf": 2894532,
+    "Donkey.gltf": 3564278,
+    "Cow.gltf": 3114196
+   },
+   "status": "شغال في الكادر — الكلب/الحمار/البقرة بأنيميشن Walk",
+   "measured": {
+    "clips": [
+     "Attack",
+     "Death",
+     "Eating",
+     "Gallop",
+     "Gallop_Jump",
+     "Idle",
+     "Idle_2",
+     "Idle_Headlow",
+     "Idle_HitReact_Left",
+     "Idle_HitReact_Right",
+     "Jump_toIdle",
+     "Walk"
+    ],
+    "embedded_buffers": true
+   }
+  },
+  {
+   "asset": "camel_dromedary_slim",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — جمل ذو سنام واحد، ٥ كليبات (alert/idle/idle-chew/run/walk)",
+   "source": "ملف من main (camel_slim.glb) — نسخة مخفّفة من camel_rigged.glb (300 ألف مثلث ← ١٥ ألف)",
+   "license": "CC0 (حسب main)",
+   "installed_path": "models/living/animals/camel_slim.glb",
+   "disk_bytes": 2955824,
+   "status": "شغال في الكادر — مقاس 2.154 م مقيس، معامل 0.998",
+   "measured": {
+    "tris": 15000,
+    "clips": 5,
+    "height_m": 2.154,
+    "textures": "3×2048² JPEG (ليست 4K)",
+    "vram_est_mb": 50
+   }
+  },
+  {
+   "asset": "cat_tuxedo",
+   "kind": "external_model",
+   "provides": "ANIMAL_ECOSYSTEM — قطة، ٢١ كليب (Idle/Walk/Trot/Run/Sit/Sleep/Jump…)",
+   "source": "ملف من main (cat_carve.glb)",
+   "license": "CC0 (حسب main)",
+   "installed_path": "models/living/animals/cat_carve.glb",
+   "disk_bytes": 1118260,
+   "status": "شغال في الكادر — مقاس 0.694 م مقيس، معامل 0.994",
+   "measured": {
+    "tris": 4170,
+    "clips": 21,
+    "height_m": 0.694
+   }
+  }
+ ]
+}

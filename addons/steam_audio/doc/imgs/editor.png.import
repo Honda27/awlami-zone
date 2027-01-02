@@ -1,0 +1,10 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cdgpenwe27sr7"
+path.etc2="res://.godot/imported/editor.png-aa1ec309088eb571e82d4aa255c1cea9.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}

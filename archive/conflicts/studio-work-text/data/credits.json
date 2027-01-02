@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "generated_from": "ASSET-LICENSES.md",
+ "required": [
+  {
+   "title": "بيانات خريطة مبنية على OpenStreetMap",
+   "detail": "data/osm_masaken_el_salam.json",
+   "license": "ODbL 1.0",
+   "url": "https://www.openstreetmap.org/copyright",
+   "note": "© OpenStreetMap contributors — البيانات متاحة تحت Open Database License (ODbL) 1.0"
+  },
+  {
+   "title": "خطوط الواجهة",
+   "detail": "IBM Plex Sans Arabic · Noto Sans Arabic",
+   "license": "SIL OFL 1.1",
+   "url": "https://openfontlicense.org/",
+   "note": "الخطوط تحت SIL Open Font License 1.1 — نص الرخصة محفوظ مع ملفات الخط"
+  },
+  {
+   "title": "مكتبة المؤثرات المشتركة",
+   "detail": "sfx/library (٧٩ ملف)",
+   "license": "CC0 1.0 + شروط Gemini",
+   "url": "https://ai.google.dev/gemini-api/terms",
+   "note": "٧٣ مؤثر من مصادر CC0، و٦ نداءات معلّق عربي مولّدة تحت شروط Gemini API — مش CC0"
+  }
+ ],
+ "families": [
+  {
+   "family": "char",
+   "source": "Quaternius Animated Human + Male_Casual/Male_LongSleeve (quaternius.com)",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "rocketbox",
+   "source": "Microsoft Rocketbox avatars (github.com/microsoft/Microsoft-Rocketbox)",
+   "license": "MIT"
+  },
+  {
+   "family": "quaternius",
+   "source": "Universal Animation Library 1 + 2",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "kaykit",
+   "source": "KayKit Adventurers / Skeletons (kaylousberg.itch.io)",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "military",
+   "source": "Bip01 soldier set (own rig, Mixamo-compatible)",
+   "license": "own work"
+  },
+  {
+   "family": "buildings",
+   "source": "KayKit + Kenney city/world kits",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "city",
+   "source": "Kenney city kit",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "city-commercial",
+   "source": "Kenney City Kit Commercial 2.1 (kenney.nl · mirror opengameart.org/content/city-kit-commercial, uploader kenney)",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "nature",
+   "source": "Quaternius nature + Poly Haven trees/rocks",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "vehicles",
+   "source": "Kenney vehicle kit + tactical pack",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "weapons",
+   "source": "Quaternius guns + polyy PBR guns + KayKit weapons",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "sounds",
+   "source": "own sfx pack + CC0 sound pack",
+   "license": "CC0 1.0 / own"
+  },
+  {
+   "family": "vfx",
+   "source": "CC0 VFX textures + blood decals",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "water",
+   "source": "Godot water shader (MIT)",
+   "license": "MIT"
+  },
+  {
+   "family": "sky",
+   "source": "Poly Haven HDRIs (polyhaven.com)",
+   "license": "CC0 1.0"
+  },
+  {
+   "family": "fonts",
+   "source": "IBM Plex Sans Arabic (OFL) + Noto Sans Arabic (OFL)",
+   "license": "SIL OFL 1.1"
+  },
+  {
+   "family": "gloot",
+   "source": "gloot inventory addon (github.com/peter-kish/gloot) — moved out of addons-unused/ to addons/gloot",
+   "license": "MIT"
+  }
+ ]
+}

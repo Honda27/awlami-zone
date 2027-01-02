@@ -1,5 +1,6 @@
-# Godot — كاش استيراد بيتولّد تلقائيًا (مش مصدر)
-.godot/
-
-# Godot 3 legacy
-.import/
+.godot
+*.translation
+assets/library/**/*.import
+assets/library/**/*.uid
+# ١-١-٢٧: بيتكتب وقت البناء ومش بيتكوميت (commit-back بيعمل churn)
+data/build_sha.json

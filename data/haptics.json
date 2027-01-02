@@ -1,0 +1,10 @@
+{
+ "enabled_default": true,
+ "events": {
+  "hit_taken":  {"ms": 40,  "amplitude": 120},
+  "kill":       {"ms": 60,  "amplitude": 200},
+  "melee_hit":  {"ms": 30,  "amplitude": 100},
+  "crate_open": {"ms": 50,  "amplitude": 150},
+  "confirm":    {"ms": 20,  "amplitude": 80}
+ }
+}
