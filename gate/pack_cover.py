@@ -33,6 +33,21 @@ def matches(path, pat):
     return re.match(rx, path) is not None
 
 
+def cover_hit(rel_files, pats):
+    """المجلد مغطّى لو فيه ملف واحد حقيقي جواه بيطابقه باترن من الحزمة.
+    (٢-١-٢٠٢٧: الحزم بقت بقائمة ملفات صريحة بدل globs، والباترن المطابق للمجلد
+    الوهمي "models/x/x" كان هيقول MISSING على حزم سليمة.)"""
+    exact = set(p for p in pats if '*' not in p and '?' not in p)
+    globs = [p for p in pats if '*' in p or '?' in p]
+    for f in rel_files:
+        if f in exact:
+            return True
+        for g in globs:
+            if matches(f, g):
+                return True
+    return False
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print("PACKCOVER usage: pack_cover.py <project_root>")
@@ -56,7 +71,12 @@ def main() -> int:
     for f in folders:
         path = 'models/' + f
         # Godot's include_filter matches files under the dir (models/char/*), مش المجلد نفسه.
-        hit = [name for name, pats in packs.items() if any(matches(path + '/x', p) for p in pats)]
+        rel = []
+        for dirpath, _dirs, fnames in os.walk(os.path.join(models, f)):
+            for fn in fnames:
+                full = os.path.join(dirpath, fn)
+                rel.append(os.path.relpath(full, root).replace(os.sep, '/'))
+        hit = [name for name, pats in packs.items() if cover_hit(rel, pats)]
         if hit:
             covered.append((path, hit[0]))
         elif path in exc:

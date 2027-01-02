@@ -336,7 +336,10 @@ func _progress(pct: float) -> void:
 
 ## تُنادى من main.gd عند الإقلاع: تحمّل المانيفست وتضمن الحزم الأساسية بس.
 ## أي فشل بيتحوّل لرسالة على الشاشة، واللعبة تكمل.
-func boot(required: Array = ["characters"]) -> void:
+# ٢-١-٢٠٢٧ (main): حزمة `characters` الواحدة (١,٠٩٨,٦٤٥,٨٧٢ بايت) كانت أكبر من الـAPK،
+# فاتقسمت تلات حزم متساوية بالقيس الخام: char-a · char-b · char-c (gate/pack_cover.py وpack_files.py
+# بيقروا الأسماء من export_presets.cfg، والمانيفست بيطلع من /tmp/packs/*.pck).
+func boot(required: Array = ["char-a", "char-b", "char-c"]) -> void:
 	if not _manifest_loaded:
 		await load_manifest()
 	if manifest.is_empty():
