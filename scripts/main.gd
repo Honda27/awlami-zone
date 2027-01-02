@@ -2510,12 +2510,23 @@ func _ready():
 	noise.seed = randi()
 	noise.frequency = 0.008
 	noise.fractal_octaves = 4
-	_pick_house_spots()
-	_build_house_grid()
-	_load_progress("مواقع المباني")
+	# ٢-١-٢٠٢٧ (main): الـwarm-up بقى أول حاجة في بناء العالم. الدليل من جهاز حقيقي:
+	# لوج vc316 كامل 49238 سطر وفيه SHADER_WARM = صفر — يعني الانهيار بيحصل قبل ما
+	# الحلقة توصل، لأنها كانت بعد _pick_house_spots/_build_house_grid. المواد وشيدرزها
+	# بتتعمل دلوقتي قبل أي حاجة تقيلة، وكل خطوة بتطبع سطرها عشان نعرف الانهيار عند أنهي خطوة.
+	print("WORLD_STEP n=0 name=ready_enter ms=", Time.get_ticks_msec())
 	await _make_materials()
 	_load_progress("المواد")
+	print("WORLD_STEP n=1 name=materials_done ms=", Time.get_ticks_msec())
 	await get_tree().process_frame
+	print("WORLD_STEP n=2 name=frame_after_materials ms=", Time.get_ticks_msec())
+	_pick_house_spots()
+	print("WORLD_STEP n=3 name=house_spots ms=", Time.get_ticks_msec())
+	_build_house_grid()
+	_load_progress("مواقع المباني")
+	print("WORLD_STEP n=4 name=house_grid ms=", Time.get_ticks_msec())
+	await get_tree().process_frame
+	print("WORLD_STEP n=5 name=frame_after_grid ms=", Time.get_ticks_msec())
 	world = World.new()
 	world.name = "World"
 	add_child(world)
