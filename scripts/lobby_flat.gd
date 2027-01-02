@@ -62,6 +62,8 @@ var _events: Array = ["خصم ٢٠٪ على صندوق الأسلحة"]  # ٢٩-
 var _last_redraw_ms := 0
 var _last_event_slot := -1
 # ٢-١-٢٠٢٧ (main): قياس زمن _draw نفسه — رقم واحد بيقول الزمن ده في الرسم ولا في حاجة تانية.
+# ٢-١-٢٠٢٧ (main): كل print جوه _draw بيتنفذ مع كل رسمة. بقوا على فلاج --lobbydiag.
+var _diag := OS.get_cmdline_user_args().has("--lobbydiag")
 var _draw_n := 0
 var _draw_acc := 0.0
 var _draw_rep_ms := 0
@@ -1146,7 +1148,10 @@ func _process(delta: float) -> void:
 	# وأي تغيير حالة تاني بيظهر خلال ٢٥٠ مللي على الأكثر.
 	var _slot := int(t / 4.0) % maxi(1, _events.size())
 	var _now_ms := Time.get_ticks_msec()
-	if _slot != _last_event_slot or _now_ms - _last_redraw_ms >= 250:
+	# ٢-١-٢٠٢٧ (main): القياس على الجهاز (vc322) قال الرسمة الواحدة = 385.71 مللي.
+	# أي بوابة أقل من كده مالهاش معنى — كل فريم هيرسم. البوابة بقت 1500 مللي:
+	# الرسمة بتاخد 385 مللي مرة كل ١٫٥ ث بدل كل فريم، والباقي بيمشي بفريم كامل.
+	if _slot != _last_event_slot or _now_ms - _last_redraw_ms >= 1500:
 		_last_event_slot = _slot
 		_last_redraw_ms = _now_ms
 		queue_redraw()
@@ -1558,7 +1563,7 @@ func _draw() -> void:
 					_nintree += 1
 		# ١-١-٢٧: `_vp.visible` مش موجودة على SubViewport — كانت بترمي
 		# "Invalid access to property or key 'visible'" والسطر كله ماكانش بيطبع.
-		print("HERO_STATE t=%d valid=%s in_tree=%s vis=%s meshes=%d vis_meshes=%d in_tree_meshes=%d vp=%s tex=%s hero_rect=%s pos=%s cam_cur=%s cam_pos=%s" % [
+		if _diag: print("HERO_STATE t=%d valid=%s in_tree=%s vis=%s meshes=%d vis_meshes=%d in_tree_meshes=%d vp=%s tex=%s hero_rect=%s pos=%s cam_cur=%s cam_pos=%s" % [
 			_sec,
 			(player_model != null),
 			(player_model != null and player_model.is_inside_tree()),
@@ -1591,14 +1596,14 @@ func _draw() -> void:
 			_dcull = _dcam.cull_mask
 			if _dm != null:
 				_dfr = _dcam.is_position_in_frustum(_dm.global_position)
-		print("HERO_DIAG vis=%s frustum=%s layers=%d cull=%d draws=%d mesh=%s pm=%s" % [
+		if _diag: print("HERO_DIAG vis=%s frustum=%s layers=%d cull=%d draws=%d mesh=%s pm=%s" % [
 			_dvis, _dfr, _dlay, _dcull,
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 			(_dm.name if _dm != null else "-"),
 			(player_model.name if player_model != null else "-")])
 		# مفيش SubViewportContainer في اللوبي — الرسم مباشر بـdraw_texture_rect،
 		# فالمقاس اللي بيهم = _vp.size مقابل المستطيل اللي بيترسم فيه.
-		print("HERO_SIZES vp=%s drawn_rect=%s ratio=%.3f win=%s k=%.4f" % [
+		if _diag: print("HERO_SIZES vp=%s drawn_rect=%s ratio=%.3f win=%s k=%.4f" % [
 			str(_vp.size), str(_hero_rect),
 			(float(_vp.size.x) / maxf(_hero_rect.size.x, 1.0)),
 			str(size), _k])
@@ -1625,7 +1630,7 @@ func _draw() -> void:
 	_txt(Vector2(w - _rm - 110.0 - 10.0 - 200.0 - 10.0 - 210.0, 24), "الرتبة: " + _tier_name(), 20, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 210)
 	# ٢٩-١٢ (main ٦:٤١): عنده سطرين تحت الرتبة — سطر صغير تاني زي كادره.
 	_txt(Vector2(w - _rm - 110.0 - 10.0 - 200.0 - 10.0 - 210.0, 44), "من ٠ نقطة زياد", 11, Color(0.7, 0.65, 0.58), HORIZONTAL_ALIGNMENT_RIGHT, 210)
-	print("TOPBAR_RIGHT name_x=%.1f season_x=%.1f rank_x=%.1f name_end=%.1f season_end=%.1f rank_end=%.1f w=%.1f right_margin=%.1f" % [w - _rm - 110.0, w - _rm - 110.0 - 10.0 - 200.0, w - _rm - 110.0 - 10.0 - 200.0 - 10.0 - 210.0, w - _rm, w - _rm - 110.0 - 10.0, w - _rm - 110.0 - 10.0 - 200.0 - 10.0, w, _rm])
+	if _diag: print("TOPBAR_RIGHT name_x=%.1f season_x=%.1f rank_x=%.1f name_end=%.1f season_end=%.1f rank_end=%.1f w=%.1f right_margin=%.1f" % [w - _rm - 110.0, w - _rm - 110.0 - 10.0 - 200.0, w - _rm - 110.0 - 10.0 - 200.0 - 10.0 - 210.0, w - _rm, w - _rm - 110.0 - 10.0, w - _rm - 110.0 - 10.0 - 200.0 - 10.0, w, _rm])
 	_log_change("TOPBAR_RANK", "TOPBAR rank_line=\"الرتبة: %s\" sub=\"من ٠ نقطة زياد\"" % _tier_name())
 	# شريط الأحداث
 	var eb := Rect2(0, 80, w, 26)
@@ -1682,7 +1687,7 @@ func _draw() -> void:
 		elif _presence == "playing":
 			_st_txt = "في اللعب"
 		if not _CHAR_STATUS.has(_st_txt):
-			print("CHAR_STATUS_FAIL id=", _row_name, " status=", _st_txt)
+			if _diag: print("CHAR_STATUS_FAIL id=", _row_name, " status=", _st_txt)
 			_st_txt = "غير متصل"
 		_log_change("CHAR_ROW_%d" % (i + 1), "CHAR_ROW id=%d name=%s status=%s" % [i + 1, _row_name, _st_txt])
 		var _st_col: Color = Color(0.55, 0.85, 0.55) if _st_txt == "أونلاين" else (Color(0.85, 0.78, 0.45) if _st_txt == "في اللعب" else Color(0.5, 0.5, 0.5))
@@ -1713,13 +1718,13 @@ func _draw() -> void:
 			var _sx2: float = 232.0 + float(si % 2) * 158.0
 			var _sy2: float = 142.0 + float(si / 2) * 50.0
 			_txt(Vector2(_sx2, _sy2), line, 14, (Color(0.55, 0.85, 0.55) if has_it else TEXT), HORIZONTAL_ALIGNMENT_LEFT, 148)
-		print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
+		if _diag: print("STORE_DRAW items=", mini(_skins.size(), 4), " owned=", owned_n, " coins=", _coins)
 	_log_change("FRIENDS_PANEL", "FRIENDS_PANEL state=live party=%s members=%d buttons=%d hidden_self=%d hidden_friends=%d held=%d" % [(_party_id if _party_id != "" else "-"), _party_members.size(), _friend_btns.size(), (1 if _hidden_self else 0), _hidden_count(), (Invites.held_count(_party_id, Time.get_ticks_msec()) if _party_id != "" else 0)])
 	var _lb: float = fy + float(maxi(_fr - 1, 0)) * _FRI_PITCH
 	if _id_input != null:
 		var _pf: Font = _id_input.get_theme_font("font")
 		var _pfs: int = _id_input.get_theme_font_size("font_size")
-		print("ID_INPUT_LIVE pos=", _id_input.position, " size=", _id_input.size, " fs=", _pfs, " font_h=", (_pf.get_height(_pfs) if _pf != null else -1.0), " gap_above_text=", (_id_input.size.y - (_pf.get_height(_pfs) if _pf != null else 0.0)) * 0.5, " top=", _id_input.position.y, " bottom=", _id_input.position.y + _id_input.size.y, " bar_bottom=76.0 gap_to_bar=", 76.0 - (_id_input.position.y + _id_input.size.y))
+		if _diag: print("ID_INPUT_LIVE pos=", _id_input.position, " size=", _id_input.size, " fs=", _pfs, " font_h=", (_pf.get_height(_pfs) if _pf != null else -1.0), " gap_above_text=", (_id_input.size.y - (_pf.get_height(_pfs) if _pf != null else 0.0)) * 0.5, " top=", _id_input.position.y, " bottom=", _id_input.position.y + _id_input.size.y, " bar_bottom=76.0 gap_to_bar=", 76.0 - (_id_input.position.y + _id_input.size.y))
 		_log_change("LOBBY_GEOM_FRIENDS", "LOBBY_GEOM_FRIENDS rows=%d pitch=%.0f last_row_y=%.1f box_h=%.1f box_bottom=%.1f | name_y=%.1f..%.1f status_y=%.1f..%.1f gap_name_status=%.1f | party_y=%.1f..%.1f gap_status_party=%.1f | hide_row_y=%.1f gap_party_hide=%.1f" % [
 		_fr, _FRI_PITCH, _lb, _fri_box_h, _lb + _fri_box_h,
 		_lb + _fri_name_y, _lb + _fri_name_y + _font().get_height(17),
@@ -1816,7 +1821,7 @@ func _draw() -> void:
 	var _dms := float(Time.get_ticks_usec() - _dt0) / 1000.0
 	_draw_acc += _dms
 	if Time.get_ticks_msec() - _draw_rep_ms >= 2000:
-		print("LOBBY_DRAW calls=", _draw_n, " last_ms=", snappedf(_dms, 0.01), " avg_ms=", snappedf(_draw_acc / float(maxi(1, _draw_n)), 0.01), " gate_ms=250")
+		print("LOBBY_DRAW calls=", _draw_n, " last_ms=", snappedf(_dms, 0.01), " avg_ms=", snappedf(_draw_acc / float(maxi(1, _draw_n)), 0.01), " gate_ms=1500")
 		_draw_n = 0
 		_draw_acc = 0.0
 		_draw_rep_ms = Time.get_ticks_msec()
