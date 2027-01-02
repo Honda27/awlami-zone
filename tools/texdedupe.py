@@ -66,23 +66,17 @@ def main() -> int:
                 open(p, 'w', encoding='utf-8').write(nt)
                 rewritten += 1
 
-    saved = 0
-    for dup in mapping:
-        p = os.path.join(cache, dup)
-        saved += size.get(dup, 0)
-        try:
-            os.remove(p)
-        except OSError:
-            pass
-        md5 = p + '.md5'
-        if os.path.exists(md5):
-            os.remove(md5)
+    # ٢-١-٢٠٢٧ (main): مفيش حذف لملفات الكاش. بناء #43 شال 2389 ملف كاش (401 ميجا) وبعدين
+    # Godot أعاد استيرادهم وقت التصدير لأنه لقى الـdest ناقص، فرجّع الملفات وكتب path تاني
+    # بالمسار المحسوب — والـAPK طلع بنفس الحجم بالبايت (734,435,925). الحل: نسيب الكاش
+    # زي ما هو، ونغيّر الـpath بس. الملفات المكررة تبقى غير مُشار إليها فالمصدّر مايشحنهاش.
+    saved = sum(size.get(dup, 0) for dup in mapping)
 
     # تحقق: مفيش .import بيشاور على ملف احنا شلناه.
     # ٢-١-٢٠٢٧ (main): الفحص الأول كان بيعدّ أي مرجع لملف مش موجود — وفشل على ٥ يتيمة
     # قديمة معروفة (addons/steam_audio, save_system, hbao, gevp) كانت ناقصة قبل الخطوة
     # أصلاً، وtexchk بيصنّفها «يتيمة» ومش بيفشل عليها. الفحص دلوقتي على اللي احنا شلناه بس.
-    deleted = set(mapping.keys())
+    deleted = set()   # مفيش حذف — الفحص بقى على المراجع بس
     dangling = 0
     pre_missing = 0
     for dp, dn, fs in os.walk(root):
