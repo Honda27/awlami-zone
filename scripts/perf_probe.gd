@@ -197,6 +197,26 @@ func _process(delta: float) -> void:
 		_win_max = ms
 	if _win_t >= 2.0:
 		var _avg := _win_ms / float(maxi(1, _win_frames))
+		# ٢-١-٢٠٢٧ (main): تفصيل — سكربت · فيزيا · الباقي (محرك/رسم)، وعدد أشكال التصادم
+		# والنود اللي شغالة process/physics_process. الرقم المسطح (1060 مللي) مش بيقول مين فيهم.
+		var _proc_ms := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		var _phys_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		var _shapes := 0
+		var _proc_nodes := 0
+		var _phys_nodes := 0
+		var _stack: Array = [get_tree().root]
+		while _stack.size() > 0:
+			var _nd = _stack.pop_back()
+			if _nd == null:
+				continue
+			if _nd is CollisionShape3D or _nd is CollisionPolygon3D:
+				_shapes += 1
+			if _nd.is_processing():
+				_proc_nodes += 1
+			if _nd.is_physics_processing():
+				_phys_nodes += 1
+			for _c in _nd.get_children():
+				_stack.append(_c)
 		print("MATCH_PERF win_s=", snappedf(_win_t, 0.01), " frames=", _win_frames,
 			" avg_ms=", snappedf(_avg, 0.01), " max_ms=", snappedf(_win_max, 0.01),
 			" fps=", snappedf(1000.0 / maxf(_avg, 0.001), 0.1),
@@ -204,7 +224,10 @@ func _process(delta: float) -> void:
 			" objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 			" bodies=", int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)),
 			" pairs=", int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS)),
-			" phys_ms=", snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
+			" phys_ms=", snappedf(_phys_ms, 0.01),
+			" proc_ms=", snappedf(_proc_ms, 0.01),
+			" rest_ms=", snappedf(maxf(_avg - _proc_ms - _phys_ms, 0.0), 0.01),
+			" shapes=", _shapes, " proc_nodes=", _proc_nodes, " phys_nodes=", _phys_nodes,
 			" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 		_win_t = 0.0
 		_win_frames = 0
