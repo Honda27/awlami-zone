@@ -58,6 +58,13 @@ var _menu_world_was := false
 # و«خصم ٢٠٪ على صندوق الأسلحة» (مفيش صندوق أسلحة في اللعبة).
 # ٢٩-١٢: «الجولة الجاية بعد ٤ دقايق» كان رقم ثابت مش عدّاد — وعد مش موجود، اتشال.
 var _events: Array = ["خصم ٢٠٪ على صندوق الأسلحة"]  # ٢٩-١٢ (main ٦:٤١): نص كادره بالحرف
+# ٢-١-٢٠٢٧ (main): حالة الرسم — الرسم بقى عند التغيير بدل كل فريم.
+var _last_redraw_ms := 0
+var _last_event_slot := -1
+# ٢-١-٢٠٢٧ (main): قياس زمن _draw نفسه — رقم واحد بيقول الزمن ده في الرسم ولا في حاجة تانية.
+var _draw_n := 0
+var _draw_acc := 0.0
+var _draw_rep_ms := 0
 
 
 func _ready() -> void:
@@ -1132,7 +1139,17 @@ func _process(delta: float) -> void:
 		# ٢٩-١٢ (main ٠٠:٢٩): كانت بتلف ٣٦٠° فبتدّي الضهر للكاميرا. دلوقتي الوش ثابت
 		# ناحية الكاميرا مع تمايل خفيف ±20° بس.
 		player_model.rotation.y = base_yaw + sin(t * 0.4) * 0.35
-	queue_redraw()
+	# ٢-١-٢٠٢٧ (main): الرسم كان كل فريم. الدليل من لوج vc321 على Pixel 6: ٥٧ فجوة
+	# ≥٠٫٣ ث في ٢٣٫٧٦ ث مجموعها ٢٢٫٧٩ ث — يعني ~٢٫٥ فريم/ث في اللوبي. و`_draw()` هنا
+	# ٣٣٨ سطر بيرسم نصوص عربي ولوحات، وجواه ٧ سطور print. الرسم بقى عند التغيير:
+	# سطر الأحداث بيتغيّر كل ٤ ث (هو الحاجة الوحيدة في _draw اللي بتعتمد على t)،
+	# وأي تغيير حالة تاني بيظهر خلال ٢٥٠ مللي على الأكثر.
+	var _slot := int(t / 4.0) % maxi(1, _events.size())
+	var _now_ms := Time.get_ticks_msec()
+	if _slot != _last_event_slot or _now_ms - _last_redraw_ms >= 250:
+		_last_event_slot = _slot
+		_last_redraw_ms = _now_ms
+		queue_redraw()
 
 
 func _startprobe_tick() -> void:
@@ -1463,6 +1480,7 @@ func _vp_bisect_tick() -> void:
 	_bis_phase = 0
 
 func _draw() -> void:
+	var _dt0 := Time.get_ticks_usec()
 	_fri_metrics()
 	# ٣١-١٢: نفس معامل التخطيط — الرسم والتخطيط لازم يشتغلوا في نفس الفراغ.
 	var _k: float = maxf(minf(size.x / 844.0, size.y / 390.0), 0.25)
@@ -1794,6 +1812,14 @@ func _draw() -> void:
 	var _ver: String = str((load("res://scripts/menu.gd") as Script).get_script_constant_map().get("GAME_VERSION", "?"))
 	_txt(Vector2(14, h - 6), "v" + _ver + " · HPI · HONDA", 10, Color(0.55, 0.52, 0.46), HORIZONTAL_ALIGNMENT_LEFT)
 	_log_change("VERSION", "VERSION src=menu.gd GAME_VERSION value=%s" % _ver)
+	_draw_n += 1
+	var _dms := float(Time.get_ticks_usec() - _dt0) / 1000.0
+	_draw_acc += _dms
+	if Time.get_ticks_msec() - _draw_rep_ms >= 2000:
+		print("LOBBY_DRAW calls=", _draw_n, " last_ms=", snappedf(_dms, 0.01), " avg_ms=", snappedf(_draw_acc / float(maxi(1, _draw_n)), 0.01), " gate_ms=250")
+		_draw_n = 0
+		_draw_acc = 0.0
+		_draw_rep_ms = Time.get_ticks_msec()
 
 
 var _btn_menu: Button = null
