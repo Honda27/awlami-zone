@@ -72,7 +72,9 @@ func start(seconds: float = 60.0, warm: float = 3.0) -> void:
 
 
 func _ready() -> void:
-	verbose = OS.has_feature("debug") or OS.get_cmdline_user_args().has("--verbose")
+	# 2-1-2027 (main): الملف على الجهاز بيفتح الطباعة بدون بناء تاني — نفس الـAPK بالحرف
+	# بيخدم الرن اللي فيه طباعة والرن اللي مفيهوش، فمفيش فرق بناء يفسّر فرق الأداء.
+	verbose = FileAccess.file_exists("/sdcard/awlami_verbose") or OS.get_cmdline_user_args().has("--verbose")
 	# للتشغيل اليدوي على جهاز: godot -- --perf
 	if "--perf" in OS.get_cmdline_user_args():
 		start(_perf_sec())
@@ -241,7 +243,7 @@ func _process(delta: float) -> void:
 				_cnt_phys += 1
 			for _c in _nd.get_children():
 				_stack.append(_c)
-		print("MATCH_PERF win_s=", snappedf(_win_t, 0.01), " frames=", _win_frames,
+		print("MATCH_PERF verbose=", verbose, " win_s=", snappedf(_win_t, 0.01), " frames=", _win_frames,
 			" avg_ms=", snappedf(_avg, 0.01), " max_ms=", snappedf(_win_max, 0.01),
 			" fps=", snappedf(1000.0 / maxf(_avg, 0.001), 0.1),
 			" draws=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
