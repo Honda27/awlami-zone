@@ -151,6 +151,10 @@ apk)
   # ٢-١-٢٠٢٧ (main): بوابة تغطية الحزم — كل مجلد تحت models/ لازم يكون في حزمة أو استثناء مسمّى.
   echo "== PACKCOVER"
   python3 "$PROJ/gate/pack_cover.py" "$PROJ" || { echo "REFUSE: pack coverage (مجلد موديلات بره الحزم)"; exit 1; }
+  # ٢-١-٢٠٢٧ (main): سطر make_packs في build.yml فيه || true ففشل تصدير حزمة بيعدّي بصمت.
+  # البوابة دي بتتأكد إن كل حزمة ليها include_filter طلع لها .pck على القرص.
+  echo "== PACKFILES"
+  python3 "$PROJ/gate/pack_files.py" "$PROJ" || { echo "REFUSE: pack files missing (تصدير حزمة فشل بصمت)"; exit 1; }
   echo "== TEXDEDUPE"
   python3 "$PROJ/tools/texdedupe.py" "$PROJ" || { echo "REFUSE: texdedupe (import بيشاور على ملف مش موجود)"; exit 1; }
   # ٣٠-١٢ (main): بوابة التكستشرات — ٢٠١ ملف .import بيطلب s3tc.ctex والكاش كان ناقصه،
