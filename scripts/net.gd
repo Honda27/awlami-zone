@@ -259,8 +259,70 @@ func begin(new_seed: int, ids: Array):
 	# "Parameter data.tree is null" في get_tree، وبعدها SIGSEGV في VkThread.
 	# التأجيل لفريم: الشجرة تتحرر بعد ما الإشارة والتنظيف يخلصوا.
 	print("CHAR_APPLY reload_called seed=", new_seed, " ms=", Time.get_ticks_msec())
+	# ٢-١-٢٠٢٧ (main): التأجيل لوحده ما كفاش — الشجرة القديمة عاشت فريم كامل بعد الإشارة،
+	# و٦٠ عقدة منها طبعت "data.tree is null" في نفس المللي وبعدها SIGSEGV بـ٤ مللي.
+	# بنعدّ العقد بالسكربت (عشان نعرف مين ليه ٦٠ نسخة) وبنوقف المعالجة على الشجرة القديمة
+	# كلها قبل التحميل. الـautoloads مستثناة: هي بتعيش بعد التحميل، ولو اتقفلت مش بترجع.
+	count_tree_scripts()
+	freeze_tree(get_tree().root)
+	Engine.set_meta("awlamy_reload_at", Time.get_ticks_msec())
 	get_tree().call_deferred("reload_current_scene")
-	print("CHAR_APPLY reload_returned ms=", Time.get_ticks_msec())
+
+
+## ٢-١-٢٠٢٧ (main): كل عقدة في الشجرة القديمة بتوقف process/physics/input قبل التحميل.
+## العقد اللي بتفضل شغالة بعد تحرير الشجرة هي مصدر سطور data.tree is null والـSIGSEGV.
+func freeze_tree(root: Node) -> void:
+	var autos := _autoload_names()
+	_freeze_rec(root, autos)
+
+
+func _freeze_rec(n: Node, autos: Array) -> void:
+	if n == null:
+		return
+	var is_auto := n.get_parent() == get_tree().root and autos.has(String(n.name))
+	if not is_auto:
+		n.set_process(false)
+		n.set_physics_process(false)
+		n.set_process_input(false)
+		n.set_process_unhandled_input(false)
+		for c in n.get_children():
+			_freeze_rec(c, autos)
+
+
+func _autoload_names() -> Array:
+	var out := []
+	for p in ProjectSettings.get_property_list():
+		var nm := String(p.get("name", ""))
+		if nm.begins_with("autoload/"):
+			out.append(nm.substr(9))
+	return out
+
+
+## عدّ العقد القديمة بالسكربت — الرقم اللي بيقول أنهي سكربت ليه ٦٠ نسخة.
+func count_tree_scripts() -> void:
+	var acc := {}
+	var total := [0]
+	_count_rec(get_tree().root, acc, total)
+	print("TREE_STOP nodes=", total[0], " scripts=", acc.size())
+	var rows := []
+	for k in acc.keys():
+		rows.append([int(acc[k]), String(k)])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	for i in min(10, rows.size()):
+		print("TREE_STOP script=", rows[i][1], " count=", rows[i][0])
+
+
+func _count_rec(n: Node, acc: Dictionary, total: Array) -> void:
+	if n == null:
+		return
+	total[0] += 1
+	var key := "<no-script>"
+	var sc = n.get_script()
+	if sc != null and String(sc.resource_path) != "":
+		key = String(sc.resource_path)
+	acc[key] = int(acc.get(key, 0)) + 1
+	for c in n.get_children():
+		_count_rec(c, acc, total)
 
 
 func _physics_process(delta):

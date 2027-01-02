@@ -2356,6 +2356,13 @@ func _ready():
 	print("BUILD_TAG ", BuildTag.TAG)
 	print("BUILD_SHA ", BuildTag.SHA)
 	print("BUILD_STAMP ", BuildTag.STAMP)
+	# ٢-١-٢٠٢٧ (main): سطر reload_returned كان بيتطبع بعد call_deferred — والـdeferred بيرجع
+	# فورًا، فالرقم اللي طلع (0 مللي) مكانش معناه إن التحميل خلص. بقى بيتطبع هنا: أول لحظة
+	# المشهد الجديد اشتغل فعلًا.
+	if Engine.has_meta("awlamy_reload_at"):
+		var _rl := int(Engine.get_meta("awlamy_reload_at"))
+		print("CHAR_APPLY reload_returned ms=", Time.get_ticks_msec(), " since_reload=", Time.get_ticks_msec() - _rl)
+		Engine.remove_meta("awlamy_reload_at")
 	# ٢٩-١٢: موديول التحليلات المحلي (٢٢) — بلا شبكة، بيكتب أحداث محلية بس.
 	Analytics.start()
 	# ٢٩-١٢: `NetConfig.refresh()` كان صفر نداء في كود اللعبة — لاعب جديد بيقعد على عنوان ""
@@ -4811,6 +4818,9 @@ func _make_materials():
 	# 26-12 (مقيس): إنشاء المواد نفسه ١ ملي، والفريم اللي بعدها بيقف ٥٫٧ ث (٣٤ على Mali)
 	# لأنه أول فريم بيترجم فيه الشيدر. بقى كل مادة في فريم لوحدها + سطر SHADER_WARM
 	# بالرقم، عشان مفيش فريم واحد يقف ٥+ ثانية والنظام يعمل ANR.
+	# ٢-١-٢٠٢٧ (main): SHADER_WARM مكانش بيطبع ولا سطر في vc316 ولا vc320 — يعني الدالة
+	# نفسها مش بتتنفذ (أو الكوروتين بيموت عند أول await). سطر begin بيرد على السؤال ده،
+	# وسطر done بيقول إن الحلقة خلصت فعلًا.
 	var specs := [
 		["ground", Color(0.30, 0.38, 0.16), 1.0, 0.45, 0.03],
 		["wall", Color(0.68, 0.61, 0.50), 0.9, 0.25, 0.05],
@@ -4819,12 +4829,14 @@ func _make_materials():
 		["leaf", Color(0.13, 0.27, 0.11), 0.9, 0.4, 0.15],
 		["rock", Color(0.42, 0.42, 0.40), 0.95, 0.4, 0.04],
 	]
+	print("SHADER_WARM begin n=", specs.size(), " ms=", Time.get_ticks_msec())
 	for i in specs.size():
 		var sp: Array = specs[i]
 		var t0 := Time.get_ticks_msec()
 		mats[sp[0]] = _material(sp[1], sp[2], sp[3], sp[4])
 		await get_tree().process_frame
 		print("SHADER_WARM n=", i + 1, "/", specs.size(), " key=", sp[0], " ms=", Time.get_ticks_msec() - t0)
+	print("SHADER_WARM done n=", specs.size(), " ms=", Time.get_ticks_msec())
 	# ٢٩-١٢: الأرض بتحصل على شيدر الخامات — كل مستهلكي mats["ground"] (world/terrain.gd) بياخدوه.
 	var _tm3 = _terrain_material()
 	if _tm3 != null:
